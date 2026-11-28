@@ -99,7 +99,7 @@ as $function$
 declare p public.products%rowtype; s public.stores%rowtype; v_owner uuid;
 begin
   perform private.need_admin();
-  if p_decision not in ('publish','reject') then
+  if p_decision is null or p_decision not in ('publish','reject') then
     raise exception 'Decision must be publish or reject.';
   end if;
   if p_decision='reject' and (p_note is null or length(btrim(p_note))<3) then
