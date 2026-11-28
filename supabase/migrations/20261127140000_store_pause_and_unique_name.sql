@@ -170,6 +170,28 @@ AS $$
   )
 $$;
 
+
+-- Audit seller/store name changes without making routine profile edits a re-review gate.
+CREATE OR REPLACE FUNCTION private.audit_store_name_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $
+BEGIN
+  IF NEW.name IS DISTINCT FROM OLD.name THEN
+    PERFORM private.audit(auth.uid(),'store_name_rename','store',NEW.id,
+      jsonb_build_object('name',OLD.name),jsonb_build_object('name',NEW.name));
+  END IF;
+  RETURN NEW;
+END
+$;
+REVOKE ALL ON FUNCTION private.audit_store_name_change() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS stores_name_audit_after_update ON public.stores;
+CREATE TRIGGER stores_name_audit_after_update
+AFTER UPDATE OF name ON public.stores
+FOR EACH ROW EXECUTE FUNCTION private.audit_store_name_change();
+
 COMMENT ON COLUMN public.stores.paused_until IS
   'Owner-controlled storefront pause expiry. Stored as timestamptz; business_timezone is used for display/input. NULL means unpaused.';
 COMMENT ON FUNCTION public.seller_set_pause(timestamptz) IS
