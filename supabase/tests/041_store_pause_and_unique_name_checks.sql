@@ -62,9 +62,26 @@ begin
     raise exception 'FAIL: store name whitespace normalization did not occur';
   end if;
 
+  -- Seller rename is permitted, normalized, and audited with before/after names.
+  perform public.zz_r24_as(owner_id);
+  update public.stores set name='  Renamed   Pause CI Store  ' where id=store_id;
+  perform public.zz_r24_back();
+  if (select name from public.stores where id=store_id) <> 'Renamed Pause CI Store' then
+    raise exception 'FAIL: seller rename normalization did not occur';
+  end if;
+  if not exists (
+    select 1 from public.audit_log
+    where actor_id=owner_id and target_type='store' and target_id=store_id
+      and action='store_name_rename'
+      and before->>'name'='Pause CI Store'
+      and after->>'name'='Renamed Pause CI Store'
+  ) then
+    raise exception 'FAIL: seller rename is not audited with before/after names';
+  end if;
+
   begin
     insert into public.stores(id,owner_id,slug,name,status,activation_status,country)
-    values(duplicate_id,gen_random_uuid(),'pause-ci-duplicate-'||owner_id,E'\t pause ci store\n','draft','verification_required','NG');
+    values(duplicate_id,gen_random_uuid(),'pause-ci-duplicate-'||owner_id,E'\t renamed pause ci store\n','draft','verification_required','NG');
   exception when unique_violation then
     duplicate_rejected := true;
   end;
