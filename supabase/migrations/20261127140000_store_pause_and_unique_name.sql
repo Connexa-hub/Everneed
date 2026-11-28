@@ -87,6 +87,8 @@ DECLARE
   v_timezone text;
   v_before jsonb;
   v_after jsonb;
+  v_store_status text;
+  v_is_official boolean;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Please sign in.';
@@ -102,10 +104,16 @@ BEGIN
     RAISE EXCEPTION 'Pause expiry must be in the future and no more than 90 days away.';
   END IF;
 
-  SELECT jsonb_build_object('paused_until', paused_until)
-    INTO v_before
+  SELECT jsonb_build_object('paused_until', paused_until),
+         status, is_official
+    INTO v_before, v_store_status, v_is_official
   FROM public.stores
-  WHERE id = v_store_id AND owner_id = auth.uid();
+  WHERE id = v_store_id AND owner_id = auth.uid()
+  FOR UPDATE;
+
+  IF v_store_status IS DISTINCT FROM 'approved' OR v_is_official IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'Only an approved non-official store can be paused.';
+  END IF;
 
   UPDATE public.stores
   SET paused_until = p_paused_until
