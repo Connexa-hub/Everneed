@@ -124,7 +124,7 @@ begin
   if exists(select 1 from public.stores where id=store_id) then
     raise exception 'FAIL: paused store remains publicly visible';
   end if;
-  perform public.zz_r24_back();
+  perform public.zz_r24_as(owner_id);
   begin
     update public.stores set paused_until=now()+interval '3 days' where id=store_id;
   exception when others then
