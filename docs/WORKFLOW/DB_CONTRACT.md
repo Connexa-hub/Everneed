@@ -312,3 +312,10 @@ For new migrations, use the exact timestamp version assigned by the staging migr
 - Migration `20261119031033_product_editor_mode_entitlement` explicitly keeps advanced product fields available on all tiers. Free/Starter use `product_editor_mode='guided'`; Growth/Pro use `full`. This is UI guidance, not a schema-field lock. Regression test 038 verifies the Free seller's capability RPC.
 
 - Internal catalogue SECURITY DEFINER trigger helpers are revoked from PUBLIC/anon/authenticated by migration `20261119031258_product_catalog_trigger_acl_hardening`; test 038 checks the ACL and then exercises the triggers through the normal insert/update path.
+
+
+## Admin store/product moderation lifecycle guards (draft, staging not yet applied)
+
+Migration `20261128171500_admin_moderation_lifecycle_guards.sql` adds `store_private.suspended_from_status` and `suspended_at`, replaces `suspend_store(p_store,p_reason)` to require a trimmed 3+ character reason and preserve pending/approved prior status, and introduces admin-only `reinstate_store(p_store,p_reason)`. Reinstatement restores the captured status, keeps `activation_status` and verification/subscription state unchanged, notifies the owner and audits the transition. Legacy suspended rows without captured state are conservatively inferred from approval evidence (approved if `approved_at` exists; otherwise pending).
+
+The migration also hardens `review_product(p_product,p_decision,p_note)`: only `pending_review` products may be decided; rejection requires a reason; publishing requires an approved store whose `private.store_live()` gate currently passes. Notifications and audit include decision and store activation context. Structural regression assertions are in `supabase/tests/042_admin_moderation_lifecycle_checks.sql`. This source is committed on a Codex draft branch; it is not yet staging-applied. Staging fixtures must be created through authenticated application/RPC flows after QA accounts are available, not by raw status writes.
