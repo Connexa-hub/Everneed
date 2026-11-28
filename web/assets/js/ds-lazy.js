@@ -2,6 +2,7 @@
    - ds-editor.js: only when a product editor page (/portal/product/…) opens (about 8 KB gzipped).
    - ds-team.js: the team/staff PREVIEW (sample data), only with the flag ?proto=roles (remembered for the tab, ?proto=off clears it).
    - app-handoff.js + app-handoff.css: the public /shop page (WEB-M10), only when /shop opens.
+   - legal.js: the public /legal pages (WEB-M06), only when /legal opens.
    If a file cannot be loaded the normal page still opens. Files load from the same folder as this script (works under /seller/assets/). */
 (function(){
   var C=window.Core;if(!C||!C.V||!C.V.portal)return;
@@ -36,5 +37,16 @@
     if(got["app-handoff.js"])return shop.apply(this,a);
     return Promise.all([loadCss("app-handoff.css"),load("app-handoff.js")]).then(function(){return C.V.shop.apply(null,a)},function(){return shop.apply(null,a)});
   };
+  /* Public /legal (WEB-M06): legal.js registers the real page. Until it has loaded, /legal calls this stub; if the file cannot load
+     (or does not replace the stub) the visitor gets a plain message, never a loop. */
+  if(!C.V.legal){
+    var legalStub=function(){
+      var a=arguments;
+      return load("legal.js").then(function(){if(C.V.legal!==legalStub)return C.V.legal.apply(null,a);throw new Error("legal.js")}).catch(function(){
+        return{layout:"pub",active:"",title:"Legal",html:'<section class="sec"><div class="w" style="max-width:760px"><h1>Legal</h1><p class="lead">This page could not be loaded. Please refresh and try again.</p></div></section>'};
+      });
+    };
+    C.V.legal=legalStub;
+  }
   window.EVLazy={editor:function(){return load("ds-editor.js")},team:function(){return load("ds-team.js")},dispatch:function(){return load("ds-dispatch.js")}};
 })();
