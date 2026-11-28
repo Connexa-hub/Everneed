@@ -1,5 +1,5 @@
--- CX-04 regression: no exposed public table or future public table default grants
--- TRUNCATE, REFERENCES, TRIGGER or MAINTAIN to anon/authenticated/PUBLIC.
+-- CX-04 regression: all public tables have RLS and no unsafe table/default privileges.
+-- Existing DML grants remain policy-reviewed; future table defaults must grant no client access.
 DO $$
 DECLARE
   r record;
@@ -31,9 +31,9 @@ BEGIN
       AND d.defaclobjtype='r'
       AND d.defaclrole='postgres'::regrole
       AND acl.grantee IN (0,'anon'::regrole::oid,'authenticated'::regrole::oid)
-      AND acl.privilege_type IN ('TRUNCATE','REFERENCES','TRIGGER','MAINTAIN')
+      AND acl.privilege_type IN ('SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER','MAINTAIN')
   ) THEN
-    RAISE EXCEPTION 'FAIL: postgres public table defaults still grant unsafe privileges';
+    RAISE EXCEPTION 'FAIL: postgres public table defaults still grant client privileges';
   END IF;
 
   -- supabase_admin is a superuser role, but postgres in this environment is not a member.
@@ -50,11 +50,11 @@ BEGIN
         AND acl.grantee IN (0,'anon'::regrole::oid,'authenticated'::regrole::oid)
         AND acl.privilege_type IN ('TRUNCATE','REFERENCES','TRIGGER','MAINTAIN')
     ) THEN
-      RAISE EXCEPTION 'FAIL: supabase_admin public table defaults still grant unsafe privileges';
+      RAISE EXCEPTION 'FAIL: supabase_admin public table defaults still grant client privileges';
     END IF;
   ELSE
     RAISE NOTICE 'CX-04 partial: supabase_admin defaults require a privileged follow-up';
   END IF;
-  RAISE NOTICE 'PASS: current public table privileges and postgres defaults are trimmed';
+  RAISE NOTICE 'PASS: public RLS and postgres client defaults are deny-by-default (supabase_admin authority separately reported)';
 END
 $$;
