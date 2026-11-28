@@ -25,6 +25,8 @@ language plpgsql as $r24_back$ begin execute 'reset role'; end; $r24_back$;
 do $r24_test$
 declare
   owner_id uuid := gen_random_uuid();
+  pending_owner_id uuid := gen_random_uuid();
+  pending_store_id text := gen_random_uuid()::text;
   non_owner_id uuid := gen_random_uuid();
   store_id text := gen_random_uuid()::text;
   duplicate_id text := gen_random_uuid()::text;
@@ -34,6 +36,7 @@ declare
   past_expiry_rejected boolean := false;
   non_owner_rejected boolean := false;
   direct_write_rejected boolean := false;
+  pending_pause_rejected boolean := false;
   index_definition text;
   create_order_definition text;
 begin
@@ -48,6 +51,25 @@ begin
 
   insert into public.store_subscriptions(store_id,plan_id,status,current_period_start,current_period_end)
     values(store_id,'plan-free','trialing',now(),now()+interval '30 days');
+
+  insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_super_admin)
+  values(pending_owner_id,'authenticated','authenticated','store-pause-pending-'||pending_owner_id||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
+  insert into public.profiles(id,name,email,role)
+  values(pending_owner_id,'Pending Store Pause CI','store-pause-pending-'||pending_owner_id||'@example.test','merchant')
+  on conflict(id) do update set role='merchant';
+  insert into public.stores(id,owner_id,slug,name,status,activation_status,country)
+  values(pending_store_id,pending_owner_id,'pause-ci-pending-'||pending_owner_id,'Pause CI Pending Store','pending','verification_required','NG');
+
+  perform public.zz_r24_as(pending_owner_id);
+  begin
+    perform public.seller_set_pause(now()+interval '2 days');
+  exception when others then
+    pending_pause_rejected := true;
+  end;
+  perform public.zz_r24_back();
+  if not pending_pause_rejected or (select paused_until from public.stores where id=pending_store_id) is not null then
+    raise exception 'FAIL: non-approved store was allowed to pause';
+  end if;
 
   if not private.store_live(store_id) then
     raise exception 'FAIL: fixture store must be live before pause';
