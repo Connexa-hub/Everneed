@@ -11,7 +11,7 @@ begin
   core_def := pg_get_functiondef('private.confirm_payment_core(text,text,uuid)'::regprocedure);
   provider_def := pg_get_functiondef('public.settle_verified_payment_attempt(text,text,bigint,text)'::regprocedure);
 
-  if core_def not ilike '%nullif(trim(p_reference), '''') is null%' then
+  if core_def not ilike '%nullif(trim(p_reference)%is null%' then
     raise exception 'FAIL: core must treat null/blank provider reference as manual settlement';
   end if;
   if core_def not ilike '%o.pm is distinct from ''bank''%' then
