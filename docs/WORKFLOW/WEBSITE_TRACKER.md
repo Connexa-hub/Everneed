@@ -709,3 +709,10 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Found duplicate numeric test prefixes across the base and active feature branches: 035 provider-neutral verification vs 035 finance allocation; 039 universal access vs 039 variant checkout; 040 PAY-01 manual confirmation vs 040 FIN-02A offer funding; 041 admin order directory vs 041 FIN-02A snapshot storage. These are distinct filenames, but their ordinal labels are no longer globally unique.
 - The #32 feature-branch build workflow invokes its finance/variant files without invoking the base 035 provider-neutral and 039 universal-access checks. Integration must preserve both suites and should move to domain-prefixed test identities rather than relying on ordinal numbers.
 - Posted the collision/invocation finding on PR #32. No changes made to #32 or shared `build.yml`.
+
+
+## 29 Nov 2026 — CX-12 migration ledger identity mapping
+
+- Inspected the staging migration ledger `name` values for all 26 versions absent from the `web-portal` expected manifest. These identify 6 variant/quota/access foundation migrations, 13 FIN-02A/FIN-03 migrations, 2 CX migrations, 1 PAY-01 migration and 3 admin-order-directory migrations. Most have matching source files on open #32/#75/#76 branches; #32 remains divergent and non-mergeable. CX-04 `cx04_public_table_privilege_trim` and CX-01 `cx01_hub_issue_dispatch_guard_fix` still need source/owner mapping.
+- The four manifest-only entries resolve to `20261123030000_official_store_public_visibility.sql`, `20261123040000_authenticated_rpc_acl_final_hardening.sql`, `20261123050000_restrict_seller_catalog_rpcs.sql`, and `20261129070000_universal_access_catalog_and_my_access.sql`.
+- Posted the ledger-name/source mapping and safe reconciliation requirement on PR #32. No migration files, manifest, or remote migration history were modified.
