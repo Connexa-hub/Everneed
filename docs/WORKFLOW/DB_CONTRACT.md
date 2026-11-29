@@ -340,3 +340,12 @@ B1 establishes the fixed permission catalogue, initial role templates, scoped ro
 - Test 039 covers catalogue, role-template protection, scope consistency, ACLs, context shape, legacy compatibility and no automatic role assignment. The `Database tests` workflow explicitly runs test 039 before the Phase 2 suite.
 
 The migration filename is later than the verified Everneed-staging migration head `20261128060724_admin_order_directory_indexes`. This is a repository restamp only. Do not apply it until the refreshed PR has passed required CI and the staging migration gate is authorized. Production remains untouched.
+
+
+## PAY-01B — shared manual settlement core guard (migration 20261129110000; not staging-applied)
+
+- `private.confirm_payment_core(p_order, p_reference, p_actor)` now treats NULL or blank references as manual settlement and requires both `orders.pm='bank'` and parent `status/payment_status='payment_reported'` before it posts settlement.
+- The trusted provider-attempt settlement caller continues to pass the provider reference after its attempt/order/snapshot/amount/currency validation. The core guard does not reject that non-empty-reference provider path.
+- CI regression test: `supabase/tests/045_payment_core_manual_bank_guard_checks.sql` (structural assertion of the guard and provider caller). It is wired into Database tests after test 040.
+- **Applied to staging: NO.** Stacked follow-up against PAY-01 PR #75; migration is not to be applied until #75 is integrated and coordinator sequencing/CI approves. Production untouched.
+- Full positive/negative settlement behavior with order fixtures remains a staging smoke gate; this CI test is structural, not a simulated financial transaction.
