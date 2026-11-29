@@ -340,3 +340,21 @@ B1 establishes the fixed permission catalogue, initial role templates, scoped ro
 - Test 039 covers catalogue, role-template protection, scope consistency, ACLs, context shape, legacy compatibility and no automatic role assignment. The `Database tests` workflow explicitly runs test 039 before the Phase 2 suite.
 
 The migration filename is later than the verified Everneed-staging migration head `20261128060724_admin_order_directory_indexes`. This is a repository restamp only. Do not apply it until the refreshed PR has passed required CI and the staging migration gate is authorized. Production remains untouched.
+
+
+## PAY-01B — shared manual settlement core guard (migration 20261129110000; not staging-applied)
+
+- `private.confirm_payment_core(p_order, p_reference, p_actor)` now treats NULL or blank references as manual settlement and requires both `orders.pm='bank'` and parent `status/payment_status='payment_reported'` before it posts settlement.
+- The trusted provider-attempt settlement caller continues to pass the provider reference after its attempt/order/snapshot/amount/currency validation. The core guard does not reject that non-empty-reference provider path.
+- CI regression test: `supabase/tests/045_payment_core_manual_bank_guard_checks.sql` (structural assertion of the guard and provider caller). It is wired into Database tests after test 040.
+- **Applied to staging: NO.** Stacked follow-up against PAY-01 PR #75; migration is not to be applied until #75 is integrated and coordinator sequencing/CI approves. Production untouched.
+- Full positive/negative settlement behavior with order fixtures remains a staging smoke gate; this CI test is structural, not a simulated financial transaction.
+
+
+## Order item variant options snapshot — migration 20261129120000 (Codex; not staging-applied)
+
+- Canonical schema adds `public.order_items.variant_options jsonb NOT NULL DEFAULT '{}'::jsonb`. It stores the selected variant attributes as an object (for example `{"colour":"Red"}`) on the order-item snapshot, alongside legacy `size`.
+- This schema field is a display/snapshot contract only. Variant-aware checkout is still pending on `web-portal`; the broader variant-checkout migration is separately drafted in PR #32. Do not infer that variants are enforced for pricing, stock or payment. This migration intentionally restores the field needed by the hub board without importing that entire draft feature.
+- Read-only staging check on `vjiadqygpyebpisxslbx` found the column already present with the same JSONB/default/not-null definition; existing rows contain empty objects. That is undocumented staging schema drift. The migration uses `ADD COLUMN IF NOT EXISTS` and repairs default/nullability for replay-safe convergence.
+- Test 046 checks the column type, default, not-null property and object-valued contents. CI wires it after test 045.
+- **Applied to staging: NO.** This migration must go through the owner-approved staging migration workflow after CI and coordinator sequencing. Production was not inspected or changed.
