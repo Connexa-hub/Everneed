@@ -16,7 +16,7 @@
     dispatch:["Nothing ready to dispatch","A parcel appears here after every seller on the order has been consolidated."],
     out:["Nothing on the way","Orders you dispatch from the hub appear here."],
     issue:["No problems recorded","Orders with missing or damaged items appear here."]};
-  var Q="orders?select=id,status,route,at,cust,seller_orders(id,status,handed_over_at,hub_received_at,hub_check,stores(name),order_items(id,name,size,qty,variant_options)),deliveries(status,courier_name,courier_phone,parcel_label,dispatched_at)&route=eq.hub&status=in.(paid,confirmed,preparing,ready_for_delivery,out_for_delivery)&order=at.desc&limit="+CAP;
+  var Q="orders?select=id,status,route,at,cust,seller_orders(id,status,handed_over_at,hub_received_at,hub_check,stores(name),order_items(id,name,size,qty)),deliveries(status,courier_name,courier_phone,parcel_label,dispatched_at)&route=eq.hub&status=in.(paid,confirmed,preparing,ready_for_delivery,out_for_delivery)&order=at.desc&limit="+CAP;
   var F={g:"check"},ROWS=[];
 
   function one(x){return Array.isArray(x)?x[0]||null:x||null}
