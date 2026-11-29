@@ -312,3 +312,23 @@ For new migrations, use the exact timestamp version assigned by the staging migr
 - Migration `20261119031033_product_editor_mode_entitlement` explicitly keeps advanced product fields available on all tiers. Free/Starter use `product_editor_mode='guided'`; Growth/Pro use `full`. This is UI guidance, not a schema-field lock. Regression test 038 verifies the Free seller's capability RPC.
 
 - Internal catalogue SECURITY DEFINER trigger helpers are revoked from PUBLIC/anon/authenticated by migration `20261119031258_product_catalog_trigger_acl_hardening`; test 038 checks the ACL and then exercises the triggers through the normal insert/update path.
+
+## Universal Access B1 foundation — 2026-11-29
+
+Migration: `20261129070000_universal_access_catalog_and_my_access.sql`
+PR: #49 — `codex/universal-access-phase-b1`
+
+Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
+
+B1 establishes the fixed permission catalogue, initial role templates, scoped role assignments table, database role-template assignment guard, and read-only `public.my_access()` context introspection.
+
+- Platform and store contexts remain isolated; partner contexts use explicit partner scope.
+- `my_access()` returns canonical `scope_id` and `scope_name`; store contexts also expose `store_id` and `store_name` compatibility aliases.
+- Protected `platform_owner` and `store_owner` templates are non-assignable through ordinary assignment writes. Template activity and role/plane/scope consistency are checked by database guards.
+- Access catalogue and assignment tables are not directly exposed to anon/authenticated clients. `my_access()` is executable by authenticated callers only.
+- The migration intentionally restores the existing baseline `USAGE` grant on schema `private` to anon, authenticated and service_role. This preserves existing storefront RLS and trigger helper behavior; it does not grant client execution on the new private guard functions.
+- `my_access()` is context discovery only. It is not an authorization substitute. Protected RPCs and RLS policies must independently enforce live membership, permission, resource ownership, scope and state.
+- No roles are auto-assigned. The separate B1.5 follow-up owns privileged, audited, idempotent role provisioning and its no-self-grant/cross-plane tests.
+- Test 039 covers catalogue, role-template protection, scope consistency, ACLs, context shape, legacy compatibility and no automatic role assignment. The `Database tests` workflow explicitly runs test 039 before the Phase 2 suite.
+
+The migration filename is later than the verified Everneed-staging migration head `20261128060724_admin_order_directory_indexes`. This is a repository restamp only. Do not apply it until the refreshed PR has passed required CI and the staging migration gate is authorized. Production remains untouched.
