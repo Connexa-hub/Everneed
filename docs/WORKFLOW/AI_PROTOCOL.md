@@ -1,5 +1,5 @@
 # Everneed AI protocol
-**Canonical collaboration rules | 25 Nov 2026**
+**Canonical collaboration rules | Owner direction updated 29 Nov 2026**
 
 Read `PROJECT_STANDARD_AND_ROADMAP.md`, `AI_COORDINATION_STANDARD.md`, `BACKEND_ONLY_ROADMAP.md`, and the current `WEBSITE_TRACKER.md` before acting. Detailed accepted contracts and migrations remain authoritative for implementation details.
 
@@ -12,10 +12,12 @@ Read `PROJECT_STANDARD_AND_ROADMAP.md`, `AI_COORDINATION_STANDARD.md`, `BACKEND_
 - All tests and fixtures on Everneed-staging (`vjiadqygpyebpisxslbx`). Production `zpgasfweaixwsktlueje` and real users/data remain protected. Production release/migration requires owner approval.
 - Never commit secrets, private keys, keystores or service-role keys.
 
-## 2. Team boundary
-**Ten Claude agents total:** Claude 1–9 are specialist builders for all web/app frontend work. **Claude 10 is the tenth agent and master planner/coordinator**—researcher, analyst, design strategist, task planner/delegator, moderator, reviewer, debugger/QA lead and end-to-end integrator. Claude 10 coordinates the nine builders; it is not an extra agent outside the ten and cannot override owner decisions.
+## 2. Team boundary and integrators
+**Claude 1–9** are specialist frontend builders. **Claude 10** remains the master planner/coordinator, product/design strategist, cross-agent reviewer, QA lead and end-to-end integrator. Claude 10 coordinates the nine builders and cannot override owner decisions.
 
-**ChatGPT/Codex owns backend only:** database/schema/migrations, RLS, RPC, Edge Functions, payment/finance/order/logistics domain rules, server-side permissions, CI backend checks, staging tests, contracts and security. Frontend agents must not invent contracts or author backend logic; submit a structured request and wait for a contract. Backend response must be handoff-ready and include tests.
+**Codex 1 and Codex 2 are both full-stack contributors and integration reviewers.** They may receive and execute tasks from one another or Claude 10; own frontend and backend implementation; review frontend-agent and Codex PRs; fix integration issues; and merge approved PRs into `web-portal` after independent review and required CI checks pass. Codex 2 is not merely a fallback coordinator. Coordinate task claims and avoid overlapping ownership. Backend work includes database/schema/migrations, RLS, RPCs, Edge Functions, payment/finance/order/logistics rules, server-side permissions, backend CI, contracts and staging verification.
+
+Frontend agents continue to own their assigned UI lanes. They must not independently alter schema, migrations, RLS, functions, payment logic, CI database workflows or backend contracts without an explicit Codex handoff.
 
 ## 3. Standards
 - Backend is authority. UI gating is not security. Deny by default; check live membership, resource ownership/scope, permission and state at each protected server operation.
@@ -25,10 +27,12 @@ Read `PROJECT_STANDARD_AND_ROADMAP.md`, `AI_COORDINATION_STANDARD.md`, `BACKEND_
 - Keep low/mid Android/WebView support, 360–412px layouts, low data, accessible contrast and 44px touch targets. Verify desktop as well.
 - Native/web session is unified; one refresh lock and logout propagation. Build-stamped environment only; no hostname inference for native builds. Staging artifacts must never contain production project reference.
 
-## 4. Completion and release
-A task is DONE only after tests and evidence, CI, mobile/desktop checks where relevant, real staging behavior verified, tracker updated with commit and limitations. For backend: migration replay, SQL/RLS regression, staging result and DB_CONTRACT update. For frontend: true loading/empty/error/success states, API contracts, accessibility/responsive evidence.
-Release: PR `web-portal → main`, reviewed CI and owner approval. Update tracker. No direct deploy claims unless verified.
+## 4. Review, merge and release
+- A Codex integrator or Claude 10 may merge into `web-portal` only after reviewing the complete diff, confirming task/contract ownership, checking for security/data risks, verifying the PR description and required checks, and ensuring no unresolved blocking review threads or merge conflicts. Require the repository's mandatory CI checks; do not bypass protections or use admin overrides.
+- If review is not clean, request changes and leave the PR open. Record reviewer, merge SHA, tests and limitations in the tracker.
+- A task is DONE only after tests and evidence, CI, mobile/desktop checks where relevant, real staging behavior verified, tracker updated with commit and limitations. For backend: migration replay, SQL/RLS regression, staging result and DB_CONTRACT update. For frontend: true loading/empty/error/success states, API contracts, accessibility/responsive evidence.
+- Production remains separate: PR `web-portal → main`, reviewed CI and explicit owner approval for release, production migrations or deployment. No direct deploy claims unless verified.
 
 ## 5. Handoffs
 Use concise docs: **Summary; owner/lane; files; contract/version (inputs/outputs, permissions/scopes, states/errors); mock vs live; tests/evidence; gaps/risks; requested next action.** Update tracker and the contract, not a separate long-lived narrative report.
-Claude 10 moderates conflicts using accepted contracts and records owner decisions. If a standard needs change, propose it with rationale; do not silently diverge.
+Claude 10 moderates cross-agent conflicts; Codex 1/2 coordinate full-stack work and integration. All route product/security decisions that exceed accepted contracts to the owner.
