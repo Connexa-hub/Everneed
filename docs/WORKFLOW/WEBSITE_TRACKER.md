@@ -622,3 +622,97 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
 - `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
 - Production database and `main` remain untouched.
+
+
+## 29 Nov 2026 — Codex 2 backend task claim: CX-12 database test coverage
+
+- **Claim:** CX-12 | P2 | Codex 2 | `codex2/cx12-db-test-coverage-claim` | PR to `web-portal`.
+- **Scope:** inspect the canonical migration/test inventory; wire the provider-neutral verification regression `supabase/tests/035_provider_agnostic_verification_checks.sql`; audit regression coverage for migrations newer than 038; preserve test steps already introduced by PAY-01 #75, PAY-01B/CX-17 #87 and B1.5 #91.
+- **Current evidence:** current `web-portal` `.github/workflows/build.yml` runs test 039 plus legacy 016–038 checks, but does not invoke test 035. The new tests 040, 045, 058 and 059 are currently present only on open PR branches, not the integration branch.
+- **Coordination gate:** claim-only PR; no workflow or migration edits until staging/repository migration parity is reconciled and #75, #87 and #91 are integrated (or ChatGPT/Codex confirms a safe sequencing plan). This avoids concurrent edits to `build.yml` and the migration manifest while preserving a distinct owner for the coverage audit.
+- **New blocker discovered:** staging has 82 migration versions while the current `web-portal` manifest has 60 files; 26 staging-applied versions are absent and four manifest versions are not applied. The detailed reconciliation is reported on PR #32. CX-12 will not attempt to repair migrations already owned by the active PR32/related backend work.
+- **Acceptance:** clean migration replay; each committed regression test has an explicit CI invocation or a documented reason for exclusion; test names and migration versions agree; CI green on refreshed `web-portal`; DB_CONTRACT/tracker evidence updated. Staging remains read-only unless a separately approved staging test is needed; production untouched.
+
+
+## 29 Nov 2026 — CX-12 interim database test coverage audit (Codex 2)
+
+- **Status:** IN PROGRESS. Claim PR #93; branch `codex2/cx12-db-test-coverage-claim`. No shared CI, migration or SQL files changed.
+- **Current `web-portal` CI invokes:** 016, 017, 018, 019 Turnstile ACL, 027–034, 036–039, anonymous smoke and Phase 2 checks.
+- **Confirmed omitted tests:** `026_payment_lifecycle_schema_checks.sql` and `035_provider_agnostic_verification_checks.sql` are read-only SQL regression tests present in the repository but not invoked by `.github/workflows/build.yml`. Both should be considered for CI once their dependencies are confirmed in clean replay.
+- **Additional omitted legacy tests:** `019_regional_policy_and_store_verification_gate.sql`, 020, 021, 022 and 023 are not invoked. These use pgTAP-style helpers and need a local replay/run assessment before being added; do not blindly wire them based on filenames alone.
+- **Branch additions awaiting integration:** #75 adds test 040 (manual confirmation/cancellation); #87 adds tests 045 and 058 (shared settlement guard and variant-options schema); #91 adds test 059 (QA provisioning). PR #32 adds a separate finance/variant suite, tests 034–057 plus 039, and changes the database workflow substantially. These must be reconciled against current `web-portal` before a single canonical CI test list is produced.
+- **No-overlap gate:** #75, #87, #91 and #32 all touch `.github/workflows/build.yml` and/or `migrations-check.yml`. Codex 2 will not modify those shared workflows while their changes remain open. PR #32 is currently diverged and non-mergeable; do not take its CI patch wholesale.
+- **Next:** after owners integrate or explicitly sequence the active PRs, add the omitted safe tests, establish an explicit CI manifest so a newly committed SQL test cannot silently be skipped, and run the complete local Supabase replay/test job.
+- **Environment:** no staging writes, no production access, no migration application.
+
+
+## 29 Nov 2026 — CX-12 staging read-only prechecks for omitted tests
+
+- Executed read-only SQL equivalents of every assertion in `026_payment_lifecycle_schema_checks.sql` against Everneed-staging (`vjiadqygpyebpisxslbx`): all assertions returned true. This covered private payment table presence, RLS, no direct SELECT grants for anon/authenticated/service_role, checkout snapshot columns/immutability trigger, one-active-attempt index, provider-reference uniqueness, provider-event idempotency and refund idempotency.
+- Executed read-only SQL equivalents of every assertion in `035_provider_agnostic_verification_checks.sql` against staging: all assertions returned true. Legacy public/private Ninja event tables are absent; provider-neutral table/columns, human-review state and dedupe index are present.
+- **Evidence boundary:** these were read-only equivalent queries, not execution of the SQL test files in CI or on staging. They show the current staging schema satisfies the tests' assertions, not that the tests are already wired or replay-safe on a clean local database.
+- **Recommendation:** add 026 and 035 to the database CI job after current workflow-owning PRs are integrated; run them after migration replay. Keep 019–023 in the compatibility review until their pgTAP helpers and fixture assumptions are validated in local CI.
+
+
+## 29 Nov 2026 — CX-12 legacy test compatibility classification
+
+- Read-only staging assertion prechecks for tests 019, 021 and 023 currently pass: regional policy/verification objects and grants exist; the split public/signed-in policy read policies exist; Nigeria has four enabled required checks; and the managed category catalogue has 22 unique, well-formed rows.
+- Test 020 is stale against current staging: it expects the obsolete single policy `policy documents read` (actual count 0); the current contract has two policies, `policy documents public read` and `policy documents signed-in read` (actual count 2). Update the assertion to the accepted split-policy contract before CI wiring.
+- Test 022 is stale/fragile: it searches `submit_store(text)` source for exact fragments `order by d.effective_at desc,d.version desc` and `pa.policy_document_id=current_doc.id`. Current function aliases the inner relation as `d2` and joins acceptance to `d.id`; staging read-only checks return false for both exact-string searches even though the function does select the latest effective policy and compare the accepted document ID. Replace exact text matching with semantic/behavioural assertions.
+- Therefore, do not add 020 or 022 to CI unchanged. Tests 019/021/023 are candidates after verifying local pgTAP extension/search-path availability and clean replay. These results are prechecks, not execution of the SQL test files.
+
+
+## 29 Nov 2026 — CX-12 test repair and isolated CI coverage
+
+- Rewrote legacy SQL tests 019–023 as read-only `DO` assertions, removing their dependency on pgTAP helper functions that are not installed in the current staging database. Updated 020 to the current split policy-read contract and current approval notification; updated 022 to be alias/whitespace tolerant while checking latest-effective ordering and accepted document identity.
+- Executed each updated SQL test file (019–023) against Everneed-staging through read-only queries. All five completed without exceptions. No fixture writes or persistent DB changes.
+- Added independent workflow `.github/workflows/db-legacy-regressions.yml` to replay the repository migrations in a fresh local Supabase stack and execute 019–023, 026 and 035. This avoids editing the shared `build.yml` while #32/#75/#87/#91 still overlap there. The workflow's GitHub Actions result is pending after PR update.
+- Test 026 and 035 assertion-equivalent read-only prechecks passed on staging earlier; the new workflow executes the actual SQL test files on clean replay.
+- Remaining scope: reconcile migration manifest and active PR integration before consolidating all DB tests into the primary build job; add 040, 045, 058 and 059 after their owning migrations land; do not mark CX-12 complete until fresh-replay CI passes and tracker/DB contract evidence is reviewed.
+
+
+## 29 Nov 2026 — CX-12 clean-replay CI correction notes
+
+- First fresh replay exposed test 020 assuming no whitespace around the `activation_status = 'verification_required'` assignment. The check now uses a whitespace-tolerant SQL regex; clean replay subsequently passed 019, 020 and 021.
+- The next clean replay exposed test 022 assuming only the later hardened function alias (`d`) while the replayed migration chain retained `current_doc` in the original 022 definition. The assertion now accepts either documented alias form while still requiring latest-effective ordering and the acceptance-to-document join.
+- The corrected 022 file passed a read-only execution against staging. A new clean-replay CI run for the updated head is in progress; do not treat earlier failed runs as current validation.
+
+
+## 29 Nov 2026 — CX-12 clean-replay workflow green
+
+- GitHub Actions run **46293197815** (`Database legacy regression coverage`) completed **successfully** at commit `aa0ad169b64062c25edf680cb6f797568ce6c2d1`.
+- The run started a fresh local Supabase stack, replayed the full current repository migration directory, and passed all seven SQL test files: 019, 020, 021, 022, 023, 026 and 035.
+- Primary build workflow at that commit also completed successfully. A documentation-only tracker update follows this recorded test evidence; the current-head rerun is still in progress.
+- CX-12 remains **IN PROGRESS**, not DONE: the additional tests introduced by #75/#87/#91 and finance/variant work in #32 still need integration into the canonical CI matrix, and migration-history parity must be reconciled before broader E2E acceptance.
+
+
+## 29 Nov 2026 — CX-12 latest-head validation and migration parity refresh
+
+- Rechecked PR #93 head `0d56b9f0cf9cdc47d72a8daf0ee4ee99a4c33afd`: all required checks are green — Database tests, Install and test, Cloudflare Pages, and Legacy database regression tests. APK is skipped by workflow policy. PR remains draft/open and mergeable.
+- Latest legacy regression workflow run **46293373054** completed successfully on that exact head. The earlier pending note above is superseded by this result.
+- Repeated the staging-vs-`web-portal` migration ledger comparison: staging has 82 versions; the workflow's expected manifest has 60. **26 staging versions are absent from the manifest**: `20261119141116`, `20261119141117`, `20261119141119`, `20261119141121`, `20261119141123`, `20261119141124`, `20261119145018`, `20261119152038`, `20261120195940`, `20261120200044`, `20261120200326`, `20261120200436`, `20261120200530`, `20261120200620`, `20261120203848`, `20261120204156`, `20261120204331`, `20261120204701`, `20261122081311`, `20261122140408`, `20261127110139`, `20261127123323`, `20261128053053`, `20261128060205`, `20261128060320`, `20261128060724`.
+- **Four manifest entries are absent from staging history**: `20261123030000`, `20261123040000`, `20261123050000`, `20261129070000`. Do not infer they were applied merely because they appear in the manifest. These counts reflect migration-ledger version comparison, not proof that each missing source file is unavailable elsewhere.
+- This remains a P0 integration blocker. The migration-check workflow validates the repository file list against a hard-coded expected manifest; it does not compare the remote staging ledger. Do not apply or repair migrations from this audit; first map every staging-only version to its canonical source, confirm the missing manifest versions' intended status, and agree an owner-reviewed reconciliation plan.
+
+
+## 29 Nov 2026 — CX-12 cross-branch test inventory review
+
+- Reviewed changed test filenames and CI invocations across #32, #75, #76, #87 and #91. #32's feature branch contains both `034_finance_journal_input_hardening_checks.sql` and `034_seller_onboarding_entitlements_and_quotas_checks.sql`, and both `035_fin02a_allocation_math_checks.sql` and `035_provider_agnostic_verification_checks.sql`. Its build workflow invokes the finance 034/035 files but does not invoke the provider-neutral 035 test.
+- #32 also replaces the base `039_universal_access_foundation_checks.sql` with `039_variant_checkout_contract_checks.sql`; the feature workflow invokes the variant test, but no universal-access foundation test invocation was found. This risks silently dropping the #49/B1 access regression when integrating #32.
+- Posted this finding to #32. Requested explicit invocation/preservation of both omitted regression contracts or durable unique renaming and corresponding workflow references. No changes made to #32.
+- Other PR-owned tests to preserve on eventual integration: #75 `040_payment_manual_confirm_cancel_guard_checks.sql`; #76 `041_admin_order_directory_rpc_checks.sql`; #87 `045_payment_core_manual_bank_guard_checks.sql` and `058_order_item_variant_options_schema_checks.sql`; #91 `059_universal_access_qa_provisioning_checks.sql`. Numeric prefixes alone are not unique across feature branches; integration must use exact filename references and a single canonical inventory.
+
+
+## 29 Nov 2026 — CX-12 test identity collision audit
+
+- Latest PR #93 head `26e6734f1ca648b5310d79d653428e6c355dddb2` has all required checks green: Database tests, Install and test, Cloudflare Pages and Legacy database regression tests; APK skipped.
+- Found duplicate numeric test prefixes across the base and active feature branches: 035 provider-neutral verification vs 035 finance allocation; 039 universal access vs 039 variant checkout; 040 PAY-01 manual confirmation vs 040 FIN-02A offer funding; 041 admin order directory vs 041 FIN-02A snapshot storage. These are distinct filenames, but their ordinal labels are no longer globally unique.
+- The #32 feature-branch build workflow invokes its finance/variant files without invoking the base 035 provider-neutral and 039 universal-access checks. Integration must preserve both suites and should move to domain-prefixed test identities rather than relying on ordinal numbers.
+- Posted the collision/invocation finding on PR #32. No changes made to #32 or shared `build.yml`.
+
+
+## 29 Nov 2026 — CX-12 migration ledger identity mapping
+
+- Inspected the staging migration ledger `name` values for all 26 versions absent from the `web-portal` expected manifest. These identify 6 variant/quota/access foundation migrations, 14 FIN-02A/FIN-03 migrations, 2 CX migrations, 1 PAY-01 migration and 3 admin-order-directory migrations. Most have matching source files on open #32/#75/#76 branches; #32 remains divergent and non-mergeable. CX-04 `cx04_public_table_privilege_trim` and CX-01 `cx01_hub_issue_dispatch_guard_fix` still need source/owner mapping.
+- The four manifest-only entries resolve to `20261123030000_official_store_public_visibility.sql`, `20261123040000_authenticated_rpc_acl_final_hardening.sql`, `20261123050000_restrict_seller_catalog_rpcs.sql`, and `20261129070000_universal_access_catalog_and_my_access.sql`.
+- Posted the ledger-name/source mapping and safe reconciliation requirement on PR #32. No migration files, manifest, or remote migration history were modified.

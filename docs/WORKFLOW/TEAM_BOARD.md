@@ -1,5 +1,5 @@
-# Team board: Claude 1-9, Codex and Claude 10
-**Owner: Claude 10 (integration controller) | Refreshed 27 Nov 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production untouched.**
+# Team board: Claude 1–10, Codex 1 and Codex 2
+**Owner coordination: Claude 10 | Full-stack engineering/integration: Codex 1 + Codex 2 | Updated 29 Nov 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production untouched.**
 
 Single source for who does what. Find your row below, do **Now**, then **Next**. Backend asks live in `docs/WORKFLOW/CODEX_REQUESTS.md`.
 
@@ -7,10 +7,10 @@ Single source for who does what. Find your row below, do **Now**, then **Next**.
 1. Read `AI_PROTOCOL.md`, `PROJECT_STANDARD_AND_ROADMAP.md`, and your task's contract before coding.
 2. Work on your own branch. Before opening or updating a PR, **merge latest `web-portal` into it** (no force-push). Never push to `web-portal` or `main`. `web-portal` is protected: PR only, and "Install and test" plus "Database tests" must pass.
 3. Staging only. Never touch production. No secrets, tokens or test passwords in code, commits, logs, screenshots or PR text. The owner gives test credentials to your session privately.
-4. Do not edit `supabase/`, RLS, RPCs, payment or finance logic. Missing backend means a BACKEND REQUEST to Claude 10. Never fake balances, metrics, permissions or payment states. Mocks are labelled MOCK.
+4. Claude 1–9 stay within their frontend lanes. Backend, Supabase, RLS, RPC, Edge Function, payment/finance logic and backend CI are owned by Codex 1/2. Frontend agents send structured backend requests to either Codex contributor; never fake balances, metrics, permissions or payment states. Mocks are labelled MOCK.
 5. Do not edit files another agent owns (below). New pages go in new files, loaded lazily through `ds-lazy.js`. **Eager bundle budget is 225 KB gzipped; CI fails above it.**
 6. Report only tests that really ran. UI changes need 360 px and desktop screenshots. Update **your own row in this file**, not `WEBSITE_TRACKER.md`.
-7. The PR description must match the diff. Hand off with: task ID, branch, head SHA, files, tests and results, screenshots, limitations, backend dependencies, ready YES/NO. Claude 10 reviews the diff and is the only one who merges.
+7. The PR description must match the diff. Hand off with: task ID, branch, head SHA, files, tests and results, screenshots, limitations, backend dependencies, ready YES/NO. Claude 10 or Codex 1/2 may independently review; Codex 1/2 may merge approved PRs into `web-portal` after required CI passes and branch protections are satisfied. Production remains owner-controlled.
 
 **File ownership:** `admin.js`, `ds-admin.js` routing/nav = Claude 4. `workspace.js`, `ds-seller.js`, `ds-editor.js` = Claude 1. `shared/supa.js`, `shared/config.js`, `ds-app.js`, `ds-access.js`, `appshell.js`, `android/`, native auth = Claude 2. Root `js/` shopper app = Claude 3.
 
@@ -25,7 +25,12 @@ Single source for who does what. Find your row below, do **Now**, then **Next**.
 - **Both fixture products now have 0 available stock**, so shopper checkout cannot be tested on them (CX-15 below).
 - Codex fixed two real bugs on staging: `hub_receive()` (wrong notify helper) and `dispatch()` (blocked state transition). Rejecting an empty courier name is in PR #62.
 
-## Codex status (backend owner)
+## Codex status (two full-stack contributors and integrators)
+| Contributor | Responsibility / current focus |
+|---|---|
+| **Codex 1** | Full-stack implementation, backend/Supabase ownership, task handoffs to Codex 2, PR review and approved `web-portal` integration. |
+| **Codex 2** | Full-stack implementation, frontend-agent PR review/integration, backend/Supabase work, CI and tracker maintenance. Current claim: CX-12 / PR #93. |
+
 | ID | Status |
 |---|---|
 | CX-01 fixtures | Mostly done on staging. Negative payout row not possible. PR #62 (draft) waits on #61 |
@@ -33,9 +38,12 @@ Single source for who does what. Find your row below, do **Now**, then **Next**.
 | CX-03 dispatcher contract | Design merged (#50). Implementation comes after B1 |
 | CX-04 privileges | TRUNCATE, TRIGGER, REFERENCES revoked on staging, CI test added in PR #61 (draft). Broad DML and default ACLs still open |
 | CX-05 to CX-14 | No update yet |
+| **CX-12 DB test coverage** | **IN PROGRESS — Codex 2**, branch `codex2/cx12-db-test-coverage-claim`, PR #93. Static audit found tests 026 and 035 omitted from current CI; 019–023 also absent and need execution-safety review. Implementation of shared `build.yml` remains gated on #75/#87/#91 integration. |
 | **CX-15 (new)** | Add fresh stock or a dedicated QA product for shopper checkout tests, since fixtures consumed the 10 units |
 
 ## Assignments
+Claude 10 coordinates Claude 1–9. Codex 1 and Codex 2 are both active full-stack contributors and reviewers; either may take a task from the other, review frontend-agent work and integrate approved PRs to `web-portal` under the merge gates in `AI_PROTOCOL.md`.
+
 | Agent | PR / branch | State |
 |---|---|---|
 | Claude 1 | #54 `claude/agent-1/s11-store-settings`; S12 `claude/agent-1/s12-notifications-centre` (stacked on #54) | #54 ready for review. S12 notifications page ready for review once #54 merges |

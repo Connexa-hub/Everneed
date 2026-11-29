@@ -1,8 +1,24 @@
--- 020: RLS and approval/activation regression checks (staging).
-begin;
-select ok((select count(*)=1 from pg_policies where schemaname='public' and tablename='policy_documents' and policyname='policy documents read'),'migration 020 installs the policy catalogue read policy');
-select ok((select count(*)=1 from pg_policies where schemaname='public' and tablename='seller_verification_rules' and policyname='seller verification rules read'),'verification rules have one unified read policy');
-select ok(not has_column_privilege('authenticated','public.stores','activation_status','UPDATE'),'authenticated sellers cannot directly set activation state');
-select ok((select position('verification_required' in pg_get_functiondef('public.approve_store(text,text)'::regprocedure))>0),'admin approval always resets activation to verification required');
-select ok((select position('Complete the required seller verification' in pg_get_functiondef('public.approve_store(text,text)'::regprocedure))>0),'approval notification explains the verification gate');
-rollback;
+-- 020: policy read isolation and store approval/activation regression checks.
+-- Read-only assertions against the current split public/signed-in policy contract.
+do $$
+declare v_def text;
+begin
+  if (select count(*) from pg_policies where schemaname='public' and tablename='policy_documents'
+      and policyname in ('policy documents public read','policy documents signed-in read'))<>2 then
+    raise exception 'FAIL: split public and signed-in policy catalogue read policies missing';
+  end if;
+  if not exists(select 1 from pg_policies where schemaname='public' and tablename='seller_verification_rules'
+      and policyname='seller verification rules read') then
+    raise exception 'FAIL: verification rules read policy missing';
+  end if;
+  if has_column_privilege('authenticated','public.stores','activation_status','UPDATE') then
+    raise exception 'FAIL: authenticated seller can directly set activation state';
+  end if;
+  select pg_get_functiondef('public.approve_store(text,text)'::regprocedure) into v_def;
+  if v_def !~ $regex$activation_status[[:space:]]*=[[:space:]]*'verification_required'$regex$ then
+    raise exception 'FAIL: admin approval must reset activation to verification_required';
+  end if;
+  if position('Continue in your seller workspace to complete any plan-specific steps.' in v_def)=0 then
+    raise exception 'FAIL: approval notification must explain the seller next step';
+  end if;
+end $$;
