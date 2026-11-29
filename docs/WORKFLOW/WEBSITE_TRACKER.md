@@ -630,3 +630,10 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 | PAY-01 manual payment/cancellation safety | IN PROGRESS | ChatGPT/Codex | `codex/payment-confirm-cancel-guards` | Admin confirmation must be bank-transfer only and require buyer-reported state; paid/partially-refunded orders cannot be cancelled before refund completion. Preserve verified Paystack path. Migration, SQL regression, DB contract and staging evidence required. |
 
 **Initial audit evidence (Everneed-staging only):** `admin_confirm_payment` previously called shared confirmation core without checking method or `payment_reported` state; cancellation core could mark paid orders cancelled and generate only an `approved` refund record. Paystack settlement path uses a verified payment attempt and separate journal-posting routine. Migration/test are in the active branch; staging verification pending. No production inspection or changes.
+
+
+## Active backend claim — PAY-01B (29 Nov 2026)
+
+| Task | Status | Owner | Branch | Scope / gate |
+|---|---|---|---|---|
+| PAY-01B shared manual settlement core guard | IN PROGRESS | ChatGPT/Codex | `codex/pay01-core-bank-guard` (stacked on #75) | Manual/no-reference settlement requires bank + buyer-reported state; verified provider attempt path retains its reference. Migration `20261129110000`, regression test `045`, CI and DB_CONTRACT updated. Not staging-applied; coordinator sequencing and CI pending. |
