@@ -632,3 +632,15 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - **Coordination gate:** claim-only PR; no workflow or migration edits until staging/repository migration parity is reconciled and #75, #87 and #91 are integrated (or ChatGPT/Codex confirms a safe sequencing plan). This avoids concurrent edits to `build.yml` and the migration manifest while preserving a distinct owner for the coverage audit.
 - **New blocker discovered:** staging has 82 migration versions while the current `web-portal` manifest has 60 files; 26 staging-applied versions are absent and four manifest versions are not applied. The detailed reconciliation is reported on PR #32. CX-12 will not attempt to repair migrations already owned by the active PR32/related backend work.
 - **Acceptance:** clean migration replay; each committed regression test has an explicit CI invocation or a documented reason for exclusion; test names and migration versions agree; CI green on refreshed `web-portal`; DB_CONTRACT/tracker evidence updated. Staging remains read-only unless a separately approved staging test is needed; production untouched.
+
+
+## 29 Nov 2026 — CX-12 interim database test coverage audit (Codex 2)
+
+- **Status:** IN PROGRESS. Claim PR #93; branch `codex2/cx12-db-test-coverage-claim`. No shared CI, migration or SQL files changed.
+- **Current `web-portal` CI invokes:** 016, 017, 018, 019 Turnstile ACL, 027–034, 036–039, anonymous smoke and Phase 2 checks.
+- **Confirmed omitted tests:** `026_payment_lifecycle_schema_checks.sql` and `035_provider_agnostic_verification_checks.sql` are read-only SQL regression tests present in the repository but not invoked by `.github/workflows/build.yml`. Both should be considered for CI once their dependencies are confirmed in clean replay.
+- **Additional omitted legacy tests:** `019_regional_policy_and_store_verification_gate.sql`, 020, 021, 022 and 023 are not invoked. These use pgTAP-style helpers and need a local replay/run assessment before being added; do not blindly wire them based on filenames alone.
+- **Branch additions awaiting integration:** #75 adds test 040 (manual confirmation/cancellation); #87 adds tests 045 and 058 (shared settlement guard and variant-options schema); #91 adds test 059 (QA provisioning). PR #32 adds a separate finance/variant suite, tests 034–057 plus 039, and changes the database workflow substantially. These must be reconciled against current `web-portal` before a single canonical CI test list is produced.
+- **No-overlap gate:** #75, #87, #91 and #32 all touch `.github/workflows/build.yml` and/or `migrations-check.yml`. Codex 2 will not modify those shared workflows while their changes remain open. PR #32 is currently diverged and non-mergeable; do not take its CI patch wholesale.
+- **Next:** after owners integrate or explicitly sequence the active PRs, add the omitted safe tests, establish an explicit CI manifest so a newly committed SQL test cannot silently be skipped, and run the complete local Supabase replay/test job.
+- **Environment:** no staging writes, no production access, no migration application.
