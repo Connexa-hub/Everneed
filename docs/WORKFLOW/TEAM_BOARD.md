@@ -38,7 +38,7 @@ Single source for who does what. Find your row below, do **Now**, then **Next**.
 ## Assignments
 | Agent | PR / branch | State |
 |---|---|---|
-| Claude 1 | #54 `claude/agent-1/s11-store-settings`; S12 `claude/agent-1/s12-notifications-centre` (stacked on #54) | #54 ready for review. S12 notifications page ready for review once #54 merges |
+| Claude 1 | #54 and #78 merged. Now: `claude/agent-1/s05-orders-issue-status` | S05/S06 checked against the 5 real Shopflow rows from `my_seller_orders` (read-only SQL as the owner, rolled back): found hub status `issue` shown raw and as Closed; fixed to "Needs attention", in progress, with a next-step note. PR open. Waiting for: QA password for the Shopflow seller (for a real signed-in run), #57 (earnings link), #69 applied (holiday mode) |
 | Claude 2 | #44 `claude-2/seller-bundle-assembly` | Merge conflict with `web-portal` in `build.yml`; no CI on current head |
 | Claude 3 | #55 `claude/agent-3/checkout-payment-return` | Draft; waiting on CI and owner device checklist |
 | Claude 4 | `claude/agent-4/admin-orders-monitor` | Pushed, **no PR opened** |
