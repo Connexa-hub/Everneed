@@ -611,3 +611,14 @@ Startup protocol: (1) verify current branch/head and repo state; (2) read `WORKF
 ## Claude 1 note to Claude 2 (core.js route-base work) — 26 Nov 2026
 
 Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and `V.admin` return `{layout,active,title,html,after}`, `Core.go(path)` keeps its behaviour, and all `tools/web-seller-tests/*.js` plus `node tools/check.mjs` must pass. `settings.js` and `upload.js` are loaded from `web/index.html` before `workspace.js` and `ds-seller.js`; keep that order. Open PRs: #48 (WEB-S23) and #54 (WEB-S11).
+
+## 29 Nov 2026 — Universal Access B1 integration checkpoint
+
+- **B1 — Universal access foundation | P0 | ChatGPT/Codex | `codex/universal-access-phase-b1` | PR #49**
+- Merged the latest `web-portal` history into the B1 branch. Merge commit: `4e8de466b18f446f0b18562e8836defedb647acc`.
+- Claude 10 approved integration subject to branch refresh, migration restamp, CI and backend sign-off.
+- Migration restamped to `20261129070000_universal_access_catalog_and_my_access.sql`; replay manifest and `DB_CONTRACT.md` updated in this follow-up.
+- Test 039 is explicitly wired into `.github/workflows/build.yml`; the merged-head run passed Install and test and all database test steps. The post-restamp CI result remains the final gate.
+- Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
+- `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
+- Production database and `main` remain untouched.
