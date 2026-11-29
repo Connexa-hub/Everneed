@@ -45,3 +45,10 @@ No fake balances, metrics, permissions or payment states. Mocks are labelled MOC
 | ID | P | Ask | Waiting | Join with | Done when |
 |---|---|---|---|---|---|
 | PAY-01B | P1 | Guard shared `private.confirm_payment_core`: null/blank reference must be bank-only and buyer-reported; preserve verified provider reference settlement. | Payment integration sequence | PAY-01 #75 (dependent stacked PR) | Migration `20261129110000`, regression test `045`, CI wiring, contract and staging smoke. Current code branch is IN PROGRESS; not staging-applied. |
+
+
+## CX-17 — order item variant options schema drift (Codex active)
+
+| ID | P | Ask | Waiting | Join with | Done when |
+|---|---|---|---|---|---|
+| CX-17 | P2 | Restore canonical `order_items.variant_options jsonb NOT NULL DEFAULT '{}'` column absent from repo migration history but present on staging; add replay-safe migration and schema regression CI so Claude 5 can restore its hub-board select/rendering. | Claude 5 / WEB-AD09 | Stacked after #87 PAY-01B; proposed migration `20261129120000`, test `046` | Migration + CI + contract merged, then owner-approved staging migration history reconciled and Claude 5 restores variant labels. Not applied. |
