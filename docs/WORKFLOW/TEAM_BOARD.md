@@ -33,7 +33,7 @@ Single source for who does what. Find your row below, do **Now**, then **Next**.
 | CX-03 dispatcher contract | Design merged (#50). Implementation comes after B1 |
 | CX-04 privileges | TRUNCATE, TRIGGER, REFERENCES revoked on staging, CI test added in PR #61 (draft). Broad DML and default ACLs still open |
 | CX-05 to CX-14 | No update yet |
-| **CX-12 DB test coverage** | **CLAIMED — Codex 2**, branch `codex2/cx12-db-test-coverage-claim`; documentation claim only. Implementation waits for staging/repository migration parity reconciliation and #75/#87/#91 CI wiring to integrate, avoiding concurrent edits to `build.yml` or the migration manifest. Scope: wire test 035 provider-neutral verification checks and inventory coverage gaps after 038; do not duplicate tests already carried by those PRs. |
+| **CX-12 DB test coverage** | **IN PROGRESS — Codex 2**, branch `codex2/cx12-db-test-coverage-claim`, PR #93. Static audit found tests 026 and 035 omitted from current CI; 019–023 also absent and need execution-safety review. Implementation of shared `build.yml` remains gated on #75/#87/#91 integration. |
 | **CX-15 (new)** | Add fresh stock or a dedicated QA product for shopper checkout tests, since fixtures consumed the 10 units |
 
 ## Assignments
