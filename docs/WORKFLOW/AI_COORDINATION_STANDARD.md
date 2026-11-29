@@ -40,7 +40,7 @@ Backend, database/schema/migrations, RLS, RPCs, Edge Functions, payment provider
 - Frontend agent creates a contract request when data/action is missing: user flow, fields, permission, states, scope, error/loading/empty handling. Do not fake it as real.
 - Backend responds with implemented contract, migration, tests and staging evidence; update DB_CONTRACT and handoff.
 - Claude 10 arbitrates; cannot silently override owner-approved product/security decisions.
-- Completion requires commit SHA, tests/evidence, responsive review and tracker update. Claude 10 independently reviews and accepts/rejects; request corrections as needed.
+- Completion requires commit SHA, tests/evidence, responsive review and tracker update. Claude 10 independently reviews and accepts/rejects when available. **Fallback acceptance:** if Claude 10 is unavailable, a non-author backend collaborator (ChatGPT/Codex or Codex 2) must independently review the delivery, with CI and relevant QA evidence green; if the fallback integrator authored the PR, the other backend collaborator must review it. The fallback reviewer records the review and takeover in the tracker/PR. This permits integration into `web-portal` only; production/main release, production migrations and owner-reserved decisions remain prohibited without explicit owner approval. Request corrections as needed.
 - Keep handoffs concise and actionable; consolidate superseded instructions and remove stale docs after decisions are captured.
 
 ## Integration gates
