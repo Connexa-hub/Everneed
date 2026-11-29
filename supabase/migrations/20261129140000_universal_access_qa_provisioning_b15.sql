@@ -72,12 +72,19 @@ declare
   v_dispatch uuid;
   v_logistics uuid;
   v_count integer := 0;
+  v_identity_count integer := 0;
   v_expires timestamptz := timestamptz '2027-01-01 00:00:00+00';
 begin
   select id into v_admin from auth.users where lower(email)='qa.admin01@everneed.test';
   select id into v_support from auth.users where lower(email)='qa.support01@everneed.test';
   select id into v_dispatch from auth.users where lower(email)='qa.dispatch01@everneed.test';
   select id into v_logistics from auth.users where lower(email)='qa.logistics01@everneed.test';
+
+  select count(*) into v_identity_count from auth.users
+  where lower(email) in ('qa.admin01@everneed.test','qa.support01@everneed.test','qa.dispatch01@everneed.test','qa.logistics01@everneed.test');
+  if v_identity_count <> 4 then
+    raise exception 'QA_ACCESS_IDENTITY_SET_INCOMPLETE' using errcode='P0001';
+  end if;
 
   if v_admin is not null then
     insert into public.access_role_assignments(user_id,role_key,plane,scope_type,scope_id,granted_by,reason,expires_at)
@@ -111,7 +118,7 @@ begin
 
   return jsonb_build_object(
     'status','ok',
-    'provisioned_or_already_present',v_count,
+    'newly_provisioned',v_count,
     'expires_at',v_expires,
     'note','Buyer accounts remain customers; seller accounts receive store context only through actual store ownership.'
   );
