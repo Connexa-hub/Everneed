@@ -74,6 +74,17 @@ jobs:
           grep -q "PHASE2 REPORT (rolled back)" /tmp/p2.txt
           grep -Eq 'PASS: [0-9]+  FAIL: 0' /tmp/p2.txt
           test "$psql_status" -eq 3
+      - name: Regional policy and store verification gate checks (019)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/019_regional_policy_and_store_verification_gate.sql
+      - name: Regional policy RLS and approval hardening checks (020)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/020_regional_policy_rls_and_approval_hardening.sql
+      - name: Policy document public-read hardening checks (021)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/021_policy_document_public_read_hardening.sql
+      - name: Latest seller policy acceptance checks (022)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/022_require_latest_seller_policy_acceptance.sql
+      - name: Managed seller categories seed checks (023)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/023_seed_managed_seller_categories.sql
+
       - name: Public RPC security regression tests
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/016_public_rpc_security_hardening.sql
       - name: Authenticated RPC security regression tests
