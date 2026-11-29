@@ -660,3 +660,12 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Test 020 is stale against current staging: it expects the obsolete single policy `policy documents read` (actual count 0); the current contract has two policies, `policy documents public read` and `policy documents signed-in read` (actual count 2). Update the assertion to the accepted split-policy contract before CI wiring.
 - Test 022 is stale/fragile: it searches `submit_store(text)` source for exact fragments `order by d.effective_at desc,d.version desc` and `pa.policy_document_id=current_doc.id`. Current function aliases the inner relation as `d2` and joins acceptance to `d.id`; staging read-only checks return false for both exact-string searches even though the function does select the latest effective policy and compare the accepted document ID. Replace exact text matching with semantic/behavioural assertions.
 - Therefore, do not add 020 or 022 to CI unchanged. Tests 019/021/023 are candidates after verifying local pgTAP extension/search-path availability and clean replay. These results are prechecks, not execution of the SQL test files.
+
+
+## 29 Nov 2026 — CX-12 test repair and isolated CI coverage
+
+- Rewrote legacy SQL tests 019–023 as read-only `DO` assertions, removing their dependency on pgTAP helper functions that are not installed in the current staging database. Updated 020 to the current split policy-read contract and current approval notification; updated 022 to be alias/whitespace tolerant while checking latest-effective ordering and accepted document identity.
+- Executed each updated SQL test file (019–023) against Everneed-staging through read-only queries. All five completed without exceptions. No fixture writes or persistent DB changes.
+- Added independent workflow `.github/workflows/db-legacy-regressions.yml` to replay the repository migrations in a fresh local Supabase stack and execute 019–023, 026 and 035. This avoids editing the shared `build.yml` while #32/#75/#87/#91 still overlap there. The workflow's GitHub Actions result is pending after PR update.
+- Test 026 and 035 assertion-equivalent read-only prechecks passed on staging earlier; the new workflow executes the actual SQL test files on clean replay.
+- Remaining scope: reconcile migration manifest and active PR integration before consolidating all DB tests into the primary build job; add 040, 045, 058 and 059 after their owning migrations land; do not mark CX-12 complete until fresh-replay CI passes and tracker/DB contract evidence is reviewed.
