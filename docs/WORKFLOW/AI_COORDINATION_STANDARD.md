@@ -29,7 +29,9 @@ Claude 10 may delegate and redistribute work among Claude 1–9 while maintainin
 8. **Claude 8 — Public website/content/growth:** marketing site, help centre, legal content presentation, SEO/social previews, campaigns/advertising UI and onboarding content.
 9. **Claude 9 — Quality, accessibility, performance and integration verification:** cross-agent test plans, responsive/device checks, accessibility, bundle/performance, test automation and parity checklist. May implement test tooling and fixes within agreed lane; no backend ownership.
 
-## Backend owner — ChatGPT/Codex only
+## Backend lane — ChatGPT/Codex + Codex 2
+ChatGPT/Codex remains the primary backend owner and protocol implementer. **Codex 2 is an authorized backend collaborator and fallback integrator**, with the same backend scope: database/schema/migrations, RLS, RPCs, Edge Functions, payments/finance/orders/logistics rules, permissions, CI, contracts and staging QA. Both must read protocol and claim tasks before work; use separate task branches and PRs, review each other's changes, and avoid concurrent edits to one task. Codex 2 may take over planning/coordination and merge eligible PRs into `web-portal` if Claude 10 is unavailable. Claude 10 remains preferred coordinator/merger when active. Neither Codex agent can merge to `main`, apply production migrations, release or override owner approval.
+
 Backend, database/schema/migrations, RLS, RPCs, Edge Functions, payment provider integration, financial rules/journal, domain state machines, server-side role/access enforcement, CI backend tests, contracts and staging verification. Backend outputs documented for frontend consumers. Frontend agents do not independently alter schema, migrations, RLS, functions, payment logic, CI database workflows or backend contracts without explicit handoff.
 
 ## Collaboration rules
