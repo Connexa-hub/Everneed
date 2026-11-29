@@ -14,8 +14,8 @@
 
 - **Owner:** ChatGPT/Codex; branch `codex/cx12-test035-ci`; draft PR #94, stacked on B1.5 PR #91.
 - CI workflow coverage audit found existing SQL regression tests 019–023, 026 and 035 were not invoked by the Database tests job.
-- PR #94 wires those seven tests into CI. First rerun exposed test 019's reliance on unavailable custom `has_table`, `has_function`, and `has_column` helpers; replaced them with direct PostgreSQL catalog assertions. Static review also caught test 020 expecting an intermediate policy name that migration 021 supersedes; updated it to assert the final public/authenticated read-policy split.
-- Latest branch commit: `a12666b263d1275dd5d2116700482912df34343b`; CI is running again. The earlier run failed at test 019 before 020–023 and later checks could execute; this is a test harness defect, not a migration failure.
+- PR #94 wires those seven tests into CI. The first CI rerun exposed that tests 019–023 depended on custom assertion helpers/pgTAP (`ok`, `has_table`, `has_function`, `has_column`) that CI does not install. Rewrote those five tests using native PostgreSQL `DO` blocks, catalog checks and explicit exceptions. Test 020 now checks the final policy split created by 021, rather than an intermediate policy name.
+- Latest branch commit: `ccce9755af3ddcef953e9fd8a49e1e2a3eb2c6ca`; CI needs to rerun against the complete assertion-helper fix. The earlier run failed at test 019 before 020–023 and later checks could execute; this is a test harness defect, not a migration failure.
 - Scope: CI-only; no database migration, staging application, production or runtime changes.
 - Remaining audit: review all SQL tests for false-positive assumptions, verify complete CI result, and identify missing test coverage for migrations newer than 023.
 - Coordination: Codex 2 is independently auditing B1.5 PR #91; avoid concurrent workflow edits and coordinate through PR comments.
