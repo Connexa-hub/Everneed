@@ -38,3 +38,10 @@ Codex: one table, in priority order. Each row says who is blocked, which of your
 
 ## C. Rules that still apply
 No fake balances, metrics, permissions or payment states. Mocks are labelled MOCK. Only Claude 10 merges. Money shown in the UI always comes from the server.
+
+
+## PAY-01B — Codex active follow-up (stacked on #75)
+
+| ID | P | Ask | Waiting | Join with | Done when |
+|---|---|---|---|---|---|
+| PAY-01B | P1 | Guard shared `private.confirm_payment_core`: null/blank reference must be bank-only and buyer-reported; preserve verified provider reference settlement. | Payment integration sequence | PAY-01 #75 (dependent stacked PR) | Migration `20261129110000`, regression test `045`, CI wiring, contract and staging smoke. Current code branch is IN PROGRESS; not staging-applied. |
