@@ -354,7 +354,7 @@ The migration filename is later than the verified Everneed-staging migration hea
 ## Order item variant options snapshot — migration 20261129120000 (Codex; not staging-applied)
 
 - Canonical schema adds `public.order_items.variant_options jsonb NOT NULL DEFAULT '{}'::jsonb`. It stores the selected variant attributes as an object (for example `{"colour":"Red"}`) on the order-item snapshot, alongside legacy `size`.
-- This schema field is a display/snapshot contract only. Variant-aware checkout is still pending; current checkout routines do not populate it. Do not infer that variants are enforced for pricing, stock or payment.
+- This schema field is a display/snapshot contract only. Variant-aware checkout is still pending on `web-portal`; the broader variant-checkout migration is separately drafted in PR #32. Do not infer that variants are enforced for pricing, stock or payment. This migration intentionally restores the field needed by the hub board without importing that entire draft feature.
 - Read-only staging check on `vjiadqygpyebpisxslbx` found the column already present with the same JSONB/default/not-null definition; existing rows contain empty objects. That is undocumented staging schema drift. The migration uses `ADD COLUMN IF NOT EXISTS` and repairs default/nullability for replay-safe convergence.
 - Test 046 checks the column type, default, not-null property and object-valued contents. CI wires it after test 045.
 - **Applied to staging: NO.** This migration must go through the owner-approved staging migration workflow after CI and coordinator sequencing. Production was not inspected or changed.
