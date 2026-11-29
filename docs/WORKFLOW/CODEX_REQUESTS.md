@@ -51,4 +51,4 @@ No fake balances, metrics, permissions or payment states. Mocks are labelled MOC
 
 | ID | P | Ask | Waiting | Join with | Done when |
 |---|---|---|---|---|---|
-| CX-17 | P2 | Restore canonical `order_items.variant_options jsonb NOT NULL DEFAULT '{}'` column absent from repo migration history but present on staging; add replay-safe migration and schema regression CI so Claude 5 can restore its hub-board select/rendering. | Claude 5 / WEB-AD09 | Stacked after #87 PAY-01B; proposed migration `20261129120000`, test `046` | Migration + CI + contract merged, then owner-approved staging migration history reconciled and Claude 5 restores variant labels. Not applied. |
+| CX-17 | P2 | Restore canonical `order_items.variant_options jsonb NOT NULL DEFAULT '{}'` column absent from repo migration history but present on staging; add replay-safe migration and schema regression CI so Claude 5 can restore its hub-board select/rendering. | Claude 5 / WEB-AD09 | Stacked after #87 PAY-01B; proposed migration `20261129120000`, test `058` | Migration + CI + contract merged, then owner-approved staging migration history reconciled and Claude 5 restores variant labels. Not applied. |
