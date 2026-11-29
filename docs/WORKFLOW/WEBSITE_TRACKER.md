@@ -701,3 +701,11 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - #32 also replaces the base `039_universal_access_foundation_checks.sql` with `039_variant_checkout_contract_checks.sql`; the feature workflow invokes the variant test, but no universal-access foundation test invocation was found. This risks silently dropping the #49/B1 access regression when integrating #32.
 - Posted this finding to #32. Requested explicit invocation/preservation of both omitted regression contracts or durable unique renaming and corresponding workflow references. No changes made to #32.
 - Other PR-owned tests to preserve on eventual integration: #75 `040_payment_manual_confirm_cancel_guard_checks.sql`; #76 `041_admin_order_directory_rpc_checks.sql`; #87 `045_payment_core_manual_bank_guard_checks.sql` and `058_order_item_variant_options_schema_checks.sql`; #91 `059_universal_access_qa_provisioning_checks.sql`. Numeric prefixes alone are not unique across feature branches; integration must use exact filename references and a single canonical inventory.
+
+
+## 29 Nov 2026 — CX-12 test identity collision audit
+
+- Latest PR #93 head `26e6734f1ca648b5310d79d653428e6c355dddb2` has all required checks green: Database tests, Install and test, Cloudflare Pages and Legacy database regression tests; APK skipped.
+- Found duplicate numeric test prefixes across the base and active feature branches: 035 provider-neutral verification vs 035 finance allocation; 039 universal access vs 039 variant checkout; 040 PAY-01 manual confirmation vs 040 FIN-02A offer funding; 041 admin order directory vs 041 FIN-02A snapshot storage. These are distinct filenames, but their ordinal labels are no longer globally unique.
+- The #32 feature-branch build workflow invokes its finance/variant files without invoking the base 035 provider-neutral and 039 universal-access checks. Integration must preserve both suites and should move to domain-prefixed test identities rather than relying on ordinal numbers.
+- Posted the collision/invocation finding on PR #32. No changes made to #32 or shared `build.yml`.
