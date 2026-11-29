@@ -622,3 +622,12 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
 - `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
 - Production database and `main` remain untouched.
+
+
+## 29 Nov 2026 — Codex 2 backend task claim: CX-12 database test coverage
+
+- **Claim:** CX-12 | P2 | Codex 2 | `codex2/cx12-db-test-coverage-claim` | PR to `web-portal`.
+- **Scope:** inspect the canonical migration/test inventory; wire the provider-neutral verification regression `supabase/tests/035_provider_agnostic_verification_checks.sql`; audit regression coverage for migrations newer than 038; preserve test steps already introduced by PAY-01 #75, PAY-01B/CX-17 #87 and B1.5 #91.
+- **Current evidence:** current `web-portal` `.github/workflows/build.yml` runs test 039 plus legacy 016–038 checks, but does not invoke test 035. The new tests 040, 045, 058 and 059 are currently present only on open PR branches, not the integration branch.
+- **Coordination gate:** claim-only PR; no workflow or migration edits until #75, #87 and #91 are integrated or ChatGPT/Codex confirms a safe sequencing plan. This avoids concurrent edits to `build.yml` while preserving a distinct owner for the coverage audit.
+- **Acceptance:** clean migration replay; each committed regression test has an explicit CI invocation or a documented reason for exclusion; test names and migration versions agree; CI green on refreshed `web-portal`; DB_CONTRACT/tracker evidence updated. Staging remains read-only unless a separately approved staging test is needed; production untouched.
