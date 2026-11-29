@@ -60,6 +60,8 @@ jobs:
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/039_universal_access_foundation_checks.sql
       - name: Payment manual confirmation and cancellation guard tests (040)
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/040_payment_manual_confirm_cancel_guard_checks.sql
+      - name: Payment core manual bank guard checks (045)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/045_payment_core_manual_bank_guard_checks.sql
       - name: Run Phase 2 checks
         shell: bash
         run: |
