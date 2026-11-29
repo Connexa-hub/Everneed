@@ -644,3 +644,11 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - **No-overlap gate:** #75, #87, #91 and #32 all touch `.github/workflows/build.yml` and/or `migrations-check.yml`. Codex 2 will not modify those shared workflows while their changes remain open. PR #32 is currently diverged and non-mergeable; do not take its CI patch wholesale.
 - **Next:** after owners integrate or explicitly sequence the active PRs, add the omitted safe tests, establish an explicit CI manifest so a newly committed SQL test cannot silently be skipped, and run the complete local Supabase replay/test job.
 - **Environment:** no staging writes, no production access, no migration application.
+
+
+## 29 Nov 2026 — CX-12 staging read-only prechecks for omitted tests
+
+- Executed read-only SQL equivalents of every assertion in `026_payment_lifecycle_schema_checks.sql` against Everneed-staging (`vjiadqygpyebpisxslbx`): all assertions returned true. This covered private payment table presence, RLS, no direct SELECT grants for anon/authenticated/service_role, checkout snapshot columns/immutability trigger, one-active-attempt index, provider-reference uniqueness, provider-event idempotency and refund idempotency.
+- Executed read-only SQL equivalents of every assertion in `035_provider_agnostic_verification_checks.sql` against staging: all assertions returned true. Legacy public/private Ninja event tables are absent; provider-neutral table/columns, human-review state and dedupe index are present.
+- **Evidence boundary:** these were read-only equivalent queries, not execution of the SQL test files in CI or on staging. They show the current staging schema satisfies the tests' assertions, not that the tests are already wired or replay-safe on a clean local database.
+- **Recommendation:** add 026 and 035 to the database CI job after current workflow-owning PRs are integrated; run them after migration replay. Keep 019–023 in the compatibility review until their pgTAP helpers and fixture assumptions are validated in local CI.
