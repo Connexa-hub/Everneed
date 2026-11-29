@@ -35,14 +35,6 @@ Single source for who does what. Find your row below, do **Now**, then **Next**.
 | CX-05 to CX-14 | No update yet |
 | **CX-12 DB test coverage** | **CLAIMED — Codex 2**, branch `codex2/cx12-db-test-coverage-claim`; documentation claim only. Implementation waits for #75/#87/#91 CI wiring to integrate, avoiding concurrent edits to `build.yml`. Scope: wire test 035 provider-neutral verification checks and inventory coverage gaps after 038; do not duplicate tests already carried by those PRs. |
 | **CX-15 (new)** | Add fresh stock or a dedicated QA product for shopper checkout tests, since fixtures consumed the 10 units |
-| ID | Status |
-|---|---|
-| CX-01 fixtures | Mostly done on staging. Negative payout row not possible. PR #62 (draft) waits on #61 |
-| CX-02 `my_access()` | Draft in PR #49. **Not applied to staging.** Codex found two gaps: output uses `scope_id/scope_name` but `ds-access.js` reads only `store_id/store_name`; protected-role guard to add |
-| CX-03 dispatcher contract | Design merged (#50). Implementation comes after B1 |
-| CX-04 privileges | TRUNCATE, TRIGGER, REFERENCES revoked on staging, CI test added in PR #61 (draft). Broad DML and default ACLs still open |
-| CX-05 to CX-14 | No update yet |
-| **CX-15 (new)** | Add fresh stock or a dedicated QA product for shopper checkout tests, since fixtures consumed the 10 units |
 
 ## Assignments
 | Agent | PR / branch | State |
