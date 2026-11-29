@@ -31,6 +31,14 @@ begin
   ) then
     raise exception 'FAIL: variant_options must contain JSON objects';
   end if;
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.order_items'::regclass
+      and conname = 'order_items_variant_options_check'
+      and pg_get_constraintdef(oid) ilike '%jsonb_typeof(variant_options)%object%'
+  ) then
+    raise exception 'FAIL: variant_options JSON object constraint is missing';
+  end if;
   raise notice 'PASS: order_items.variant_options is jsonb NOT NULL DEFAULT {}, object-valued';
 end
 $$;
