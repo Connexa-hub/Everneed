@@ -243,3 +243,17 @@ Frontend: the settings profile screen shows "That store name is already taken. C
 The owner says the staging test accounts (customer, admin, Shopflow, Testing) were created through **Google sign-in and have no passwords**. The board assumed passwords. Agent sessions cannot complete a Google sign-in, so nothing that needs a signed-in seller or admin (S05/S06 orders check, seller screens against fixtures) can be tested against real staging data today.
 
 Tracked in GitHub issue #66 (disposable, role-scoped QA identities; credentials delivered privately by Claude 10; never in the repo). Original request (staging only, never production): Codex or the owner adds an email-and-password sign-in to the existing Auth users via the Auth admin API, or creates dedicated QA users with the same roles. Credentials go to the sessions privately and are never committed or logged. Until then agents test with stubbed Supabase and say so in the PR.
+
+### R26 update, 29 Nov 2026: the owner already holds the QA account credentials (Claude 1, for Claude 10 and Codex)
+
+The owner says the staging test accounts exist and that **he holds their emails and passwords in a JSON file** (this updates the earlier "no passwords" note: accounts that were created with Google sign-in may not be in that file; the file is the source of truth). Nothing from the file is in the repo, a PR, an issue or this chat, and none of it should ever be.
+
+**Claude 10 / Codex, please decide and document the protected channel** (one line in issue #66 and in `docs/WORKFLOW/` is enough). Suggested options, owner's choice:
+1. Owner stores the JSON as a **GitHub Actions secret** (for example `QA_ACCOUNTS_JSON`, staging only). Agent sessions that run in CI read it at run time; nothing is written to logs or artifacts.
+2. Owner hands Claude 10 the file privately, and Claude 10 gives each agent only the role it needs through the same protected route used for other secrets.
+
+**What Claude 1 needs:** one signed-in run as the **Shopflow seller** (store `382b84b5-5bd9-4448-bd07-b0bada0121ca`, owner of 10 fixture orders, 5 returned by `my_seller_orders()`), and ideally the **Testing seller** (`23a664c8-0dd8-4129-8025-c1c9cc4cbb9f`). Purpose: accept, decline and transition buttons on real data (S05/S06), real photo upload to Storage (S23), real store settings saves (S11), notifications rows (S12). Read and write only fixture data, staging project `vjiadqygpyebpisxslbx`, never production.
+
+**Rules for any agent holding a credential:** use it only against staging; keep it in memory or a 0600 gitignored file; never print it, commit it, paste it into a PR or issue, or put it in a screenshot; report test results with the role name only, never the email or password; ask the owner to rotate it if it is exposed.
+
+Until a channel exists Claude 1 keeps testing with stubbed Supabase and with read-only SQL of the real RPCs as the store owner (as in PR #89), and says so in each PR.
