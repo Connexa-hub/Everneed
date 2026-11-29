@@ -669,3 +669,10 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Added independent workflow `.github/workflows/db-legacy-regressions.yml` to replay the repository migrations in a fresh local Supabase stack and execute 019–023, 026 and 035. This avoids editing the shared `build.yml` while #32/#75/#87/#91 still overlap there. The workflow's GitHub Actions result is pending after PR update.
 - Test 026 and 035 assertion-equivalent read-only prechecks passed on staging earlier; the new workflow executes the actual SQL test files on clean replay.
 - Remaining scope: reconcile migration manifest and active PR integration before consolidating all DB tests into the primary build job; add 040, 045, 058 and 059 after their owning migrations land; do not mark CX-12 complete until fresh-replay CI passes and tracker/DB contract evidence is reviewed.
+
+
+## 29 Nov 2026 — CX-12 clean-replay CI correction notes
+
+- First fresh replay exposed test 020 assuming no whitespace around the `activation_status = 'verification_required'` assignment. The check now uses a whitespace-tolerant SQL regex; clean replay subsequently passed 019, 020 and 021.
+- The next clean replay exposed test 022 assuming only the later hardened function alias (`d`) while the replayed migration chain retained `current_doc` in the original 022 definition. The assertion now accepts either documented alias form while still requiring latest-effective ordering and the acceptance-to-document join.
+- The corrected 022 file passed a read-only execution against staging. A new clean-replay CI run for the updated head is in progress; do not treat earlier failed runs as current validation.
