@@ -1,0 +1,52 @@
+name: Database legacy regression coverage
+
+on:
+  push:
+    branches: [web-portal]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - '.github/workflows/db-legacy-regressions.yml'
+  pull_request:
+    branches: [web-portal]
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/tests/**'
+      - '.github/workflows/db-legacy-regressions.yml'
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-legacy-regressions-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    name: Legacy database regression tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
+      - name: Initialize local Supabase config when absent
+        run: test -f supabase/config.toml || supabase init
+      - name: Start a clean local Supabase stack and replay repository migrations
+        run: supabase start -x edge-runtime,logflare,vector,imgproxy,studio,realtime,mailpit
+      - name: Regional policy and seller verification checks (019)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/019_regional_policy_and_store_verification_gate.sql
+      - name: Policy RLS and approval checks (020)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/020_regional_policy_rls_and_approval_hardening.sql
+      - name: Public and signed-in policy read checks (021)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/021_policy_document_public_read_hardening.sql
+      - name: Latest seller policy acceptance checks (022)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/022_require_latest_seller_policy_acceptance.sql
+      - name: Managed seller category catalogue checks (023)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/023_seed_managed_seller_categories.sql
+      - name: Payment lifecycle schema, RLS and idempotency checks (026)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/026_payment_lifecycle_schema_checks.sql
+      - name: Provider-neutral verification regression checks (035)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/035_provider_agnostic_verification_checks.sql
