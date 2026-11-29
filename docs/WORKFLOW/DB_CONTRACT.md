@@ -332,3 +332,15 @@ B1 establishes the fixed permission catalogue, initial role templates, scoped ro
 - Test 039 covers catalogue, role-template protection, scope consistency, ACLs, context shape, legacy compatibility and no automatic role assignment. The `Database tests` workflow explicitly runs test 039 before the Phase 2 suite.
 
 The migration filename is later than the verified Everneed-staging migration head `20261128060724_admin_order_directory_indexes`. This is a repository restamp only. Do not apply it until the refreshed PR has passed required CI and the staging migration gate is authorized. Production remains untouched.
+
+
+## Universal Access B1.5 — staging QA access provisioning
+
+Migration: `20261129140000_universal_access_qa_provisioning_b15.sql` (proposed; PR pending).
+
+- Adds an internal audit table and trigger for role-assignment grants, revocations and changes. Client roles have no table privileges.
+- Adds `private.provision_staging_qa_access()`, an idempotent, fixed-allowlist operation executable by `service_role` only. It accepts no user IDs, role names or scopes from a caller.
+- Fixed staging assignments: `qa.admin01` receives `platform_operations` and `platform_reviewer`; `qa.support01` receives `platform_support`; `qa.dispatch01` receives `platform_dispatcher`; `qa.logistics01` receives `platform_logistics_supervisor`. Grants expire at 2027-01-01 UTC.
+- Buyer accounts remain customer accounts. Seller accounts are not given a fabricated store scope; their store-owner context is derived only from actual `stores.owner_id` ownership after store creation.
+- Migration replay does not provision accounts automatically. After the B1 and B1.5 migrations are approved and applied to Everneed-staging, invoke the function once using the staging service-role execution path, then verify `my_access()` through authenticated sessions. Do not call on production.
+- Test 059 checks audit isolation, function ACL, fixed allowlist, and expiry. This is a disposable staging QA bootstrap, not a general staff-management API or production grant path.
