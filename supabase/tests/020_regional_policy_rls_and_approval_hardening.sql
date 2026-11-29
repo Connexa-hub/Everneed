@@ -15,7 +15,7 @@ begin
     raise exception 'FAIL: authenticated seller can directly set activation state';
   end if;
   select pg_get_functiondef('public.approve_store(text,text)'::regprocedure) into v_def;
-  if position('activation_status=''verification_required''' in v_def)=0 then
+  if v_def !~ $$activation_status[[:space:]]*=[[:space:]]*'verification_required'$$ then
     raise exception 'FAIL: admin approval must reset activation to verification_required';
   end if;
   if position('Continue in your seller workspace to complete any plan-specific steps.' in v_def)=0 then
