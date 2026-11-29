@@ -652,3 +652,11 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Executed read-only SQL equivalents of every assertion in `035_provider_agnostic_verification_checks.sql` against staging: all assertions returned true. Legacy public/private Ninja event tables are absent; provider-neutral table/columns, human-review state and dedupe index are present.
 - **Evidence boundary:** these were read-only equivalent queries, not execution of the SQL test files in CI or on staging. They show the current staging schema satisfies the tests' assertions, not that the tests are already wired or replay-safe on a clean local database.
 - **Recommendation:** add 026 and 035 to the database CI job after current workflow-owning PRs are integrated; run them after migration replay. Keep 019–023 in the compatibility review until their pgTAP helpers and fixture assumptions are validated in local CI.
+
+
+## 29 Nov 2026 — CX-12 legacy test compatibility classification
+
+- Read-only staging assertion prechecks for tests 019, 021 and 023 currently pass: regional policy/verification objects and grants exist; the split public/signed-in policy read policies exist; Nigeria has four enabled required checks; and the managed category catalogue has 22 unique, well-formed rows.
+- Test 020 is stale against current staging: it expects the obsolete single policy `policy documents read` (actual count 0); the current contract has two policies, `policy documents public read` and `policy documents signed-in read` (actual count 2). Update the assertion to the accepted split-policy contract before CI wiring.
+- Test 022 is stale/fragile: it searches `submit_store(text)` source for exact fragments `order by d.effective_at desc,d.version desc` and `pa.policy_document_id=current_doc.id`. Current function aliases the inner relation as `d2` and joins acceptance to `d.id`; staging read-only checks return false for both exact-string searches even though the function does select the latest effective policy and compare the accepted document ID. Replace exact text matching with semantic/behavioural assertions.
+- Therefore, do not add 020 or 022 to CI unchanged. Tests 019/021/023 are candidates after verifying local pgTAP extension/search-path availability and clean replay. These results are prechecks, not execution of the SQL test files.
