@@ -33,7 +33,7 @@ Single source for who does what. Find your row below, do **Now**, then **Next**.
 | CX-03 dispatcher contract | Design merged (#50). Implementation comes after B1 |
 | CX-04 privileges | TRUNCATE, TRIGGER, REFERENCES revoked on staging, CI test added in PR #61 (draft). Broad DML and default ACLs still open |
 | CX-05 to CX-14 | No update yet |
-| CX-17 `order_items.variant_options` schema drift | Draft PR stacked after #87; migration 20261129120000 + test 046; staging column confirmed existing as JSONB NOT NULL DEFAULT {}; not staging-applied |
+| CX-17 `order_items.variant_options` schema drift | Draft PR stacked after #87; migration 20261129120000 + test 058; staging column confirmed existing as JSONB NOT NULL DEFAULT {}; not staging-applied |
 | **CX-15 (new)** | Add fresh stock or a dedicated QA product for shopper checkout tests, since fixtures consumed the 10 units |
 
 ## Assignments
@@ -82,6 +82,6 @@ Single source for who does what. Find your row below, do **Now**, then **Next**.
 
 - **Status:** IN PROGRESS; branch `codex/order-item-variant-options`, stacked after PAY-01B PR #87.
 - Repo migrations define `public.order_items` without `variant_options`, while read-only staging inspection confirms `jsonb NOT NULL DEFAULT '{}'` already exists (all current values `{}`).
-- Additive migration `20261129120000_order_item_variant_options.sql` + schema test `046_order_item_variant_options_schema_checks.sql`, CI wiring, DB contract and CX-17 request.
+- Additive migration `20261129120000_order_item_variant_options.sql` + schema test `058_order_item_variant_options_schema_checks.sql`, CI wiring, DB contract and CX-17 request.
 - Claude 5 PR #56 can restore its select and variant display once the schema migration is merged into `web-portal` and staging is reconciled via owner-approved migration workflow.
 - **Not applied to staging. Production not inspected or changed.** Await coordinator timestamp/test-sequence approval and CI.
