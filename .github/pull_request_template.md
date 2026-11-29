@@ -17,7 +17,7 @@
 ## Tests executed (only what actually ran)
 - [ ] `npm test`
 - [ ] Lint / syntax (`node --check`)
-- [ ] Unit / integration tests: 
+- [ ] Unit / integration tests:
 - [ ] Responsive check at 360 / 412 px
 - [ ] Accessibility check (contrast, labels, 44px targets, keyboard)
 - [ ] Desktop check
