@@ -48,7 +48,9 @@ window.Auth=(function(){
   }
   function page(){var a=A.au(),c=A.ctx();
     if(a.step==="code")return shell("mail","Check your email","We sent a 6-digit code to <b>"+esc(a.email)+"</b>.",googleButton()+'<form class="act" data-form="acode" novalidate><input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······"><button class="btn w">Verify</button></form><button class="lnk" data-act="aresend">Resend code</button><button class="lnk" data-act="apw">Use a password instead</button>'+back);
-    if(a.step==="pass")return shell("lock","Sign in","Enter your password to continue.",googleButton()+'<form class="act" data-form="apass" novalidate><input name="password" type="password" placeholder="Password" autocomplete="current-password"><button class="btn w">Sign in</button></form><button class="lnk" data-act="anew">New here? Create an account</button>'+back);
+    if(a.step==="rcode")return shell("mail","Check your email","If <b>"+esc(a.email)+"</b> has an account, we sent a 6-digit code to it. Enter it to choose a new password.",'<form class="act" data-form="arcode" novalidate><input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······"><button class="btn w">Continue</button></form><button class="lnk" data-act="arresend">Send the code again</button><button class="lnk" data-act="apw">Back to sign in</button>');
+    if(a.step==="newpw")return shell("lock","Choose a new password","You are signed in. Set a new password for next time.",'<form class="act" data-form="anewpw" novalidate><input name="password" type="password" placeholder="New password (6+ characters)" autocomplete="new-password"><input name="again" type="password" placeholder="Type it again" autocomplete="new-password"><button class="btn w">Save password</button></form><button class="lnk" data-act="askip">Not now</button>');
+    if(a.step==="pass")return shell("lock","Sign in","Enter your password to continue.",googleButton()+'<form class="act" data-form="apass" novalidate><input name="password" type="password" placeholder="Password" autocomplete="current-password"><button class="btn w">Sign in</button></form><button class="lnk" data-act="aforgot">Forgot your password?</button><button class="lnk" data-act="anew">New here? Create an account</button>'+back);
     if(a.step==="create")return shell("lock","Create your account","Set a password and tell us a little about you.",googleButton()+'<form class="act" data-form="acreate" novalidate><input name="name" placeholder="Full name" autocomplete="name"><input name="dob" placeholder="Date of birth (DD/MM/YYYY)" inputmode="numeric"><input name="password" type="password" placeholder="Password (6+ characters)" autocomplete="new-password">'+A.field("country","Country",c.code)+A.fileBtn("Add a photo (optional)")+'<button class="btn w">Create account</button></form>'+back);
     if(a.step==="profile")return shell("me","Tell us about you","A few details to finish your account.",'<form class="act" data-form="aprof" novalidate><input name="name" placeholder="Full name" autocomplete="name" value="'+esc(a.name||"")+'"><input name="dob" placeholder="Date of birth (DD/MM/YYYY)" inputmode="numeric">'+A.field("country","Country",c.code)+A.fileBtn("Add a photo (optional)")+'<button class="btn w">Finish</button></form>');
     var phone=c.auth.indexOf("phone")>-1&&Supa.on();
@@ -60,11 +62,21 @@ window.Auth=(function(){
     return{iso:y+"-"+("0"+mo).slice(-2)+"-"+("0"+da).slice(-2),age:Math.floor((Date.now()-dt)/31557600000)}}
   function authErr(e){var m=String(e&&e.message||e);if(/network|fetch|offline|timeout|failed to/i.test(m))return A.netErr(e);notify("Check your email or password.","err")}
   function send(em,quiet){return Supa.emailOtp(em).then(function(){A.au({step:"code",email:em});if(!quiet)A.refresh();notify("Code sent to "+em)}).catch(A.netErr)}
+  /* Signed in by an emailed code: finish the profile if it is incomplete, otherwise go in. */
+  function finishAfterCode(email){return Supa.profile().then(function(p){if(p.name&&p.dob)return A.authed();A.au({step:"profile",email:email,name:p.name||""});A.refresh()})}
+  /* Recovery request. The answer never says whether the email has an account: only a network failure is reported. */
+  function recover(em,quiet){return Supa.recoverOtp(em).then(function(){return 1},function(e){if(/network|fetch|offline|timeout|failed to/i.test(String(e&&e.message||e))){A.netErr(e);return 0}return 1}).then(function(ok){if(!ok)return;A.au({step:"rcode",email:em});A.refresh();if(!quiet)notify("If that email has an account, a code is on its way.")})}
   function submit(k,f,d){
     var a=A.au();
     if(k==="aemail"){var em=(d.email||"").trim().toLowerCase();if(!/.+@.+\..+/.test(em)){notify("Enter a valid email address.","err");return true}
       if(CFG.emailCodes)send(em);else{A.au({step:"pass",email:em});A.refresh()}return true}
     if(k==="apass"){if(!d.password){notify("Enter your password.","err");return true}Supa.signIn(a.email,d.password).then(A.authed).catch(authErr);return true}
+    if(k==="arcode"){var rc=(d.code||"").trim();if(rc.length<6){notify("Enter the 6-digit code from your email.","err");return true}
+      Supa.verifyEmail(a.email,rc).then(function(){A.au({step:"newpw",email:a.email});A.refresh()}).catch(function(e){var m=String(e&&e.message||e);if(/network|fetch|offline|timeout|failed to/i.test(m))return A.netErr(e);notify("That code is not right, or it has expired. Send a new one.","err")});return true}
+    if(k==="anewpw"){var pw=d.password||"";if(pw.length<6){notify("Use at least 6 characters for the password.","err");return true}
+      if(pw!==(d.again||"")){notify("The two passwords are not the same.","err");return true}
+      if(busy)return true;busy=true;
+      Supa.setPassword(pw).then(function(){notify("Password saved.");return finishAfterCode(a.email)}).catch(function(e){var m=String(e&&e.message||e);if(/network|fetch|offline|timeout|failed to/i.test(m))return A.netErr(e);notify(/same|different|weak|short|least/i.test(m)?m:"We could not save that password. Try a different one.","err")}).then(function(){busy=false});return true}
     if(k==="acode"){var cd=(d.code||"").trim();if(cd.length<6){notify("Enter the 6-digit code from your email.","err");return true}
       Supa.verifyEmail(a.email,cd).then(function(){return Supa.profile()}).then(function(p){if(p.name&&p.dob)return A.authed();A.au({step:"profile",email:a.email,name:p.name||""});A.refresh()}).catch(A.netErr);return true}
     if(k==="acreate"){var n2=(d.name||"").trim(),b2=dob(d.dob),m2=CFG.minAge||18;
@@ -87,6 +99,9 @@ window.Auth=(function(){
     if(k==="aback"){A.au({step:"email"});A.refresh();return true}
     if(k==="aresend"){send(A.au().email,true);return true}
     if(k==="anew"){A.au({step:"create",email:A.au().email});A.refresh();return true}
+    if(k==="aforgot"){recover(A.au().email);return true}
+    if(k==="arresend"){recover(A.au().email,true);notify("If that email has an account, a new code is on its way.");return true}
+    if(k==="askip"){finishAfterCode(A.au().email).catch(A.netErr);return true}
     if(k==="apw"){A.au({step:"pass",email:A.au().email});A.refresh();return true}
     return false}
   function fixDob(v,del){var d=v.replace(/\D/g,"").slice(0,8);
