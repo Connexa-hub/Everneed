@@ -676,3 +676,11 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - First fresh replay exposed test 020 assuming no whitespace around the `activation_status = 'verification_required'` assignment. The check now uses a whitespace-tolerant SQL regex; clean replay subsequently passed 019, 020 and 021.
 - The next clean replay exposed test 022 assuming only the later hardened function alias (`d`) while the replayed migration chain retained `current_doc` in the original 022 definition. The assertion now accepts either documented alias form while still requiring latest-effective ordering and the acceptance-to-document join.
 - The corrected 022 file passed a read-only execution against staging. A new clean-replay CI run for the updated head is in progress; do not treat earlier failed runs as current validation.
+
+
+## 29 Nov 2026 — CX-12 clean-replay workflow green
+
+- GitHub Actions run **46293197815** (`Database legacy regression coverage`) completed **successfully** at commit `aa0ad169b64062c25edf680cb6f797568ce6c2d1`.
+- The run started a fresh local Supabase stack, replayed the full current repository migration directory, and passed all seven SQL test files: 019, 020, 021, 022, 023, 026 and 035.
+- Primary build workflow at that commit also completed successfully. A documentation-only tracker update follows this recorded test evidence; the current-head rerun is still in progress.
+- CX-12 remains **IN PROGRESS**, not DONE: the additional tests introduced by #75/#87/#91 and finance/variant work in #32 still need integration into the canonical CI matrix, and migration-history parity must be reconciled before broader E2E acceptance.
