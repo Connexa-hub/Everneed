@@ -622,3 +622,13 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
 - `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
 - Production database and `main` remain untouched.
+
+
+## 29 Nov 2026 — Universal Access B1.5 QA provisioning (ChatGPT/Codex)
+
+- **Claim:** B1.5 staging QA access provisioning | P0 | ChatGPT/Codex | `codex/qa-access-provisioning-b15`.
+- Recovered the eight-account JSON from the owner. Read-only staging verification confirms all eight auth users exist and emails are confirmed. All eight legacy `profiles.role` values are `customer`; the JSON `intended_role` labels did not provision application permissions.
+- Added proposed migration `20261129140000_universal_access_qa_provisioning_b15.sql`: fixed allowlist, service-role-only idempotent provisioning, grant audit table/trigger, and expiry at 2027-01-01 UTC. No account IDs/passwords are committed.
+- QA grants are intentionally limited: admin = platform operations + reviewer; support = platform support; dispatch = platform dispatcher; logistics = platform logistics supervisor. Buyers remain customers. Sellers gain store-owner context only through actual store ownership.
+- Added test 059 and CI wiring; migration replay manifest and DB_CONTRACT updated.
+- **Status: PR/CI/staging apply pending.** B1 migration 20261129070000 is not yet present in staging history. The repository workflow is manual owner-approved; no workflow-dispatch action is available through the current GitHub connection. No direct schema changes or role grants have been made to staging. Production untouched.
