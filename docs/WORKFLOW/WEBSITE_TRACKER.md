@@ -145,8 +145,8 @@ Update this table when you change a status.
 | WEB-S08 | Earnings and ledger | P1 | TODO | `store_balance`, `ledger_entries` | | | Available, pending, released. CSV export. |
 | WEB-S09 | Payout history | P2 | TODO | `payouts` | | | |
 | WEB-S10 | Plan and rental | P2 | TODO | `choose_plan`, `store_plans`, `store_subscriptions`, `apply_rental_payment` | | | |
-| WEB-S11 | Store settings: holiday mode, delivery areas, pickup address, hours, returns, delivery text | P2 | TODO | `stores`, `store_private` | | | Approved stores cannot edit their store profile on the web yet: `/portal/apply` sends submitted stores to the dashboard. Needs a settings screen. The setup step 3 controls (hours, returns, delivery) in `setup.js` can be reused. |
-| WEB-S12 | Notifications centre | P2 | TODO | `notifications` | | | Approvals, change requests, payouts. |
+| WEB-S11 | Store settings: holiday mode, delivery areas, pickup address, hours, returns, delivery text | P2 | IN REVIEW | `web/index.html`, `web/assets/js/settings.js`, `tools/web-seller-tests/scripts-wired.js` | Claude 1 | claude/agent-1/s11-store-settings | **Claude 1, 26 Nov:** the settings screens (profile, hours, returns, delivery and pickup, payout read-only) already existed in `settings.js` but the file was never loaded by `index.html`, so every `/portal/settings/…` link (menu, "Get ready to sell" checklist) showed the dashboard. Now wired (before `ds-seller.js`). Logo and cover uploads use `EVUpload` when present (S23). **Holiday mode** has no backend field (`stores` has no pause or holiday column on staging), so the settings list shows it as "Not available yet" and changes nothing; BACKEND REQUEST in the PR. New guard test fails if a script is left unloaded. Chromium 360 px with stubbed Supabase: index, hours, profile, returns and delivery each write the expected columns, no sideways scroll, no errors. Not tested: real store data, logo/cover upload on a phone. |
+| WEB-S12 | Notifications centre | P2 | IN REVIEW | `notifications` | Claude 1 | | **Claude 1, 28 Nov:** seller notifications page at `/portal/notifications` (`ds-notifications.js`, lazy). Real rows only, always filtered by user_id; Today / Yesterday / Earlier; All and Unread; Load more; Mark all as read (sets `read_at` on the loaded unread rows only); honest empty and error states. Opens a destination only when one exists (orders, products, own url). Linked from the seller home. Stacked on PR #54. Not tested: real staging rows (Google-only accounts), admin page. |
 | WEB-S13 | Messages (inbox) | P1 | DONE | `inbox.js`, `chat_*` | | | |
 | WEB-S14 | Reply to reviews | P3 | TODO | `reviews` | | | |
 | WEB-S15 | Bulk product import (CSV) | P3 | TODO | `products` | | | |
@@ -602,6 +602,26 @@ Goal: the app and the website use the same files, labels, money rules and look.
 
 Startup protocol: (1) verify current branch/head and repo state; (2) read `WORKFLOW_DOCS_INDEX.md`, `PROJECT_STANDARD_AND_ROADMAP.md`, `AI_COORDINATION_STANDARD.md`, `AI_PROTOCOL.md`, this tracker, and contracts relevant to each task; (3) inventory current work and stale/incomplete tasks, avoiding duplicate or conflicting edits; (4) Claude 10 assigns concrete task IDs, owners, acceptance criteria and dependencies for Claude 1–9; (5) each builder starts the highest-priority non-blocked task in its lane, claims it here, and reports a small actionable backend contract request when blocked; (6) Claude 10 reviews each delivery, directs corrections, and keeps this tracker and roadmap synchronized. Backend contract requests go to ChatGPT/Codex. Staging only for testing; production remains protected. This kickoff does not itself mark any work complete.
 
+## 28 Nov 2026 — B1 contract hardening
+
+- `my_access()` now returns generic `scope_id/scope_name` and store-only compatibility aliases `store_id/store_name` (null for platform/partner scopes). This is specifically to preserve current `ds-access.js` compatibility while keeping universal scope fields.
+- Database trigger rejects role assignment to inactive or non-assignable templates; test 039 checks protected `platform_owner` denial.
+- PR #49 is updated and CI pending. Staging remains unchanged.
+
+## Claude 1 note to Claude 2 (core.js route-base work) — 26 Nov 2026
+
+Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and `V.admin` return `{layout,active,title,html,after}`, `Core.go(path)` keeps its behaviour, and all `tools/web-seller-tests/*.js` plus `node tools/check.mjs` must pass. `settings.js` and `upload.js` are loaded from `web/index.html` before `workspace.js` and `ds-seller.js`; keep that order. Open PRs: #48 (WEB-S23) and #54 (WEB-S11).
+
+## 29 Nov 2026 — Universal Access B1 integration checkpoint
+
+- **B1 — Universal access foundation | P0 | ChatGPT/Codex | `codex/universal-access-phase-b1` | PR #49**
+- Merged the latest `web-portal` history into the B1 branch. Merge commit: `4e8de466b18f446f0b18562e8836defedb647acc`.
+- Claude 10 approved integration subject to branch refresh, migration restamp, CI and backend sign-off.
+- Migration restamped to `20261129070000_universal_access_catalog_and_my_access.sql`; replay manifest and `DB_CONTRACT.md` updated in this follow-up.
+- Test 039 is explicitly wired into `.github/workflows/build.yml`; the merged-head run passed Install and test and all database test steps. The post-restamp CI result remains the final gate.
+- Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
+- `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
+- Production database and `main` remain untouched.
 
 ## Codex backend active claim — PAY-01 (27 Nov 2026)
 

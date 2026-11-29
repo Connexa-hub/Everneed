@@ -313,10 +313,30 @@ For new migrations, use the exact timestamp version assigned by the staging migr
 
 - Internal catalogue SECURITY DEFINER trigger helpers are revoked from PUBLIC/anon/authenticated by migration `20261119031258_product_catalog_trigger_acl_hardening`; test 038 checks the ACL and then exercises the triggers through the normal insert/update path.
 
+## Payment confirmation and paid cancellation guards — migration 20261128053053 (Codex; staging applied)
 
-## Payment confirmation and paid cancellation guards — migration 20261128053053 (Codex; staging pending)
-
-- `public.admin_confirm_payment(p_order)` is restricted to admin and now confirms only bank-transfer orders whose parent `status` and `payment_status` are both `payment_reported`. It rejects other payment methods and unreported transfers. Already-paid retries return `already` without duplicate posting.
+- `public.admin_confirm_payment(p_order)` is restricted to admin and confirms only bank-transfer orders whose parent `status` and `payment_status` are both `payment_reported`. It rejects other payment methods and unreported transfers. Already-paid retries return `already` without duplicate posting.
 - The verified Paystack settlement path remains separate: `settle_verified_payment_attempt` validates the attempt/provider result and invokes `private.confirm_payment_core` directly. This migration does not gate that trusted path.
-- `private.cancel_order_core` now rejects cancellation while payment is `paid` or `partially_refunded`; refund processing must occur before cancellation. This removes the legacy behaviour that created an `approved` refund request during cancellation while marking the order refunded/cancelled. Unpaid and already-refunded order cancellation remains governed by the existing cancellation state/ownership rules.
-- Regression assertions: `supabase/tests/040_payment_manual_confirm_cancel_guard_checks.sql`. Staging application and runtime checks are pending. Production untouched.
+- `private.cancel_order_core` rejects cancellation while payment is `paid` or `partially_refunded`; refund processing must occur before cancellation. Unpaid and already-refunded order cancellation remains governed by existing cancellation state and ownership rules.
+- Regression assertions: `supabase/tests/040_payment_manual_confirm_cancel_guard_checks.sql`.
+- Applied to staging: YES — `20261128053053_payment_manual_confirm_and_cancel_guards`. Do not reapply. Production untouched.
+
+## Universal Access B1 foundation — 2026-11-29
+
+Migration: `20261129070000_universal_access_catalog_and_my_access.sql`
+PR: #49 — `codex/universal-access-phase-b1`
+
+Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
+
+B1 establishes the fixed permission catalogue, initial role templates, scoped role assignments table, database role-template assignment guard, and read-only `public.my_access()` context introspection.
+
+- Platform and store contexts remain isolated; partner contexts use explicit partner scope.
+- `my_access()` returns canonical `scope_id` and `scope_name`; store contexts also expose `store_id` and `store_name` compatibility aliases.
+- Protected `platform_owner` and `store_owner` templates are non-assignable through ordinary assignment writes. Template activity and role/plane/scope consistency are checked by database guards.
+- Access catalogue and assignment tables are not directly exposed to anon/authenticated clients. `my_access()` is executable by authenticated callers only.
+- The migration intentionally restores the existing baseline `USAGE` grant on schema `private` to anon, authenticated and service_role. This preserves existing storefront RLS and trigger helper behavior; it does not grant client execution on the new private guard functions.
+- `my_access()` is context discovery only. It is not an authorization substitute. Protected RPCs and RLS policies must independently enforce live membership, permission, resource ownership, scope and state.
+- No roles are auto-assigned. The separate B1.5 follow-up owns privileged, audited, idempotent role provisioning and its no-self-grant/cross-plane tests.
+- Test 039 covers catalogue, role-template protection, scope consistency, ACLs, context shape, legacy compatibility and no automatic role assignment. The `Database tests` workflow explicitly runs test 039 before the Phase 2 suite.
+
+The migration filename is later than the verified Everneed-staging migration head `20261128060724_admin_order_directory_indexes`. This is a repository restamp only. Do not apply it until the refreshed PR has passed required CI and the staging migration gate is authorized. Production remains untouched.
