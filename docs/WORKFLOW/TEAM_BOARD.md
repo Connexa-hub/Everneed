@@ -73,7 +73,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 ## Assignments
 | Contributor | Work | State |
 |---|---|---|
-| Claude 1 | S23, S11 (#54), S12 (#78) merged | After Claude 10 confirms B1.5 staging gate and access contexts: run Shopflow seller-order E2E via its existing Google OAuth identity, then buyer checkout/order E2E with the existing buyer fixtures. Do not reset accounts, create orders, or change stock/payment state. |
+| Claude 1 | S23, S11 (#54), S12 (#78) merged | **E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** While blocked, finish non-E2E seller UX/API contract review, inspect fixtures read-only, prepare reproducible checklist, close independent UI/CI/accessibility issues; no test orders or data mutations. |
 | Claude 2 | #44, #71, #83 merged | **#74 route base and Android Back conflicts with `web-portal`.** Merge `web-portal`, keep everything from it |
 | Claude 3 | #55 draft, #79 draft | Needs CI green and the owner's device checklist. No stock on fixture products until CX-15 |
 | Claude 4 | #80 draft | Admin seam and orders monitor. Needs description, screenshots, CI. Blocks Claude 5, 6, 7 |
@@ -81,7 +81,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Claude 6 | #57 draft | Needs CI, screenshots, then ready |
 | Claude 7 | #58, #81 drafts | Needs CI, screenshots |
 | Claude 8 | #59, #85 drafts | #59 description must match its diff; #85 is stacked on it |
-| Claude 9 | QA-01, QA-02, QA-03 merged | Prepare cross-role E2E checklist and capture evidence only after Claude 10 confirms the owner-authorized staging gate and actual account contexts. Reuse the existing fixtures; no synthetic state or account resets. |
+| Claude 9 | QA-01, QA-02, QA-03 merged | **Cross-role E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** In the meantime, audit test checklist/evidence templates, verify frontend permission UX against contracts, and do independent responsive/device checks; no simulated grants or data writes. |
 | **Codex 1** | B1 merged; backend audit/replay coordination | Independently review Codex 2's remediation PR #96 against #91 (audit attribution, revocation/DELETE coverage, privilege boundaries, fail-closed behavior and tests); record findings/review. Continue source-to-staging migration reconciliation. No staging apply/provisioning until explicit owner authorization and manual workflow dispatch. |
 | **Codex 2** | Full-stack contributor/integrator | Own remediation PR #96 stacked on #91; address Codex 1 review findings and keep CI current. Coordinate B1.5 contract/provisioning readiness with Codex 1. Do not apply migration, provision users, or mutate staging until the owner authorizes and dispatches the approved staging workflow. |
 
