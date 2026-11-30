@@ -9,8 +9,9 @@ Read `PROJECT_STANDARD_AND_ROADMAP.md`, `AI_COORDINATION_STANDARD.md`, `BACKEND_
 - Pull latest before work and before commit; inspect recent commits and relevant docs. If production hotfixes are missing from development, bring them back through a reviewed PR.
 - Claim one task on `TEAM_BOARD.md` (and the tracker where a row exists) with ID, owner and branch before starting. Do not overlap claims. Contributors may claim unblocked work themselves; record it before starting.
 - One focused commit per concern; read the file first and use current SHA. No broad rewrites or mass formatting.
-- Migrations: repository migration first, staging apply/test, DB_CONTRACT change log. No undocumented DB changes. Versions and test numbers come from the migration register on `TEAM_BOARD.md`.
-- All tests and fixtures on Everneed-staging (`vjiadqygpyebpisxslbx`). Production `zpgasfweaixwsktlueje` and real users/data remain protected.
+- Migrations: repository migration first, review and CI replay, DB_CONTRACT change log. No undocumented DB changes. Versions and test numbers come from the migration register on `TEAM_BOARD.md`.
+- **Staging database writes require explicit owner authorization and the authorized manual staging workflow dispatch.** Merge, CI green, reviewer sign-off, or backend ownership alone does not authorize applying a migration or writing fixtures/provisioning data. Record authorization and evidence. Production `zpgasfweaixwsktlueje`, `main`, releases/deployments and real users/data remain owner-controlled; no production action without explicit owner approval.
+- Everneed-staging (`vjiadqygpyebpisxslbx`) is the only test environment; no staging write is permitted until the owner explicitly authorizes it.
 - Never commit secrets, private keys, keystores, service-role keys or test passwords.
 
 ## 2. Team and review model
@@ -18,7 +19,7 @@ Read `PROJECT_STANDARD_AND_ROADMAP.md`, `AI_COORDINATION_STANDARD.md`, `BACKEND_
 
 **Frontend agents (Claude 1-9)** build all web/app frontend lanes. They must not edit `supabase/`, invent backend contracts or write backend logic; they submit a structured backend request and wait for a contract.
 
-**Codex 1 and Codex 2** may take backend (schema, migrations, RLS, RPC, Edge Functions, payment/finance/order/logistics domain rules, server permissions, CI, staging tests, contracts, security) and frontend tasks. Coordinate ownership on the board so work is not duplicated. Backend deliveries are handoff-ready with tests.
+**Codex 1 and Codex 2** have equal technical scope: either may own or contribute to frontend, backend, database/schema, migrations, RLS, RPC, Edge Functions, payment/finance/order/logistics domain rules, server permissions, CI, test design, staging QA, contracts, security review, debugging, integration and merge tasks. Neither is database-restricted or frontend-only. Coordinate claims and ownership on the board to avoid duplication. Backend deliveries are handoff-ready with tests.
 
 **Review and merge rules**
 1. The author of a PR never approves or merges it. A different contributor reviews and writes `Reviewed by: <name>` in a PR comment.
