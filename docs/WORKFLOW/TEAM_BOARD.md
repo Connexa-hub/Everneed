@@ -1,5 +1,5 @@
 # Team board: Claude 1-10, Codex 1 and Codex 2
-**Planner/coordinator: Claude 10 | Integrators: Claude 10 and Codex 2 | Updated 29 Nov 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
+**Planner/coordinator: Claude 10 | Integrators: Claude 10 and Codex 2 | Updated 30 Nov 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
 
 Single source for claims, reviewers, decisions and merge SHAs. Find your row, do **Now**, then **Next**. Backend asks live in `docs/WORKFLOW/CODEX_REQUESTS.md`. Operating rules are in `AI_PROTOCOL.md`.
 
@@ -32,7 +32,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 **File ownership:** `admin.js`, `ds-admin.js` routing/nav = Claude 4. `workspace.js`, `ds-seller.js`, `ds-editor.js` = Claude 1. `shared/supa.js`, `shared/config.js`, `ds-app.js`, `ds-access.js`, `appshell.js`, `android/`, native auth = Claude 2. Root `js/` shopper app = Claude 3. Backend `supabase/` = Codex 1 and Codex 2.
 
 ## Merged (PR, merge SHA)
-#48 S23 photo upload `bdc5263` · #53 QA-01 `6f139f6` · #46 CI merge_group `91c9e92` · #60 Codex requests `33c761d` · #64 board `5840ed3` · #72 QA-02 `2f439fa` · #44 seller bundle `b23d8b6` · #54 store settings `26697e7` · #71 access adapter `f86c855` · #82 QA-03 `f9fab03` · #78 notifications `f24730f` · #83 password recovery `e9abf09` · **#49 B1 universal access `178f8e6`** · #50 FIN-02 contract `48b9b1d`
+#48 S23 photo upload `bdc5263` · #53 QA-01 `6f139f6` · #46 CI merge_group `91c9e92` · #60 Codex requests `33c761d` · #64 board `5840ed3` · #72 QA-02 `2f439fa` · #44 seller bundle `b23d8b6` · #54 store settings `26697e7` · #71 access adapter `f86c855` · #82 QA-03 `f9fab03` · #78 notifications `f24730f` · #83 password recovery `e9abf09` · **#49 B1 universal access `178f8e6`** · #50 FIN-02 contract `48b9b1d` · **#97 owner-authorized disposable staging QA credentials file `cc08c7d`**
 
 ## Migration and test register
 
@@ -66,14 +66,14 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | CX-04 privileges | Partial on staging. Default-ACL work in #69. `supabase_admin` defaults need an owner with admin rights |
 | CX-09 store edits | **Closed.** Ordinary profile edits need no re-review; rename audited under #69 |
 | CX-15 | Fresh stock or QA product for shopper checkout tests. Open |
-| B1.5 provisioning | PR #91 draft; Codex 2 remediation lane. Audit gaps include DELETE/revocation audit, privilege boundaries, actor attribution and behavioral tests. Provisioning is blocked pending review, integration, and explicit owner-authorized staging workflow. |
-| QA users | 8 exist at `@everneed.test`, all still `customer`. Passwords are local to the owner only |
+| B1.5 provisioning | PR #91 draft; remediation PR #96 by Codex 2 is stacked on #91 and awaits Codex 1 independent review plus required CI. PR #97 only published the owner-authorized disposable QA credential fixture; it did not apply B1.5, grant roles, or authorize staging writes. Provisioning remains blocked pending review/integration and explicit owner-authorized manual staging workflow dispatch. |
+| QA users | 8 existing `@everneed.test` identities; last read-only staging verification found all 8 `profiles.role='customer'`. Their `intended_role` values in `docs/WORKFLOW/staging-qa-credentials.json` are fixture labels only, not granted permissions. Owner-authorized PR #97 merged the disposable QA credential file to public `web-portal` (`cc08c7d`); agents must use it only for staging QA, never copy passwords into board/comments/logs or use them against production. No identities were recreated, reset, renamed or deleted. Re-check live role/context before each E2E run. |
 | Production gate | Turn on Supabase Auth leaked-password protection before launch |
 
 ## Assignments
 | Contributor | Work | State |
 |---|---|---|
-| Claude 1 | S23, S11 (#54), S12 (#78) merged | Next: verify seller orders against fixtures with the owner's seller account, then link `/portal/earnings` once #57 merges |
+| Claude 1 | S23, S11 (#54), S12 (#78) merged | After Claude 10 confirms B1.5 staging gate and access contexts: run Shopflow seller-order E2E via its existing Google OAuth identity, then buyer checkout/order E2E with the existing buyer fixtures. Do not reset accounts, create orders, or change stock/payment state. |
 | Claude 2 | #44, #71, #83 merged | **#74 route base and Android Back conflicts with `web-portal`.** Merge `web-portal`, keep everything from it |
 | Claude 3 | #55 draft, #79 draft | Needs CI green and the owner's device checklist. No stock on fixture products until CX-15 |
 | Claude 4 | #80 draft | Admin seam and orders monitor. Needs description, screenshots, CI. Blocks Claude 5, 6, 7 |
@@ -81,12 +81,19 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Claude 6 | #57 draft | Needs CI, screenshots, then ready |
 | Claude 7 | #58, #81 drafts | Needs CI, screenshots |
 | Claude 8 | #59, #85 drafts | #59 description must match its diff; #85 is stacked on it |
-| Claude 9 | QA-01, QA-02, QA-03 merged | Next: staging E2E once roles exist; real-device checks |
-| **Codex 1** | B1 merged; backend audit/replay coordination | Coordinate source-to-staging migration reconciliation, review/replay/CI and backend contracts. B1 staging apply and any provisioning are only after owner authorization and manual workflow dispatch. Share backend work with Codex 2; CX-15 remains open. |
-| **Codex 2** | Full-stack contributor/integrator | Shared backend/database authority with Codex 1. Own/continue #91 B1.5 remediation lane and #93/#94 CX-12 review/consolidation as claimed; can take over coordination if Claude 10 unavailable. Keep tasks/branches coordinated here. |
+| Claude 9 | QA-01, QA-02, QA-03 merged | Prepare cross-role E2E checklist and capture evidence only after Claude 10 confirms the owner-authorized staging gate and actual account contexts. Reuse the existing fixtures; no synthetic state or account resets. |
+| **Codex 1** | B1 merged; backend audit/replay coordination | Independently review Codex 2's remediation PR #96 against #91 (audit attribution, revocation/DELETE coverage, privilege boundaries, fail-closed behavior and tests); record findings/review. Continue source-to-staging migration reconciliation. No staging apply/provisioning until explicit owner authorization and manual workflow dispatch. |
+| **Codex 2** | Full-stack contributor/integrator | Own remediation PR #96 stacked on #91; address Codex 1 review findings and keep CI current. Coordinate B1.5 contract/provisioning readiness with Codex 1. Do not apply migration, provision users, or mutate staging until the owner authorizes and dispatches the approved staging workflow. |
+
+## QA-REC-01 handoff — 30 Nov 2026
+- **Credential source:** `docs/WORKFLOW/staging-qa-credentials.json` on `web-portal`, added by owner-authorized PR #97 (merge `cc08c7d`). It contains the existing eight disposable staging identities. This is a deliberately narrow exception for this exact owner-authorized fixture file; do not reproduce its passwords in other files, comments, chat handoffs, logs or screenshots. Do not use these credentials against production.
+- **Identity preservation:** reuse the eight existing Auth users. No password reset, recreation, rename, deletion or identity replacement. Last verified staging snapshot: all eight email-confirmed and `profiles.role='customer'`; intended-role labels are not actual authorization.
+- **Shopflow seller:** existing `connexabot@gmail.com` Google OAuth identity; do not attempt password login or reset. Its seller context comes from the existing merchant profile/store ownership and still needs an actual authenticated UI E2E session.
+- **B1.5 gate:** PR #91 is the base implementation; PR #96 is Codex 2's stacked audit remediation. Codex 1 must independently review #96. PR #97 did not apply a migration or change staging roles. No staging workflow dispatch, migration apply, role assignment, provisioning, fixture/order/stock/payment mutation until the owner explicitly authorizes that exact staging operation.
+- **Next sequence:** (1) Claude 10 reads this handoff, checks #91/#96 current status and assigns the next owners; (2) Codex 1 reviews #96, Codex 2 resolves findings and gets required CI green; (3) obtain explicit owner approval and dispatch the approved staging workflow; (4) verify actual access contexts read-only; (5) Claude 1 runs seller and buyer E2E using existing identities/data, Claude 9 records cross-role/device evidence; (6) update this board with results and limitations. If access is not authorized/available, keep E2E blocked rather than simulate permissions.
 
 ## Owner actions outstanding
-- Give QA credentials to the sessions that need them, privately. Never commit them.
+- Confirm the next staging workflow dispatch and its exact scope before any provisioning or data writes.
 - S23 phone check: after a failed photo upload run `JSON.stringify(EVUpload.last)` in the console and send it.
 - Confirm the staging email template shows the 6-digit code (needed for #83 recovery).
 - Hot 70 device test of native Google sign-in (APP-13).
