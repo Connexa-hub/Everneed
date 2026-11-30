@@ -13,6 +13,7 @@ create table if not exists public.access_role_assignment_audit (
   scope_id text,
   event text not null check (event in ('granted','revoked','changed')),
   actor_id uuid,
+  grantor_id uuid,
   actor_type text not null check (actor_type in ('user','system','unknown')),
   actor_source text not null,
   reason text not null,
@@ -23,6 +24,17 @@ alter table public.access_role_assignment_audit enable row level security;
 revoke all on public.access_role_assignment_audit from public, anon, authenticated, service_role;
 -- UUID primary key: this table owns no sequence. Keep direct access closed even if
 -- default privileges later change; SECURITY DEFINER trigger writes as its owner.
+
+-- Transaction-scoped capability used only by the fixed SECURITY DEFINER provisioner.
+-- Ordinary callers cannot create or forge a system actor context with custom GUCs.
+create table if not exists private.access_role_audit_context (
+  transaction_id bigint not null,
+  backend_pid integer not null,
+  actor_type text not null check (actor_type='system'),
+  actor_source text not null,
+  primary key (transaction_id,backend_pid)
+);
+revoke all on private.access_role_audit_context from public, anon, authenticated, service_role;
 
 
 create unique index if not exists access_role_assignments_one_live_role_scope
@@ -38,8 +50,10 @@ as $function$
 declare
   v_row record;
   v_event text;
+  v_actor_id uuid;
   v_actor_type text;
   v_actor_source text;
+  v_system_source text;
 begin
   if tg_op = 'DELETE' then
     v_row := old;
@@ -62,23 +76,33 @@ begin
     end if;
   end if;
 
-  v_actor_type := coalesce(
-    nullif(current_setting('everneed.audit_actor_type',true),''),
-    case when v_row.granted_by is not null then 'user' else 'unknown' end
-  );
-  if v_actor_type not in ('user','system','unknown') then
-    raise exception 'INVALID_ACCESS_AUDIT_ACTOR_TYPE';
+  -- The only system attribution path is a transaction-local row inserted by the
+  -- SECURITY DEFINER allowlist provisioner. Caller-settable custom GUCs are ignored.
+  select c.actor_source into v_system_source
+  from private.access_role_audit_context c
+  where c.transaction_id=txid_current()
+    and c.backend_pid=pg_backend_pid()
+    and c.actor_type='system';
+
+  v_actor_id := auth.uid();
+  if v_system_source is not null then
+    v_actor_type := 'system';
+    v_actor_source := v_system_source;
+    v_actor_id := null;
+  elsif v_actor_id is not null then
+    v_actor_type := 'user';
+    v_actor_source := 'auth.uid()';
+  else
+    v_actor_type := 'unknown';
+    v_actor_source := 'unattributed_database_session';
   end if;
-  v_actor_source := coalesce(
-    nullif(current_setting('everneed.audit_actor_source',true),''),
-    case when v_row.granted_by is not null then 'access_role_assignments.granted_by' else 'unattributed' end
-  );
 
   insert into public.access_role_assignment_audit(
-    assignment_id,user_id,role_key,plane,scope_type,scope_id,event,actor_id,actor_type,actor_source,reason
+    assignment_id,user_id,role_key,plane,scope_type,scope_id,event,
+    actor_id,grantor_id,actor_type,actor_source,reason
   ) values (
-    v_row.id,v_row.user_id,v_row.role_key,v_row.plane,v_row.scope_type,v_row.scope_id,
-    v_event,v_row.granted_by,v_actor_type,v_actor_source,coalesce(v_row.reason,'No reason supplied')
+    v_row.id,v_row.user_id,v_row.role_key,v_row.plane,v_row.scope_type,v_row.scope_id,v_event,
+    v_actor_id,v_row.granted_by,v_actor_type,v_actor_source,coalesce(v_row.reason,'No reason supplied')
   );
 
   if tg_op = 'DELETE' then return old; end if;
@@ -126,11 +150,11 @@ declare
   v_count integer := 0;
   v_identity_count integer := 0;
   v_expires timestamptz := timestamptz '2027-01-01 00:00:00+00';
-  v_prev_actor_type text := current_setting('everneed.audit_actor_type',true);
-  v_prev_actor_source text := current_setting('everneed.audit_actor_source',true);
 begin
-  perform set_config('everneed.audit_actor_type','system',true);
-  perform set_config('everneed.audit_actor_source','private.provision_staging_qa_access',true);
+  insert into private.access_role_audit_context(transaction_id,backend_pid,actor_type,actor_source)
+  values(txid_current(),pg_backend_pid(),'system','private.provision_staging_qa_access')
+  on conflict (transaction_id,backend_pid) do update
+    set actor_type='system',actor_source='private.provision_staging_qa_access';
 
   select id into v_admin from auth.users where lower(email)='qa.admin01@everneed.test';
   select id into v_support from auth.users where lower(email)='qa.support01@everneed.test';
@@ -173,8 +197,8 @@ begin
     v_count := v_count + case when found then 1 else 0 end;
   end if;
 
-  perform set_config('everneed.audit_actor_type',coalesce(v_prev_actor_type,''),true);
-  perform set_config('everneed.audit_actor_source',coalesce(v_prev_actor_source,''),true);
+  delete from private.access_role_audit_context
+  where transaction_id=txid_current() and backend_pid=pg_backend_pid();
 
   return jsonb_build_object(
     'status','ok',
