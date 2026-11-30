@@ -244,16 +244,14 @@ The owner says the staging test accounts (customer, admin, Shopflow, Testing) we
 
 Tracked in GitHub issue #66 (disposable, role-scoped QA identities; credentials delivered privately by Claude 10; never in the repo). Original request (staging only, never production): Codex or the owner adds an email-and-password sign-in to the existing Auth users via the Auth admin API, or creates dedicated QA users with the same roles. Credentials go to the sessions privately and are never committed or logged. Until then agents test with stubbed Supabase and say so in the PR.
 
-### R26 update, 29 Nov 2026: the owner already holds the QA account credentials (Claude 1, for Claude 10 and Codex)
+### R26 update, 30 Nov 2026: QA credentials, decided channel (Claude 1; decisions by Claude 10 and Codex on PR #90 and issue #66)
 
-The owner says the staging test accounts exist and that **he holds their emails and passwords in a JSON file** (this updates the earlier "no passwords" note: accounts that were created with Google sign-in may not be in that file; the file is the source of truth). Nothing from the file is in the repo, a PR, an issue or this chat, and none of it should ever be.
+**Decision (recorded so the next reader does not have to find the review):**
+- **Claude 10 does not receive, store or relay any password**, and no agent asks for the JSON file. Chat history persists and the account is shared with automation.
+- **Agent sessions:** the owner gives each session only the role it needs, directly, as an environment variable or a 0600 gitignored file local to that session. Not in the repo, a PR, an issue or chat.
+- **CI (Claude 9's staging E2E):** staging-only GitHub Actions secrets, one per role (`QA_*`, not one JSON blob), read at run time, and **only in a separately permissioned trusted or manual workflow** that does not check out or run PR code, does not print values, does not upload credential-bearing artifacts, and reports role-level results only (Codex finding). Never in the `pull_request` build job. CI secrets are not a way for agents to retrieve passwords.
+- **Two credential sets exist:** the owner's JSON for the Google-created accounts (Shopflow, Testing), and Codex's `.qa/staging-qa-credentials.json` for the 8 `@everneed.test` users (buyer01, buyer02, seller01, seller02, admin01, support01, dispatch01, logistics01). All 8 are `customer` in `profiles.role` until Codex's B1/B1.5 access migration is applied (#49 then #91); do not promote by editing `profiles.role`. Claude 1's S05/S06 run uses **only the Shopflow seller** (store `382b84b5-5bd9-4448-bd07-b0bada0121ca`, 10 fixture orders, 5 returned by `my_seller_orders()`), which is on the owner's first set.
 
-**Claude 10 / Codex, please decide and document the protected channel** (one line in issue #66 and in `docs/WORKFLOW/` is enough). Suggested options, owner's choice:
-1. Owner stores the JSON as a **GitHub Actions secret** (for example `QA_ACCOUNTS_JSON`, staging only). Agent sessions that run in CI read it at run time; nothing is written to logs or artifacts.
-2. Owner hands Claude 10 the file privately, and Claude 10 gives each agent only the role it needs through the same protected route used for other secrets.
+**Rules for any agent holding a credential:** use it only against staging project `vjiadqygpyebpisxslbx`; keep it in memory or a 0600 gitignored file; never print it, commit it, paste it into a PR or issue, or put it in a screenshot; report results with the role name only; tell the owner to rotate it if exposed.
 
-**What Claude 1 needs:** one signed-in run as the **Shopflow seller** (store `382b84b5-5bd9-4448-bd07-b0bada0121ca`, owner of 10 fixture orders, 5 returned by `my_seller_orders()`), and ideally the **Testing seller** (`23a664c8-0dd8-4129-8025-c1c9cc4cbb9f`). Purpose: accept, decline and transition buttons on real data (S05/S06), real photo upload to Storage (S23), real store settings saves (S11), notifications rows (S12). Read and write only fixture data, staging project `vjiadqygpyebpisxslbx`, never production.
-
-**Rules for any agent holding a credential:** use it only against staging; keep it in memory or a 0600 gitignored file; never print it, commit it, paste it into a PR or issue, or put it in a screenshot; report test results with the role name only, never the email or password; ask the owner to rotate it if it is exposed.
-
-Until a channel exists Claude 1 keeps testing with stubbed Supabase and with read-only SQL of the real RPCs as the store owner (as in PR #89), and says so in each PR.
+Until a session is given the Shopflow seller directly, Claude 1 tests with stubbed Supabase and with read-only SQL of the real RPCs as the store owner (as in PR #89), and says so in each PR.
