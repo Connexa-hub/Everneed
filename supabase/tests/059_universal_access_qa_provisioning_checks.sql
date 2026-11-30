@@ -1,9 +1,17 @@
--- B1.5 QA provisioning boundary and audit regression checks.
+-- B1.5 QA provisioning boundary and behavioral audit regression checks.
+-- Entire fixture and all assertions are rolled back; no staging writes are performed.
 begin;
+
 do $$
 declare
   v_fn oid;
   v_def text;
+  v_user uuid := gen_random_uuid();
+  v_assignment uuid;
+  v_audit_count integer;
+  v_before integer;
+  v_after integer;
+  v_failed boolean := false;
 begin
   if to_regclass('public.access_role_assignment_audit') is null then
     raise exception 'FAIL: assignment audit table missing';
@@ -11,10 +19,28 @@ begin
   if not (select relrowsecurity from pg_class where oid='public.access_role_assignment_audit'::regclass) then
     raise exception 'FAIL: assignment audit RLS is disabled';
   end if;
+
   if has_table_privilege('anon','public.access_role_assignment_audit','select')
     or has_table_privilege('authenticated','public.access_role_assignment_audit','select')
-    or has_table_privilege('authenticated','public.access_role_assignment_audit','insert') then
-    raise exception 'FAIL: assignment audit table exposed to client roles';
+    or has_table_privilege('authenticated','public.access_role_assignment_audit','insert')
+    or has_table_privilege('service_role','public.access_role_assignment_audit','select')
+    or has_table_privilege('service_role','public.access_role_assignment_audit','insert')
+    or has_table_privilege('service_role','public.access_role_assignment_audit','update')
+    or has_table_privilege('service_role','public.access_role_assignment_audit','delete')
+    or has_table_privilege('service_role','public.access_role_assignment_audit','truncate') then
+    raise exception 'FAIL: audit table has an unauthorized direct table privilege';
+  end if;
+
+  if exists (
+    select 1
+    from pg_class s
+    join pg_depend d on d.objid=s.oid and d.refobjid='public.access_role_assignment_audit'::regclass
+    where s.relkind='S'
+      and (has_sequence_privilege('service_role',s.oid,'usage')
+        or has_sequence_privilege('service_role',s.oid,'select')
+        or has_sequence_privilege('service_role',s.oid,'update'))
+  ) then
+    raise exception 'FAIL: service_role has privileges on an audit-owned sequence';
   end if;
 
   v_fn := to_regprocedure('private.provision_staging_qa_access()');
@@ -41,6 +67,72 @@ begin
   if not exists(select 1 from pg_trigger where tgname='access_role_assignment_audit_log' and not tgisinternal) then
     raise exception 'FAIL: assignment audit trigger missing';
   end if;
-  raise notice 'PASS: B1.5 fixed QA allowlist, expiry, audit and service-role-only boundary';
+  if not exists(select 1 from pg_trigger where tgname='access_role_assignment_audit_immutable' and not tgisinternal) then
+    raise exception 'FAIL: audit immutability trigger missing';
+  end if;
+
+  -- Create a transaction-local Auth fixture; the enclosing ROLLBACK removes it.
+  insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
+  values(v_user,'authenticated','authenticated','b15-audit-test-'||v_user||'@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
+
+  insert into public.access_role_assignments(user_id,role_key,plane,scope_type,scope_id,reason)
+  values(v_user,'platform_support','platform','platform',null,'B1.5 behavioral fixture')
+  returning id into v_assignment;
+
+  select count(*) into v_audit_count
+  from public.access_role_assignment_audit
+  where assignment_id=v_assignment and event='granted'
+    and actor_type='unknown' and actor_source='unattributed'
+    and reason='B1.5 behavioral fixture';
+  if v_audit_count <> 1 then raise exception 'FAIL: grant audit event/unknown actor attribution missing'; end if;
+
+  update public.access_role_assignments set reason='B1.5 changed fixture'
+  where id=v_assignment;
+  if not exists(select 1 from public.access_role_assignment_audit
+    where assignment_id=v_assignment and event='changed' and reason='B1.5 changed fixture') then
+    raise exception 'FAIL: update audit event missing'; end if;
+
+  update public.access_role_assignments set revoked_at=now()
+  where id=v_assignment;
+  if not exists(select 1 from public.access_role_assignment_audit
+    where assignment_id=v_assignment and event='revoked') then
+    raise exception 'FAIL: revoke audit event missing'; end if;
+
+  delete from public.access_role_assignments where id=v_assignment;
+  if not exists(select 1 from public.access_role_assignment_audit
+    where assignment_id=v_assignment and event='revoked'
+      and reason='B1.5 changed fixture') then
+    raise exception 'FAIL: DELETE audit event missing'; end if;
+
+  -- A privileged owner still cannot rewrite or delete recorded audit rows.
+  begin
+    update public.access_role_assignment_audit
+      set reason='tampered'
+      where assignment_id=v_assignment;
+    raise exception 'FAIL: audit UPDATE unexpectedly succeeded';
+  exception when sqlstate '55000' then
+    null;
+  end;
+  begin
+    delete from public.access_role_assignment_audit where assignment_id=v_assignment;
+    raise exception 'FAIL: audit DELETE unexpectedly succeeded';
+  exception when sqlstate '55000' then
+    null;
+  end;
+
+  -- Idempotent provisioner must fail closed if its fixed identity set is incomplete,
+  -- and the exception must leave no partial grants behind.
+  select count(*) into v_before from public.access_role_assignments;
+  begin
+    perform private.provision_staging_qa_access();
+  exception when sqlstate 'P0001' then
+    v_failed := true;
+  end;
+  if not v_failed then raise exception 'FAIL: provisioner did not fail closed for missing QA identities'; end if;
+  select count(*) into v_after from public.access_role_assignments;
+  if v_after <> v_before then raise exception 'FAIL: failed provisioning left partial assignments'; end if;
+
+  raise notice 'PASS: B1.5 ACL, grant/change/revoke/delete audit, immutable history and fail-closed rollback';
 end $$;
+
 rollback;
