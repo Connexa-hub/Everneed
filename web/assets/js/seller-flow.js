@@ -10,7 +10,7 @@
   var C=Core,esc=C.esc,V=C.V,A=C.A,F=C.F,enc=encodeURIComponent,base=V.portal,Z={vi:null};
   var CHECKS=["phone","identity","face_liveness","business_address"];
   var LABEL={phone:"Phone number",identity:"Identity document",face_liveness:"Face check",business_address:"Business address"};
-  var SO={pending:["New","info"],accepted:["Accepted","info"],preparing:["Preparing","info"],ready:["Ready","info"],handover_pending:["Handover","info"],issue:["Needs attention","warn"],at_hub:["At hub","info"],consolidated:["At hub","info"],out_for_delivery:["On its way","info"],delivered:["Delivered","ok"],rejected:["Declined","bad"],cancelled:["Cancelled","bad"],issue:["Issue","bad"]};
+  var SO={pending:["New","info"],accepted:["Accepted","info"],preparing:["Preparing","info"],ready:["Ready","info"],handover_pending:["Handover","info"],issue:["Needs attention","warn"],at_hub:["At hub","info"],consolidated:["At hub","info"],out_for_delivery:["On its way","info"],delivered:["Delivered","ok"],rejected:["Declined","bad"],cancelled:["Cancelled","bad"]};
   var ACTIVE=["accepted","preparing","ready","handover_pending","at_hub","consolidated","out_for_delivery","issue"];
   function soft(){return[]}
   function unwrap(r){return r&&r.data!==undefined?r.data:r}
