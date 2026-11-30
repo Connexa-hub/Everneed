@@ -12,6 +12,11 @@ declare
   v_before integer;
   v_after integer;
   v_failed boolean := false;
+  v_first_count integer;
+  v_second_count integer;
+  v_qa_assignments integer;
+  v_qa_audit_events integer;
+  v_result jsonb;
 begin
   if to_regclass('public.access_role_assignment_audit') is null then
     raise exception 'FAIL: assignment audit table missing';
@@ -75,6 +80,55 @@ begin
   insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
   values(v_user,'authenticated','authenticated','b15-audit-test-'||v_user||'@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
 
+  -- Fixed QA allowlist fixture proves the real provisioner is attributed as a system action.
+  insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
+  values
+    (gen_random_uuid(),'authenticated','authenticated','qa.admin01@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+    (gen_random_uuid(),'authenticated','authenticated','qa.support01@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+    (gen_random_uuid(),'authenticated','authenticated','qa.dispatch01@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+    (gen_random_uuid(),'authenticated','authenticated','qa.logistics01@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
+
+  v_result := private.provision_staging_qa_access();
+  v_first_count := (v_result->>'newly_provisioned')::integer;
+  if v_first_count <> 5 then
+    raise exception 'FAIL: first fixed QA provisioning did not create five assignments';
+  end if;
+  select count(*) into v_qa_assignments
+  from public.access_role_assignments
+  where reason like 'Owner-approved disposable staging QA%'
+    and expires_at = timestamptz '2027-01-01 00:00:00+00';
+  if v_qa_assignments <> 5 then raise exception 'FAIL: QA provisioner assignment set incomplete'; end if;
+
+  select count(*) into v_qa_audit_events
+  from public.access_role_assignment_audit a
+  join public.access_role_assignments r on r.id=a.assignment_id
+  where r.reason like 'Owner-approved disposable staging QA%'
+    and a.event='granted'
+    and a.actor_id is null
+    and a.actor_type='system'
+    and a.actor_source='private.provision_staging_qa_access';
+  if v_qa_audit_events <> 5 then
+    raise exception 'FAIL: QA grants lack explicit system actor attribution';
+  end if;
+
+  v_result := private.provision_staging_qa_access();
+  v_second_count := (v_result->>'newly_provisioned')::integer;
+  if v_second_count <> 0 then raise exception 'FAIL: second provisioning run was not idempotent'; end if;
+  select count(*) into v_qa_assignments
+  from public.access_role_assignments
+  where reason like 'Owner-approved disposable staging QA%'
+    and expires_at = timestamptz '2027-01-01 00:00:00+00';
+  if v_qa_assignments <> 5 then raise exception 'FAIL: idempotent rerun duplicated QA assignments'; end if;
+  select count(*) into v_qa_audit_events
+  from public.access_role_assignment_audit a
+  join public.access_role_assignments r on r.id=a.assignment_id
+  where r.reason like 'Owner-approved disposable staging QA%'
+    and a.event='granted';
+  if v_qa_audit_events <> 5 then raise exception 'FAIL: idempotent rerun duplicated grant audit events'; end if;
+
+  -- Remove one disposable identity to force the all-or-nothing precondition to fail.
+  delete from auth.users where email='qa.logistics01@everneed.test';
+
   insert into public.access_role_assignments(user_id,role_key,plane,scope_type,scope_id,reason)
   values(v_user,'platform_support','platform','platform',null,'B1.5 behavioral fixture')
   returning id into v_assignment;
@@ -85,6 +139,11 @@ begin
     and actor_type='unknown' and actor_source='unattributed'
     and reason='B1.5 behavioral fixture';
   if v_audit_count <> 1 then raise exception 'FAIL: grant audit event/unknown actor attribution missing'; end if;
+
+  update public.access_role_assignments set reason=reason where id=v_assignment;
+  select count(*) into v_audit_count
+  from public.access_role_assignment_audit where assignment_id=v_assignment;
+  if v_audit_count <> 1 then raise exception 'FAIL: no-op update generated audit noise'; end if;
 
   update public.access_role_assignments set reason='B1.5 changed fixture'
   where id=v_assignment;
@@ -120,8 +179,8 @@ begin
     null;
   end;
 
-  -- Idempotent provisioner must fail closed if its fixed identity set is incomplete,
-  -- and the exception must leave no partial grants behind.
+  -- Provisioner must fail closed when one allowlisted identity is missing and leave
+  -- the remaining assignments unchanged (no partial grant set).
   select count(*) into v_before from public.access_role_assignments;
   begin
     perform private.provision_staging_qa_access();
