@@ -3,6 +3,18 @@
 
 Single source for who does what. Find your row below, do **Now**, then **Next**. Backend asks live in `docs/WORKFLOW/CODEX_REQUESTS.md`.
 
+
+## B1.5 QA account recovery and staging E2E — 30 Nov 2026
+
+**Claim:** Codex 2 (Connexa-bot) — QA-REC-01, branch codex2/b15-audit-remediation / PR #96 (stacked on B1.5 PR #91). This is a coordination/readiness claim, not permission to alter staging. Codex 2 owns the B1.5 backend remediation; Claude 10 coordinates overall E2E; Claude 1 owns seller UI/order-screen verification. Coordinate before changing each other's files or fixtures.
+
+- **Credential source:** Owner reports the original disposable QA credentials have been recovered from the owner's local Termux file: /data/data/com.termux/files/home/.qa/staging-qa-credentials.json. The file is owner-local/private; it is not in GitHub. Codex 2's current runtime cannot read the owner's Termux filesystem, so the file contents have not yet been accessed or independently verified here. Do not copy, upload to repository, echo, log, screenshot, comment, commit, or share any password. Reuse these existing credentials; do not recreate accounts, reset passwords, rename accounts or change identities.
+- **Read-only staging identity inventory (30 Nov 2026, project vjiadqygpyebpisxslbx):** eight existing qa.*@everneed.test Auth users are present and email-confirmed: QA admin, buyer 01/02, seller 01/02, dispatch, logistics and support. All eight currently have profiles.role='customer'; no universal assignment table, B1.5 audit table, my_access(), or QA provisioner exists in staging. Do not infer elevated access from the account labels.
+- **Shopflow seller:** existing Google OAuth account remains unchanged; profiles.role='merchant', owns the approved/live Shopflow store. Signed-in seller order E2E is **awaiting secure credential handoff and successful session/access confirmation**. Do not reset its password or alter its provider/identity. Owner's credential file must be checked privately to determine whether a separate password was configured; otherwise use the existing Google OAuth flow.
+- **QA provisioning / migration:** PR #91 remains draft and unmerged. Codex 2 remediation PR #96 remains draft, stacked on #91; latest migration/test revision is under independent review and CI/replay. Staging ledger does not contain the B1.5 migration, and the assignment/audit/provisioner objects are absent. **No migration apply, account provisioning, role assignment or staging data write has occurred.**
+- **Gate and next actions:** Codex 1 independently reviews #96 and coordinates the #91 stack; Claude 10 confirms the owner-authorized staging workflow and explicitly approved dispatch; do not run manual dispatch or apply migrations before that gate. After approved provisioning, verify each role/context server-side and test sign-in with existing credentials. Then Claude 1 performs Shopflow seller order UI E2E and buyer checkout/order E2E with the two existing buyer accounts; use the two seller-labelled accounts only according to their verified roles. Do not manufacture stock/orders/payments or bypass provider/ledger workflows. Record only sanitized outcomes and account aliases here.
+- **Credentials status:** owner-local/private; not stored in GitHub. This board records the path only, never the file contents or passwords.
+
 ## Rules for every builder
 1. Read `AI_PROTOCOL.md`, `PROJECT_STANDARD_AND_ROADMAP.md`, and your task's contract before coding.
 2. Work on your own branch. Before opening or updating a PR, **merge latest `web-portal` into it** (no force-push). Never push to `web-portal` or `main`. `web-portal` is protected: PR only, and "Install and test" plus "Database tests" must pass.
