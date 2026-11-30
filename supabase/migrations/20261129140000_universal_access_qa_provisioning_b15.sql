@@ -13,12 +13,17 @@ create table if not exists public.access_role_assignment_audit (
   scope_id text,
   event text not null check (event in ('granted','revoked','changed')),
   actor_id uuid,
+  actor_type text not null check (actor_type in ('user','system','unknown')),
+  actor_source text not null,
   reason text not null,
   occurred_at timestamptz not null default now()
 );
 
 alter table public.access_role_assignment_audit enable row level security;
-revoke all on public.access_role_assignment_audit from public, anon, authenticated;
+revoke all on public.access_role_assignment_audit from public, anon, authenticated, service_role;
+-- UUID primary key: this table owns no sequence. Keep direct access closed even if
+-- default privileges later change; SECURITY DEFINER trigger writes as its owner.
+
 
 create unique index if not exists access_role_assignments_one_live_role_scope
   on public.access_role_assignments(user_id, role_key, plane, scope_type, coalesce(scope_id,''))
@@ -31,30 +36,77 @@ security definer
 set search_path = ''
 as $function$
 declare
+  v_row record;
   v_event text;
+  v_actor_type text;
+  v_actor_source text;
 begin
-  if tg_op = 'INSERT' then
-    v_event := 'granted';
-  elsif old.revoked_at is null and new.revoked_at is not null then
+  if tg_op = 'DELETE' then
+    v_row := old;
     v_event := 'revoked';
   else
-    v_event := 'changed';
+    v_row := new;
+    if tg_op = 'UPDATE' then
+      if row(old.user_id,old.role_key,old.plane,old.scope_type,old.scope_id,old.granted_by,old.reason,old.starts_at,old.expires_at,old.revoked_at)
+         is not distinct from
+         row(new.user_id,new.role_key,new.plane,new.scope_type,new.scope_id,new.granted_by,new.reason,new.starts_at,new.expires_at,new.revoked_at) then
+        return new;
+      end if;
+      if old.revoked_at is null and new.revoked_at is not null then
+        v_event := 'revoked';
+      else
+        v_event := 'changed';
+      end if;
+    else
+      v_event := 'granted';
+    end if;
   end if;
 
-  insert into public.access_role_assignment_audit(
-    assignment_id,user_id,role_key,plane,scope_type,scope_id,event,actor_id,reason
-  ) values (
-    new.id,new.user_id,new.role_key,new.plane,new.scope_type,new.scope_id,
-    v_event,new.granted_by,coalesce(new.reason,'No reason supplied')
+  v_actor_type := coalesce(
+    nullif(current_setting('everneed.audit_actor_type',true),''),
+    case when v_row.granted_by is not null then 'user' else 'unknown' end
   );
+  if v_actor_type not in ('user','system','unknown') then
+    raise exception 'INVALID_ACCESS_AUDIT_ACTOR_TYPE';
+  end if;
+  v_actor_source := coalesce(
+    nullif(current_setting('everneed.audit_actor_source',true),''),
+    case when v_row.granted_by is not null then 'access_role_assignments.granted_by' else 'unattributed' end
+  );
+
+  insert into public.access_role_assignment_audit(
+    assignment_id,user_id,role_key,plane,scope_type,scope_id,event,actor_id,actor_type,actor_source,reason
+  ) values (
+    v_row.id,v_row.user_id,v_row.role_key,v_row.plane,v_row.scope_type,v_row.scope_id,
+    v_event,v_row.granted_by,v_actor_type,v_actor_source,coalesce(v_row.reason,'No reason supplied')
+  );
+
+  if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
 $function$;
 
-revoke all on function private.audit_access_role_assignment() from public, anon, authenticated;
+revoke all on function private.audit_access_role_assignment() from public, anon, authenticated, service_role;
+
+create or replace function private.prevent_access_role_audit_mutation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $function$
+begin
+  raise exception 'ACCESS_ROLE_AUDIT_IMMUTABLE' using errcode='55000';
+end;
+$function$;
+revoke all on function private.prevent_access_role_audit_mutation() from public, anon, authenticated, service_role;
+
+drop trigger if exists access_role_assignment_audit_immutable on public.access_role_assignment_audit;
+create trigger access_role_assignment_audit_immutable
+before update or delete on public.access_role_assignment_audit
+for each row execute function private.prevent_access_role_audit_mutation();
+
 drop trigger if exists access_role_assignment_audit_log on public.access_role_assignments;
 create trigger access_role_assignment_audit_log
-after insert or update on public.access_role_assignments
+after insert or update or delete on public.access_role_assignments
 for each row execute function private.audit_access_role_assignment();
 
 -- Fixed QA-only allowlist. The function accepts no caller-supplied user IDs, roles or scopes.
@@ -74,7 +126,12 @@ declare
   v_count integer := 0;
   v_identity_count integer := 0;
   v_expires timestamptz := timestamptz '2027-01-01 00:00:00+00';
+  v_prev_actor_type text := current_setting('everneed.audit_actor_type',true);
+  v_prev_actor_source text := current_setting('everneed.audit_actor_source',true);
 begin
+  perform set_config('everneed.audit_actor_type','system',true);
+  perform set_config('everneed.audit_actor_source','private.provision_staging_qa_access',true);
+
   select id into v_admin from auth.users where lower(email)='qa.admin01@everneed.test';
   select id into v_support from auth.users where lower(email)='qa.support01@everneed.test';
   select id into v_dispatch from auth.users where lower(email)='qa.dispatch01@everneed.test';
@@ -115,6 +172,9 @@ begin
     on conflict do nothing;
     v_count := v_count + case when found then 1 else 0 end;
   end if;
+
+  perform set_config('everneed.audit_actor_type',coalesce(v_prev_actor_type,''),true);
+  perform set_config('everneed.audit_actor_source',coalesce(v_prev_actor_source,''),true);
 
   return jsonb_build_object(
     'status','ok',
