@@ -7,6 +7,7 @@ declare
   v_fn oid;
   v_def text;
   v_user uuid := gen_random_uuid();
+  v_grantor uuid := gen_random_uuid();
   v_assignment uuid;
   v_audit_count integer;
   v_before integer;
@@ -34,6 +35,23 @@ begin
     or has_table_privilege('service_role','public.access_role_assignment_audit','delete')
     or has_table_privilege('service_role','public.access_role_assignment_audit','truncate') then
     raise exception 'FAIL: audit table has an unauthorized direct table privilege';
+  end if;
+  if has_table_privilege('service_role','private.access_role_audit_context','select')
+    or has_table_privilege('service_role','private.access_role_audit_context','insert')
+    or has_table_privilege('service_role','private.access_role_audit_context','update')
+    or has_table_privilege('service_role','private.access_role_audit_context','delete') then
+    raise exception 'FAIL: service_role can forge/read the private system-actor capability';
+  end if;
+
+  if not exists (
+    select 1
+    from pg_proc p
+    where p.oid=to_regprocedure('private.audit_access_role_assignment()')
+      and p.prosecdef
+      and has_table_privilege(p.proowner,'public.access_role_assignment_audit','insert')
+      and (select rolname from pg_roles where oid=p.proowner) <> 'service_role'
+  ) then
+    raise exception 'FAIL: SECURITY DEFINER audit trigger owner cannot write audit rows independently of service_role';
   end if;
 
   if exists (
@@ -78,7 +96,13 @@ begin
 
   -- Create a transaction-local Auth fixture; the enclosing ROLLBACK removes it.
   insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
-  values(v_user,'authenticated','authenticated','b15-audit-test-'||v_user||'@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
+  values
+    (v_user,'authenticated','authenticated','b15-audit-test-'||v_user||'@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+    (v_grantor,'authenticated','authenticated','b15-audit-grantor-'||v_grantor||'@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
+
+  -- These caller-controlled GUCs must never create trusted system attribution.
+  perform set_config('everneed.audit_actor_type','system',true);
+  perform set_config('everneed.audit_actor_source','forged.by.caller',true);
 
   -- Fixed QA allowlist fixture proves the real provisioner is attributed as a system action.
   insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
@@ -129,14 +153,15 @@ begin
   -- Remove one disposable identity to force the all-or-nothing precondition to fail.
   delete from auth.users where email='qa.logistics01@everneed.test';
 
-  insert into public.access_role_assignments(user_id,role_key,plane,scope_type,scope_id,reason)
-  values(v_user,'platform_support','platform','platform',null,'B1.5 behavioral fixture')
+  insert into public.access_role_assignments(user_id,role_key,plane,scope_type,scope_id,granted_by,reason)
+  values(v_user,'platform_support','platform','platform',null,v_grantor,'B1.5 behavioral fixture')
   returning id into v_assignment;
 
   select count(*) into v_audit_count
   from public.access_role_assignment_audit
   where assignment_id=v_assignment and event='granted'
-    and actor_type='unknown' and actor_source='unattributed'
+    and actor_type='unknown' and actor_source='unattributed_database_session'
+    and actor_id is null and grantor_id=v_grantor
     and reason='B1.5 behavioral fixture';
   if v_audit_count <> 1 then raise exception 'FAIL: grant audit event/unknown actor attribution missing'; end if;
 
@@ -154,12 +179,16 @@ begin
   update public.access_role_assignments set revoked_at=now()
   where id=v_assignment;
   if not exists(select 1 from public.access_role_assignment_audit
-    where assignment_id=v_assignment and event='revoked') then
-    raise exception 'FAIL: revoke audit event missing'; end if;
+    where assignment_id=v_assignment and event='revoked'
+      and actor_type='unknown' and actor_source='unattributed_database_session'
+      and actor_id is null and grantor_id=v_grantor) then
+    raise exception 'FAIL: revoke audit event has incorrect revoker/grantor attribution'; end if;
 
   delete from public.access_role_assignments where id=v_assignment;
   if not exists(select 1 from public.access_role_assignment_audit
     where assignment_id=v_assignment and event='revoked'
+      and actor_type='unknown' and actor_source='unattributed_database_session'
+      and actor_id is null and grantor_id=v_grantor
       and reason='B1.5 changed fixture') then
     raise exception 'FAIL: DELETE audit event missing'; end if;
 
