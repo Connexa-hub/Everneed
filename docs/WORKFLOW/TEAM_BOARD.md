@@ -7,7 +7,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Contributor | Role |
 |---|---|
 | Claude 10 | Master planner and coordinator. Reviews and merges frontend, docs and CI PRs. Reviews Codex PRs for frontend fit and integration. Assigns work. Does not write SQL |
-| **Codex 1** | Full-stack contributor and integrator; migration-history and backend audit/replay coordination. B1/B1.5 implementation/review work shared with Codex 2. Staging apply/provisioning only after explicit owner authorization and approved workflow dispatch. |
+| **Codex 1** | Full-stack contributor and integrator; backend/security audit and migration reconciliation. B1.5 implementation remains Codex 2-owned. No staging writes without explicit owner authorization and approved workflow. |
 | **Codex 2** | Equal full-stack contributor and integrator: frontend, backend, database, migrations, RLS, RPC, CI, tests, security, integration, reviews and merge tasks. Can coordinate/lead when Claude 10 is unavailable. Claims and coordinates work here; staging apply remains owner-authorized. |
 | Claude 1-9 | Frontend specialists (lanes below). May read the backend, never change `supabase/` |
 
@@ -38,16 +38,16 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 
 ### Staging-applied facts (read-only evidence; do not treat PR-open as pending application)
 - **Staging migration head:** `20261128060724_admin_order_directory_indexes` (reported by the current migration-history audit).
-- **PAY-01:** `20261128053053`, test 040; PR #75 describes it as applied to staging. Full replay/CI and positive provider settlement E2E still remain.
-- **PAY-02:** `20261128060205`, `20261128060320`, `20261128060724`, test 041; PR #76 reports these applied and smoke-checked.
-- Restored CX-01/CX-04 source migrations (restoration only, not the new store-pause/name behavior) were reported staging-applied in PR #69; exact source-to-version/test mapping must be reconciled against migration history and repository manifest before calling the register fully reconciled.
+- **PAY-01:** `20261128053053`, test 040 (`040_payment_manual_confirm_cancel_guard_checks.sql`); migration version verified in staging history. Full replay/CI and positive provider settlement E2E still remain.
+- **PAY-02:** `20261128060205`, `20261128060320`, `20261128060724`, test 041 (`041_admin_order_directory_rpc_checks.sql`); all three versions verified in staging migration history.
+- **CX-01/CX-04 restored source migrations:** `20261127123323_cx01_hub_issue_dispatch_guard_fix` and `20261127110139_cx04_public_table_privilege_trim` are verified in staging migration history. These are restoration commits, not #69's proposed new feature migrations.
 - The current staging head/version list above is historical evidence only; it is not authorization for new writes.
 
 ### Repository / PR state (pending integration; versions and test labels may require reconciliation)
 | Work | PR / state | Migration / tests | Notes |
 |---|---|---|---|
 | B1 Universal Access | #49 merged | `20261129070000_universal_access_catalog_and_my_access`; test 039 | Pending staging apply; introspection only, not authorization |
-| R24/R25 + CX-04 default ACL | #69 open, non-mergeable | proposed `20261129080000`, `20261129090000`; PR reports test 041 | Restamped/replay pending; test 041 conflicts with #76's PAY-02 report—resolve test-number attribution before integration |
+| R24/R25 + CX-04 default ACL | #69 open, non-mergeable | proposed `20261128164000_store_pause_and_unique_name.sql`, `20261128165000_cx04_public_table_default_privilege_hardening.sql`; #69 wires test 043 + CX-04 test 040 | Neither proposed migration is in staging history. CX-04 test 040 collides with PAY-01 test 040; renumber before integration. #69's body incorrectly cites test 041 (PAY-02). |
 | CX-16 moderation | #86 open draft | proposed `20261129100000`; test 044 | Restamp/stack and CI/review pending |
 | PAY-01B shared core guard | #87 open draft | `20261129110000_payment_core_manual_bank_guard.sql`; test 045 | Stacked on #75; not staging-applied; P1 search_path review issue must be resolved |
 | CX-17 variant-options schema | #88 merged into #87 branch | migration pending; test 058 | Not staging-applied; reconcile wider variant migration (#32) history |
@@ -66,7 +66,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | CX-04 privileges | Partial on staging. Default-ACL work in #69. `supabase_admin` defaults need an owner with admin rights |
 | CX-09 store edits | **Closed.** Ordinary profile edits need no re-review; rename audited under #69 |
 | CX-15 | Fresh stock or QA product for shopper checkout tests. Open |
-| B1.5 provisioning | PR #91 draft; remediation PR #96 by Codex 2 is stacked on #91 and awaits Codex 1 independent review plus required CI. PR #97 only published the owner-authorized disposable QA credential fixture; it did not apply B1.5, grant roles, or authorize staging writes. Provisioning remains blocked pending review/integration and explicit owner-authorized manual staging workflow dispatch. |
+| B1.5 provisioning | PR #91 draft; #96 (Codex 2) stacked on #91. Codex 1 requested changes for authenticated actor-vs-grantor assertions; current-head CI/replay could not be independently confirmed via status API. PR #97/#98 only published QA fixture docs; no B1.5 apply or roles. Owner-authorized staging workflow remains required. |
 | QA users | 8 existing `@everneed.test` identities; last read-only staging verification found all 8 `profiles.role='customer'`. Their `intended_role` values in `docs/WORKFLOW/staging-qa-credentials.json` are fixture labels only, not granted permissions. Owner-authorized PR #97 merged the disposable QA credential file to public `web-portal` (`cc08c7d`); agents must use it only for staging QA, never copy passwords into board/comments/logs or use them against production. No identities were recreated, reset, renamed or deleted. Re-check live role/context before each E2E run. |
 | Production gate | Turn on Supabase Auth leaked-password protection before launch |
 
@@ -82,7 +82,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Claude 7 | #58, #81 drafts | Needs CI, screenshots |
 | Claude 8 | #59, #85 drafts | #59 description must match its diff; #85 is stacked on it |
 | Claude 9 | QA-01, QA-02, QA-03 merged | **Cross-role E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** In the meantime, audit test checklist/evidence templates, verify frontend permission UX against contracts, and do independent responsive/device checks; no simulated grants or data writes. |
-| **Codex 1** | B1 merged; backend audit/replay coordination | Independently review Codex 2's remediation PR #96 against #91 (audit attribution, revocation/DELETE coverage, privilege boundaries, fail-closed behavior and tests); record findings/review. Continue source-to-staging migration reconciliation. No staging apply/provisioning until explicit owner authorization and manual workflow dispatch. |
+| **Codex 1** | B1 merged; independent security review + migration reconciliation | #96 reviewed: REQUEST CHANGES at `6ec180c337d6619b7c285c73834ff988f65717f9`. Core protections improved; authenticated actor-vs-grantor assertions for grant/revoke/DELETE missing. Review posted; Codex 2 owns fixes. No staging writes. |
 | **Codex 2** | Full-stack contributor/integrator | Own remediation PR #96 stacked on #91; address Codex 1 review findings and keep CI current. Coordinate B1.5 contract/provisioning readiness with Codex 1. Do not apply migration, provision users, or mutate staging until the owner authorizes and dispatches the approved staging workflow. |
 
 ## QA-REC-01 handoff — 30 Nov 2026
