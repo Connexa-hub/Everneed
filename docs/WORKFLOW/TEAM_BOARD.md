@@ -3,6 +3,19 @@
 
 Single source for claims, reviewers, decisions and merge SHAs. Find your row, do **Now**, then **Next**. Backend asks live in `docs/WORKFLOW/CODEX_REQUESTS.md`. Operating rules are in `AI_PROTOCOL.md`.
 
+
+## Codex 1 independent B1.5 review + migration/test register reconciliation — 1 Dec 2026
+
+- **PR #96:** REQUEST CHANGES on current head `94d83306b68257a0170427c9ef3cc8fc8536a657`. Prior concerns are substantially addressed: custom GUCs ignored/private capability used for system attribution; DELETE uses OLD row as revoke; service_role/client direct audit/context access revoked and test 059 checks trigger SECURITY DEFINER owner/INSERT privilege. **Remaining finding:** test 059 does not exercise a non-null authenticated `auth.uid()` distinct from `granted_by` and assert actor-vs-grantor separation for grant, revoke and DELETE. Codex 2 must add assertions and rerun CI/replay. Status API returned no checks for the current head, so green CI could not be independently verified.
+- **#91 combined stack:** PR author identity prevents formal review on #91; review comment posted. Keep draft pending #96 fix/re-review, fresh CI/replay and the separate owner staging gate. No staging writes.
+- **Staging history (read-only):** versions through `20261128060724_admin_order_directory_indexes` are present; restored CX-04 `20261127110139`, CX-01 `20261127123323`, PAY-01 `20261128053053`, PAY-02 `20261128060205`, `20261128060320`, `20261128060724`. The restored CX sources in #69 match existing versions. #69's new `20261128164000_store_pause_and_unique_name.sql` and `20261128165000_cx04_public_table_default_privilege_hardening.sql` are not applied.
+- **Test IDs:** PAY-01 owns 040 (`040_payment_manual_confirm_cancel_guard_checks.sql`); #69 also adds `040_cx04_public_table_privilege_trim_checks.sql` — collision; renumber CX-04 before integration. PAY-02 owns 041 (`041_admin_order_directory_rpc_checks.sql`). #69 store pause/name is test 043, not 041. Comments posted to #69/#75/#76.
+- **Replay manifest/source divergence:** current `web-portal` migration manifest is missing staging-applied PAY-01, PAY-02 and restored CX source migrations. #75's list includes PAY-01+B1 but misses PAY-02/restored CX; #76 includes PAY-02 but misses PAY-01/B1/restored CX and lists phantom `20261128070200_admin_order_directory_rpc.sql`; #69 includes CX source/proposed migrations but misses PAY-01/PAY-02/B1. #87's stack also lacks PAY-02/restored source. Consolidate a complete ordered source/manifest on a fresh base before calling replay reconciled. B1 `20261129070000` is merged to source but not staging-applied and absent from current web-portal manifest.
+- **CX-04 default ACL:** read-only staging catalog shows defaults still grant anon/authenticated/service_role under both postgres and supabase_admin. #69's conditional supabase_admin revoke is skipped without membership; test does not fully assert all client privileges for that owner. CX-04 remains incomplete pending owner-authorized privileged remediation/verification; comment posted.
+- **PAY-01B (#87) search_path:** staging catalog shows `private.confirm_payment_core` is invoker-security, owner-only EXECUTE and lacks `proconfig`; its verified-payment caller is SECURITY DEFINER with empty search_path. No current exploit identified in reviewed path, but requested explicit empty search_path and test 045 proconfig assertion. Comment posted; no staging apply.
+- **Superseded PRs:** #92 closed (shared integrator model); #63 closed (canonical board supersedes stale status docs).
+- **Next:** Codex 2 fixes actor assertions; Codex 1 re-reviews #96; verify current CI/replay and branch freshness. Owner staging gate remains separate.
+
 ## Who does what
 | Contributor | Role |
 |---|---|
