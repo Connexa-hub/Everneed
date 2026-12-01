@@ -333,7 +333,6 @@ B1 establishes the fixed permission catalogue, initial role templates, scoped ro
 
 The migration filename is later than the verified Everneed-staging migration head `20261128060724_admin_order_directory_indexes`. This is a repository restamp only. Do not apply it until the refreshed PR has passed required CI and the staging migration gate is authorized. Production remains untouched.
 
-
 ## Universal Access B1.5 — staging QA access provisioning
 
 Migration: `20261129140000_universal_access_qa_provisioning_b15.sql` (proposed; PR pending).
