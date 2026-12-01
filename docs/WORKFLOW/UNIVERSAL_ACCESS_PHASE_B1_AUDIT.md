@@ -1,8 +1,8 @@
 # Universal Access Architecture — Phase B1 Staging Audit & Implementation Plan
 
-**Date:** 25 November 2026  
-**Owner:** ChatGPT/Codex (backend)  
-**Branch:** `codex/universal-access-phase-b1`  
+**Date:** 25 November 2026
+**Owner:** ChatGPT/Codex (backend)
+**Branch:** `codex/universal-access-phase-b1`
 **Scope:** Read-only staging audit plus draft migration, regression tests and CI wiring. The migration was replayed in local CI only; staging and production remain untouched.
 
 ## Accepted direction

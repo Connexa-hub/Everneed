@@ -622,3 +622,11 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
 - `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
 - Production database and `main` remain untouched.
+
+## Codex backend active claim — PAY-01 (27 Nov 2026)
+
+| Task | Status | Owner | Branch | Scope / acceptance |
+|---|---|---|---|---|
+| PAY-01 manual payment/cancellation safety | IN PROGRESS | ChatGPT/Codex | `codex/payment-confirm-cancel-guards` | Admin confirmation must be bank-transfer only and require buyer-reported state; paid/partially-refunded orders cannot be cancelled before refund completion. Preserve verified Paystack path. Migration, SQL regression, DB contract and staging evidence required. |
+
+**Initial audit evidence (Everneed-staging only):** `admin_confirm_payment` previously called shared confirmation core without checking method or `payment_reported` state; cancellation core could mark paid orders cancelled and generate only an `approved` refund record. Paystack settlement path uses a verified payment attempt and separate journal-posting routine. Migration/test are in the active branch; staging verification pending. No production inspection or changes.
