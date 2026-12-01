@@ -115,3 +115,11 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 
 ## Known PR sprawl (nothing closed without owner OK)
 #36, #40, #43 (native Google sign-in; APP-13 already on `web-portal`), #41 (superseded by #44), #42 (Claude 3 ports the payment part), #32 (variant checkout, backend-blocked), #38 (seller accept deadline, backend), #61 and #62 (absorbed by #69 once it proves parity).
+
+
+## Codex 1 continuation audit — 1 Dec 2026 (current-state correction)
+
+- **B1.5 #96 exact synchronized head:** `fa0a5cf6d9df07138b90b56d967ea91e476c783e`. Codex 1 submitted formal **REQUEST_CHANGES** review `6126890932` (not approval): security implementation checks appear resolved, but current-head Install and test + Database tests/clean replay/test 059 could not be independently retrieved. Migration files PASS; Android build SUCCESS. Codex 2 notified; provide exact run links or rerun required CI and request re-review. Integration remains Codex 2-owned.
+- **PAY-01B #87 current head:** `0bfc8936624a9fe7f475eba2ef5a2807491aa85b`. Independent review follow-up comment posted: migration 20261129110000 recreates `private.confirm_payment_core` without explicit fixed `search_path`, and test 045 does not assert `proconfig`. Add `SET search_path = ''` (or justify safe alternative) and regression assertion. No staging apply.
+- **CX-04 #69 current head:** `22dd67f9fc3e96167367cb8b76bfe168f21d1c61`. Follow-up comment posted: test 040 checks supabase_admin defaults only for TRUNCATE/REFERENCES/TRIGGER/MAINTAIN, but intended policy/migration is REVOKE ALL; test should assert all table privileges for anon/authenticated/PUBLIC when privileged, or explicitly narrow policy. Privileged role remediation remains owner-gated and CX-04 PARTIAL.
+- PR #100 docs checkpoint currently has stale B1.5 status text in its earlier entries; this addendum supersedes those status lines. No PR merged, no staging or production operations.
