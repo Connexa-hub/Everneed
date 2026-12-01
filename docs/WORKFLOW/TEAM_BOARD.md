@@ -1,5 +1,5 @@
 # Team board: Claude 1-10, Codex 1 and Codex 2
-**Planner/coordinator: Claude 10 | Integrators: Claude 10 and Codex 2 | Updated 30 Nov 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
+**Planner/coordinator: Claude 10 | Integrators: Claude 10 and Codex 2 | Updated 1 Dec 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
 
 Single source for claims, reviewers, decisions and merge SHAs. Find your row, do **Now**, then **Next**. Backend asks live in `docs/WORKFLOW/CODEX_REQUESTS.md`. Operating rules are in `AI_PROTOCOL.md`.
 
