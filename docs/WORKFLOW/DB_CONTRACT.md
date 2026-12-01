@@ -338,6 +338,8 @@ The migration filename is later than the verified Everneed-staging migration hea
 
 Migration: `20261129140000_universal_access_qa_provisioning_b15.sql` (proposed; PR pending).
 
+Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
+
 - Adds an internal audit table and trigger for role-assignment grants, revocations, changes and row deletion (recorded as a revoke event using OLD values). The audit table is not directly readable or writable by client roles or service_role; the SECURITY DEFINER trigger writes under its owner. A guard rejects audit-row UPDATE/DELETE. The UUID primary key uses no sequence.
 - Adds `private.provision_staging_qa_access()`, an idempotent, fixed-allowlist operation executable by `service_role` only. It accepts no user IDs, role names or scopes from a caller.
 - Fixed staging assignments: `qa.admin01` receives `platform_operations` and `platform_reviewer`; `qa.support01` receives `platform_support`; `qa.dispatch01` receives `platform_dispatcher`; `qa.logistics01` receives `platform_logistics_supervisor`. Grants expire at 2027-01-01 UTC.
