@@ -153,6 +153,14 @@ begin
   -- Remove one disposable identity to force the all-or-nothing precondition to fail.
   delete from auth.users where email='qa.logistics01@everneed.test';
 
+  -- Simulate a verified authenticated request identity using the same claim settings
+  -- used by the repository's authenticated SQL regression tests.
+  perform set_config('request.jwt.claims', json_build_object('sub',v_user,'role','authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', v_user::text, true);
+  if auth.uid() is distinct from v_user then
+    raise exception 'FAIL: authenticated audit actor fixture was not established';
+  end if;
+
   insert into public.access_role_assignments(user_id,role_key,plane,scope_type,scope_id,granted_by,reason)
   values(v_user,'platform_support','platform','platform',null,v_grantor,'B1.5 behavioral fixture')
   returning id into v_assignment;
@@ -160,10 +168,10 @@ begin
   select count(*) into v_audit_count
   from public.access_role_assignment_audit
   where assignment_id=v_assignment and event='granted'
-    and actor_type='unknown' and actor_source='unattributed_database_session'
-    and actor_id is null and grantor_id=v_grantor
+    and actor_type='user' and actor_source='auth.uid()'
+    and actor_id=v_user and grantor_id=v_grantor
     and reason='B1.5 behavioral fixture';
-  if v_audit_count <> 1 then raise exception 'FAIL: grant audit event/unknown actor attribution missing'; end if;
+  if v_audit_count <> 1 then raise exception 'FAIL: grant audit event did not separate authenticated actor from grantor'; end if;
 
   update public.access_role_assignments set reason=reason where id=v_assignment;
   select count(*) into v_audit_count
@@ -173,24 +181,26 @@ begin
   update public.access_role_assignments set reason='B1.5 changed fixture'
   where id=v_assignment;
   if not exists(select 1 from public.access_role_assignment_audit
-    where assignment_id=v_assignment and event='changed' and reason='B1.5 changed fixture') then
-    raise exception 'FAIL: update audit event missing'; end if;
+    where assignment_id=v_assignment and event='changed' and reason='B1.5 changed fixture'
+      and actor_type='user' and actor_source='auth.uid()'
+      and actor_id=v_user and grantor_id=v_grantor) then
+    raise exception 'FAIL: update audit event/actor attribution missing'; end if;
 
   update public.access_role_assignments set revoked_at=now()
   where id=v_assignment;
   if not exists(select 1 from public.access_role_assignment_audit
     where assignment_id=v_assignment and event='revoked'
-      and actor_type='unknown' and actor_source='unattributed_database_session'
-      and actor_id is null and grantor_id=v_grantor) then
+      and actor_type='user' and actor_source='auth.uid()'
+      and actor_id=v_user and grantor_id=v_grantor) then
     raise exception 'FAIL: revoke audit event has incorrect revoker/grantor attribution'; end if;
 
   delete from public.access_role_assignments where id=v_assignment;
   if not exists(select 1 from public.access_role_assignment_audit
     where assignment_id=v_assignment and event='revoked'
-      and actor_type='unknown' and actor_source='unattributed_database_session'
-      and actor_id is null and grantor_id=v_grantor
+      and actor_type='user' and actor_source='auth.uid()'
+      and actor_id=v_user and grantor_id=v_grantor
       and reason='B1.5 changed fixture') then
-    raise exception 'FAIL: DELETE audit event missing'; end if;
+    raise exception 'FAIL: DELETE audit event actor/grantor attribution missing'; end if;
 
   -- A privileged owner still cannot rewrite or delete recorded audit rows.
   begin
@@ -207,6 +217,24 @@ begin
   exception when sqlstate '55000' then
     null;
   end;
+
+  -- Independently verify the unattributed-session fallback; never substitute the
+  -- original grantor for an absent authenticated actor.
+  perform set_config('request.jwt.claims', '{"role":"authenticated"}', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  if auth.uid() is not null then
+    raise exception 'FAIL: unknown-actor fixture still has an authenticated subject';
+  end if;
+  insert into public.access_role_assignments(user_id,role_key,plane,scope_type,scope_id,granted_by,reason)
+  values(v_user,'platform_support','platform','platform',null,v_grantor,'B1.5 unknown actor fixture')
+  returning id into v_assignment;
+  if not exists(select 1 from public.access_role_assignment_audit
+    where assignment_id=v_assignment and event='granted'
+      and actor_type='unknown' and actor_source='unattributed_database_session'
+      and actor_id is null and grantor_id=v_grantor
+      and reason='B1.5 unknown actor fixture') then
+    raise exception 'FAIL: unknown actor fallback misattributes the grantor';
+  end if;
 
   -- Provisioner must fail closed when one allowlisted identity is missing and leave
   -- the remaining assignments unchanged (no partial grant set).
