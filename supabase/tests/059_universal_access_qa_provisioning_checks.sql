@@ -157,8 +157,8 @@ begin
   -- used by the repository's authenticated SQL regression tests.
   perform set_config('request.jwt.claims', json_build_object('sub',v_user,'role','authenticated')::text, true);
   perform set_config('request.jwt.claim.sub', v_user::text, true);
-  if auth.uid() is distinct from v_user then
-    raise exception 'FAIL: authenticated audit actor fixture was not established';
+  if auth.uid() is distinct from v_user or auth.uid() is not distinct from v_grantor then
+    raise exception 'FAIL: authenticated actor fixture is missing or not distinct from original grantor';
   end if;
 
   insert into public.access_role_assignments(user_id,role_key,plane,scope_type,scope_id,granted_by,reason)
