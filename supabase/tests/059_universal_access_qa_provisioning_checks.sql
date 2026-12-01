@@ -169,7 +169,7 @@ begin
   from public.access_role_assignment_audit
   where assignment_id=v_assignment and event='granted'
     and actor_type='user' and actor_source='auth.uid()'
-    and actor_id=v_user and grantor_id=v_grantor
+    and actor_id=auth.uid() and auth.uid() is distinct from grantor_id and grantor_id=v_grantor
     and reason='B1.5 behavioral fixture';
   if v_audit_count <> 1 then raise exception 'FAIL: grant audit event did not separate authenticated actor from grantor'; end if;
 
@@ -183,7 +183,7 @@ begin
   if not exists(select 1 from public.access_role_assignment_audit
     where assignment_id=v_assignment and event='changed' and reason='B1.5 changed fixture'
       and actor_type='user' and actor_source='auth.uid()'
-      and actor_id=v_user and grantor_id=v_grantor) then
+      and actor_id=auth.uid() and auth.uid() is distinct from grantor_id and grantor_id=v_grantor) then
     raise exception 'FAIL: update audit event/actor attribution missing'; end if;
 
   update public.access_role_assignments set revoked_at=now()
@@ -191,14 +191,14 @@ begin
   if not exists(select 1 from public.access_role_assignment_audit
     where assignment_id=v_assignment and event='revoked'
       and actor_type='user' and actor_source='auth.uid()'
-      and actor_id=v_user and grantor_id=v_grantor) then
+      and actor_id=auth.uid() and auth.uid() is distinct from grantor_id and grantor_id=v_grantor) then
     raise exception 'FAIL: revoke audit event has incorrect revoker/grantor attribution'; end if;
 
   delete from public.access_role_assignments where id=v_assignment;
   if not exists(select 1 from public.access_role_assignment_audit
     where assignment_id=v_assignment and event='revoked'
       and actor_type='user' and actor_source='auth.uid()'
-      and actor_id=v_user and grantor_id=v_grantor
+      and actor_id=auth.uid() and auth.uid() is distinct from grantor_id and grantor_id=v_grantor
       and reason='B1.5 changed fixture') then
     raise exception 'FAIL: DELETE audit event actor/grantor attribution missing'; end if;
 
