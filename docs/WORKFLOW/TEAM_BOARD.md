@@ -4,7 +4,7 @@
 
 - **Owner:** Codex 1. **Branch:** `codex1/staging-migration-history-recovery-20261202`. **Base:** `web-portal` at `73f68a8e6767e5ecf5a18d428cbf5484efeb5545`.
 - **26 canonical migration files restored** using the exact applied staging ledger version and name. Sources: 20 from PR #32's `feature/variant-checkout`, 2 from PR #69's branch, 1 from PR #75's branch, 3 from PR #76's branch.
-- The migration-order workflow manifest now contains 86 expected files (60 prior repository files + 26 recovered versions), lexically ordered by migration version. This is a repository-source restoration; local clean replay/CI is still pending.
+- The migration-order workflow manifest now contains 87 expected files: 60 prior repository files + 26 recovered staging-applied versions + one proposed CX-04 follow-up (`20261129090000`) to close the MAINTAIN/default-ACL gap exposed by test 040. The follow-up is NOT staging-applied. This is repository source restoration; local clean replay/CI is still pending.
 - **Regression suite restored and wired:** 24 domain-named SQL tests plus the FIN-02A concurrency shell test. The existing universal-access foundation test 039 remains wired, and provider-neutral verification test 035 is now explicitly wired (it existed in the base but had not been invoked). The PR #32 workflow was not copied. CI must still prove the new test suite and clean replay pass on this branch.
 - **Safety:** no staging SQL executed, no migration applied, no workflow dispatched, no role grants/provisioning, no data writes, and no production action.
 - **Coordination:** PR #102 carries the global docs-sync/review-gate rule. This recovery branch independently updates its own board and DB contract as required. Codex 2 should coordinate integration sequencing, not duplicate source mapping.
@@ -60,7 +60,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Work | PR / state | Migration / tests | Notes |
 |---|---|---|---|
 | B1 Universal Access | #49 merged | `20261129070000_universal_access_catalog_and_my_access`; test 039 | Pending staging apply; introspection only, not authorization |
-| R24/R25 + CX-04 default ACL | #69 open, non-mergeable | proposed `20261129080000`, `20261129090000`; PR reports test 041 | Restamped/replay pending; test 041 conflicts with #76's PAY-02 report—resolve test-number attribution before integration |
+| R24/R25 + CX-04 default ACL | #69 open; `20261129090000_cx04_public_table_default_privilege_hardening.sql` is now proposed in #103; `20261129080000` store-pause/name remains separate | `cx04_public_table_privilege_trim_checks.sql` (domain name) | CI exposed existing MAINTAIN grants; follow-up revokes on existing tables and postgres defaults. Staging read confirms `supabase_admin` defaults remain because postgres is not a member; privileged follow-up still required. No staging apply. |
 | CX-16 moderation | #86 open draft | proposed `20261129100000`; test 044 | Restamp/stack and CI/review pending |
 | PAY-01B shared core guard | #87 open draft | `20261129110000_payment_core_manual_bank_guard.sql`; test 045 | Stacked on #75; not staging-applied; P1 search_path review issue must be resolved |
 | CX-17 variant-options schema | #88 merged into #87 branch | migration pending; test 058 | Not staging-applied; reconcile wider variant migration (#32) history |
