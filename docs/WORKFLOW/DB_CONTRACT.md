@@ -340,36 +340,36 @@ The Everneed-staging migration ledger contains 82 applied versions, with head `2
 
 The restored files use the exact `version` and `name` recorded by `supabase_migrations.schema_migrations`; this preserves the staging migration identity rather than retaining old ordinal/timestamp filenames:
 
-| Applied version | Ledger name | Source branch |
-|---|---|---|
-| `20261119141116` | `20261119042700_variant_checkout_inventory` | PR #32 `feature/variant-checkout` |
-| `20261119141117` | `20261119042710_official_store_live_entitlement_bypass` | PR #32 |
-| `20261119141119` | `20261119122500_seller_product_quota_guard_security_definer` | PR #32 |
-| `20261119141121` | `20261119124500_products_guard_preserve_caller_role` | PR #32 |
-| `20261119141123` | `20261119125500_restore_seller_plan_catalog_read_grants` | PR #32 |
-| `20261119141124` | `20261119130500_revoke_anonymous_category_schema_rpc` | PR #32 |
-| `20261119145018` | `finance_journal_input_hardening` | PR #32 |
-| `20261119152038` | `fin02a_allocation_math` | PR #32 |
-| `20261119195940` | `fin02a_offer_funding_controls` | PR #32 |
-| `20261120200044` | `fin02a_funding_audit_events` | PR #32 |
-| `20261120200326` | `fin02a_snapshot_v2_storage` | PR #32 |
-| `20261120200436` | `fin02a_store_totals_validation` | PR #32 |
-| `20261120200530` | `fin02a_rpc_acl_tightening` | PR #32 |
-| `20261120200620` | `fin02a_consent_audit_actor` | PR #32 |
-| `20261120203848` | `fin02a_snapshot_builder_checkout_integration` | PR #32 |
-| `20261120204156` | `fin02a_campaign_reservation_lifecycle` | PR #32 |
-| `20261120204331` | `fin02a_snapshot_quote_identity_guard` | PR #32 |
-| `20261120204701` | `fin02a_card_checkout_wrapper_scope` | PR #32 |
-| `20261122081311` | `fin02a_unpaid_checkout_expiry_worker` | PR #32 |
-| `20261122140408` | `fin03_verified_payment_journal_posting` | PR #32 |
-| `20261127110139` | `cx04_public_table_privilege_trim` | PR #69 |
-| `20261127123323` | `cx01_hub_issue_dispatch_guard_fix` | PR #69 |
-| `20261128053053` | `payment_manual_confirm_and_cancel_guards` | PR #75 |
-| `20261128060205` | `admin_order_directory_rpc` | PR #76 |
-| `20261128060320` | `admin_order_directory_total_count_fix` | PR #76 |
-| `20261128060724` | `admin_order_directory_indexes` | PR #76 |
+| Applied version | Ledger name | Ledger SQL MD5 | Canonical repository filename | Source branch | SQL comparison |
+|---|---|---|---|---|---|
+| `20261119141116` | `20261119042700_variant_checkout_inventory` | `7ef92900fffaac018bc7ea515448b5a4` | `20261119141116_20261119042700_variant_checkout_inventory.sql` | PR #32 | Exact |
+| `20261119141117` | `20261119042710_official_store_live_entitlement_bypass` | `3395e0e30ec7d114d7e7b81ec7b36534` | `20261119141117_20261119042710_official_store_live_entitlement_bypass.sql` | PR #32 | Exact |
+| `20261119141119` | `20261119122500_seller_product_quota_guard_security_definer` | `71b1349b4611b393f3eb3ce57f99f637` | `20261119141119_20261119122500_seller_product_quota_guard_security_definer.sql` | PR #32 | Exact |
+| `20261119141121` | `20261119124500_products_guard_preserve_caller_role` | `a0d1ce63c5f02c00ae9bba6cf490259f` | `20261119141121_20261119124500_products_guard_preserve_caller_role.sql` | PR #32 | Exact |
+| `20261119141123` | `20261119125500_restore_seller_plan_catalog_read_grants` | `9ff25b6fafc844af16a80aec3e732d96` | `20261119141123_20261119125500_restore_seller_plan_catalog_read_grants.sql` | PR #32 | Exact |
+| `20261119141124` | `20261119130500_revoke_anonymous_category_schema_rpc` | `b3a75ddd23a1110b196740fc2709a3ea` | `20261119141124_20261119130500_revoke_anonymous_category_schema_rpc.sql` | PR #32 | Exact |
+| `20261119145018` | `finance_journal_input_hardening` | `440403f33bd3bb8016342f2b3364903b` | `20261119145018_finance_journal_input_hardening.sql` | PR #32 | Exact |
+| `20261119152038` | `fin02a_allocation_math` | `aa75f2722b07481ed7187550f8b26f44` | `20261119152038_fin02a_allocation_math.sql` | PR #32 | Exact |
+| `20261119195940` | `fin02a_offer_funding_controls` | `72f970c14ec183541c1cb793997b1f14` | `20261119195940_fin02a_offer_funding_controls.sql` | PR #32 | Exact |
+| `20261120200044` | `fin02a_funding_audit_events` | `4a854a03027f64fa3cc55f58bf2db3ae` | `20261120200044_fin02a_funding_audit_events.sql` | PR #32 | Exact |
+| `20261120200326` | `fin02a_snapshot_v2_storage` | `5b78bb74f89d83dd0c5caa7f09044f8c` | `20261120200326_fin02a_snapshot_v2_storage.sql` | PR #32 | Exact |
+| `20261120200436` | `fin02a_store_totals_validation` | `2863691ef0f4f45725fce6dea0e64c47` | `20261120200436_fin02a_store_totals_validation.sql` | PR #32 | Exact |
+| `20261120200530` | `fin02a_rpc_acl_tightening` | `b7a41e75449772ce023abb50229c3b7d` | `20261120200530_fin02a_rpc_acl_tightening.sql` | PR #32 | Exact |
+| `20261120200620` | `fin02a_consent_audit_actor` | `87d75468e4d75977b03cef4fbe9c6e6c` | `20261120200620_fin02a_consent_audit_actor.sql` | PR #32 | Exact |
+| `20261120203848` | `fin02a_snapshot_builder_checkout_integration` | `59c9808d1e4856ec268d0c4847f5f3a7` | `20261120203848_fin02a_snapshot_builder_checkout_integration.sql` | PR #32 | Exact |
+| `20261120204156` | `fin02a_campaign_reservation_lifecycle` | `848e2b9e69cb21b4c74d539e003a6216` | `20261120204156_fin02a_campaign_reservation_lifecycle.sql` | PR #32 | Exact |
+| `20261120204331` | `fin02a_snapshot_quote_identity_guard` | `160dba96b902163e4f99910034397d88` | `20261120204331_fin02a_snapshot_quote_identity_guard.sql` | PR #32 | Exact |
+| `20261120204701` | `fin02a_card_checkout_wrapper_scope` | `cd5049ee7fbe37d9abddbd4ab55adb43` | `20261120204701_fin02a_card_checkout_wrapper_scope.sql` | PR #32 | Exact |
+| `20261122081311` | `fin02a_unpaid_checkout_expiry_worker` | `0e395f3419dcfc3e52b96fbfcabb43ba` | `20261122081311_fin02a_unpaid_checkout_expiry_worker.sql` | PR #32 | Exact |
+| `20261122140408` | `fin03_verified_payment_journal_posting` | `414a047aa95b0703b6fe98f32e48012c` | `20261122140408_fin03_verified_payment_journal_posting.sql` | PR #32 | Exact |
+| `20261127110139` | `cx04_public_table_privilege_trim` | `1b5b025fa14e544b2617e14388d4f579` | `20261127110139_cx04_public_table_privilege_trim.sql` | PR #69 | Final-newline only |
+| `20261127123323` | `cx01_hub_issue_dispatch_guard_fix` | `5443c657cf65354a7c13905ae99b83f2` | `20261127123323_cx01_hub_issue_dispatch_guard_fix.sql` | PR #69 | Final-newline only |
+| `20261128053053` | `payment_manual_confirm_and_cancel_guards` | `78d1c85398d5168d77434abf87264818` | `20261128053053_payment_manual_confirm_and_cancel_guards.sql` | PR #75 | Executable SQL matches after stripping comments and outer transaction wrapper |
+| `20261128060205` | `admin_order_directory_rpc` | `2b1da0c5fa16c8006dc5113d586587f7` | `20261128060205_admin_order_directory_rpc.sql` | PR #76 | Exact |
+| `20261128060320` | `admin_order_directory_total_count_fix` | `08bbdae85ea2dd1e56d2c68cefc612e3` | `20261128060320_admin_order_directory_total_count_fix.sql` | PR #76 | Exact |
+| `20261128060724` | `admin_order_directory_indexes` | `7c223121278ccbb470d9bec7abe60444` | `20261128060724_admin_order_directory_indexes.sql` | PR #76 | Exact |
 
-SQL comparison evidence from the source reconciliation: 23 source bodies match the stored ledger statements byte-for-byte; the two CX sources differ only by a final newline; PAY-01's executable SQL matches after removing comments and the outer transaction wrapper. These comparisons establish source identity, not replay success or feature correctness.
+Ledger fingerprint is MD5 of `array_to_string(statements, E'\\n')` for the exact staging row. All 26 mappings have a source file and canonical repository filename; no unresolved source mapping remains. Comparison evidence: 23 source bodies match byte-for-byte; CX-04 and CX-01 differ only by a final newline; PAY-01's executable SQL matches after removing comments and its outer transaction wrapper. These comparisons establish source identity, not feature correctness. Replay disposition for each of the 26 is **restore the exact ledger version/name filename**; they are already applied in staging and must not be applied there again. A clean local replay is the validation target.
 
 The recovery branch expands `.github/workflows/migrations-check.yml` from 60 to 87 expected files (the 60 previously recorded repository migrations, 26 restored staging-applied source files, and one proposed CX-04 follow-up migration `20261129090000_cx04_public_table_default_privilege_hardening.sql`). The CX-04 follow-up is sourced from PR #69's branch and is not in the staging-applied ledger. The four repository versions not yet present in the staging ledger remain in the replay manifest; do not delete them merely because they are unapplied in the current staging snapshot.
 
