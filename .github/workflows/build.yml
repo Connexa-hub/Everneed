@@ -124,7 +124,6 @@ jobs:
           DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
           for test_file in \
             supabase/tests/variant_checkout_contract_checks.sql \
-            supabase/tests/variant_checkout_contract_checks.sql \
             supabase/tests/variant_checkout_corrective_checks.sql \
             supabase/tests/fin01_journal_input_hardening_checks.sql \
             supabase/tests/fin02a_allocation_math_checks.sql \
