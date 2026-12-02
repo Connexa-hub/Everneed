@@ -2,18 +2,16 @@
 
 **Current contributor model:** Claude 1–9 frontend specialists, Claude 10 coordinator/integrator, Codex 1 and Codex 2 equal full-stack contributors/integrators.
 
-- #91 B1.5 merged at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; migration remains NOT applied and the fixed allowlist provisioner has not been invoked.
-- #103 current head `81d5c57503e955a77f09c2580586e2d40238b9a8` is 89 ahead / 16 behind current `web-portal` (`d2d89dc1d4809db7f16c0c3bcbe691088b8a3e48`). Codex 1 owns a non-force merge synchronization and fresh exact-head CI. Six review threads remain unresolved.
-- #106 variant backend correction is formally APPROVED by Codex 2 on `17d821827cef1e1888b3719cf76be2219b38d95c`; seller/buyer UI variant integration is still outstanding.
-- #107 card checkout v2 snapshot path is formally APPROVED by Codex 1 on `ab8347989c6a1f1d93eeb1c30e6837beb313409e`; Install/Database PASS, run `46826605126`.
-- #110 scoped-offer eligibility and signed rounding is formally APPROVED by Codex 1 on `f1e48a18b4f7a93c568d4fa7e1c8ebd415e4516c`; Install/Database PASS `46827605533`, Names/order PASS `46827605419`, Pages PASS.
-- #112 CX-04 privileged ACL follow-up is under review, NOT approved: Codex 1's latest CHANGES_REQUESTED review `6146472117` on `f081cc0c90dd8bdf8a2da6fe810b5ea6b635e738` leaves one blocker: fail-closed staging project identity verification. The CI simulation's exact `FOR ROLE` syntax correction is satisfied. CI passed; no privileged operation has been executed.
-- Owner decision: the 16 `supabase_admin`-owned client default-ACL entries are not accepted as residual. Separate owner authorization is required before any existing-`supabase_admin` staging execution and independent postflight.
-- No buyer/seller variant UI follow-up PR was found at this checkpoint; Claude 10 must identify owners and branches.
-- No staging apply, workflow dispatch, privileged SQL, provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain owner-controlled.
+- #91 B1.5 merged at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; migration remains NOT applied and provisioner has not been invoked.
+- #103 current head `27aa8674d17686837aa53e31cab4163a481b6c64`, base `web-portal` `d2d89dc1d4809db7f16c0c3bcbe691088b8a3e48`; last confirmed compare **90 ahead / 0 behind**. Six original inline findings remain unresolved until additive fixes are integrated and independently verified.
+- #115–#118 are open, mergeable synchronization PRs. Proposed merge-result SHAs: #115 `711d2c95c11e5a90667d8ef9407843722a7e1f23`; #116 `e3ad530c2175c2cbe7d8e8fb40ddba0ad64a162f`; #117 `e9e984c4be174e079bbf3895d4ff2bd580c56707`; #118 `fa0da859b3e524addfd949413baddbda9feeb8ef`. No exact-result Install/Database CI or formal independent reviews are recorded; no inline threads are open. Not merge-ready.
+- #106 variant backend head `17d821827cef1e1888b3719cf76be2219b38d95c` has Codex 2 formal approval recorded. Backend findings for NGN/KES precision, reserved-variant deletion/cancellation and saved-card immutable amount are implemented in its additive corrective changes. Two #106 review threads remain open: buyer `variant_id` forwarding awaits Claude 10's frontend PR; saved-card fix awaits integration into #103.
+- #107 card checkout v2 snapshot wrapper remains formally approved at `ab8347989c6a1f1d93eeb1c30e6837beb313409e`; Install/Database PASS run `46826605126`.
+- #110 scoped-offer eligibility and signed rounding remains formally approved at `f1e48a18b4f7a93c568d4fa7e1c8ebd415e4516c`; Install/Database PASS `46827605533`, Names/order PASS `46827605419`.
+- #112 current head `755d1b40b8b3f4a11a8354224434fffb03055511` includes the staging fingerprint guard; privileged execution remains pending separate owner authorization and independent postflight. Do not treat preparation as execution.
+- No staging apply, workflow dispatch, privileged SQL, provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain untouched.
 
 **Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change.
-
 ---
 
 # ACTIVE COORDINATION STANDARD (25 Nov 2026)
