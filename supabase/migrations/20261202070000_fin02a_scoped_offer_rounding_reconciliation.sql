@@ -561,6 +561,52 @@ revoke all on function public.persist_order_financial_snapshot_v2(text,jsonb,uui
 grant execute on function public.persist_order_financial_snapshot_v2(text,jsonb,uuid[])
   to service_role;
 
+-- Keep the immutable-v1 identity guard aligned with separate signed rounding.
+create or replace function private.guard_snapshot_v2_store_totals()
+returns trigger language plpgsql security definer set search_path=''
+as $
+declare
+  v_amounts jsonb:=new.payload->'amounts';
+  v_order public.orders%rowtype;
+  v_gross numeric;
+  v_net numeric;
+  v_discount numeric;
+  v_rounding numeric;
+  v_delivery numeric;
+  v_total numeric;
+begin
+  perform private.validate_snapshot_v2_store_totals(new.payload->'items',new.payload->'store_allocations');
+  select * into strict v_order from public.orders where id=new.order_id;
+  v_gross:=(v_amounts->>'gross_merchandise_minor')::numeric;
+  v_net:=(v_amounts->>'net_merchandise_minor')::numeric;
+  v_discount:=(v_amounts->>'discount_minor')::numeric;
+  v_rounding:=(v_amounts->>'rounding_adjustment_minor')::numeric;
+  v_delivery:=(v_amounts->>'delivery_fee_minor')::numeric;
+  v_total:=(v_amounts->>'total_minor')::numeric;
+  if new.payload->>'order_id' is distinct from new.order_id
+     or new.payload->>'offer_id' is distinct from v_order.financial_offer_id
+     or upper(new.currency) is distinct from upper(v_order.currency)
+     or new.currency_exponent is distinct from (v_order.checkout_snapshot->>'currency_exponent')::smallint
+     or v_order.checkout_snapshot_version<>1
+     or v_gross is null or v_net is null or v_discount is null
+     or v_rounding is null or v_delivery is null or v_total is null
+     or v_gross-v_net+v_rounding<>v_discount
+     or v_rounding<>v_net-(v_gross-v_discount)
+     or v_net+v_delivery<>v_total
+     or v_total<>round(v_order.total*100)::numeric
+     or v_delivery<>round(v_order.delivery_fee*100)::numeric
+     or v_discount<>round(coalesce(v_order.discount,0)*100)::numeric
+     or v_gross<>(v_order.checkout_snapshot->'amounts'->>'gross_merchandise_minor')::numeric
+     or v_net<>(v_order.checkout_snapshot->'amounts'->>'net_merchandise_minor')::numeric then
+    raise exception 'Snapshot v2 does not agree with immutable checkout quote identity or totals.';
+  end if;
+  if new.payload->'budget_reservation_ids' is distinct from to_jsonb(new.budget_reservation_ids) then
+    raise exception 'Snapshot campaign reservation references do not match persisted reservation IDs.';
+  end if;
+  return new;
+end
+$;
+
 -- Add explicit platform rounding accounts for every supported checkout currency.
 insert into private.finance_accounts(account_code,account_name,account_type,currency)
 select 'revenue.checkout_rounding','Checkout rounding adjustment income','revenue',c.currency
