@@ -214,7 +214,8 @@ declare
   v_reservation uuid;
   v_reservations uuid[] := '{}';
   v_payload jsonb;
-  v_offer record;
+  v_offer_scope text;
+  v_offer_target text;
   v_seller_bps integer;
   v_policy text := 'commission-policy-v1';
 begin
@@ -253,10 +254,10 @@ begin
     raise exception 'Discount funding cannot be identified; checkout must fail closed.';
   end if;
   if v_offer_id is not null then
-    select id,code,name,kind,value,scope,target into strict v_offer
+    select scope,target into strict v_offer_scope,v_offer_target
       from public.offers where id=v_offer_id;
-    if v_offer.scope not in ('all','collection')
-       or (v_offer.scope='collection' and coalesce(length(trim(v_offer.target)),0)=0) then
+    if v_offer_scope not in ('all','collection')
+       or (v_offer_scope='collection' and coalesce(length(trim(v_offer_target)),0)=0) then
       raise exception 'Promotion scope or target is unsupported; checkout must fail closed.';
     end if;
   end if;
@@ -270,8 +271,8 @@ begin
     'platform_funding_bps',10000-coalesce(c.seller_funding_bps,0),
     'offer_eligible',case
       when v_offer_id is null then false
-      when v_offer.scope='all' then true
-      when v_offer.scope='collection' then pr.col=v_offer.target
+      when v_offer_scope='all' then true
+      when v_offer_scope='collection' then pr.col=v_offer_target
       else false
     end
   ) order by i.id)
