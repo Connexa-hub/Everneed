@@ -31,6 +31,14 @@ declare
   v_positive_snapshot jsonb;
   v_negative_snapshot jsonb;
   v_definition text;
+  v_attempt jsonb;
+  v_attempt_id uuid;
+  v_reference text;
+  v_amount_minor bigint;
+  v_result jsonb;
+  v_journal_id uuid;
+  v_debits numeric;
+  v_credits numeric;
 begin
   insert into auth.users(id,aud,role,email,encrypted_password,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
   values(v_uid,'authenticated','authenticated','fin02a-scoped-'||v_uid::text||'@example.test','',
@@ -135,6 +143,30 @@ begin
     raise exception 'Negative rounding was misclassified as an offer discount: %',v_negative_snapshot->'amounts';
   end if;
 
+  v_attempt:=public.create_payment_attempt(v_round_order,v_uid,'fin02a-rounding-negative-'||gen_random_uuid()::text);
+  v_attempt_id:=(v_attempt->>'attempt_id')::uuid;
+  v_reference:=v_attempt->>'reference';
+  v_amount_minor:=(v_attempt->>'amount_minor')::bigint;
+  perform public.record_payment_attempt_initialization(v_attempt_id,true,'rounding fixture initialization',null);
+  v_result:=public.settle_verified_payment_attempt(v_reference,'fin02a-rounding-negative-tx-'||gen_random_uuid()::text,v_amount_minor,'NGN');
+  if v_result->>'result' not in ('paid','already','already_settled') then
+    raise exception 'Negative-rounding settlement failed: %',v_result;
+  end if;
+  select id into v_journal_id from private.finance_journals
+   where source_type='payment_settlement' and source_id=v_round_order and idempotency_key=v_reference;
+  select coalesce(sum(case when direction='debit' then amount_minor else 0 end),0),
+         coalesce(sum(case when direction='credit' then amount_minor else 0 end),0)
+    into v_debits,v_credits from private.finance_journal_lines where journal_id=v_journal_id;
+  if v_journal_id is null or v_debits<>202 or v_credits<>202
+     or not exists(
+       select 1 from private.finance_journal_lines l
+       join private.finance_accounts a on a.id=l.account_id
+       where l.journal_id=v_journal_id and a.account_code='expense.checkout_rounding'
+         and l.direction='debit' and l.amount_minor=1
+     ) then
+    raise exception 'Negative rounding journal is not balanced or lacks the explicit expense line: debit %, credit %',v_debits,v_credits;
+  end if;
+
   -- Positive rounding: line values total 200 minor units, aggregate quote is 201.
   v_v1:=jsonb_build_object(
     'schema_version',1,'order_id',v_positive_order,'user_id',v_uid,'currency','NGN','currency_exponent',2,
@@ -168,6 +200,30 @@ begin
      or (v_positive_snapshot->'amounts'->>'rounding_adjustment_minor')::bigint<>1
      or (v_positive_snapshot->'amounts'->>'net_merchandise_minor')::bigint<>201 then
     raise exception 'Positive rounding was misclassified as an offer discount: %',v_positive_snapshot->'amounts';
+  end if;
+
+  v_attempt:=public.create_payment_attempt(v_positive_order,v_uid,'fin02a-rounding-positive-'||gen_random_uuid()::text);
+  v_attempt_id:=(v_attempt->>'attempt_id')::uuid;
+  v_reference:=v_attempt->>'reference';
+  v_amount_minor:=(v_attempt->>'amount_minor')::bigint;
+  perform public.record_payment_attempt_initialization(v_attempt_id,true,'rounding fixture initialization',null);
+  v_result:=public.settle_verified_payment_attempt(v_reference,'fin02a-rounding-positive-tx-'||gen_random_uuid()::text,v_amount_minor,'NGN');
+  if v_result->>'result' not in ('paid','already','already_settled') then
+    raise exception 'Positive-rounding settlement failed: %',v_result;
+  end if;
+  select id into v_journal_id from private.finance_journals
+   where source_type='payment_settlement' and source_id=v_positive_order and idempotency_key=v_reference;
+  select coalesce(sum(case when direction='debit' then amount_minor else 0 end),0),
+         coalesce(sum(case when direction='credit' then amount_minor else 0 end),0)
+    into v_debits,v_credits from private.finance_journal_lines where journal_id=v_journal_id;
+  if v_journal_id is null or v_debits<>201 or v_credits<>201
+     or not exists(
+       select 1 from private.finance_journal_lines l
+       join private.finance_accounts a on a.id=l.account_id
+       where l.journal_id=v_journal_id and a.account_code='revenue.checkout_rounding'
+         and l.direction='credit' and l.amount_minor=1
+     ) then
+    raise exception 'Positive rounding journal is not balanced or lacks the explicit revenue line: debit %, credit %',v_debits,v_credits;
   end if;
 
   select pg_get_functiondef('private.post_verified_order_payment_journal(text,uuid)'::regprocedure)
