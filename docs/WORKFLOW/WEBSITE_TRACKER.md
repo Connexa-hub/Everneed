@@ -1,6 +1,19 @@
+# Current coordination checkpoint — 2 Dec 2026
+
+**Current contributor model:** Claude 1–9 frontend specialists, Claude 10 coordinator/integrator, Codex 1 and Codex 2 equal full-stack contributors/integrators. The previous “ChatGPT/Codex backend-only” wording below is obsolete; Codex 1/2 may own frontend or backend work. See [AI Protocol](AI_PROTOCOL.md) and [Team Board](TEAM_BOARD.md) for mandatory ownership and review gates.
+
+- #91 B1.5: current inspected head `3f3d2fb46133301f5f5428791fbb1ef6af6ba4b0`; exact-head required CI green; Codex 2 formal approval is on earlier implementation checkpoint `8b705fa...`; later commits are docs-only. Codex 1 cannot formally approve under the shared PR-author GitHub identity. Independent GitHub identity or explicit owner-approved gate change remains required. #96 remediation is integrated; no repeat audit.
+- #100: formal Codex 2 `CHANGES_REQUESTED` remains; resolved inline thread does not clear it. Await corrected exact-head review.
+- 26 applied staging migration sources located: 20 in #32 branch, 2 in #69, 1 in #75, 3 in #76. 23 exact SQL matches; 2 newline-only differences; PAY-01 executable SQL matches after removing comments and outer transaction wrapper. Canonical versioned recovery PR and clean replay are still pending.
+- No staging writes, migration apply, dispatch, provisioning, grants or production actions occurred during this reconciliation.
+
+**Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change and before handoff. Do not leave stale ownership, SHA, CI, review state or blocker text.
+
+---
+
 # ACTIVE COORDINATION STANDARD (25 Nov 2026)
 
-**Current model:** 10 Claude agents total: Claude 1–9 are frontend builders across app + web; Claude 10 is the master planner (researcher, analyst, design strategist, coordinator, reviewer, debugger/QA, moderator and end-to-end integrator). ChatGPT/Codex is backend-only: migrations, RLS, RPC/Edge Functions, backend business logic, security, CI, staging verification and contracts. See [AI_COORDINATION_STANDARD](AI_COORDINATION_STANDARD.md), [PROJECT_STANDARD_AND_ROADMAP](PROJECT_STANDARD_AND_ROADMAP.md), and [BACKEND_ONLY_ROADMAP](BACKEND_ONLY_ROADMAP.md). This supersedes the historical four-agent roster. Tracker entries and dated evidence below are retained as history; check current commits/status before relying on old snapshots.
+**Current model:** 10 Claude agents total: Claude 1–9 are frontend builders across app + web; Claude 10 is the master planner (researcher, analyst, design strategist, coordinator, reviewer, debugger/QA, moderator and end-to-end integrator). Codex 1 and Codex 2 are equal full-stack contributors/integrators and may own frontend, backend, database, security, CI and integration tasks. See [AI_COORDINATION_STANDARD](AI_COORDINATION_STANDARD.md), [PROJECT_STANDARD_AND_ROADMAP](PROJECT_STANDARD_AND_ROADMAP.md), and [BACKEND_ONLY_ROADMAP](BACKEND_ONLY_ROADMAP.md). This supersedes the historical four-agent roster. Tracker entries and dated evidence below are retained as history; check current commits/status before relying on old snapshots.
 
 **Doc cleanup:** consolidated project standards and agent/backend responsibilities. Redundant dated audits and obsolete handoffs are being removed after their conclusions are preserved. Detailed active contracts (DB, roles, payment, finance, entitlements, seller backend) remain.
 
