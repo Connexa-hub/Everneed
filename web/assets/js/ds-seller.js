@@ -47,7 +47,8 @@
   /* Any problem inside the redesigned pages falls back to the original page, never to an error screen. */
   V.portal=function(p){
     var sub=p[0]||"";
-    return Promise.resolve(old(p)).then(function(res){
+    /* ask the server what this person may do before any control is drawn (EVAccess.gate reads that answer); a failure just keeps today's behaviour */
+    return Promise.all([old(p),window.EVAccess&&EVAccess.load?Promise.resolve(EVAccess.load()).catch(function(){}):0]).then(function(a){var res=a[0];
       if(sub==="plan"&&res&&res.layout==="portal"&&Supa.uid())return planNow(res).catch(function(){return res});
       if(sub==="orders"&&res&&res.layout==="portal"&&Supa.uid())return Supa.get("stores?select=activation_status&owner_id=eq."+enc(Supa.uid())).then(function(r){return r&&r[0]&&r[0].activation_status==="live"?orders(res):res},function(){return res});
       try{

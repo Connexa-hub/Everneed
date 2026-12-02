@@ -124,9 +124,9 @@ function seller(o){
 
  await t('orders: action buttons follow the access answer; no answer keeps today\'s behaviour; denied shows the reason and no buttons',async()=>{
    const open=async(access)=>{const x=seller({orders:[{id:'o1',order_id:'x1',status:'pending',route:'hub',subtotal:5000,earning:4500,accept_by:'2026-11-23T10:00:00Z',customer_name:'Eve',items:[]}],orig:{layout:'portal',title:'D',active:'portal',html:'x'}});
-     if(access!==undefined)x.ctx.EVAccess={gate:(g,legacy)=>g==='orders.act'?(access===null?legacy:access):legacy,why:()=>'Your role cannot do this.'};
+     if(access!==undefined)x.ctx.EVAccess={load:()=>{x.loads=(x.loads||0)+1;return Promise.resolve()},gate:(g,legacy)=>g==='orders.act'?(access===null?legacy:access):legacy,why:()=>'Your role cannot do this.'};
      await x.V.portal(['orders']);let cap='';x.ctx.DS.sheet=(o)=>{cap=o.html+(o.actions||'');return{close(){},body:{addEventListener(){}}}};
-     x.ctx.Core.A['ds-od']({getAttribute:()=>'0'});return cap};
+     x.ctx.Core.A['ds-od']({getAttribute:()=>'0'});if(access!==undefined)assert(x.loads>=1,'access is loaded before the orders screen is drawn');return cap};
    const none=await open(undefined),legacy=await open(null),yes=await open(true),no=await open(false);
    assert(none.includes('Accept order'),'no EVAccess: unchanged');assert(legacy.includes('Accept order'),'server gave no answer: unchanged');assert(yes.includes('Accept order'));
    assert(!no.includes('Accept order')&&!no.includes('Decline')&&no.includes('Your role cannot do this.'))});

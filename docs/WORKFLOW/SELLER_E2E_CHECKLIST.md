@@ -19,7 +19,7 @@ Finding that closes a question from PR #89: `my_seller_orders()` returns 5 of Sh
 ## 2. Permission UX review (read against the B1 contract)
 
 - `my_access()` gives a legacy store owner the full `store_owner` permission set with `compatibility=false`, so owner screens stay fully usable once B1 is applied. Legacy platform admins get a compatibility context with no permissions (platform gates keep today's behaviour, store gates stay denied).
-- **Gap found and fixed in this PR:** no seller screen asked `EVAccess` anything. Managers, fulfilment and viewers would have seen Accept, Decline and Save buttons the server then rejects. Now: order action buttons (`orders.act`) and the settings Save button (`settings.edit`) follow the server's answer. Denied shows the reason ("Your role cannot do this. Ask the store owner or an Everneed admin.") and no buttons, and Save is disabled with the reason. No server answer keeps today's behaviour. Tests: `tools/web-seller-tests/ds-seller.js` (none / no answer / allowed / denied).
+- **Gap found and fixed in this PR (Codex P2 also fixed: access is now loaded before the Orders and Settings screens are drawn, not assumed):** no seller screen asked `EVAccess` anything. Managers, fulfilment and viewers would have seen Accept, Decline and Save buttons the server then rejects. Now: order action buttons (`orders.act`) and the settings Save button (`settings.edit`) follow the server's answer. Denied shows the reason ("Your role cannot do this. Ask the store owner or an Everneed admin.") and no buttons, and Save is disabled with the reason. No server answer keeps today's behaviour. Tests: `tools/web-seller-tests/ds-seller.js` (none / no answer / allowed / denied).
 - **Not yet gated (follow-up, same pattern):** product editor save and publish (`catalogue.edit`, `catalogue.publish`), stock edits (`inventory.edit`), inbox reply, earnings (`finance.view`). The server still enforces all of them.
 - The UI never authorizes anything; every gate is cosmetic and the RPC or RLS policy is the real check.
 
@@ -34,8 +34,8 @@ Run, in order. Record result, screenshot (no emails or tokens visible) and the c
 
 | # | Step | Expected | Writes? |
 |---|---|---|---|
-| 1 | Open `/portal` | Home shows real counts from `my_seller_orders` (no New orders until a pending one is released; 4 in progress, delivered earning ₦27,000 per last read-only run) | no |
-| 2 | Open `/portal/orders`, open each of the 5 orders | Labels: Handover, Needs attention (hub issue), Delivered, On its way, At hub. No raw status words. No action buttons that have no step | no |
+| 1 | Open `/portal` | Home card "In progress, not yet delivered" equals the sum of `earning` over the active released orders returned by `my_seller_orders` (compare with the RPC output; do not assume a number). New-orders count is 0 until a pending order is released | no |
+| 2 | Open `/portal/orders`, open each of the 5 orders | Labels: Handover, Needs attention (hub issue; **only after PR #89 merges**, before that the raw word `issue` shows), Delivered, On its way, At hub. The "Earned, delivered" stat equals the sum of `earning` of delivered orders (₦27,000 on the last read-only run). No action buttons that have no step | no |
 | 3 | Open `/portal/notifications` | Real rows for this person only, grouped by day; Unread filter; Load more | no |
 | 4 | Open `/portal/settings` and each of profile, hours, returns, delivery | Fields load from `stores` and `store_private`; Holiday mode row disabled with "Not available yet" | no |
 | 5 | Change nothing, press Save on hours | Either the button is enabled (owner) and writes `storefront_details` only, or disabled with the reason (restricted role) | **yes, fixture store only, owner must approve this step** |

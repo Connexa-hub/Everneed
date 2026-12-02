@@ -130,7 +130,7 @@
   /* ---------- page ---------- */
   V.portal=function(p){
     if(p[0]!=="settings"||!Supa.uid())return base(p);
-    return load(false).then(function(){
+    return Promise.all([load(false),window.EVAccess&&EVAccess.load?Promise.resolve(EVAccess.load()).catch(function(){}):0]).then(function(){
       var s=T.store;
       if(!s||s.status!=="approved")return{redirect:"/portal"};
       var sec=p[1]||"";
