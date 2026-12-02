@@ -645,3 +645,12 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Codex 2 branch `codex2/fin02a-scoped-offer-rounding-20261202` adds migration `20261202070000_fin02a_scoped_offer_rounding_reconciliation.sql` and test `fin02a_scoped_offer_rounding_reconciliation_checks.sql`.
 - Collection offers now allocate only to matching `products.col = offers.target` lines. The v1 recorded discount is separated from signed minor-unit rounding; FIN-03 journals rounding to explicit revenue/expense accounts.
 - Database CI runner and migration replay order updated. Await exact-head CI. Staging and production remain unchanged; test file is rollback-only and is run only in local CI.
+
+
+## Current integration checkpoint — 2 Dec 2026
+
+- #103 exact head `81d5c57503e955a77f09c2580586e2d40238b9a8`: Install/Database PASS (`46825240705`), Names/order PASS (`46825240966`), Cloudflare Pages PASS. Six findings and CX-04 owner decision block merge.
+- #106 exact head `17d821827cef1e1888b3719cf76be2219b38d95c`: CI PASS (`46826714665`, `46826714874`), Codex 2 APPROVED (`6145948263`). Frontend `variant_id` payload dependency remains open with Claude 10.
+- #107 exact head `ab8347989c6a1f1d93eeb1c30e6837beb313409e`: CI PASS (`46826605126`). Codex1 fresh exact-head formal review pending; earlier CHANGES_REQUESTED review was on older SHA `9cc06f6`.
+- #110 exact head `0c3837ecd615e65ad0c8a9e9d69f9034c841702f`: Install/Database PASS (`46827310984`), Names/order PASS (`46827305149`, `46827311025`), Cloudflare Pages PASS. Independent review pending.
+- B1.5 remains handoff-prepared, not staging-validated. No staging migrations or privileged operations have been performed. Owner must decide CX-04 default-ACL residual; no `supabase_admin` membership grants are permitted.
