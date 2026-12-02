@@ -3,7 +3,9 @@
 **Current contributor model:** Claude 1–9 frontend specialists, Claude 10 coordinator/integrator, Codex 1 and Codex 2 equal full-stack contributors/integrators. The previous “ChatGPT/Codex backend-only” wording below is obsolete; Codex 1/2 may own frontend or backend work. See [AI Protocol](AI_PROTOCOL.md) and [Team Board](TEAM_BOARD.md) for mandatory ownership and review gates.
 
 - #91 B1.5: current inspected head `3f3d2fb46133301f5f5428791fbb1ef6af6ba4b0`; exact-head required CI green; Codex 2 formal approval is on earlier implementation checkpoint `8b705fa...`; later commits are docs-only. Codex 1 cannot formally approve under the shared PR-author GitHub identity. Independent GitHub identity or explicit owner-approved gate change remains required. #96 remediation is integrated; no repeat audit.
-- #100: formal Codex 2 `CHANGES_REQUESTED` remains; resolved inline thread does not clear it. Await corrected exact-head review.
+- #100: formal Codex 2 `CHANGES_REQUESTED` remains despite the inline thread now being resolved. Await a fresh formal review on the corrected exact head.
+- #102: 8-file docs-only protocol/role-standard update; CI passed on `8713ff2`, automated Codex review found no findings, inline thread resolved; independent Codex 2 review pending.
+- #103: 26 migration sources restored, one proposed CX-04 follow-up, 87-file replay manifest and 24 SQL + concurrency regression tests wired. Full CI passed on `8ad9535`; later fingerprint-table documentation update is docs-only and exact-head CI is running. Independent Codex 2 review pending.
 - 26 applied staging migration sources located: 20 in #32 branch, 2 in #69, 1 in #75, 3 in #76. 23 exact SQL matches; 2 newline-only differences; PAY-01 executable SQL matches after removing comments and outer transaction wrapper. Canonical versioned recovery PR and clean replay are still pending.
 - No staging writes, migration apply, dispatch, provisioning, grants or production actions occurred during this reconciliation.
 
