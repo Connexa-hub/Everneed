@@ -1,5 +1,7 @@
 -- CX-04 privileged one-time remediation.
--- Execute ONLY in the staging project, in a session whose current_user is supabase_admin.
+-- Execute ONLY in Everneed-staging (ref vjiadqygpyebpisxslbx), in a session whose current_user is supabase_admin.
+-- Fail-closed cluster fingerprint: pg_control_system().system_identifier = 7706911810389542245.
+-- A managed upgrade/restore may change this fingerprint; stop until the owner re-verifies it.
 -- This is deliberately not part of the ordinary postgres migration runner.
 -- The command changes defaults for future public tables created by supabase_admin only.
 -- It does not alter existing tables, postgres defaults, service_role defaults, role membership,
@@ -21,12 +23,36 @@
 BEGIN;
 
 DO $cx04_authority$
+DECLARE
+  actual_system_identifier text;
 BEGIN
   IF current_user <> 'supabase_admin' THEN
     RAISE EXCEPTION
       'CX-04 privileged remediation must run as supabase_admin; current_user=%',
       current_user;
   END IF;
+
+  -- Fail closed if the managed provider hides pg_control_system(), access is denied,
+  -- or the control file cannot be read. Never accept a caller-supplied project-ref string.
+  BEGIN
+    SELECT system_identifier::text
+      INTO STRICT actual_system_identifier
+    FROM pg_control_system();
+  EXCEPTION WHEN OTHERS THEN
+    RAISE EXCEPTION
+      'CX-04 target identity check failed closed; expected staging ref vjiadqygpyebpisxslbx and system identifier 7706911810389542245; pg_control_system() error: %',
+      SQLERRM;
+  END;
+
+  IF actual_system_identifier IS DISTINCT FROM '7706911810389542245' THEN
+    RAISE EXCEPTION
+      'CX-04 refusing non-staging target: expected staging ref vjiadqygpyebpisxslbx system identifier 7706911810389542245, got %',
+      coalesce(actual_system_identifier, '<null>');
+  END IF;
+
+  RAISE NOTICE
+    'CX-04 verified target: Everneed-staging (project ref vjiadqygpyebpisxslbx; system identifier %)',
+    actual_system_identifier;
 END
 $cx04_authority$;
 
