@@ -407,3 +407,15 @@ Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 
 **Safety:** no staging migration apply, workflow dispatch, role grant/provisioning, data mutation, or production operation is authorized by this restoration. The canonical files are proposed repository sources only.
 
+
+
+## Variant checkout corrective follow-up — 2 Dec 2026
+
+Proposed repository migration: `20261202015500_variant_checkout_corrective_hardening.sql` (not applied to staging).
+
+- Replaces `public.create_order(...)` using the recovered historical function body, changing the NGN/KES unit-price precision from zero decimals to the two-decimal currency exponent already used by quote totals and persisted line totals. The recovered applied migration source `20261119141116` remains unchanged.
+- Adds a SECURITY DEFINER `BEFORE DELETE` guard on `public.product_variants`. A variant cannot be hard-deleted while any order item has an outstanding inventory reservation (`inventory_reserved=true`, `inventory_restored=false`). Once cancellation restores the reservation, deletion is allowed. Product deletion that cascades to a reserved variant is blocked by the same guard.
+- The Paystack Edge Function preserves the selected `variant_id` through checkout and resolves the active variant's regular/sale price server-side before calculating offer eligibility, discount and total. The SQL checkout independently validates product/store/active-variant identity and remains authoritative.
+- Regression coverage: Deno tests for variant ID normalization, active/future/expired sale pricing and cross-product/inactive variant rejection; SQL test for fractional NGN unit-price consistency, delete protection during a reservation, cancellation restoration and deletion after restoration.
+- CI wires both tests and appends the migration to the exact replay manifest.
+- **Applied to staging: NO.** This is a forward follow-up dependent on the recovered variant schema in PR #103. No staging writes or production actions.
