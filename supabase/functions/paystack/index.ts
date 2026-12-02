@@ -264,7 +264,7 @@ Deno.serve(async (req) => {
 
     if (b.action === "create") {
       // Orders are created here so prices, offers, stock and totals come from the server, not the app.
-      let items;
+      let items: ReturnType<typeof normalizeCheckoutItems>;
       try {
         items = normalizeCheckoutItems(b.items);
       } catch (e) {
