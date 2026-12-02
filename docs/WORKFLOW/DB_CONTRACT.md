@@ -335,7 +335,7 @@ The migration filename is later than the verified Everneed-staging migration hea
 
 ## Universal Access B1.5 — staging QA access provisioning
 
-Migration: `20261129140000_universal_access_qa_provisioning_b15.sql` (proposed; PR pending).
+Migration: `20261129140000_universal_access_qa_provisioning_b15.sql` (integrated in open PR #91; merge pending independent Codex 1 review of the combined stack).
 
 Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 
@@ -345,3 +345,10 @@ Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 - Buyer accounts remain customer accounts. Seller accounts are not given a fabricated store scope; their store-owner context is derived only from actual `stores.owner_id` ownership after store creation.
 - Migration replay does not provision accounts automatically. After the B1 and B1.5 migrations are approved and applied to Everneed-staging, invoke the function once using the staging service-role execution path, then verify `my_access()` through authenticated sessions. Do not call on production.
 - Audit actor attribution separates the acting principal (`actor_id`, sourced only from `auth.uid()`) from the original grantor (`grantor_id`, sourced from the assignment row). Missing invoker identity is marked unknown rather than misattributed to the grantor. The fixed QA provisioner uses a transaction/backend-scoped private capability row that only its SECURITY DEFINER owner can create; service_role and client roles have no access, and caller-controlled custom GUCs are ignored. Test 059 attempts GUC spoofing, proves the trigger owner can write under SECURITY DEFINER while service_role cannot access the audit/context tables, and exercises grant/change/revoke/delete, no-op suppression, immutable history, idempotency, fail-closed behavior and rollback. This is a disposable staging QA bootstrap, not a general staff-management API or production grant path.
+
+
+### B1.5 integration status — 2 Dec 2026
+- PR #96 audit remediation is merged into PR #91 at `992c655410e3e7d29907c4245bc27bad37115a7a`; Codex 1 approved exact #96 head `fa0a5cf6d9df07138b90b56d967ea91e476c783e` (review `6138568133`). That review is complete; no repeat review is required because the remediation commit is unchanged.
+- Current PR #91 head at checkpoint: `8b705fa05919e83543ce2c2b2b59ad39de4faa55`; base `web-portal` `73f68a8e6767e5ecf5a18d428cbf5484efeb5545`; 0 commits behind.
+- Exact-head CI: Install and test PASS; Database tests incl. test 059 PASS; Names and order PASS; Cloudflare Pages PASS. APK and CodeRabbit skipped as expected. Codex 2 integration approval is recorded; Codex 1's independent review of combined PR #91 remains the merge gate.
+- No migration apply, service-role provisioner invocation, role grants, fixture/order/stock/payment writes or production changes have occurred. Staging remains explicitly NOT applied.
