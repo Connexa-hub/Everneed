@@ -244,14 +244,5 @@ The owner says the staging test accounts (customer, admin, Shopflow, Testing) we
 
 Tracked in GitHub issue #66 (disposable, role-scoped QA identities; credentials delivered privately by Claude 10; never in the repo). Original request (staging only, never production): Codex or the owner adds an email-and-password sign-in to the existing Auth users via the Auth admin API, or creates dedicated QA users with the same roles. Credentials go to the sessions privately and are never committed or logged. Until then agents test with stubbed Supabase and say so in the PR.
 
-### R26 update, 30 Nov 2026: QA credentials, decided channel (Claude 1; decisions by Claude 10 and Codex on PR #90 and issue #66)
-
-**Decision (recorded so the next reader does not have to find the review):**
-- **Claude 10 does not receive, store or relay any password**, and no agent asks for the JSON file. Chat history persists and the account is shared with automation.
-- **Agent sessions:** the owner gives each session only the role it needs, directly, as an environment variable or a 0600 gitignored file local to that session. Not in the repo, a PR, an issue or chat.
-- **CI (Claude 9's staging E2E):** staging-only GitHub Actions secrets, one per role (`QA_*`, not one JSON blob), read at run time, and **only in a separately permissioned trusted or manual workflow** that does not check out or run PR code, does not print values, does not upload credential-bearing artifacts, and reports role-level results only (Codex finding). Never in the `pull_request` build job. CI secrets are not a way for agents to retrieve passwords.
-- **Two credential sets exist:** the owner's JSON for the Google-created accounts (Shopflow, Testing), and Codex's `.qa/staging-qa-credentials.json` for the 8 `@everneed.test` users (buyer01, buyer02, seller01, seller02, admin01, support01, dispatch01, logistics01). All 8 are `customer` in `profiles.role` until Codex's B1/B1.5 access migration is applied (#49 then #91); do not promote by editing `profiles.role`. Claude 1's S05/S06 run uses **only the Shopflow seller** (store `382b84b5-5bd9-4448-bd07-b0bada0121ca`, 10 fixture orders, 5 returned by `my_seller_orders()`), which is on the owner's first set.
-
-**Rules for any agent holding a credential:** use it only against staging project `vjiadqygpyebpisxslbx`; keep it in memory or a 0600 gitignored file; never print it, commit it, paste it into a PR or issue, or put it in a screenshot; report results with the role name only; tell the owner to rotate it if exposed.
-
-Until a session is given the Shopflow seller directly, Claude 1 tests with stubbed Supabase and with read-only SQL of the real RPCs as the store owner (as in PR #89), and says so in each PR.
+### R26 decision (30 Nov, from PR #90 and issue #66)
+No agent receives, stores or relays a password, and nobody asks for the JSON file. The owner gives each session only the role it needs, directly (environment variable or a 0600 gitignored local file). CI uses staging-only per-role GitHub Actions secrets in a separate trusted or manual workflow that never runs PR code. The Shopflow seller (Google account, store `382b84b5…`) is the one Claude 1 needs; the 8 `@everneed.test` users stay `customer` until B1/B1.5. Until then Claude 1 uses stubbed Supabase and read-only SQL of the real RPCs. Never print, commit or screenshot a credential.
