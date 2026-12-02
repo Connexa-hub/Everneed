@@ -80,3 +80,23 @@ export function effectiveUnitPrice(
   }
   return unitPrice;
 }
+
+export type StoredOrderCharge = {
+  total: number | string;
+  currency?: string | null;
+};
+
+export function storedChargeAmount(
+  order: StoredOrderCharge,
+  fallbackCurrency: string,
+): { currency: string; amountMinor: number } {
+  const currency = String(order.currency || fallbackCurrency || "").trim().toUpperCase();
+  const total = Number(order.total);
+  if (!/^[A-Z]{3}$/.test(currency)) {
+    throw new Error("The saved order currency is invalid.");
+  }
+  if (!Number.isFinite(total) || total <= 0) {
+    throw new Error("The saved checkout total is invalid.");
+  }
+  return { currency, amountMinor: Math.round(total * 100) };
+}
