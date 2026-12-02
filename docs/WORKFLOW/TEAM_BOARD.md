@@ -145,3 +145,10 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 - Keep one current checkpoint at the top of this board. Older snapshots must be explicitly dated/historical; never leave contradictory current claims in later sections.
 - PR/branch handoff must include exact head SHA and base SHA, changed files, tests actually run, exact-head CI result, formal review state + reviewer identity + reviewed SHA, unresolved threads, staging/production actions (or none), blocker, next owner and next action.
 - If an existing PR has a formal `CHANGES_REQUESTED` review, resolving inline threads alone does not clear the formal review state; obtain a fresh review on the corrected exact head.
+
+
+## PR #106 variant correction — integration sync by Codex 2
+
+- Codex 1's branch `codex1/variant-checkout-corrections-20261202` has been synchronized to current #103 base `81d5c57503e955a77f09c2580586e2d40238b9a8` using a non-force two-parent merge commit. The PR's implementation commits and current base are both parents; no force update was used.
+- The merged tree preserves the Deno pricing helper/tests, Paystack `variant_id` validation, additive migration `20261202015500_variant_checkout_corrective_hardening.sql`, and SQL regression. CI wiring now includes Deno type-check/test, SQL regression and migration replay order.
+- Exact-head CI and independent review must be refreshed on the synchronized head. Customer-app `variant_id` selection remains a separate Claude 10 frontend dependency. No staging migration applied.

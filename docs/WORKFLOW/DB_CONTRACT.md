@@ -407,3 +407,11 @@ Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 
 **Safety:** no staging migration apply, workflow dispatch, role grant/provisioning, data mutation, or production operation is authorized by this restoration. The canonical files are proposed repository sources only.
 
+
+
+## Variant checkout corrective follow-up (proposed migration 20261202015500)
+
+- The Paystack checkout Edge Function preserves and validates a supplied `variant_id`, verifies that the active variant belongs to the selected product and store, and resolves regular/sale pricing server-side before calculating the offer and checkout total.
+- The corrective forward migration replaces the legacy `public.create_order` body with two-decimal NGN/KES item unit-price rounding, consistent with the quote and total precision. It also blocks hard deletion of variants with outstanding order-item inventory reservations; deletion becomes possible after cancellation has restored the reserved stock.
+- Saved-card pay-on-delivery uses the immutable checkout-time order total/currency rather than repricing a later product/variant state. Deno and SQL regression coverage is wired into Database CI.
+- The customer app still needs a separate selector/cart/checkout change to send `variant_id`; the backend PR does not alone complete end-to-end variant purchasing. Migration is proposed only and is not applied to staging or production.
