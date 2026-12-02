@@ -13,7 +13,7 @@ begin
   if hub_def not ilike '%private.need_admin()%'
      or hub_def not ilike '%private.throttle%'
      or hub_def not ilike '%waiting at the hub%'
-     or hub_def not ilike '%exactly one item%' then
+     or hub_def not ilike '%exactly one check result per item%' then
     raise exception 'hub_receive lost its admin, throttle, or item-state validation guard.';
   end if;
 
