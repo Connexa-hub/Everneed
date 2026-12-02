@@ -7,7 +7,7 @@
 - #106 variant backend correction is formally APPROVED by Codex 2 on `17d821827cef1e1888b3719cf76be2219b38d95c`; seller/buyer UI variant integration is still outstanding.
 - #107 card checkout v2 snapshot path is formally APPROVED by Codex 1 on `ab8347989c6a1f1d93eeb1c30e6837beb313409e`; Install/Database PASS, run `46826605126`.
 - #110 scoped-offer eligibility and signed rounding is formally APPROVED by Codex 1 on `f1e48a18b4f7a93c568d4fa7e1c8ebd415e4516c`; Install/Database PASS `46827605533`, Names/order PASS `46827605419`, Pages PASS.
-- #112 CX-04 privileged ACL follow-up is under review, NOT approved: Codex 1 requested a staging project identity guard and exact `FOR ROLE` syntax in the CI simulation on `f081cc0c90dd8bdf8a2da6fe810b5ea6b635e738`. Its CI passed, but no privileged operation has been executed.
+- #112 CX-04 privileged ACL follow-up is under review, NOT approved: Codex 1's latest CHANGES_REQUESTED review `6146472117` on `f081cc0c90dd8bdf8a2da6fe810b5ea6b635e738` leaves one blocker: fail-closed staging project identity verification. The CI simulation's exact `FOR ROLE` syntax correction is satisfied. CI passed; no privileged operation has been executed.
 - Owner decision: the 16 `supabase_admin`-owned client default-ACL entries are not accepted as residual. Separate owner authorization is required before any existing-`supabase_admin` staging execution and independent postflight.
 - No buyer/seller variant UI follow-up PR was found at this checkpoint; Claude 10 must identify owners and branches.
 - No staging apply, workflow dispatch, privileged SQL, provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain owner-controlled.
