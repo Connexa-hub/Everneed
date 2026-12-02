@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { effectiveUnitPrice, normalizeCheckoutItems } from "./checkout-pricing.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -79,15 +80,38 @@ function best(lines: { col: string; base: number }[], offers: any[]) {
 
 // The price is always computed here from product prices, offers, delivery settings and today's rate.
 async function price(o: any, cur: string) {
-  const ids = (o.items || []).map((i: any) => i.id);
-  const { data: rows } = await db.from("products").select("id,price,col").in("id", ids);
+  const items = Array.isArray(o.items) ? o.items : [];
+  const ids = [...new Set(items.map((i: any) => String(i.id || "")).filter(Boolean))];
+  const { data: rows, error: productError } = await db
+    .from("products")
+    .select("id,price,col,store_id")
+    .in("id", ids);
+  if (productError) throw new Error("Product prices could not be validated. Please try again.");
+
+  const variantIds = [...new Set(items.map((i: any) => String(i.variant_id || "").trim()).filter(Boolean))];
+  let variantRows: any[] = [];
+  if (variantIds.length) {
+    const { data, error } = await db
+      .from("product_variants")
+      .select("id,product_id,store_id,price,sale_price,sale_starts_at,sale_ends_at,active")
+      .in("id", variantIds);
+    if (error) throw new Error("Product options could not be validated. Please try again.");
+    variantRows = data || [];
+  }
+
   const by = new Map((rows || []).map((p: any) => [p.id, p]));
+  const variantsById = new Map(variantRows.map((v: any) => [v.id, v]));
   const lines: { col: string; base: number }[] = [];
   let sub = 0;
-  for (const i of o.items || []) {
+  for (const i of items) {
     const p: any = by.get(i.id);
     if (!p) throw new Error("A product in this order is no longer available.");
-    const b = Number(p.price) * Number(i.qty);
+    const variant: any = i.variant_id ? variantsById.get(String(i.variant_id)) : undefined;
+    if (i.variant_id && !variant) {
+      throw new Error("The selected product option is no longer available.");
+    }
+    const unitPrice = effectiveUnitPrice(p, variant);
+    const b = unitPrice * Number(i.qty);
     sub += b;
     lines.push({ col: p.col, base: b });
   }
@@ -240,8 +264,13 @@ Deno.serve(async (req) => {
 
     if (b.action === "create") {
       // Orders are created here so prices, offers, stock and totals come from the server, not the app.
-      const items = (b.items || []).map((i: any) => ({ id: String(i.id), size: String(i.size || ""), qty: Math.floor(Number(i.qty)) }));
-      if (!items.length || items.some((i: any) => !(i.qty > 0 && i.qty <= 50))) return json({ error: "Your cart is empty or has an invalid quantity." }, 400);
+      let items;
+      try {
+        items = normalizeCheckoutItems(b.items);
+      } catch (e) {
+        return json({ error: (e as Error).message || "Your cart has an invalid product or quantity." }, 400);
+      }
+      if (!items.length) return json({ error: "Your cart is empty or has an invalid quantity." }, 400);
       const country = String(b.country || ""), cur = DISPLAY[country];
       if (!cur) return json({ error: "We do not deliver to that country yet." }, 400);
       const cust = b.cust || {};
