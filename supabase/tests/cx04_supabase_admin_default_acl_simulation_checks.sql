@@ -10,12 +10,12 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public
 
 DO $cx04_fixture_precondition$
 DECLARE
-  client_entries integer;
-  service_entries integer;
+  anon_entries integer;
+  authenticated_entries integer;
 BEGIN
   SELECT count(*) FILTER (WHERE acl.grantee='anon'::regrole::oid),
          count(*) FILTER (WHERE acl.grantee='authenticated'::regrole::oid)
-    INTO client_entries, service_entries
+    INTO anon_entries, authenticated_entries
   FROM pg_default_acl d
   JOIN pg_namespace n ON n.oid=d.defaclnamespace
   CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
@@ -23,8 +23,9 @@ BEGIN
     AND n.nspname='public' AND d.defaclobjtype='r'
     AND acl.grantee IN ('anon'::regrole::oid, 'authenticated'::regrole::oid);
 
-  IF client_entries <> 16 THEN
-    RAISE EXCEPTION 'fixture expected 16 client default grants, got %', client_entries;
+  IF anon_entries <> 8 OR authenticated_entries <> 8 THEN
+    RAISE EXCEPTION 'fixture expected 8 grants each for anon/authenticated, got % and %',
+      anon_entries, authenticated_entries;
   END IF;
 END
 $cx04_fixture_precondition$;
