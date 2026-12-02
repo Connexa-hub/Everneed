@@ -124,6 +124,88 @@ begin
   return ord;
 end $$;
 
+-- Restore variant reservations through the existing idempotent helper when a seller order is cancelled.
+-- Keep legacy product stock restoration for order items that have no variant identity.
+create or replace function private.cancel_so(p_so text, p_reason text, p_actor uuid, p_to text)
+returns void
+language plpgsql
+set search_path to ''
+as $function$
+declare
+  so record;
+  o record;
+  it record;
+  paid_share numeric;
+  all_lines numeric;
+  mine numeric;
+  owner uuid;
+begin
+  select * into so from public.seller_orders where id = p_so for update;
+  if not found or so.status in ('delivered', 'cancelled', 'rejected') then
+    return;
+  end if;
+
+  select * into o from public.orders where id = so.order_id;
+  perform set_config('app.order_bypass', '1', true);
+  update public.seller_orders
+     set status = p_to, rejected_reason = p_reason
+   where id = p_so;
+
+  for it in
+    select id, product_id, size, qty, variant_id, inventory_reserved
+      from public.order_items
+     where seller_order_id = p_so
+     order by id
+  loop
+    if it.variant_id is not null then
+      if it.inventory_reserved then
+        perform private.restore_variant_order_item(it.id);
+      end if;
+    else
+      perform private.stock_add(it.product_id, it.size, it.qty);
+    end if;
+  end loop;
+
+  if o.payment_status in ('paid', 'partially_refunded') and so.released then
+    select coalesce(sum(line_total), 0) into mine
+      from public.order_items where seller_order_id = p_so;
+    select coalesce(sum(line_total), 0) into all_lines
+      from public.order_items where order_id = o.id;
+    paid_share := case
+      when all_lines > 0 then round(mine / all_lines * (o.total - o.delivery_fee), 2)
+      else 0
+    end;
+    if paid_share > 0 then
+      insert into public.refunds(order_id, seller_order_id, opened_by, reason, amount, status, resolution)
+      values (o.id, p_so, p_actor, p_reason, paid_share, 'approved', 'Automatic refund: seller order ' || p_to);
+    end if;
+    update public.ledger_entries
+       set status = 'reversed'
+     where seller_order_id = p_so
+       and kind in ('sale', 'commission')
+       and status in ('pending', 'available');
+    update public.orders
+       set payment_status = case
+         when (select count(*) from public.seller_orders x
+                where x.order_id = o.id and x.status not in ('cancelled', 'rejected')) = 0
+         then 'refunded' else 'partially_refunded' end
+     where id = o.id;
+    perform private.notify(o.user_id, 'refund_approved', 'Part of your order was cancelled',
+      'A refund is on its way for the cancelled items.', jsonb_build_object('order_id', o.id));
+    perform private.notify_admins('refund_due', 'Refund to process', null,
+      jsonb_build_object('order_id', o.id, 'seller_order_id', p_so, 'amount', paid_share));
+  else
+    perform private.notify(o.user_id, 'order_cancelled', 'Part of your order was cancelled',
+      p_reason, jsonb_build_object('order_id', o.id));
+  end if;
+
+  select st.owner_id into owner from public.stores st where st.id = so.store_id;
+  perform private.audit(p_actor, 'seller_order_' || p_to, 'seller_order', p_so,
+    jsonb_build_object('status', so.status), jsonb_build_object('reason', p_reason));
+  perform private.sync_order(o.id);
+end;
+$function$;
+
 create or replace function private.prevent_reserved_variant_delete()
 returns trigger
 language plpgsql
