@@ -332,3 +332,47 @@ B1 establishes the fixed permission catalogue, initial role templates, scoped ro
 - Test 039 covers catalogue, role-template protection, scope consistency, ACLs, context shape, legacy compatibility and no automatic role assignment. The `Database tests` workflow explicitly runs test 039 before the Phase 2 suite.
 
 The migration filename is later than the verified Everneed-staging migration head `20261128060724_admin_order_directory_indexes`. This is a repository restamp only. Do not apply it until the refreshed PR has passed required CI and the staging migration gate is authorized. Production remains untouched.
+
+
+## Staging migration-history source restoration — 2 Dec 2026 (read-only evidence)
+
+The Everneed-staging migration ledger contains 82 applied versions, with head `20261128060724_admin_order_directory_indexes`. A comparison against the prior `web-portal` migration manifest identified 26 applied version/name pairs whose canonical source files were absent from the integration branch. The source candidates were found in historical feature/PR branches and restored on the separate Codex 1 branch `codex1/staging-migration-history-recovery-20261202`.
+
+The restored files use the exact `version` and `name` recorded by `supabase_migrations.schema_migrations`; this preserves the staging migration identity rather than retaining old ordinal/timestamp filenames:
+
+| Applied version | Ledger name | Source branch |
+|---|---|---|
+| `20261119141116` | `20261119042700_variant_checkout_inventory` | PR #32 `feature/variant-checkout` |
+| `20261119141117` | `20261119042710_official_store_live_entitlement_bypass` | PR #32 |
+| `20261119141119` | `20261119122500_seller_product_quota_guard_security_definer` | PR #32 |
+| `20261119141121` | `20261119124500_products_guard_preserve_caller_role` | PR #32 |
+| `20261119141123` | `20261119125500_restore_seller_plan_catalog_read_grants` | PR #32 |
+| `20261119141124` | `20261119130500_revoke_anonymous_category_schema_rpc` | PR #32 |
+| `20261119145018` | `finance_journal_input_hardening` | PR #32 |
+| `20261119152038` | `fin02a_allocation_math` | PR #32 |
+| `20261119195940` | `fin02a_offer_funding_controls` | PR #32 |
+| `20261120200044` | `fin02a_funding_audit_events` | PR #32 |
+| `20261120200326` | `fin02a_snapshot_v2_storage` | PR #32 |
+| `20261120200436` | `fin02a_store_totals_validation` | PR #32 |
+| `20261120200530` | `fin02a_rpc_acl_tightening` | PR #32 |
+| `20261120200620` | `fin02a_consent_audit_actor` | PR #32 |
+| `20261120203848` | `fin02a_snapshot_builder_checkout_integration` | PR #32 |
+| `20261120204156` | `fin02a_campaign_reservation_lifecycle` | PR #32 |
+| `20261120204331` | `fin02a_snapshot_quote_identity_guard` | PR #32 |
+| `20261120204701` | `fin02a_card_checkout_wrapper_scope` | PR #32 |
+| `20261122081311` | `fin02a_unpaid_checkout_expiry_worker` | PR #32 |
+| `20261122140408` | `fin03_verified_payment_journal_posting` | PR #32 |
+| `20261127110139` | `cx04_public_table_privilege_trim` | PR #69 |
+| `20261127123323` | `cx01_hub_issue_dispatch_guard_fix` | PR #69 |
+| `20261128053053` | `payment_manual_confirm_and_cancel_guards` | PR #75 |
+| `20261128060205` | `admin_order_directory_rpc` | PR #76 |
+| `20261128060320` | `admin_order_directory_total_count_fix` | PR #76 |
+| `20261128060724` | `admin_order_directory_indexes` | PR #76 |
+
+SQL comparison evidence from the source reconciliation: 23 source bodies match the stored ledger statements byte-for-byte; the two CX sources differ only by a final newline; PAY-01's executable SQL matches after removing comments and the outer transaction wrapper. These comparisons establish source identity, not replay success or feature correctness.
+
+The recovery branch expands `.github/workflows/migrations-check.yml` from 60 to 86 expected files (the 60 previously recorded repository migrations plus these 26 restored source files). The four repository versions not yet present in the staging ledger remain in the replay manifest; do not delete them merely because they are unapplied in the current staging snapshot.
+
+**Remaining validation before integration:** restore and domain-rename the corresponding regression tests; preserve the existing provider-neutral verification and universal-access tests; add explicit CI invocations for the recovered variant/finance/CX/payment/admin tests; run clean local Supabase migration replay and the complete SQL regression suite; resolve all migration/test numbering collisions. PR #32's build workflow must not be copied wholesale because it omits existing base regression coverage. The variant checkout migration's source comment labels it a draft; inspect the full implementation and its tests during the focused review before treating it as integration-ready.
+
+**Safety:** no staging migration apply, workflow dispatch, role grant/provisioning, data mutation, or production operation is authorized by this restoration. The canonical files are proposed repository sources only.
