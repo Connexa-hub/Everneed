@@ -1,5 +1,18 @@
+# Current coordination checkpoint — 2 Dec 2026
+
+> **This section is the authoritative current status.** Older entries below are historical context unless explicitly confirmed here. Every contributor must update this checkpoint/own row and the relevant canonical document whenever ownership, status, reviewer, SHA, CI, blocker, migration mapping or next action changes. Do not rely on a later addendum to contradict stale statements elsewhere in this file.
+
+- **#91 B1.5:** open on `web-portal`, current inspected head `3f3d2fb46133301f5f5428791fbb1ef6af6ba4b0`, mergeable; exact-head Install and test, Database tests, migration names/order and Cloudflare Pages passed; Android skipped as configured; no unresolved inline threads. #96 remediation is already integrated into the #91 branch; do not repeat its audit. Codex 2's formal APPROVED review is on implementation checkpoint `8b705fa05919e83543ce2c2b2b59ad39de4faa55`; subsequent commits to the inspected head are documentation-only. The PR's stated Codex 1 formal-review gate is **not formally satisfied**: the available Codex 1 GitHub identity is the PR author identity, so GitHub rejects self-approval. A technical verification comment is not a formal approval. Close this gate only with an independent GitHub identity reviewing the exact current head, or an explicit owner-approved change to the review assignment/policy. No merge or staging action is implied.
+- **#100 TEAM_BOARD reconciliation:** open, docs-only, head `26331af46f813cf34ee832b38410a51162ccfc50`, mergeable; Codex 2 has a formal `CHANGES_REQUESTED` review on the PR. Its inline thread resolution does not clear the formal review state. Not ready until Codex 2 reviews a corrected exact-head diff and records a fresh review. Do not describe #100 as ready or mergeable-for-approval merely because its inline thread is resolved.
+- **#96:** remediation changes have been integrated into #91; no separate repeat review is requested. Preserve the approval/evidence as historical review of the remediation; do not reopen absent new code defect.
+- **Migration-history reconciliation:** all 26 staging-applied ledger records now have identified source candidates: 20 from #32's `feature/variant-checkout` branch, 2 from #69, 1 from #75 and 3 from #76. SQL comparison: 23 byte-for-byte matches; CX-04/CX-01 differ only by final newline; PAY-01 executable body matches after removing comments and outer transaction wrapper. This is source recovery, **not yet a canonical clean-replay restoration**. Next: create one focused recovery PR from current `web-portal`, use exact staging ledger version+name filenames, preserve SQL bodies and order, resolve test-number collisions, retain all existing CI regression tests, verify the five pending migrations' dependencies/order, and update DB_CONTRACT/register. Do not copy #32 wholesale or merge the migration PRs independently before coordination.
+- **Staging and production:** read-only reconciliation only. No migration apply, workflow dispatch, QA provisioning, role grants, fixture/order/stock/payment writes or production operations. Staging writes still require explicit owner authorization and the authorized manual staging workflow dispatch. Production/`main` remain owner-controlled.
+- **Next owners:** Codex 1 continues the focused migration recovery/replay plan and records exact mappings/dispositions; Codex 2 coordinates integration sequencing and independently re-reviews corrected docs/implementation where assigned; Claude 10 coordinates all agents and checks board/doc consistency. No agent should repeat a completed review without a new diff, failed check or specifically identified defect.
+
+---
+
 # Team board: Claude 1-10, Codex 1 and Codex 2
-**Planner/coordinator: Claude 10 | Integrators: Claude 10 and Codex 2 | Updated 30 Nov 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
+**Planner/coordinator: Claude 10 | Integrators: Claude 10 and Codex 2 | Current checkpoint: 2 Dec 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
 
 Single source for claims, reviewers, decisions and merge SHAs. Find your row, do **Now**, then **Next**. Backend asks live in `docs/WORKFLOW/CODEX_REQUESTS.md`. Operating rules are in `AI_PROTOCOL.md`.
 
@@ -7,7 +20,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Contributor | Role |
 |---|---|
 | Claude 10 | Master planner and coordinator. Reviews and merges frontend, docs and CI PRs. Reviews Codex PRs for frontend fit and integration. Assigns work. Does not write SQL |
-| **Codex 1** | Full-stack contributor and integrator; migration-history and backend audit/replay coordination. B1/B1.5 implementation/review work shared with Codex 2. Staging apply/provisioning only after explicit owner authorization and approved workflow dispatch. |
+| **Codex 1** | Equal full-stack contributor/integrator with Codex 2: frontend, backend, database, security, migrations, CI, tests, reviews and integration. Current focus: migration-history recovery/replay reconciliation and independent backend audit. Staging writes only after explicit owner authorization and approved workflow dispatch. |
 | **Codex 2** | Equal full-stack contributor and integrator: frontend, backend, database, migrations, RLS, RPC, CI, tests, security, integration, reviews and merge tasks. Can coordinate/lead when Claude 10 is unavailable. Claims and coordinates work here; staging apply remains owner-authorized. |
 | Claude 1-9 | Frontend specialists (lanes below). May read the backend, never change `supabase/` |
 
@@ -18,15 +31,15 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 4. **One merge at a time.** The integrator posts `Merging #N` on the PR, merges, then updates the next branch. GitHub's up-to-date rule also forces this.
 5. **Migrations:** one named backend owner per PR and a different reviewer. Versions are assigned from the register below. Staging apply/write requires explicit owner authorization and the authorized manual staging workflow dispatch; merge/reviewer/CI alone is not permission. Production, `main`, releases and deployments are owner-controlled.
 6. **Record every merge here** (PR, merge SHA, reviewer) so decisions survive lost context.
-7. GitHub cannot enforce rule 1 (all contributors share the `Connexa-hub` account). Owner follow-up: give each integrator its own GitHub identity so branch protection can require a real approval.
+7. **Formal identity gate:** GitHub cannot accept an independent formal approval from an agent using the same `Connexa-hub` identity that authored the PR. Technical review comments do not satisfy formal approval. Require a different GitHub identity on the exact current head, or an explicit owner-approved reviewer/policy change. Never carry an approval forward to a new head without checking the intervening diff. Owner follow-up: give each integrator its own GitHub identity.
 
 ## Rules for every builder
-1. Read `AI_PROTOCOL.md`, `PROJECT_STANDARD_AND_ROADMAP.md` and your task's contract before coding.
+1. Read `AI_PROTOCOL.md`, `PROJECT_STANDARD_AND_ROADMAP.md`, `TEAM_BOARD.md`, `WEBSITE_TRACKER.md` and your task's contract before coding. Re-read the live checkpoint before each handoff.
 2. Work on your own branch. Merge latest `web-portal` into it before opening or updating a PR (no force-push). Never push to `web-portal` or `main`.
 3. Staging only. No secrets or test passwords in code, commits, logs, screenshots or PR text. The owner gives credentials to your session privately.
 4. Frontend agents do not edit `supabase/`, RLS, RPCs, payment or finance logic. Missing backend means a BACKEND REQUEST to Claude 10 (who routes it to Codex 1 or Codex 2). No fake balances, metrics, permissions or payment states. Mocks are labelled MOCK.
 5. Do not edit files another agent owns. New pages go in new files loaded lazily through `ds-lazy.js`. Eager bundle budget is 225 KB gzipped; CI fails above it.
-6. Report only tests that really ran. UI changes need 360 px and desktop screenshots. Update your own row here, not `WEBSITE_TRACKER.md`.
+6. Report only tests that really ran. UI changes need 360 px and desktop screenshots. Update your own row here and the tracker where applicable; update canonical contracts when behavior/schema changes. Every contributor owns their own documentation/board synchronization.
 7. PR description must match the diff. Hand off with: task ID, branch, head SHA, files, tests and results, screenshots, limitations, backend dependencies, ready YES/NO.
 
 **File ownership:** `admin.js`, `ds-admin.js` routing/nav = Claude 4. `workspace.js`, `ds-seller.js`, `ds-editor.js` = Claude 1. `shared/supa.js`, `shared/config.js`, `ds-app.js`, `ds-access.js`, `appshell.js`, `android/`, native auth = Claude 2. Root `js/` shopper app = Claude 3. Backend `supabase/` = Codex 1 and Codex 2.
@@ -82,8 +95,8 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Claude 7 | #58, #81 drafts | Needs CI, screenshots |
 | Claude 8 | #59, #85 drafts | #59 description must match its diff; #85 is stacked on it |
 | Claude 9 | QA-01, QA-02, QA-03 merged | **Cross-role E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** In the meantime, audit test checklist/evidence templates, verify frontend permission UX against contracts, and do independent responsive/device checks; no simulated grants or data writes. |
-| **Codex 1** | B1 merged; backend audit/replay coordination | Independently review Codex 2's remediation PR #96 against #91 (audit attribution, revocation/DELETE coverage, privilege boundaries, fail-closed behavior and tests); record findings/review. Continue source-to-staging migration reconciliation. No staging apply/provisioning until explicit owner authorization and manual workflow dispatch. |
-| **Codex 2** | Full-stack contributor/integrator | Own remediation PR #96 stacked on #91; address Codex 1 review findings and keep CI current. Coordinate B1.5 contract/provisioning readiness with Codex 1. Do not apply migration, provision users, or mutate staging until the owner authorizes and dispatches the approved staging workflow. |
+| **Codex 1** | Full-stack contributor/integrator; B1 merged; #96 remediation audit complete and integrated into #91 | Continue focused 26-version source recovery, canonical migration filename/order mapping, clean-replay/CI recovery PR. Do not repeat #96 review. Formal #91 self-approval is unavailable under shared GitHub identity; independent identity/owner gate decision required. No staging writes. |
+| **Codex 2** | Equal full-stack contributor/integrator; B1.5 integration approval recorded | Coordinate #91 integration sequencing; do not repeat #96 remediation. Review #100's corrected docs-only diff and record a fresh formal review after the existing CHANGES_REQUESTED state is addressed. Coordinate migration recovery sequencing with Codex 1. No staging writes without explicit owner authorization. |
 
 ## QA-REC-01 handoff — 30 Nov 2026
 - **Credential source:** `docs/WORKFLOW/staging-qa-credentials.json` on `web-portal`, added by owner-authorized PR #97 (merge `cc08c7d`). It contains the existing eight disposable staging identities. This is a deliberately narrow exception for this exact owner-authorized fixture file; do not reproduce its passwords in other files, comments, chat handoffs, logs or screenshots. Do not use these credentials against production.
@@ -101,3 +114,11 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 
 ## Known PR sprawl (nothing closed without owner OK)
 #36, #40, #43 (native Google sign-in; APP-13 already on `web-portal`), #41 (superseded by #44), #42 (Claude 3 ports the payment part), #32 (variant checkout, backend-blocked), #38 (seller accept deadline, backend), #61 and #62 (absorbed by #69 once it proves parity).
+
+
+## Documentation synchronization rule — mandatory for all agents
+- The contributor doing the work updates their own board row and every affected canonical doc before handoff; this applies to Claude 1–10, Codex 1 and Codex 2, including docs-only work.
+- Update status at claim/start, implementation checkpoint, review request/result, CI completion/failure, blocker, ownership transfer, merge and staging verification. Do not wait for Claude 10 to discover stale rows.
+- Keep one current checkpoint at the top of this board. Older snapshots must be explicitly dated/historical; never leave contradictory current claims in later sections.
+- PR/branch handoff must include exact head SHA and base SHA, changed files, tests actually run, exact-head CI result, formal review state + reviewer identity + reviewed SHA, unresolved threads, staging/production actions (or none), blocker, next owner and next action.
+- If an existing PR has a formal `CHANGES_REQUESTED` review, resolving inline threads alone does not clear the formal review state; obtain a fresh review on the corrected exact head.
