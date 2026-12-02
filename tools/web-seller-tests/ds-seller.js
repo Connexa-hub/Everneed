@@ -131,5 +131,9 @@ function seller(o){
    assert(none.includes('Accept order'),'no EVAccess: unchanged');assert(legacy.includes('Accept order'),'server gave no answer: unchanged');assert(yes.includes('Accept order'));
    assert(!no.includes('Accept order')&&!no.includes('Decline')&&no.includes('Your role cannot do this.'))});
 
+ await t('home: View earnings link points at /portal/earnings, and is hidden only when the server says finance is not allowed',async()=>{
+   const home=async(g)=>{const x=seller();if(g!==undefined)x.ctx.EVAccess={load:()=>Promise.resolve(),gate:(k,l)=>k==='finance.view'?g:l,why:()=>'no'};return (await x.V.portal([])).html};
+   assert((await home()).includes('href="/portal/earnings"'));assert((await home(true)).includes('href="/portal/earnings"'));assert(!(await home(false)).includes('/portal/earnings'))});
+
  console.log(`${pass} passed, ${fail} failed`);
 })();
