@@ -5,8 +5,14 @@
 -- supabase/ops/cx04_supabase_admin_default_acl_postflight.sql after authorized staging execution.
 BEGIN;
 
-ALTER DEFAULT PRIVILEGES IN SCHEMA public
-  GRANT ALL ON TABLES TO anon, authenticated, service_role;
+DO $cx04_fixture_grant$
+BEGIN
+  EXECUTE format(
+    'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role',
+    current_user
+  );
+END
+$cx04_fixture_grant$;
 
 DO $cx04_fixture_precondition$
 DECLARE
@@ -30,8 +36,14 @@ BEGIN
 END
 $cx04_fixture_precondition$;
 
-ALTER DEFAULT PRIVILEGES IN SCHEMA public
-  REVOKE ALL ON TABLES FROM anon, authenticated;
+DO $cx04_fixture_revoke$
+BEGIN
+  EXECUTE format(
+    'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated',
+    current_user
+  );
+END
+$cx04_fixture_revoke$;
 
 DO $cx04_fixture_assertions$
 DECLARE
