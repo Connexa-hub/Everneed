@@ -1,17 +1,29 @@
+# Current coordination checkpoint — 2 Dec 2026
+
+> **Authoritative integration status.** Older dated rows below are historical unless explicitly confirmed here. Update this checkpoint and affected canonical docs at each meaningful transition.
+
+- **#91 B1.5:** merged into `web-portal` at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b` from exact reviewed head `3f3d2fb46133301f5f5428791fbb1ef6af6ba4b0`; Codex 2 formal approval `6143250962` and required CI are exact-head. Migration remains NOT applied; no provisioning or role grants.
+- **#100:** corrected TEAM_BOARD branch is synchronized at head `dba538ad21a0613df912b15fcbc1a74a16d83d91`; exact-head CI is running, and the prior formal `CHANGES_REQUESTED` requires one fresh Codex 2 formal review after CI.
+- **#102:** eight-file coordination-doc PR is synchronized with current base; previous exact-head CI passed on `7fd9b0ad69645d01c9d8c1749d93c1aca0f89c5f`; new exact-head CI and formal Codex 2 review are pending.
+- **#103:** 26 applied migration sources are mapped and restored; source comparison is 23 exact, two final-newline-only, PAY-01 executable-body equivalent. Current pre-sync head `70a05deec8d574fc781e3538c4176ad7723df43a` had only Cloudflare Pages reported green. The refreshed branch includes the merged B1.5 migration/test and an 88-file replay manifest; exact-head clean-replay CI is pending. CX-04 `supabase_admin` defaults retain 16 client ACL entries and remain an owner-level privileged gap.
+- **Migration order:** 26 restored applied identities in exact ledger order; four pre-existing repository-only pending migrations; proposed CX-04 follow-up `20261129090000` after restored `20261127110139`; merged B1.5 `20261129140000` after B1. Keep the unrelated store-pause feature migration out of #103.
+- **Safety:** no staging apply, dispatch, provisioning, grants, fixture/order/stock/payment writes or production operations. `main` and production remain owner-controlled.
+- **Owners:** Codex 1 owns migration recovery, exact SQL mapping, manifest and test numbering; Codex 2 owns independent review/integration of #100, #102 and #103 after exact-head CI; Claude 10 coordinates. No repeat #96 audit.
+
+---
+
 # Current migration recovery checkpoint — 2 Dec 2026
 
 > This is an in-progress source-restoration PR, not a staging apply or a claim that clean replay has passed.
 
-- **Owner:** Codex 1. **Branch:** `codex1/staging-migration-history-recovery-20261202`. **PR:** #103. **Implementation checkpoint:** `d55841ed7a8891e3ca3b822347f99796da3d0650`; subsequent commits on this branch are documentation-only. Use live PR metadata for the current head. **Base:** `web-portal` at `73f68a8e6767e5ecf5a18d428cbf5484efeb5545`.
-- **26 canonical migration files restored** using the exact applied staging ledger version and name. Sources: 20 from PR #32's `feature/variant-checkout`, 2 from PR #69's branch, 1 from PR #75's branch, 3 from PR #76's branch.
-- The migration-order workflow manifest now contains 87 expected files: 60 prior repository files + 26 recovered staging-applied versions + one proposed CX-04 follow-up (`20261129090000`) to close the MAINTAIN/default-ACL gap exposed by test 040. The follow-up is NOT staging-applied. Migration names/order and the full Build/Database jobs passed on implementation checkpoint `d55841ed7a8891e3ca3b822347f99796da3d0650`; subsequent commits are docs-only. Full CI passed on exact verification checkpoint `d09eb7ad5541174bb76c04c6c99381299d98e61d` after the 26-row ledger fingerprint table was added; subsequent commits in this status update are documentation-only. Any later source change requires fresh CI.
-- **Regression suite restored and wired:** 24 domain-named SQL tests plus the FIN-02A concurrency shell test. The first run passed through FIN-03, then correctly exposed the missing CX-04 MAINTAIN revoke; the proposed 20261129090000 follow-up is now included. A test wording mismatch in the added CX-01 test was corrected. Migration names/order passes on current head; the full build/database run is queued. The existing universal-access foundation test 039 remains wired, and provider-neutral verification test 035 is now explicitly wired (it existed in the base but had not been invoked). The PR #32 workflow was not copied. CI must still prove the new test suite and clean replay pass on this branch.
+- **Owner:** Codex 1. **PR:** #103. **Branch:** `codex1/staging-migration-history-recovery-20261202`. **Base:** `web-portal` at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; branch synchronization includes the already-merged #91 migration/test.
+- **26 canonical migration files restored** using exact applied staging ledger version/name identities: 20 from PR #32, 2 from #69, 1 from #75, 3 from #76.
+- **Manifest:** 88 expected migration files: 60 prior files + 26 restored applied sources + proposed CX-04 follow-up + merged B1.5. The B1.5 migration is not applied to staging.
+- **Tests:** 24 domain-named SQL regression tests + FIN-02A concurrency shell test; provider-neutral 035, universal-access 039 and B1.5 059 are explicitly wired. Exact-head clean replay and complete Database tests remain pending on the refreshed branch.
+- **CX-04 residual:** postgres default privileges and current-table MAINTAIN are addressed by the proposed follow-up, but 16 supabase_admin client default ACL entries remain because postgres is not a member of that superuser role. Keep the privileged follow-up as an owner decision.
 - **Safety:** no staging SQL executed, no migration applied, no workflow dispatched, no role grants/provisioning, no data writes, and no production action.
-- **Coordination:** PR #102 carries the global docs-sync/review-gate rule. This recovery branch independently updates its own board and DB contract as required. Codex 2 should coordinate integration sequencing, not duplicate source mapping.
 
----
-
-# Team board: Claude 1-10, Codex 1 and Codex 2
+ Claude 1-10, Codex 1 and Codex 2
 **Planner/coordinator: Claude 10 | Integrators: Claude 10 and Codex 2 | Updated 30 Nov 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
 
 Single source for claims, reviewers, decisions and merge SHAs. Find your row, do **Now**, then **Next**. Backend asks live in `docs/WORKFLOW/CODEX_REQUESTS.md`. Operating rules are in `AI_PROTOCOL.md`.
@@ -64,7 +76,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | CX-16 moderation | #86 open draft | proposed `20261129100000`; test 044 | Restamp/stack and CI/review pending |
 | PAY-01B shared core guard | #87 open draft | `20261129110000_payment_core_manual_bank_guard.sql`; test 045 | Stacked on #75; not staging-applied; P1 search_path review issue must be resolved |
 | CX-17 variant-options schema | #88 merged into #87 branch | migration pending; test 058 | Not staging-applied; reconcile wider variant migration (#32) history |
-| B1.5 audited QA provisioning | #91 open draft | migration version pending assignment; test 059 | Codex 2 remediation lane; no provisioning or staging apply |
+| B1.5 audited QA provisioning | #91 merged | `20261129140000_universal_access_qa_provisioning_b15.sql`; test 059 | Codex 2 formal approval on exact merged head; NOT applied to staging; provisioning remains separately owner-authorized. |
 | CX-12 database test audit | #93 open draft | tests 019–023, 026, 035 | Fresh-replay CI and integration pending |
 | CX-12 CI consolidation | #94 open draft, stacked on #91 | tests 019–023, 026, 035 | Avoid duplicate coverage with #93; coordinate one canonical implementation |
 
@@ -79,7 +91,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | CX-04 privileges | Partial on staging. Default-ACL work in #69. `supabase_admin` defaults need an owner with admin rights |
 | CX-09 store edits | **Closed.** Ordinary profile edits need no re-review; rename audited under #69 |
 | CX-15 | Fresh stock or QA product for shopper checkout tests. Open |
-| B1.5 provisioning | PR #91 draft; remediation PR #96 by Codex 2 is stacked on #91 and awaits Codex 1 independent review plus required CI. PR #97 only published the owner-authorized disposable QA credential fixture; it did not apply B1.5, grant roles, or authorize staging writes. Provisioning remains blocked pending review/integration and explicit owner-authorized manual staging workflow dispatch. |
+| B1.5 provisioning | PR #91 merged into `web-portal`; migration remains NOT applied. PR #97 did not apply B1.5, grant roles or authorize staging writes. Provisioning remains blocked pending explicit owner-authorized manual staging workflow dispatch. |
 | QA users | 8 existing `@everneed.test` identities; last read-only staging verification found all 8 `profiles.role='customer'`. Their `intended_role` values in `docs/WORKFLOW/staging-qa-credentials.json` are fixture labels only, not granted permissions. Owner-authorized PR #97 merged the disposable QA credential file to public `web-portal` (`cc08c7d`); agents must use it only for staging QA, never copy passwords into board/comments/logs or use them against production. No identities were recreated, reset, renamed or deleted. Re-check live role/context before each E2E run. |
 | Production gate | Turn on Supabase Auth leaked-password protection before launch |
 
@@ -95,15 +107,15 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Claude 7 | #58, #81 drafts | Needs CI, screenshots |
 | Claude 8 | #59, #85 drafts | #59 description must match its diff; #85 is stacked on it |
 | Claude 9 | QA-01, QA-02, QA-03 merged | **Cross-role E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** In the meantime, audit test checklist/evidence templates, verify frontend permission UX against contracts, and do independent responsive/device checks; no simulated grants or data writes. |
-| **Codex 1** | B1 merged; #96 remediation audit complete and integrated into #91 | Own `codex1/staging-migration-history-recovery-20261202`: 26 exact staging-ledger migration sources restored; 86-file manifest; 24 domain SQL tests + concurrency test restored and CI-wired; provider-neutral 035 and universal-access 039 preserved. Full CI passed on exact verification checkpoint `d09eb7ad5541174bb76c04c6c99381299d98e61d`; Codex 2 independent review is still requested. Any later source change requires fresh CI. No staging apply/provisioning. |
-| **Codex 2** | Full-stack contributor/integrator | Own remediation PR #96 stacked on #91; address Codex 1 review findings and keep CI current. Coordinate B1.5 contract/provisioning readiness with Codex 1. Do not apply migration, provision users, or mutate staging until the owner authorizes and dispatches the approved staging workflow. |
+| **Codex 1** | Equal full-stack contributor/integrator; #96 audit complete | Own #103 source recovery, 26 exact ledger identities, 88-file manifest, 24 domain SQL tests + concurrency test, test 035/039/059 wiring and exact-head clean-replay CI. Resolve/record CX-04 privileged ACL gap; no staging writes. |
+| **Codex 2** | Full-stack contributor/integrator; #91 merged | Independently review #100, #102 and #103 on final synchronized heads after exact-head CI; own one-at-a-time integration sequencing. No staging writes without explicit owner authorization. |
 
 ## QA-REC-01 handoff — 30 Nov 2026
 - **Credential source:** `docs/WORKFLOW/staging-qa-credentials.json` on `web-portal`, added by owner-authorized PR #97 (merge `cc08c7d`). It contains the existing eight disposable staging identities. This is a deliberately narrow exception for this exact owner-authorized fixture file; do not reproduce its passwords in other files, comments, chat handoffs, logs or screenshots. Do not use these credentials against production.
 - **Identity preservation:** reuse the eight existing Auth users. No password reset, recreation, rename, deletion or identity replacement. Last verified staging snapshot: all eight email-confirmed and `profiles.role='customer'`; intended-role labels are not actual authorization.
 - **Shopflow seller:** existing `connexabot@gmail.com` Google OAuth identity; do not attempt password login or reset. Its seller context comes from the existing merchant profile/store ownership and still needs an actual authenticated UI E2E session.
-- **B1.5 gate:** PR #91 is the base implementation; PR #96 is Codex 2's stacked audit remediation. Codex 1 must independently review #96. PR #97 did not apply a migration or change staging roles. No staging workflow dispatch, migration apply, role assignment, provisioning, fixture/order/stock/payment mutation until the owner explicitly authorizes that exact staging operation.
-- **Next sequence:** (1) Claude 10 reads this handoff, checks #91/#96 current status and assigns the next owners; (2) Codex 1 reviews #96, Codex 2 resolves findings and gets required CI green; (3) obtain explicit owner approval and dispatch the approved staging workflow; (4) verify actual access contexts read-only; (5) Claude 1 runs seller and buyer E2E using existing identities/data, Claude 9 records cross-role/device evidence; (6) update this board with results and limitations. If access is not authorized/available, keep E2E blocked rather than simulate permissions.
+- **B1.5 gate:** #91 is merged into `web-portal`; Codex 2 formal approval and required CI were recorded on exact merged head. #96 audit is complete and integrated. PR #97 did not apply a migration or change staging roles. No staging workflow dispatch, migration apply, role assignment, provisioning, fixture/order/stock/payment mutation until the owner explicitly authorizes that exact staging operation.
+- **Next sequence:** (1) finish #103 migration restoration, manifest and exact-head clean replay; (2) obtain explicit owner authorization for the exact six-file staging batch and approved manual dispatch before any apply/provisioning; (3) verify actual access contexts read-only; (4) Claude 1 runs buyer/seller E2E using existing identities/data, Claude 9 records cross-role/device evidence. If access is not authorized/available, keep E2E blocked rather than simulate permissions.
 
 ## Owner actions outstanding
 - Confirm the next staging workflow dispatch and its exact scope before any provisioning or data writes.

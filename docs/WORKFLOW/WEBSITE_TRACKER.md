@@ -1,3 +1,18 @@
+# Current coordination checkpoint — 2 Dec 2026
+
+**Current contributor model:** Claude 1–9 frontend specialists, Claude 10 coordinator/integrator, Codex 1 and Codex 2 equal full-stack contributors/integrators.
+
+- #91 B1.5 merged to `web-portal` at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b` from exact reviewed head `3f3d2fb46133301f5f5428791fbb1ef6af6ba4b0`; Codex 2 formal approval and required CI are exact-head. Migration remains NOT applied; no QA identities or roles were provisioned.
+- #100 corrected TEAM_BOARD branch is synchronized at `dba538ad21a0613df912b15fcbc1a74a16d83d91`; exact-head CI is running; prior `CHANGES_REQUESTED` awaits one fresh formal Codex 2 review.
+- #102 eight-file coordination update is synchronized; pre-sync head `7fd9b0ad69645d01c9d8c1749d93c1aca0f89c5f` passed required CI and automated review found no major issue. New exact-head CI and formal review remain.
+- #103 restores 26 exact staging-ledger sources; 23 SQL bodies match byte-for-byte, two differ only by final newline, and PAY-01 executable SQL matches after removing comments/outer transaction wrapper. Manifest is now 88 entries including merged B1.5; build wires 24 restored SQL tests, concurrency test, 035, 039 and 059. Exact-head clean replay/Database CI remains pending after refresh.
+- CX-04 `supabase_admin` defaults retain 16 client default ACL entries because postgres is not a member of that superuser role. Keep this as a privileged owner decision; do not claim it fixed or bypass with grants.
+- No staging apply, workflow dispatch, QA provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain owner-controlled.
+
+**Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change and before handoff.
+
+---
+
 # ACTIVE COORDINATION STANDARD (25 Nov 2026)
 
 **Current model:** 10 Claude agents total: Claude 1–9 are frontend builders across app + web; Claude 10 is the master planner (researcher, analyst, design strategist, coordinator, reviewer, debugger/QA, moderator and end-to-end integrator). ChatGPT/Codex is backend-only: migrations, RLS, RPC/Edge Functions, backend business logic, security, CI, staging verification and contracts. See [AI_COORDINATION_STANDARD](AI_COORDINATION_STANDARD.md), [PROJECT_STANDARD_AND_ROADMAP](PROJECT_STANDARD_AND_ROADMAP.md), and [BACKEND_ONLY_ROADMAP](BACKEND_ONLY_ROADMAP.md). This supersedes the historical four-agent roster. Tracker entries and dated evidence below are retained as history; check current commits/status before relying on old snapshots.
