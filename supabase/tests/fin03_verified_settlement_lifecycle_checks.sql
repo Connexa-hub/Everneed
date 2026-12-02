@@ -48,7 +48,7 @@ begin
     'schema_version',1,'order_id',v_order_id,'user_id',v_uid,'currency','NGN','currency_exponent',2,
     'pricing',jsonb_build_object('fx_rate',1,'fx_source','fixture','fx_fetched_at',now(),
       'markup_percent',0,'effective_rate',1,'pricing_policy_version','fixture-v1'),
-    'amounts',jsonb_build_object('gross_merchandise_minor',10000,'net_merchandise_minor',8000,
+    'amounts',jsonb_build_object('gross_merchandise_minor',10000,'recorded_order_discount_minor',2000,'net_merchandise_minor',8000,
       'allocated_discount_minor',2000,'delivery_fee_minor',500,'total_minor',8500),
     'items',jsonb_build_array(jsonb_build_object('order_item_id',v_item,'gross_minor',10000,'net_refundable_minor',8000))
   );
@@ -135,7 +135,7 @@ begin
     'schema_version',1,'order_id',v_order2,'user_id',v_uid,'currency','NGN','currency_exponent',2,
     'pricing',jsonb_build_object('fx_rate',1,'fx_source','fixture','fx_fetched_at',now(),
       'markup_percent',0,'effective_rate',1,'pricing_policy_version','fixture-v1'),
-    'amounts',jsonb_build_object('gross_merchandise_minor',10000,'net_merchandise_minor',10000,
+    'amounts',jsonb_build_object('gross_merchandise_minor',10000,'recorded_order_discount_minor',0,'net_merchandise_minor',10000,
       'allocated_discount_minor',0,'delivery_fee_minor',0,'total_minor',10000),
     'items',jsonb_build_array()
   );
