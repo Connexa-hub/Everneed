@@ -107,6 +107,8 @@ jobs:
 
       - name: Product catalogue foundation regression tests (038)
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/038_product_catalog_foundation_checks.sql
+      - name: Provider-neutral verification regression tests (035)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/035_provider_agnostic_verification_checks.sql
       # Restored staging-applied migration coverage. Domain filenames avoid collisions
       # with existing ordinal tests 034/035/039 and the parallel CX/PAY test histories.
       - name: Recovered variant, finance, CX and payment regression tests
