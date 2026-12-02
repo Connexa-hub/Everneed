@@ -1,6 +1,7 @@
 import {
   effectiveUnitPrice,
   normalizeCheckoutItems,
+  storedChargeAmount,
   type ProductPriceRow,
   type VariantPriceRow,
 } from "./checkout-pricing.ts";
@@ -82,5 +83,28 @@ Deno.test("variant price rejects inactive or cross-product variants", () => {
       rejected = true;
     }
     if (!rejected) throw new Error("Invalid variant relationship was accepted.");
+  }
+});
+
+Deno.test("saved-card charging uses the immutable checkout-time order total", () => {
+  const charge = storedChargeAmount({ total: "123.45", currency: "NGN" }, "GHS");
+  if (charge.currency !== "NGN" || charge.amountMinor !== 12345) {
+    throw new Error("Saved checkout total was not preserved for charging.");
+  }
+  const fallback = storedChargeAmount({ total: 10.25, currency: null }, "KES");
+  if (fallback.currency !== "KES" || fallback.amountMinor !== 1025) {
+    throw new Error("Saved-order currency fallback was not applied.");
+  }
+});
+
+Deno.test("saved-card charging rejects invalid stored totals", () => {
+  for (const total of ["not-a-number", 0, -1]) {
+    let rejected = false;
+    try {
+      storedChargeAmount({ total, currency: "NGN" }, "NGN");
+    } catch {
+      rejected = true;
+    }
+    if (!rejected) throw new Error("Invalid saved checkout total was accepted.");
   }
 });
