@@ -1,77 +1,125 @@
-# Team board: Claude 1-9, Codex and Claude 10
-**Owner: Claude 10 (integration controller) | Refreshed 27 Nov 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production untouched.**
+# Current coordination checkpoint — 2 Dec 2026
 
-Single source for who does what. Find your row below, do **Now**, then **Next**. Backend asks live in `docs/WORKFLOW/CODEX_REQUESTS.md`.
+> **This section is the authoritative current status.** Older entries below are historical context unless explicitly confirmed here. Every contributor updates the board and affected canonical docs at each meaningful transition.
+
+- **#91 B1.5:** MERGED into `web-portal` at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b` from exact reviewed head `3f3d2fb46133301f5f5428791fbb1ef6af6ba4b0`; Codex 2 formal approval `6143250962` and required CI are exact-head. Migration remains NOT applied; no QA provisioning or role grants.
+- **#100 TEAM_BOARD correction:** MERGED at `c55ca45198953abaf9f9b793234750829dbb5bb0` from exact head `dba538ad21a0613df912b15fcbc1a74a16d83d91`; fresh Codex 2 formal approval `6143365872`, exact-head required CI green, and branch synchronized. Docs-only; no staging action.
+- **#102 coordination update:** eight docs-only files harmonize protocol, role standards, board and tracker. The branch is synchronized with the #100 merge at `c55ca45198953abaf9f9b793234750829dbb5bb0`; exact-head CI is a merge condition (live PR checks are authoritative for its current state), followed by one formal Codex 2 review.
+- **#103 migration recovery:** 26 exact staging-ledger source identities restored; 23 SQL bodies byte-identical, two final-newline-only differences, PAY-01 executable SQL equivalent after removing comments/outer transaction wrapper. Refreshed head `558e17fa5d9d8d144e320a19df829019903fc1be` includes B1.5 migration/test 059 and the 88-file manifest. Exact-head Install and test, Database tests (including clean replay and restored SQL suite), Names and order and Cloudflare Pages all PASS after retrying one Docker host-port collision (`54322 already in use`); APK/CodeRabbit skipped. This branch is one commit behind after #100 and will sync after #102 integration. CX-04 `supabase_admin` defaults retain 16 client ACL entries; privileged follow-up remains an owner decision.
+- **Migration order:** restore 26 applied identities in exact ledger order; retain the four pre-existing repository-only pending migrations; include proposed CX-04 follow-up `20261129090000` after restored baseline `20261127110139`; include merged B1.5 `20261129140000` after B1. Keep unrelated store-pause feature migration out of #103.
+- **Staging and production:** no migration apply, workflow dispatch, provisioning, role grants, fixture/order/stock/payment writes or production actions. `main` and production remain owner-controlled.
+- **Next owners:** Codex 1 owns #103 source/replay work and final docs synchronization; Codex 2 owns exact-head review/integration of #102 and #103, plus #100/#91 are complete; Claude 10 coordinates. No repeated #96 audit.
+
+---
+
+# Team board: Claude 1-10, Codex 1 and Codex 2
+**Planner/coordinator: Claude 10 | Integrators: Claude 10 and Codex 2 | Current checkpoint: 2 Dec 2026 | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
+
+Single source for claims, reviewers, decisions and merge SHAs. Find your row, do **Now**, then **Next**. Backend asks live in `docs/WORKFLOW/CODEX_REQUESTS.md`. Operating rules are in `AI_PROTOCOL.md`.
+
+## Who does what
+| Contributor | Role |
+|---|---|
+| Claude 10 | Master planner and coordinator. Reviews and merges frontend, docs and CI PRs. Reviews Codex PRs for frontend fit and integration. Assigns work. Does not write SQL |
+| **Codex 1** | Equal full-stack contributor/integrator with Codex 2: frontend, backend, database, security, migrations, CI, tests, reviews and integration. Current focus: migration-history recovery/replay reconciliation and independent backend audit. Staging writes only after explicit owner authorization and approved workflow dispatch. |
+| **Codex 2** | Equal full-stack contributor and integrator: frontend, backend, database, migrations, RLS, RPC, CI, tests, security, integration, reviews and merge tasks. Can coordinate/lead when Claude 10 is unavailable. Claims and coordinates work here; staging apply remains owner-authorized. |
+| Claude 1-9 | Frontend specialists (lanes below). May read the backend, never change `supabase/` |
+
+## Review and merge rules (the model in force)
+1. **Author never merges or approves their own PR.** Every PR needs a reviewer who is a different contributor. The reviewer writes `Reviewed by: <name>` in a PR comment.
+2. **Who reviews whom.** Claude 1-9 PRs: Claude 10 or Codex 2. Codex 1 PRs: Codex 2, plus a Claude 10 frontend-fit check where the UI reads it. Codex 2 PRs: Codex 1 for backend, Claude 10 otherwise. Claude 10 PRs: Codex 2.
+3. **Merge conditions:** required checks green on the *current* head ("Install and test", "Database tests"), branch up to date with `web-portal`, no blocking review thread, PR description matches the diff, and for migrations the line `Applied to staging: YES/NO — version(s)`.
+4. **One merge at a time.** The integrator posts `Merging #N` on the PR, merges, then updates the next branch. GitHub's up-to-date rule also forces this.
+5. **Migrations:** one named backend owner per PR and a different reviewer. Versions are assigned from the register below. Staging apply/write requires explicit owner authorization and the authorized manual staging workflow dispatch; merge/reviewer/CI alone is not permission. Production, `main`, releases and deployments are owner-controlled.
+6. **Record every merge here** (PR, merge SHA, reviewer) so decisions survive lost context.
+7. **Formal identity gate:** GitHub cannot accept an independent formal approval from an agent using the same `Connexa-hub` identity that authored the PR. Technical review comments do not satisfy formal approval. Require a different GitHub identity on the exact current head, or an explicit owner-approved reviewer/policy change. Never carry an approval forward to a new head without checking the intervening diff. Owner follow-up: give each integrator its own GitHub identity.
 
 ## Rules for every builder
-1. Read `AI_PROTOCOL.md`, `PROJECT_STANDARD_AND_ROADMAP.md`, and your task's contract before coding.
-2. Work on your own branch. Before opening or updating a PR, **merge latest `web-portal` into it** (no force-push). Never push to `web-portal` or `main`. `web-portal` is protected: PR only, and "Install and test" plus "Database tests" must pass.
-3. Staging only. Never touch production. No secrets, tokens or test passwords in code, commits, logs, screenshots or PR text. The owner gives test credentials to your session privately.
-4. Do not edit `supabase/`, RLS, RPCs, payment or finance logic. Missing backend means a BACKEND REQUEST to Claude 10. Never fake balances, metrics, permissions or payment states. Mocks are labelled MOCK.
-5. Do not edit files another agent owns (below). New pages go in new files, loaded lazily through `ds-lazy.js`. **Eager bundle budget is 225 KB gzipped; CI fails above it.**
-6. Report only tests that really ran. UI changes need 360 px and desktop screenshots. Update **your own row in this file**, not `WEBSITE_TRACKER.md`.
-7. The PR description must match the diff. Hand off with: task ID, branch, head SHA, files, tests and results, screenshots, limitations, backend dependencies, ready YES/NO. Claude 10 reviews the diff and is the only one who merges.
+1. Read `AI_PROTOCOL.md`, `PROJECT_STANDARD_AND_ROADMAP.md`, `TEAM_BOARD.md`, `WEBSITE_TRACKER.md` and your task's contract before coding. Re-read the live checkpoint before each handoff.
+2. Work on your own branch. Merge latest `web-portal` into it before opening or updating a PR (no force-push). Never push to `web-portal` or `main`.
+3. Staging only. No secrets or test passwords in code, commits, logs, screenshots or PR text. The owner gives credentials to your session privately.
+4. Frontend agents do not edit `supabase/`, RLS, RPCs, payment or finance logic. Missing backend means a BACKEND REQUEST to Claude 10 (who routes it to Codex 1 or Codex 2). No fake balances, metrics, permissions or payment states. Mocks are labelled MOCK.
+5. Do not edit files another agent owns. New pages go in new files loaded lazily through `ds-lazy.js`. Eager bundle budget is 225 KB gzipped; CI fails above it.
+6. Report only tests that really ran. UI changes need 360 px and desktop screenshots. Update your own row here and the tracker where applicable; update canonical contracts when behavior/schema changes. Every contributor owns their own documentation/board synchronization.
+7. PR description must match the diff. Hand off with: task ID, branch, head SHA, files, tests and results, screenshots, limitations, backend dependencies, ready YES/NO.
 
-**File ownership:** `admin.js`, `ds-admin.js` routing/nav = Claude 4. `workspace.js`, `ds-seller.js`, `ds-editor.js` = Claude 1. `shared/supa.js`, `shared/config.js`, `ds-app.js`, `ds-access.js`, `appshell.js`, `android/`, native auth = Claude 2. Root `js/` shopper app = Claude 3.
+**File ownership:** `admin.js`, `ds-admin.js` routing/nav = Claude 4. `workspace.js`, `ds-seller.js`, `ds-editor.js` = Claude 1. `shared/supa.js`, `shared/config.js`, `ds-app.js`, `ds-access.js`, `appshell.js`, `android/`, native auth = Claude 2. Root `js/` shopper app = Claude 3. Backend `supabase/` = Codex 1 and Codex 2.
 
-## Merged so far
-#48 S23 photo upload (Claude 1) · #53 QA-01 smoke, axe, budget (Claude 9) · #46 CI `merge_group` + PR template · #60 Codex requests · #50 FIN-02 contract proposal (Codex)
+## Merged (PR, merge SHA)
+#48 S23 photo upload `bdc5263` · #53 QA-01 `6f139f6` · #46 CI merge_group `91c9e92` · #60 Codex requests `33c761d` · #64 board `5840ed3` · #72 QA-02 `2f439fa` · #44 seller bundle `b23d8b6` · #54 store settings `26697e7` · #71 access adapter `f86c855` · #82 QA-03 `f9fab03` · #78 notifications `f24730f` · #83 password recovery `e9abf09` · **#49 B1 universal access `178f8e6`** · #50 FIN-02 contract `48b9b1d` · **#97 owner-authorized disposable staging QA credentials file `cc08c7d`** · **#91 B1.5 audited staging QA access provisioning `3672dac`** · **#100 TEAM_BOARD reconciliation `c55ca45`**
 
-## Staging facts now available (from Codex CX-01, see `docs/WORKFLOW/CX01_STAGING_FIXTURES.md` once #62 merges)
-- Existing Auth test accounts: customer (email unconfirmed), admin, seller **Shopflow**, seller **Testing**. Passwords stay with the owner.
-- 10 fixture orders: CX01-01 to 05 unpaid (`awaiting_transfer`); CX01-06 to 10 simulated-paid, covering handover pending, partial hub receipt, consolidated, out for delivery or delivered, and a damaged-item hub issue.
-- 22 legacy ledger rows: sale, commission, refund; pending, available, reversed. **No payout, adjustment or rental rows exist** and Codex will not fabricate them.
-- 1 open dispute on CX01-10. 1 simulated refund of NGN 1,000.
-- **Both fixture products now have 0 available stock**, so shopper checkout cannot be tested on them (CX-15 below).
-- Codex fixed two real bugs on staging: `hub_receive()` (wrong notify helper) and `dispatch()` (blocked state transition). Rejecting an empty courier name is in PR #62.
+## Migration and test register
 
-## Codex status (backend owner)
+### Staging-applied facts (read-only evidence; do not treat PR-open as pending application)
+- **Staging migration head:** `20261128060724_admin_order_directory_indexes` (reported by the current migration-history audit).
+- **PAY-01:** `20261128053053`, test 040; PR #75 describes it as applied to staging. Full replay/CI and positive provider settlement E2E still remain.
+- **PAY-02:** `20261128060205`, `20261128060320`, `20261128060724`, test 041; PR #76 reports these applied and smoke-checked.
+- **26 applied ledger source mappings verified read-only:** 20 source files on #32 `feature/variant-checkout`; 2 on #69; 1 on #75; 3 on #76. 23 SQL bodies byte-for-byte match ledger statements; CX-04/CX-01 differ only by final newline; PAY-01 executable SQL matches after stripping comments and the outer transaction wrapper. Canonical recovery filenames, test-number collision resolution and clean replay remain pending.
+- The current staging head/version list above is historical evidence only; it is not authorization for new writes.
+
+### Repository / PR state (pending integration; versions and test labels may require reconciliation)
+| Work | PR / state | Migration / tests | Notes |
+|---|---|---|---|
+| B1 Universal Access | #49 merged | `20261129070000_universal_access_catalog_and_my_access`; test 039 | Pending staging apply; introspection only, not authorization |
+| R24/R25 + CX-04 default ACL | #69 open, non-mergeable | proposed `20261129080000`, `20261129090000`; PR reports test 041 | Restamped/replay pending; test 041 conflicts with #76's PAY-02 report—resolve test-number attribution before integration |
+| CX-16 moderation | #86 open draft | proposed `20261129100000`; test 044 | Restamp/stack and CI/review pending |
+| PAY-01B shared core guard | #87 open draft | `20261129110000_payment_core_manual_bank_guard.sql`; test 045 | Stacked on #75; not staging-applied; P1 search_path review issue must be resolved |
+| CX-17 variant-options schema | #88 merged into #87 branch | migration pending; test 058 | Not staging-applied; reconcile wider variant migration (#32) history |
+| B1.5 audited QA provisioning | #91 merged to `web-portal` at `3672dac4`; migration NOT applied | `20261129140000_universal_access_qa_provisioning_b15.sql`; test 059 | Codex 2 formal approval is on exact merged head `3f3d2fb...`; #96 remediation integrated. No provisioning or staging apply. |
+| CX-12 database test audit | #93 open draft | tests 019–023, 026, 035 | Fresh-replay CI and integration pending |
+| CX-12 CI consolidation | #94 open draft, stacked on #91 | tests 019–023, 026, 035 | Avoid duplicate coverage with #93; coordinate one canonical implementation |
+
+**Reconciliation gate:** migration source filenames, staging history, replay manifest, CI test wiring, DB_CONTRACT and PR stack must be checked together before sequencing/merging migration work. Do not infer “applied” from a PR description or branch label. Keep historical staging facts separate from repository PR status and pending restamps. No staging apply/write without owner authorization and manual workflow dispatch.
+
+## Backend status
 | ID | Status |
 |---|---|
-| CX-01 fixtures | Mostly done on staging. Negative payout row not possible. PR #62 (draft) waits on #61 |
-| CX-02 `my_access()` | Draft in PR #49. **Not applied to staging.** Codex found two gaps: output uses `scope_id/scope_name` but `ds-access.js` reads only `store_id/store_name`; protected-role guard to add |
-| CX-03 dispatcher contract | Design merged (#50). Implementation comes after B1 |
-| CX-04 privileges | TRUNCATE, TRIGGER, REFERENCES revoked on staging, CI test added in PR #61 (draft). Broad DML and default ACLs still open |
-| CX-05 to CX-14 | No update yet |
-| **CX-15 (new)** | Add fresh stock or a dedicated QA product for shopper checkout tests, since fixtures consumed the 10 units |
+| CX-01 fixtures | Done on staging (10 orders, hub states, 22 ledger rows, 1 dispute). Doc and bug fixes in #62 (waits on #69/#61) |
+| CX-02 `my_access()` | B1 merged. Not applied to staging. Frontend adapter (#71) merged |
+| CX-03 dispatcher contract | Design merged (#50). Implementation follows B1 |
+| CX-04 privileges | Partial on staging. Default-ACL work in #69. `supabase_admin` defaults need an owner with admin rights |
+| CX-09 store edits | **Closed.** Ordinary profile edits need no re-review; rename audited under #69 |
+| CX-15 | Fresh stock or QA product for shopper checkout tests. Open |
+| B1.5 provisioning | PR #91 merged into `web-portal`; migration remains NOT applied. PR #97 only published the owner-authorized disposable QA credential fixture; it did not apply B1.5, grant roles or authorize staging writes. Provisioning remains blocked pending explicit owner-authorized manual staging workflow dispatch. |
+| QA users | 8 existing `@everneed.test` identities; last read-only staging verification found all 8 `profiles.role='customer'`. Their `intended_role` values in `docs/WORKFLOW/staging-qa-credentials.json` are fixture labels only, not granted permissions. Owner-authorized PR #97 merged the disposable QA credential file to public `web-portal` (`cc08c7d`); agents must use it only for staging QA, never copy passwords into board/comments/logs or use them against production. No identities were recreated, reset, renamed or deleted. Re-check live role/context before each E2E run. |
+| Production gate | Turn on Supabase Auth leaked-password protection before launch |
 
 ## Assignments
-| Agent | PR / branch | State |
+| Contributor | Work | State |
 |---|---|---|
-| Claude 1 | #54 `claude/agent-1/s11-store-settings` | CI FAILED: eager budget 229.8 KB vs 225 KB |
-| Claude 2 | #44 `claude-2/seller-bundle-assembly` | Merge conflict with `web-portal` in `build.yml`; no CI on current head |
-| Claude 3 | #55 `claude/agent-3/checkout-payment-return` | Draft; waiting on CI and owner device checklist |
-| Claude 4 | `claude/agent-4/admin-orders-monitor` | Pushed, **no PR opened** |
-| Claude 5 | #56 `claude/agent-5/hub-board` | Draft; not yet verified against real data |
-| Claude 6 | #57 `claude/agent-6/seller-earnings` | Draft; needs screenshots |
-| Claude 7 | #58 `claude/agent-7/admin-disputes` | Draft; needs screenshots |
-| Claude 8 | #59 `claude/agent-8/app-handoff-seo` | Draft; description does not match diff |
-| Claude 9 | QA-02 `claude/agent-9/ci-run-seller-tests` | To start |
+| Claude 1 | S23, S11 (#54), S12 (#78) merged | **E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** While blocked, finish non-E2E seller UX/API contract review, inspect fixtures read-only, prepare reproducible checklist, close independent UI/CI/accessibility issues; no test orders or data mutations. |
+| Claude 2 | #44, #71, #83 merged | **#74 route base and Android Back conflicts with `web-portal`.** Merge `web-portal`, keep everything from it |
+| Claude 3 | #55 draft, #79 draft | Needs CI green and the owner's device checklist. No stock on fixture products until CX-15 |
+| Claude 4 | #80 draft | Admin seam and orders monitor. Needs description, screenshots, CI. Blocks Claude 5, 6, 7 |
+| Claude 5 | #56 ready, #84 draft | **#56 conflicts** (`ds-lazy.js`). Merge `web-portal`, keep both entries. #84: assigned-delivery-only access, no invented states |
+| Claude 6 | #57 draft | Needs CI, screenshots, then ready |
+| Claude 7 | #58, #81 drafts | Needs CI, screenshots |
+| Claude 8 | #59, #85 drafts | #59 description must match its diff; #85 is stacked on it |
+| Claude 9 | QA-01, QA-02, QA-03 merged | **Cross-role E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** In the meantime, audit test checklist/evidence templates, verify frontend permission UX against contracts, and do independent responsive/device checks; no simulated grants or data writes. |
+| **Codex 1** | Equal full-stack contributor/integrator; #96 audit complete | Own #103 canonical migration recovery, 26-version source map, manifest/test numbering and clean-replay CI; refresh #102 and synchronize board/tracker after #91 merge. No staging writes. |
+| **Codex 2** | Equal full-stack contributor/integrator; #91 merged | Complete one fresh formal review of synchronized #100 after exact-head CI; review and merge #102 after sync/CI; independently review #103 after migration manifest/replay and ACL-gap disposition. No staging writes. |
 
-## What each agent does now
-**Claude 1.** Now: in #54, load `settings.js` through `ds-lazy.js` (route `/portal/settings/*`) and make the `scripts-wired.js` guard read the lazy list from `ds-lazy.js` instead of a hard-coded array. Do not raise the budget. Merge `web-portal`, get CI green. List which `stores` and `store_private` columns an approved seller can write (CX-09). Next: with the Shopflow seller account, verify the orders screens (S05/S06) against fixtures CX01-06 to 10; then link `/portal/earnings` once #57 merges; then WEB-S12 notifications centre, read-only.
-
-**Claude 2.** Now: merge `web-portal` into #44, keep **both** `build.yml` steps (yours and QA-01's), push, get CI green; optional hardening: honour `window.EV_ENV` only when `window.EV_NATIVE_SELLER===true`. Then: in `ds-access.js`, accept the generic `scope_id`/`scope_name` from `my_access()` and keep `store_id`/`store_name` as aliases for store-plane contexts, do not drop partner contexts, and add a test using the shape in PR #49. Do not call `my_access()` live until Codex applies it to staging. Then `claude/agent-2/route-base-and-back` (X2-03/04), then password recovery (A05/A06, APP-03).
-
-**Claude 3.** Now: keep #55 in draft; merge `web-portal`, CI green, ask the owner to run the 5-item device checklist with Paystack **test** keys. Next: use the unpaid fixtures CX01-01 to 05 (customer account) to check resume, expired and cancelled states. New orders cannot be placed on the fixture products until CX-15. Then the order history and tracking audit (APP-05).
-
-**Claude 4.** Now: **open the PR** from `claude/agent-4/admin-orders-monitor` to `web-portal` (seam, orders monitor, WEB-F12), merge `web-portal` first, CI green. The seam unblocks Claude 5, 6, 7. Then add nav entries for `/admin/hub` and `/admin/disputes`. Next: verify seller review and product moderation against the fixtures with the admin account.
-
-**Claude 5.** Now: #56: merge `web-portal`, CI green, screenshots. Read `docs/WORKFLOW/LOGISTICS_DISPATCH_CONTRACT_PROPOSAL.md` (merged via #50): current hub board uses only existing RPCs; show no assignment acceptance, custody scan, live route or POD. Verify the board against fixtures CX01-06 to 10 (partial receipt, consolidated, out for delivery, damaged item) now that Codex fixed `hub_receive` and `dispatch`. Next: UI spec for dispatcher queue and courier tasks against the future `logistics_*` RPCs; build nothing that invents data.
-
-**Claude 6.** Now: #57: merge `web-portal`, CI green, 360 px and desktop screenshots. Test the screen against the 22 fixture ledger rows: refunds are negative, three statuses, mixed kinds. Payout, adjustment and rental rows do not exist, so show the empty and unavailable states honestly. Next: admin finance read-only views (payouts list, reconciliation) with honest labels.
-
-**Claude 7.** Now: #58: merge `web-portal`, CI green, screenshots at 360, 412 and desktop. Verify the detail view against dispute `4d095dbf-de88-4f41-b73e-ba82dfaa1be9` (order CX01-10). Next: verification and fraud-report queue audit, read-only.
-
-**Claude 8.** Now: #59: update the description to match the 12 changed files, merge `web-portal`, lazy-load any new scripts, delete the claim doc and record status here. The handoff page shows only destinations that exist today. Next: legal pages and consent copy (M06), help centre content.
-
-**Claude 9.** Now: QA-02: run `tools/web-seller-tests/*` and `tools/shop-tests/*` inside "Install and test", with a glob so new tests are picked up, no path filters; report added CI time. Next: seller-shell smoke with a stubbed signed-in session; staging E2E when the owner supplies credentials.
+## QA-REC-01 handoff — 30 Nov 2026
+- **Credential source:** `docs/WORKFLOW/staging-qa-credentials.json` on `web-portal`, added by owner-authorized PR #97 (merge `cc08c7d`). It contains the existing eight disposable staging identities. This is a deliberately narrow exception for this exact owner-authorized fixture file; do not reproduce its passwords in other files, comments, chat handoffs, logs or screenshots. Do not use these credentials against production.
+- **Identity preservation:** reuse the eight existing Auth users. No password reset, recreation, rename, deletion or identity replacement. Last verified staging snapshot: all eight email-confirmed and `profiles.role='customer'`; intended-role labels are not actual authorization.
+- **Shopflow seller:** existing `connexabot@gmail.com` Google OAuth identity; do not attempt password login or reset. Its seller context comes from the existing merchant profile/store ownership and still needs an actual authenticated UI E2E session.
+- **B1.5 gate (updated 2 Dec):** #91 is merged at `3672dac4`; Codex 2 formally approved exact head `3f3d2fb...` and required CI passed. This was repository integration only: no migration apply, QA provisioning or role grants. PR #97 did not apply a migration or change staging roles. No staging workflow dispatch, migration apply, role assignment, provisioning or fixture/order/stock/payment mutation until the owner explicitly authorizes that exact staging operation.
+- **Next sequence:** (1) complete #103 migration-source restoration, manifest and clean-replay CI; (2) obtain the owner's exact staging authorization and use the approved manual workflow before any migration apply/provisioning; (3) verify actual access contexts read-only; (4) Claude 1 runs buyer/seller E2E using existing identities/data, Claude 9 records cross-role/device evidence. If access is not authorized/available, keep E2E blocked rather than simulate permissions.
 
 ## Owner actions outstanding
-- Give test credentials (customer, admin, Shopflow, Testing) privately to the sessions that need them. Never commit them.
-- Turn on the S23 phone check: after a failed photo upload run `JSON.stringify(EVUpload.last)` in the console and send it to Claude 10.
-- Hot 70 device test of APP-13 native Google sign-in.
-- Policy decision (CX-09): should approved sellers' name, logo or cover edits need re-review?
+- Confirm the next staging workflow dispatch and its exact scope before any provisioning or data writes.
+- S23 phone check: after a failed photo upload run `JSON.stringify(EVUpload.last)` in the console and send it.
+- Confirm the staging email template shows the 6-digit code (needed for #83 recovery).
+- Hot 70 device test of native Google sign-in (APP-13).
+- Give each integrator its own GitHub identity (rule 7), and enable leaked-password protection before launch.
 
 ## Known PR sprawl (nothing closed without owner OK)
-#36, #40, #43 (native Google sign-in; APP-13 already on `web-portal`), #41 (superseded by #44), #42 (Claude 3 ports the payment part), #32 (variant checkout, backend-blocked), #38 (seller accept deadline, backend).
+#36, #40, #43 (native Google sign-in; APP-13 already on `web-portal`), #41 (superseded by #44), #42 (Claude 3 ports the payment part), #32 (variant checkout, backend-blocked), #38 (seller accept deadline, backend), #61 and #62 (absorbed by #69 once it proves parity).
+
+
+## Documentation synchronization rule — mandatory for all agents
+- The contributor doing the work updates their own board row and every affected canonical doc before handoff; this applies to Claude 1–10, Codex 1 and Codex 2, including docs-only work.
+- Update status at claim/start, implementation checkpoint, review request/result, CI completion/failure, blocker, ownership transfer, merge and staging verification. Do not wait for Claude 10 to discover stale rows.
+- Keep one current checkpoint at the top of this board. Older snapshots must be explicitly dated/historical; never leave contradictory current claims in later sections.
+- PR/branch handoff must include exact head SHA and base SHA, changed files, tests actually run, exact-head CI result, formal review state + reviewer identity + reviewed SHA, unresolved threads, staging/production actions (or none), blocker, next owner and next action.
+- If an existing PR has a formal `CHANGES_REQUESTED` review, resolving inline threads alone does not clear the formal review state; obtain a fresh review on the corrected exact head.
