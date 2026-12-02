@@ -638,3 +638,10 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
 - `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
 - Production database and `main` remain untouched.
+
+
+## FIN-02A corrective follow-up — PR pending
+
+- Codex 2 branch `codex2/fin02a-scoped-offer-rounding-20261202` adds migration `20261202070000_fin02a_scoped_offer_rounding_reconciliation.sql` and test `fin02a_scoped_offer_rounding_reconciliation_checks.sql`.
+- Collection offers now allocate only to matching `products.col = offers.target` lines. The v1 recorded discount is separated from signed minor-unit rounding; FIN-03 journals rounding to explicit revenue/expense accounts.
+- Database CI runner and migration replay order updated. Await exact-head CI. Staging and production remain unchanged; test file is rollback-only and is run only in local CI.
