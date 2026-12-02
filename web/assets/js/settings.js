@@ -153,7 +153,10 @@
   function ta(name,label,value,max,o){o=o||{};return'<label class="lb">'+esc(label)+'<textarea name="'+name+'" rows="'+(o.rows||3)+'" maxlength="'+max+'"'+(o.ph?' placeholder="'+esc(o.ph)+'"':"")+">"+esc(value||"")+"</textarea></label>"}
   function upload(name,label,hint,url){return'<label class="upl"><input type="file" name="'+name+'" accept="image/*"><span class="upl-prev" data-prev="'+name+'"'+(url?' style="background-image:url(&quot;'+esc(url)+'&quot;)"':"")+">"+(url?"":"+")+"</span><span><b>"+esc(label)+"</b><small>"+esc(hint)+"</small></span></label>"}
   function rc(name,val,title,sub,checked,attr){return'<label class="rcard"><input type="radio" name="'+name+'" value="'+val+'" '+attr+(checked?" checked":"")+"><span><b>"+esc(title)+"</b>"+(sub?"<small>"+esc(sub)+"</small>":"")+"</span></label>"}
-  function save(){return'<div class="actbar"><button class="btn" type="submit">Save changes</button></div>'}
+  function save(){
+    /* the server still checks every save; with no answer from my_access the button works as before */
+    if(window.EVAccess&&EVAccess.gate("settings.edit",true)===false)return'<div class="actbar"><button class="btn" type="submit" disabled>Save changes</button><p class="ds-note">'+esc(EVAccess.why())+"</p></div>";
+    return'<div class="actbar"><button class="btn" type="submit">Save changes</button></div>'}
   function palettes(){return(window.Theme&&Theme.palettes)||[]}
   function pvHex(){var p=palettes().filter(function(x){return x[0]===T.accent})[0];return p?p[3]:"#1fa971"}
 

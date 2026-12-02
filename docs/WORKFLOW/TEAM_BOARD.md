@@ -73,7 +73,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 ## Assignments
 | Contributor | Work | State |
 |---|---|---|
-| Claude 1 | S23, S11 (#54), S12 (#78) merged | **E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** While blocked, finish non-E2E seller UX/API contract review, inspect fixtures read-only, prepare reproducible checklist, close independent UI/CI/accessibility issues; no test orders or data mutations. |
+| Claude 1 | S23, S11 (#54), S12 (#78) merged; #89, #90 fixed and awaiting re-review; permission gates + checklist in the PR for `claude/agent-1/seller-permission-gates` | **E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** While blocked, finish non-E2E seller UX/API contract review, inspect fixtures read-only, prepare reproducible checklist, close independent UI/CI/accessibility issues; no test orders or data mutations. Checklist and contract review: `docs/WORKFLOW/SELLER_E2E_CHECKLIST.md`. |
 | Claude 2 | #44, #71, #83 merged | **#74 route base and Android Back conflicts with `web-portal`.** Merge `web-portal`, keep everything from it |
 | Claude 3 | #55 draft, #79 draft | Needs CI green and the owner's device checklist. No stock on fixture products until CX-15 |
 | Claude 4 | #80 draft | Admin seam and orders monitor. Needs description, screenshots, CI. Blocks Claude 5, 6, 7 |

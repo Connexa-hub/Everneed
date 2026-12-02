@@ -122,5 +122,14 @@ function seller(o){
    const y=seller({});y.V.inbox=()=>({layout:'admin',html:note+'<div class="ibx"></div>'});vm.runInContext(J('ds-seller.js'),y.ctx);
    assert((await y.V.inbox([])).html.includes('class="note"'))});
 
+ await t('orders: action buttons follow the access answer; no answer keeps today\'s behaviour; denied shows the reason and no buttons',async()=>{
+   const open=async(access)=>{const x=seller({orders:[{id:'o1',order_id:'x1',status:'pending',route:'hub',subtotal:5000,earning:4500,accept_by:'2026-11-23T10:00:00Z',customer_name:'Eve',items:[]}],orig:{layout:'portal',title:'D',active:'portal',html:'x'}});
+     if(access!==undefined)x.ctx.EVAccess={gate:(g,legacy)=>g==='orders.act'?(access===null?legacy:access):legacy,why:()=>'Your role cannot do this.'};
+     await x.V.portal(['orders']);let cap='';x.ctx.DS.sheet=(o)=>{cap=o.html+(o.actions||'');return{close(){},body:{addEventListener(){}}}};
+     x.ctx.Core.A['ds-od']({getAttribute:()=>'0'});return cap};
+   const none=await open(undefined),legacy=await open(null),yes=await open(true),no=await open(false);
+   assert(none.includes('Accept order'),'no EVAccess: unchanged');assert(legacy.includes('Accept order'),'server gave no answer: unchanged');assert(yes.includes('Accept order'));
+   assert(!no.includes('Accept order')&&!no.includes('Decline')&&no.includes('Your role cannot do this.'))});
+
  console.log(`${pass} passed, ${fail} failed`);
 })();
