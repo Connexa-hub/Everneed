@@ -14,7 +14,7 @@
 
 > This is a source-restoration PR, not a staging apply. Exact-head CI passes, but six review findings and the CX-04 privileged ACL decision block merge.
 
-- **Owner:** Codex 1. **PR:** #103. **Branch:** `codex1/staging-migration-history-recovery-20261202`. **Base:** `web-portal` at `d6cfa196dcf8ab39a24d3fabe88cc557bea11680`; synchronized with #91, #100 and #102.
+- **Owner:** Codex 1 (source recovery); Codex 2 (integration/coordination). **PR:** #103. **Branch:** `codex1/staging-migration-history-recovery-20261202`. **Head:** `2ee761cc8e9de0cf8d25abc368f723bee73be373`. **Base:** `web-portal` at `d6cfa196dcf8ab39a24d3fabe88cc557bea11680`; 85 ahead / 0 behind.
 - **26 canonical migration files restored** using exact applied staging ledger version/name identities: 20 from PR #32, 2 from #69, 1 from #75, 3 from #76.
 - **Manifest:** 88 expected migration files: 60 prior files + 26 restored applied sources + proposed CX-04 follow-up + merged B1.5. B1.5 and the CX-04 follow-up are NOT staging-applied.
 - **Tests:** 24 domain-named SQL regression tests + FIN-02A concurrency shell test; provider-neutral 035, universal-access 039 and B1.5 059 are explicitly wired. Exact head `9010e86876d68e45159c4e7d6837946d74dcdcfa` passed clean replay and the restored suite. Six unresolved checkout/payment findings and the CX-04 privileged ACL decision remain; do not merge until follow-up fixes and owner disposition are complete.
