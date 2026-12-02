@@ -107,6 +107,43 @@ jobs:
 
       - name: Product catalogue foundation regression tests (038)
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/038_product_catalog_foundation_checks.sql
+      # Restored staging-applied migration coverage. Domain filenames avoid collisions
+      # with existing ordinal tests 034/035/039 and the parallel CX/PAY test histories.
+      - name: Recovered variant, finance, CX and payment regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          for test_file in \
+            supabase/tests/variant_checkout_contract_checks.sql \
+            supabase/tests/fin01_journal_input_hardening_checks.sql \
+            supabase/tests/fin02a_allocation_math_checks.sql \
+            supabase/tests/fin02a_offer_funding_controls_checks.sql \
+            supabase/tests/fin02a_snapshot_v2_storage_checks.sql \
+            supabase/tests/fin02a_store_totals_validation_checks.sql \
+            supabase/tests/fin02a_rpc_acl_tightening_checks.sql \
+            supabase/tests/fin02a_consent_audit_actor_checks.sql \
+            supabase/tests/fin02a_checkout_snapshot_builder_checks.sql \
+            supabase/tests/fin02a_snapshot_builder_integration_fixtures.sql \
+            supabase/tests/fin02a_campaign_reservation_lifecycle_checks.sql \
+            supabase/tests/fin02a_atomic_checkout_wrapper_fixture.sql \
+            supabase/tests/fin02a_snapshot_quote_identity_guard_checks.sql \
+            supabase/tests/fin02a_card_checkout_wrapper_scope_checks.sql \
+            supabase/tests/fin02a_multistore_minor_unit_rounding_checks.sql \
+            supabase/tests/fin02a_insufficient_campaign_budget_atomic_rollback.sql \
+            supabase/tests/fin02a_campaign_budget_overreservation_guard.sql \
+            supabase/tests/fin02a_fx_quote_currency_exponent_contract.sql \
+            supabase/tests/fin02a_unpaid_checkout_expiry_worker_checks.sql \
+            supabase/tests/fin03_verified_settlement_lifecycle_checks.sql \
+            supabase/tests/cx04_public_table_privilege_trim_checks.sql \
+            supabase/tests/cx01_hub_issue_dispatch_guard_checks.sql \
+            supabase/tests/payment_manual_confirm_cancel_guard_checks.sql \
+            supabase/tests/admin_order_directory_rpc_checks.sql; do
+            echo "Running $test_file"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$test_file"
+          done
+      - name: FIN-02A campaign budget concurrency regression
+        run: bash supabase/tests/fin02a_campaign_budget_concurrency.sh
   # Staging test APK builds: web-portal pushes or manual dispatch only. main never creates a test APK.
   apk:
     if: github.ref_name == 'web-portal' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
