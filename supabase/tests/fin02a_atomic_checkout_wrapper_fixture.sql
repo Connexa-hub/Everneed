@@ -15,6 +15,15 @@ declare
   v_rate numeric;
   v_commission bigint;
   v_payable bigint;
+  v_attempt jsonb;
+  v_attempt_id uuid;
+  v_reference text;
+  v_amount_minor bigint;
+  v_txid text:=gen_random_uuid()::text;
+  v_settlement jsonb;
+  v_journal uuid;
+  v_debits numeric;
+  v_credits numeric;
 begin
   v_uid:=gen_random_uuid();
   insert into auth.users(id,aud,role,email,encrypted_password,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
@@ -61,6 +70,36 @@ begin
   end if;
   select amount_minor into v_reservation from private.offer_budget_reservations where order_id=v_order_id;
   if v_reservation<>2000 then raise exception 'Platform campaign budget hold is not exact.'; end if;
+
+  -- Exercise the exact payment-attempt and verified settlement path using the
+  -- snapshot produced by the atomic card checkout wrapper above.
+  v_attempt:=public.create_payment_attempt(v_order_id,v_uid,'fin02a-atomic-'||gen_random_uuid()::text);
+  v_attempt_id:=(v_attempt->>'attempt_id')::uuid;
+  v_reference:=v_attempt->>'reference';
+  v_amount_minor:=(v_attempt->>'amount_minor')::bigint;
+  if v_amount_minor<>(v_snapshot->'amounts'->>'total_minor')::bigint then
+    raise exception 'Payment attempt amount does not match the wrapper-created v2 snapshot.';
+  end if;
+  perform public.record_payment_attempt_initialization(v_attempt_id,true,'atomic checkout fixture initialization',null);
+  v_settlement:=public.settle_verified_payment_attempt(v_reference,v_txid,v_amount_minor,'NGN');
+  if v_settlement->>'result'<>'paid' then
+    raise exception 'Verified settlement could not consume wrapper-created v2 snapshot: %',v_settlement;
+  end if;
+  if not exists(select 1 from public.orders where id=v_order_id and payment_status='paid')
+     or not exists(select 1 from private.payment_attempts where id=v_attempt_id and status='succeeded') then
+    raise exception 'Wrapper-created order/payment attempt did not reach the verified paid state.';
+  end if;
+  select id into v_journal from private.finance_journals
+   where source_type='payment_settlement' and source_id=v_order_id and idempotency_key=v_reference;
+  if v_journal is null then
+    raise exception 'Verified settlement did not journal the wrapper-created card order.';
+  end if;
+  select coalesce(sum(case when direction='debit' then amount_minor else 0 end),0),
+         coalesce(sum(case when direction='credit' then amount_minor else 0 end),0)
+    into v_debits,v_credits from private.finance_journal_lines where journal_id=v_journal;
+  if v_debits<>v_amount_minor+2000 or v_credits<>v_payable+v_commission then
+    raise exception 'Wrapper-created settlement journal does not reconcile: debit %, credit %.',v_debits,v_credits;
+  end if;
 end
 $$;
 rollback;
