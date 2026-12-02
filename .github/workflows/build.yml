@@ -140,6 +140,7 @@ jobs:
             supabase/tests/fin02a_unpaid_checkout_expiry_worker_checks.sql \
             supabase/tests/fin03_verified_settlement_lifecycle_checks.sql \
             supabase/tests/cx04_public_table_privilege_trim_checks.sql \
+            supabase/tests/cx04_supabase_admin_default_acl_simulation_checks.sql \
             supabase/tests/cx01_hub_issue_dispatch_guard_checks.sql \
             supabase/tests/payment_manual_confirm_cancel_guard_checks.sql \
             supabase/tests/admin_order_directory_rpc_checks.sql; do
