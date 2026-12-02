@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { effectiveUnitPrice, normalizeCheckoutItems } from "./checkout-pricing.ts";
+import { effectiveUnitPrice, normalizeCheckoutItems, storedChargeAmount } from "./checkout-pricing.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -181,8 +181,9 @@ async function chargeSaved(o: any) {
   if (!SK) throw new Error("Card payments are not set up yet.");
   const { data: c } = await db.from("cards").select("*").eq("id", o.card_id).eq("user_id", o.user_id).maybeSingle();
   if (!c) throw new Error("The saved card was not found.");
-  const cur = curOf(o.country), pr = await price(o, cur), amt = Math.round(pr.total * 100);
-  await db.from("orders").update({ total: amt / 100, currency: cur, discount: pr.discount }).eq("id", o.id);
+  // The order total/currency are frozen at checkout. Do not reprice a delayed
+  // pay-on-delivery charge against a variant that may since have been deactivated.
+  const { currency: cur, amountMinor: amt } = storedChargeAmount(o, curOf(o.country));
   const { data: au } = await db.auth.admin.getUserById(o.user_id);
   const r = await ps("/transaction/charge_authorization", {
     email: au?.user?.email, amount: amt, currency: cur, authorization_code: c.code,
