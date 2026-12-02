@@ -4,14 +4,17 @@
 
 - #91 B1.5 merged to `web-portal` at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b` from exact reviewed head `3f3d2fb46133301f5f5428791fbb1ef6af6ba4b0`; Codex 2 formal approval and all required CI are exact-head. Migration remains NOT applied; no QA users/roles were provisioned.
 - #100 corrected TEAM_BOARD head is `dba538ad21a0613df912b15fcbc1a74a16d83d91`, synchronized with current base; exact-head CI is running. The earlier `CHANGES_REQUESTED` review remains until one fresh formal Codex 2 review on the final head.
-- #102 coordination PR is an eight-file docs-only change; CI and automated review passed on pre-sync head `7fd9b0ad69645d01c9d8c1749d93c1aca0f89c5f`. Branch synchronization and exact-head CI/final Codex 2 review remain.
+- #102 coordination PR is an eight-file docs-only change; CI and automated review passed on pre-sync head `7fd9b0ad69645d01c9d8c1749d93c1aca0f89c5f`. Branch is now synchronized with the post-#91 base; exact-head CI is running and final Codex 2 review follows.
 - #103 migration recovery contains 26 canonical source restores and a 87-entry manifest, but the manifest must be updated after #91 merge to include B1.5 migration `20261129140000` and test 059. Current pre-sync head `70a05deec8d574fc781e3538c4176ad7723df43a` has only Cloudflare Pages reported green; Install/Database exact-head checks remain pending after synchronization.
 - 26 applied staging migration sources are mapped: 23 exact SQL matches, two final-newline-only differences, PAY-01 executable SQL equivalent after removing comments/outer transaction wrapper. This is source recovery, not clean-replay completion.
 - CX-04 `supabase_admin` defaults still contain 16 client default-ACL entries because the migration role cannot alter that superuser's defaults. Keep this as a privileged owner decision; do not claim it fixed or bypass with role grants.
 - No staging migration apply, workflow dispatch, QA provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain owner-controlled.
 
 **Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change and before handoff.
-ACTIVE COORDINATION STANDARD (25 Nov 2026)
+
+---
+
+# ACTIVE COORDINATION STANDARD (25 Nov 2026)
 
 **Current model:** 10 Claude agents total: Claude 1–9 are frontend builders across app + web; Claude 10 is the master planner (researcher, analyst, design strategist, coordinator, reviewer, debugger/QA, moderator and end-to-end integrator). Codex 1 and Codex 2 are equal full-stack contributors/integrators and may own frontend, backend, database, security, CI and integration tasks. See [AI_COORDINATION_STANDARD](AI_COORDINATION_STANDARD.md), [PROJECT_STANDARD_AND_ROADMAP](PROJECT_STANDARD_AND_ROADMAP.md), and [BACKEND_ONLY_ROADMAP](BACKEND_ONLY_ROADMAP.md). This supersedes the historical four-agent roster. Tracker entries and dated evidence below are retained as history; check current commits/status before relying on old snapshots.
 
