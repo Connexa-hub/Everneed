@@ -1,5 +1,8 @@
 # Current coordination checkpoint — 2 Dec 2026
 
+**CX-04 owner decision — 2 Dec 2026:** the 16 `supabase_admin` client default-ACL entries are NOT accepted as residual. Codex 2 is preparing a separate privileged follow-up on `codex2/cx04-supabase-admin-default-acl-20261202`. Exact operation: `ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated`, executed only in staging as the existing `supabase_admin` principal. Current `postgres` is not a member; no membership grant or privilege execution is authorized. `service_role` defaults must remain unchanged. PR #103 stays BLOCKED until independent review, separate owner execution authorization and independent postflight. Prepared scripts: `supabase/ops/cx04_supabase_admin_default_acl_remediation.sql` and `supabase/ops/cx04_supabase_admin_default_acl_postflight.sql`; CI simulation: `supabase/tests/cx04_supabase_admin_default_acl_simulation_checks.sql`. Preparation only: no staging or production SQL executed.
+
+
 **Current contributor model:** Claude 1–9 frontend specialists, Claude 10 coordinator/integrator, Codex 1 and Codex 2 equal full-stack contributors/integrators.
 
 - #91 B1.5 merged at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; exact-head Codex 2 approval and required CI passed. Migration remains NOT applied.
