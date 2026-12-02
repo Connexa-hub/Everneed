@@ -30,6 +30,47 @@ BEGIN
 END
 $cx04_authority$;
 
+DO $cx04_preflight$
+DECLARE
+  anon_entries integer;
+  authenticated_entries integer;
+  service_privileges text;
+BEGIN
+  SELECT count(*) FILTER (WHERE acl.grantee='anon'::regrole::oid),
+         count(*) FILTER (WHERE acl.grantee='authenticated'::regrole::oid)
+    INTO anon_entries, authenticated_entries
+  FROM pg_default_acl d
+  JOIN pg_namespace n ON n.oid=d.defaclnamespace
+  CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+  WHERE d.defaclrole='supabase_admin'::regrole
+    AND n.nspname='public'
+    AND d.defaclobjtype='r';
+
+  IF anon_entries <> 8 OR authenticated_entries <> 8 THEN
+    RAISE EXCEPTION
+      'CX-04 preflight mismatch: expected 8 anon and 8 authenticated entries; got % and %',
+      anon_entries, authenticated_entries;
+  END IF;
+
+  SELECT string_agg(acl.privilege_type, ',' ORDER BY acl.privilege_type)
+    INTO service_privileges
+  FROM pg_default_acl d
+  JOIN pg_namespace n ON n.oid=d.defaclnamespace
+  CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+  WHERE d.defaclrole='supabase_admin'::regrole
+    AND n.nspname='public'
+    AND d.defaclobjtype='r'
+    AND acl.grantee='service_role'::regrole::oid;
+
+  IF service_privileges IS DISTINCT FROM
+     'DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE' THEN
+    RAISE EXCEPTION
+      'CX-04 preflight mismatch: service_role defaults unexpected: %',
+      coalesce(service_privileges, '<none>');
+  END IF;
+END
+$cx04_preflight$;
+
 ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
   REVOKE ALL ON TABLES FROM anon, authenticated;
 
