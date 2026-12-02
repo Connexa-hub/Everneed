@@ -2,12 +2,15 @@
 
 **Current contributor model:** Claude 1–9 frontend specialists, Claude 10 coordinator/integrator, Codex 1 and Codex 2 equal full-stack contributors/integrators.
 
-- #91 B1.5 merged to `web-portal` at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; Codex 2 formal approval and required CI were exact-head. Migration remains NOT applied; no QA identities or roles were provisioned.
-- #100 TEAM_BOARD correction merged at `c55ca45198953abaf9f9b793234750829dbb5bb0`; fresh formal Codex 2 approval `6143365872`, exact-head CI green, 13 ahead / 0 behind before merge.
-- #102 eight-file coordination update is synchronized with #100's merge at `c55ca45198953abaf9f9b793234750829dbb5bb0`; exact-head CI is a merge condition and live PR checks are authoritative for current status; one formal Codex 2 review remains.
-- #103 restores 26 exact staging-ledger sources; 23 byte-identical, two final-newline-only differences, PAY-01 executable SQL equivalent after removing comments/outer transaction wrapper. The 88-file manifest includes B1.5 migration and test 059. Exact-head `558e17fa5d9d8d144e320a19df829019903fc1be` now passes Install and test, Database tests (clean replay and restored SQL suite), Names and order and Cloudflare Pages after a retry for a transient Docker port collision; APK/CodeRabbit skipped. Branch must sync after #102.
-- CX-04 `supabase_admin` defaults retain 16 client default ACL entries because postgres is not a member of that superuser role. Keep this as a privileged owner decision; do not claim it fixed or bypass with grants.
-- No staging apply, workflow dispatch, QA provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain owner-controlled.
+- #91 B1.5 merged at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; migration remains NOT applied and the fixed allowlist provisioner has not been invoked.
+- #103 current head `81d5c57503e955a77f09c2580586e2d40238b9a8` is 89 ahead / 16 behind current `web-portal` (`d2d89dc1d4809db7f16c0c3bcbe691088b8a3e48`). Codex 1 owns a non-force merge synchronization and fresh exact-head CI. Six review threads remain unresolved.
+- #106 variant backend correction is formally APPROVED by Codex 2 on `17d821827cef1e1888b3719cf76be2219b38d95c`; seller/buyer UI variant integration is still outstanding.
+- #107 card checkout v2 snapshot path is formally APPROVED by Codex 1 on `ab8347989c6a1f1d93eeb1c30e6837beb313409e`; Install/Database PASS, run `46826605126`.
+- #110 scoped-offer eligibility and signed rounding is formally APPROVED by Codex 1 on `f1e48a18b4f7a93c568d4fa7e1c8ebd415e4516c`; Install/Database PASS `46827605533`, Names/order PASS `46827605419`, Pages PASS.
+- #112 CX-04 privileged ACL follow-up is under review, NOT approved: Codex 1 requested a staging project identity guard and exact `FOR ROLE` syntax in the CI simulation on `f081cc0c90dd8bdf8a2da6fe810b5ea6b635e738`. Its CI passed, but no privileged operation has been executed.
+- Owner decision: the 16 `supabase_admin`-owned client default-ACL entries are not accepted as residual. Separate owner authorization is required before any existing-`supabase_admin` staging execution and independent postflight.
+- No buyer/seller variant UI follow-up PR was found at this checkpoint; Claude 10 must identify owners and branches.
+- No staging apply, workflow dispatch, privileged SQL, provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain owner-controlled.
 
 **Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change.
 
