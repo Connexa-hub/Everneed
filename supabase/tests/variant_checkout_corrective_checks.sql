@@ -14,6 +14,11 @@ declare
   v_seller_order_id text;
   v_stored_unit_price numeric;
   v_stored_line_total numeric;
+  v_checkout_kes jsonb;
+  v_order_id_kes text;
+  v_seller_order_id_kes text;
+  v_stored_unit_price_kes numeric;
+  v_stored_line_total_kes numeric;
   v_restored_stock integer;
   v_delete_blocked boolean := false;
 begin
@@ -85,12 +90,35 @@ begin
     raise exception 'FAIL: cancellation did not mark the reservation restored';
   end if;
 
+  v_checkout_kes := public.create_order(
+    v_buyer,
+    jsonb_build_array(jsonb_build_object('id',v_product_id,'variant_id',v_variant_id,'qty',1)),
+    'KE','bank',
+    jsonb_build_object('name','CI buyer','phone','0000000000','city','Nairobi','state','Nairobi','street','CI address'),
+    1,'KES',0,null,0,null
+  );
+  v_order_id_kes := v_checkout_kes->>'id';
+  if v_checkout_kes->'items'->0->>'price' <> '100.51' then
+    raise exception 'FAIL: KES order JSON unit price did not preserve two-decimal precision; got %',
+      v_checkout_kes->'items'->0->>'price';
+  end if;
+  select oi.unit_price,oi.line_total,so.id
+    into v_stored_unit_price_kes,v_stored_line_total_kes,v_seller_order_id_kes
+  from public.order_items oi
+  join public.seller_orders so on so.id=oi.seller_order_id
+  where oi.order_id=v_order_id_kes and oi.variant_id=v_variant_id;
+  if v_stored_unit_price_kes <> 100.51 or v_stored_line_total_kes <> 100.51 then
+    raise exception 'FAIL: persisted KES item precision mismatch (unit %, line %)',
+      v_stored_unit_price_kes,v_stored_line_total_kes;
+  end if;
+  perform private.cancel_so(v_seller_order_id_kes,'Corrective KES regression cancellation',v_seller,'cancelled');
+
   delete from public.product_variants where id=v_variant_id;
   if exists(select 1 from public.product_variants where id=v_variant_id) then
     raise exception 'FAIL: restored variant could not be deleted';
   end if;
 
-  raise notice 'PASS: NGN fractional unit-price precision and reserved-variant delete protection';
+  raise notice 'PASS: NGN/KES fractional unit-price precision and reserved-variant delete protection';
 end
 $$;
 
