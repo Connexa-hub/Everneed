@@ -2,6 +2,8 @@
 
 > **Authoritative integration status.** Older dated rows below are historical unless explicitly confirmed here. Every contributor updates the board and affected canonical docs at each meaningful transition.
 
+- **CX-04 privileged ACL follow-up — IN PROGRESS (Codex 2):** owner requires removal of the 16 `supabase_admin`-owned `anon`/`authenticated` default-ACL entries; do not accept residual. Prepared additive operator SQL, read-only postflight and CI simulation in branch `codex2/cx04-supabase-admin-default-acl-20261202`. Exact operation must run as existing `supabase_admin` in staging; current `postgres` is not a member. No role grant, privileged execution or staging/production mutation authorized. PR #103 remains blocked until independent review, separate execution authorization and independently verified postflight.
+
 - **#91 B1.5:** MERGED at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b` from exact reviewed head `3f3d2fb46133301f5f5428791fbb1ef6af6ba4b0`; Codex 2 formal approval `6143250962` and required CI are exact-head. Migration remains NOT applied; no provisioning or role grants.
 - **#100 TEAM_BOARD correction:** MERGED at `c55ca45198953abaf9f9b793234750829dbb5bb0` from exact head `dba538ad21a0613df912b15fcbc1a74a16d83d91`; fresh Codex 2 formal approval `6143365872`, exact-head required CI green. Docs-only; no staging action.
 - **#102 coordination update:** MERGED at `d6cfa196dcf8ab39a24d3fabe88cc557bea11680` from exact head `e33145730daf6b42d5414ddbaa7f73dad5d7eea4`; Codex 2 formal approval `6143434786`, exact-head Install and test, Database tests and Cloudflare Pages passed. The eight-file docs-only update establishes equal full-stack Codex 1/2 scope, contributor-owned documentation sync and formal review identity rules.
