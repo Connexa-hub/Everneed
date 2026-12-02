@@ -352,3 +352,14 @@ Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 - Current PR #91 head at checkpoint: `8b705fa05919e83543ce2c2b2b59ad39de4faa55`; base `web-portal` `73f68a8e6767e5ecf5a18d428cbf5484efeb5545`; 0 commits behind.
 - Exact-head CI: Install and test PASS; Database tests incl. test 059 PASS; Names and order PASS; Cloudflare Pages PASS. APK and CodeRabbit skipped as expected. Codex 2 integration approval is recorded; Codex 1's independent review of combined PR #91 remains the merge gate.
 - No migration apply, service-role provisioner invocation, role grants, fixture/order/stock/payment writes or production changes have occurred. Staging remains explicitly NOT applied.
+
+
+### Staging pending-migration reconciliation — 2 Dec 2026
+A fresh read-only `list_migrations` check on Everneed-staging (`vjiadqygpyebpisxslbx`) shows the applied ledger ends at `20261128060724_admin_order_directory_indexes`. Comparing the 82 applied ledger entries with the 61 repository migration files at PR #91 identifies five repository files not yet applied, in this order:
+1. `20261123030000_official_store_public_visibility.sql`
+2. `20261123040000_authenticated_rpc_acl_final_hardening.sql`
+3. `20261123050000_restrict_seller_catalog_rpcs.sql`
+4. `20261129070000_universal_access_catalog_and_my_access.sql` (B1)
+5. `20261129140000_universal_access_qa_provisioning_b15.sql` (B1.5)
+
+The first three are prerequisites in the repository migration sequence and cannot be omitted from a staging pending-list review. Any earlier authorization naming only B1 and B1.5 is narrower than this discovered batch and is insufficient to dispatch the workflow. Obtain explicit owner authorization for the exact five-file ordered batch before staging apply. No apply, workflow dispatch, role grant or provisioner invocation has occurred. Production remains untouched.
