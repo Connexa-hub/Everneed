@@ -1,7 +1,7 @@
-# Everneed Backend Roadmap — ChatGPT/Codex ownership
-**Canonical backend scope | Staging-first | Production protected**
+# Everneed Backend Roadmap — Codex 1/2 shared backend workstream
+**Canonical backend workstream guide | Staging-first | Production protected | Does not restrict full-stack contributor scope**
 
-Claude 1–9 are specialist frontend builders working across web and Android; Claude 10 is the tenth agent and master planner/researcher/analyst/design strategist/reviewer/debugger/moderator/integrator coordinating them end-to-end. ChatGPT/Codex owns backend end-to-end and supplies reliable contracts and evidence.
+Claude 1–9 are specialist frontend builders working across web and Android; Claude 10 is the tenth agent and master planner/researcher/analyst/design strategist/reviewer/debugger/moderator/integrator coordinating them end-to-end. Codex 1 and Codex 2 are equal full-stack contributors/integrators; either may own frontend or backend work. This document describes the backend workstream only and does not reserve backend ownership exclusively or restrict Codex 1/2 to backend tasks.
 
 ## Backend principles
 - Backend is the security and business source of truth. Fail closed, validate every request and resource scope, use idempotency and audit.
