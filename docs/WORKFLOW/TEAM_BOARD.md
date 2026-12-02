@@ -5,7 +5,7 @@
 - **Owner:** Codex 1. **Branch:** `codex1/staging-migration-history-recovery-20261202`. **Base:** `web-portal` at `73f68a8e6767e5ecf5a18d428cbf5484efeb5545`.
 - **26 canonical migration files restored** using the exact applied staging ledger version and name. Sources: 20 from PR #32's `feature/variant-checkout`, 2 from PR #69's branch, 1 from PR #75's branch, 3 from PR #76's branch.
 - The migration-order workflow manifest now contains 86 expected files (60 prior repository files + 26 recovered versions), lexically ordered by migration version. This is a repository-source restoration; local clean replay/CI is still pending.
-- **Tests are not yet restored or wired in this checkpoint.** Existing base regression tests remain untouched. Before calling this complete, restore the relevant variant/finance/CX/payment/admin regression tests with collision-free domain names, add explicit CI invocations, and verify the full replay. PR #32's workflow must not be copied wholesale because it drops existing universal-access/provider-neutral test coverage.
+- **Regression suite restored and wired:** 24 domain-named SQL tests plus the FIN-02A concurrency shell test. The existing universal-access foundation test 039 remains wired, and provider-neutral verification test 035 is now explicitly wired (it existed in the base but had not been invoked). The PR #32 workflow was not copied. CI must still prove the new test suite and clean replay pass on this branch.
 - **Safety:** no staging SQL executed, no migration applied, no workflow dispatched, no role grants/provisioning, no data writes, and no production action.
 - **Coordination:** PR #102 carries the global docs-sync/review-gate rule. This recovery branch independently updates its own board and DB contract as required. Codex 2 should coordinate integration sequencing, not duplicate source mapping.
 
@@ -95,7 +95,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Claude 7 | #58, #81 drafts | Needs CI, screenshots |
 | Claude 8 | #59, #85 drafts | #59 description must match its diff; #85 is stacked on it |
 | Claude 9 | QA-01, QA-02, QA-03 merged | **Cross-role E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** In the meantime, audit test checklist/evidence templates, verify frontend permission UX against contracts, and do independent responsive/device checks; no simulated grants or data writes. |
-| **Codex 1** | B1 merged; #96 remediation audit complete and integrated into #91 | Own `codex1/staging-migration-history-recovery-20261202`: restore 26 exact staging-ledger migration sources and 86-file replay manifest; next restore collision-free domain tests and wire CI. No staging apply/provisioning. |
+| **Codex 1** | B1 merged; #96 remediation audit complete and integrated into #91 | Own `codex1/staging-migration-history-recovery-20261202`: 26 exact staging-ledger migration sources restored; 86-file manifest; 24 domain SQL tests + concurrency test restored and CI-wired; provider-neutral 035 and universal-access 039 preserved. Await exact-head CI and independent Codex 2 review. No staging apply/provisioning. |
 | **Codex 2** | Full-stack contributor/integrator | Own remediation PR #96 stacked on #91; address Codex 1 review findings and keep CI current. Coordinate B1.5 contract/provisioning readiness with Codex 1. Do not apply migration, provision users, or mutate staging until the owner authorizes and dispatches the approved staging workflow. |
 
 ## QA-REC-01 handoff — 30 Nov 2026
