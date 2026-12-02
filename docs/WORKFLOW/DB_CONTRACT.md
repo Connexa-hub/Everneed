@@ -407,3 +407,21 @@ Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 
 **Safety:** no staging migration apply, workflow dispatch, role grant/provisioning, data mutation, or production operation is authorized by this restoration. The canonical files are proposed repository sources only.
 
+
+
+## CX-04 privileged default-ACL remediation — prepared, NOT authorized or executed (2 Dec 2026)
+
+**Owner decision:** the 16 `supabase_admin`-owned client default-ACL entries are not an accepted residual. PR #103 remains blocked until this follow-up is independently reviewed, separately authorized for execution, and independently verified in staging.
+
+- **Exact operation:** in a staging database session where `current_user = 'supabase_admin'`, execute:
+  ```sql
+ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
+  REVOKE ALL ON TABLES FROM anon, authenticated;
+```
+  This removes only the schema-specific future-table defaults for `anon` and `authenticated` under creator `supabase_admin`. It does not alter existing table ACLs, `postgres` defaults, `service_role` defaults, grants to other roles, or role membership. Do not add `PUBLIC` to the revoke list; that is outside the observed 16-entry finding.
+- **Execution ownership/prerequisite:** project owner must arrange an existing Supabase platform/DBA execution context whose `current_user` is `supabase_admin`. Current staging `postgres` is not a member of that role. Do not grant membership, use `SET ROLE` from an unauthorized session, or broaden migration credentials as a workaround. If Supabase cannot provide this context, stop and obtain provider-supported execution; do not improvise.
+- **Prepared artifacts:** `supabase/ops/cx04_supabase_admin_default_acl_remediation.sql` contains the guarded one-time transaction; `supabase/ops/cx04_supabase_admin_default_acl_postflight.sql` is read-only postflight SQL; `supabase/tests/cx04_supabase_admin_default_acl_simulation_checks.sql` exercises the exact revoke against a disposable owner and asserts that all eight `service_role` privilege types survive.
+- **Prerequisites:** exact target project ref confirmed as staging; read-only preflight captures all `supabase_admin/public` table default ACL rows and confirms the known eight privileges each for `anon` and `authenticated` plus the eight `service_role` privileges; backup/export the catalog output; independently review the script and confirm the executor principal before any execution.
+- **Execution sequence after separate owner authorization:** run the guarded transaction in staging as `supabase_admin`; retain complete output; run the postflight script; verify zero `anon`/`authenticated` entries and the unchanged eight-privilege `service_role` set. Then independently re-query `pg_default_acl` from a separate read-only session and record reviewer identity, timestamp, project ref and evidence. This owner decision authorizes preparation/review only, not execution.
+- **Rollback/recovery:** the operation is transactional. Any failed guard/assertion aborts before `COMMIT`; issue `ROLLBACK` and investigate. After commit, do not blanket-grant `ALL` back. If a required future-table client grant is found missing, stop affected table creation and reconstruct only the exact preflight-captured privilege types for the affected grantee in a separately reviewed, owner-authorized recovery transaction. Existing table grants are not changed by this default-privilege operation.
+- **Release gate:** PR #103 remains blocked until the remediation PR has exact-head CI green, independent formal review, no unresolved threads, owner separately authorizes the staging execution, and an independent postflight confirms the target ACL state. No staging or production SQL has been executed as part of preparation.
