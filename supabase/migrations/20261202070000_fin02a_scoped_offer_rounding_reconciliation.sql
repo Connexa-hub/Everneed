@@ -564,7 +564,7 @@ grant execute on function public.persist_order_financial_snapshot_v2(text,jsonb,
 -- Keep the immutable-v1 identity guard aligned with separate signed rounding.
 create or replace function private.guard_snapshot_v2_store_totals()
 returns trigger language plpgsql security definer set search_path=''
-as $
+as $rounding_guard$
 declare
   v_amounts jsonb:=new.payload->'amounts';
   v_order public.orders%rowtype;
@@ -605,7 +605,7 @@ begin
   end if;
   return new;
 end
-$;
+$rounding_guard$;
 
 -- Add explicit platform rounding accounts for every supported checkout currency.
 insert into private.finance_accounts(account_code,account_name,account_type,currency)
