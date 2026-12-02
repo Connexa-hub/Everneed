@@ -145,3 +145,11 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 - Keep one current checkpoint at the top of this board. Older snapshots must be explicitly dated/historical; never leave contradictory current claims in later sections.
 - PR/branch handoff must include exact head SHA and base SHA, changed files, tests actually run, exact-head CI result, formal review state + reviewer identity + reviewed SHA, unresolved threads, staging/production actions (or none), blocker, next owner and next action.
 - If an existing PR has a formal `CHANGES_REQUESTED` review, resolving inline threads alone does not clear the formal review state; obtain a fresh review on the corrected exact head.
+
+
+## Codex 2 financial integration follow-up — PR pending
+
+- **Branch:** `codex2/fin02a-scoped-offer-rounding-20261202`, based on #103 current code head `81d5c57503e955a77f09c2580586e2d40238b9a8`.
+- **Scope:** additive migration `20261202070000_fin02a_scoped_offer_rounding_reconciliation.sql`; freezes `all`/collection offer eligibility per order item, allocates discounts only to eligible collection lines, and records signed checkout rounding separately from recorded discount. FIN-03 settlement adds explicit rounding income/expense journal lines.
+- **Regression:** `fin02a_scoped_offer_rounding_reconciliation_checks.sql` covers mixed collection eligibility, positive and negative fractional rounding, and settlement rounding-account wiring. Wired into Database CI; migration replay list updated.
+- **Owner:** Codex 2. Historical recovered migrations remain untouched. CI must pass on the PR head before independent review. This is not staging validation; no staging/production migration, fixture, order, stock, payment or role write was performed.
