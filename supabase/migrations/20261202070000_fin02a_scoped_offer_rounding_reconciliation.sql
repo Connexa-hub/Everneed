@@ -33,7 +33,10 @@ begin
   if exists (
     select 1 from jsonb_array_elements(p_items) e
     where jsonb_typeof(e) <> 'object'
-      or (select count(*) from jsonb_object_keys(e)) <> 7
+      or case when jsonb_typeof(e)='object'
+           then (select count(*) from jsonb_object_keys(e))<>7
+           else true
+         end
       or not (e ?& array[
         'order_item_id','store_id','gross_minor','commission_rate',
         'seller_funding_bps','platform_funding_bps','offer_eligible'
