@@ -58,6 +58,12 @@ if (paystackSource.includes('return json({ ok: true, queued: true });')) {
   fail('Paystack webhook processing failure must not return a successful 2xx acknowledgement without a retry worker');
 }
 
+// Card orders must enter the same v2 snapshot contract consumed by FIN-03 settlement.
+const cardCreateCall = paystackSource.match(/pm === "card"\s*\?\s*await db\.rpc\("([^"]+)"/);
+if (!cardCreateCall || cardCreateCall[1] !== "create_order_with_financial_snapshot_v2") {
+  fail('Paystack card checkout must create the immutable v2 financial snapshot required by FIN-03 settlement');
+}
+
 // 4c. Payment recovery worker must authenticate service-role calls and verify with Paystack before settlement.
 const recoveryWorkerPath = 'supabase/functions/payment-recovery/index.ts';
 if (existsSync(recoveryWorkerPath)) {
