@@ -46,8 +46,10 @@ const btn=(id)=>({getAttribute:k=>k==='data-id'?id:null});
    const x=setup({rows:[ord('o1','confirmed',[so('a','handover_pending')]),ord('o2','ready_for_delivery',[so('b','consolidated')],{deliveries:{status:'pending',parcel_label:'EN-O2',courier_name:null}})]});
    const r=await x.ctx.Core.V.admin(['hub']);assert.equal(r.layout,'admin');assert.equal(r.active,'admin/hub');
    assert(x.gets[0].includes('route=eq.hub')&&x.gets[0].includes('limit=200')&&!x.gets[0].includes('delivered'));
-   assert(!x.gets[0].includes('variant_options'),'only columns that exist in the repo migrations are selected');
+   assert(x.gets[0].includes('order_items(id,name,size,qty,variant_options)'),'variant options are selected (Codex migration 20261129120000_order_item_variant_options.sql)');
    assert(r.html.includes('To check:1*')&&r.html.includes('To dispatch:1')&&r.html.includes('At hub:0')&&r.html.includes('Needs attention:0'));assert(r.html.includes('Check items'))});
+ await t('item names show size and variant text when present, and tolerate an empty variant object',async()=>{const H=setup().ctx.EVHub;
+   assert.equal(H.itemName({name:'Cap',size:null,qty:1,variant_options:{colour:'Red'}}),'Cap · Red × 1');assert.equal(H.itemName({name:'Shirt',size:'M',qty:2,variant_options:{}}),'Shirt · M × 2');assert.equal(H.itemName({name:'Shirt',size:'M',qty:2}),'Shirt · M × 2')});
  await t('empty and error states are honest; error offers a retry',async()=>{
    let x=setup({rows:[]});let r=await x.ctx.Core.V.admin(['hub']);assert(r.html.includes('EMPTY No drop-offs to check'));
    x=setup({getFn:()=>Promise.reject(new Error('permission denied'))});r=await x.ctx.Core.V.admin(['hub']);assert(r.html.includes('BANNER error')&&r.html.includes('permission denied')&&r.html.includes('ds-hb-ref'))});
