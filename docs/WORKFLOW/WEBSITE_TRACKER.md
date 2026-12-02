@@ -2,20 +2,20 @@
 
 **Current contributor model:** Claude 1–9 frontend specialists, Claude 10 coordinator/integrator, Codex 1 and Codex 2 equal full-stack contributors/integrators.
 
-- #91 B1.5 merged to `web-portal` at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b` from exact reviewed head `3f3d2fb46133301f5f5428791fbb1ef6af6ba4b0`; Codex 2 formal approval and required CI are exact-head. Migration remains NOT applied; no QA identities or roles were provisioned.
-- #100 corrected TEAM_BOARD branch is synchronized at `dba538ad21a0613df912b15fcbc1a74a16d83d91`; exact-head CI is running; prior `CHANGES_REQUESTED` awaits one fresh formal Codex 2 review.
-- #102 eight-file coordination update is synchronized; pre-sync head `7fd9b0ad69645d01c9d8c1749d93c1aca0f89c5f` passed required CI and automated review found no major issue. New exact-head CI and formal review remain.
-- #103 restores 26 exact staging-ledger sources; 23 SQL bodies match byte-for-byte, two differ only by final newline, and PAY-01 executable SQL matches after removing comments/outer transaction wrapper. Manifest is now 88 entries including merged B1.5; build wires 24 restored SQL tests, concurrency test, 035, 039 and 059. Exact-head clean replay/Database CI remains pending after refresh.
+- #91 B1.5 merged at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; exact-head Codex 2 approval and required CI passed. Migration remains NOT applied.
+- #100 TEAM_BOARD correction merged at `c55ca45198953abaf9f9b793234750829dbb5bb0`; fresh exact-head Codex 2 approval and all required CI passed.
+- #102 coordination protocol/role-standard update merged at `d6cfa196dcf8ab39a24d3fabe88cc557bea11680`; formal Codex 2 approval `6143434786`, exact-head Install and test, Database tests and Cloudflare Pages passed.
+- #103 restores 26 exact staging-ledger sources; 23 byte-identical, two final-newline-only, PAY-01 executable SQL equivalent. Manifest has 88 entries and includes merged B1.5/test 059; 24 restored SQL tests plus concurrency are wired. Pre-sync head `558e17fa5d9d8d144e320a19df829019903fc1be` passed clean replay and all required CI after retrying a Docker port collision. The branch is now synchronized with #102; exact-head CI must pass again before review.
 - CX-04 `supabase_admin` defaults retain 16 client default ACL entries because postgres is not a member of that superuser role. Keep this as a privileged owner decision; do not claim it fixed or bypass with grants.
 - No staging apply, workflow dispatch, QA provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain owner-controlled.
 
-**Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change and before handoff.
+**Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change.
 
 ---
 
 # ACTIVE COORDINATION STANDARD (25 Nov 2026)
 
-**Current model:** 10 Claude agents total: Claude 1–9 are frontend builders across app + web; Claude 10 is the master planner (researcher, analyst, design strategist, coordinator, reviewer, debugger/QA, moderator and end-to-end integrator). ChatGPT/Codex is backend-only: migrations, RLS, RPC/Edge Functions, backend business logic, security, CI, staging verification and contracts. See [AI_COORDINATION_STANDARD](AI_COORDINATION_STANDARD.md), [PROJECT_STANDARD_AND_ROADMAP](PROJECT_STANDARD_AND_ROADMAP.md), and [BACKEND_ONLY_ROADMAP](BACKEND_ONLY_ROADMAP.md). This supersedes the historical four-agent roster. Tracker entries and dated evidence below are retained as history; check current commits/status before relying on old snapshots.
+**Current model:** 10 Claude agents total: Claude 1–9 are frontend builders across app + web; Claude 10 is the master planner (researcher, analyst, design strategist, coordinator, reviewer, debugger/QA, moderator and end-to-end integrator). Codex 1 and Codex 2 are equal full-stack contributors/integrators and may own frontend, backend, database, security, CI and integration tasks. See [AI_COORDINATION_STANDARD](AI_COORDINATION_STANDARD.md), [PROJECT_STANDARD_AND_ROADMAP](PROJECT_STANDARD_AND_ROADMAP.md), and [BACKEND_ONLY_ROADMAP](BACKEND_ONLY_ROADMAP.md). This supersedes the historical four-agent roster. Tracker entries and dated evidence below are retained as history; check current commits/status before relying on old snapshots.
 
 **Doc cleanup:** consolidated project standards and agent/backend responsibilities. Redundant dated audits and obsolete handoffs are being removed after their conclusions are preserved. Detailed active contracts (DB, roles, payment, finance, entitlements, seller backend) remain.
 
@@ -637,7 +637,3 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
 - `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
 - Production database and `main` remain untouched.
-
-
-## Staging migration-history recovery — 2 Dec 2026
-Codex 1 is restoring 26 source files identified from the staging ledger, using exact ledger version+name filenames. PR #103 current head is `d55841ed7a8891e3ca3b822347f99796da3d0650`, branch `codex1/staging-migration-history-recovery-20261202` (base `web-portal`). The manifest is expanded from 60 to 87 entries, including the 26 restored applied sources and a proposed, not-staging-applied CX-04 follow-up version 20261129090000. Domain-prefixed test names avoid the old ordinal collisions; 24 SQL regression tests and one FIN-02A concurrency test are wired in CI. Existing provider-neutral test 035 and universal-access test 039 are explicitly preserved. Full CI passed on exact verification checkpoint `d09eb7ad5541174bb76c04c6c99381299d98e61d` after adding all 26 ledger fingerprints (Install and test, Database tests, migration names/order; APK skipped). Independent Codex 2 review remains pending. The first CI run exposed a CX-04 MAINTAIN/default-ACL gap. Read-only staging inspection confirms 16 client default ACL entries remain for supabase_admin because postgres is not a member; this needs a privileged follow-up. No staging apply, workflow dispatch, grants, provisioning, data writes or production changes have occurred. See `DB_CONTRACT.md` for the full source-to-ledger mapping.
