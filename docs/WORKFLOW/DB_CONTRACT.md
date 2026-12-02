@@ -5,6 +5,16 @@ If you change the database, update this file in the same commit. Status words ar
 
 A second database, **staging** (`Everneed-staging`, ref `vjiadqygpyebpisxslbx`), is the development and test environment. It is kept production-compatible at the schema, migration, policy and backend-contract level, while using separate test Auth users and test data. It is not a connection to the live production database. Live is the only database described below. How the two relate, and how a change moves between them, is in `ENVIRONMENTS.md`.
 
+## Current checkout/finance/CX-04 review checkpoint — 2 Dec 2026
+
+- PR #107 card checkout now routes through `create_order_with_financial_snapshot_v2`; Codex 1 formally approved exact head `ab8347989c6a1f1d93eeb1c30e6837beb313409e` after the rollback-only wrapper → payment attempt → verified settlement → balanced journal database fixture passed. Install and Database tests passed in run `46826605126`.
+- PR #110 now freezes per-item scoped-offer eligibility and separates signed v1 quote rounding from promotional discount; Codex 1 formally approved exact head `f1e48a18b4f7a93c568d4fa7e1c8ebd415e4516c`. Install/Database passed `46827605533`; migration Names/order passed `46827605419`. Regression covers eligible/ineligible collection items and both positive/negative rounding settlement journals.
+- PR #106 variant backend is formally approved by Codex 2 on `17d821827cef1e1888b3719cf76be2219b38d95c`; frontend seller variant writes and buyer variant selection/cart/checkout forwarding remain required.
+- PR #112 is the privileged CX-04 preparation vehicle. Codex 1 requested changes on exact head `f081cc0c90dd8bdf8a2da6fe810b5ea6b635e738`: enforce the staging project identity and make the rollback-only simulation execute the exact role-targeted default-privilege syntax. No privileged SQL has run.
+- Owner decision: do not accept the 16 `supabase_admin`-owned public-table default ACL entries for `anon` and `authenticated` as a residual. Execution requires separate explicit owner authorization, an existing `current_user = 'supabase_admin'` session in staging, and independent postflight proving zero client defaults while preserving all eight `service_role` privileges.
+- PR #103 currently points at `81d5c57503e955a77f09c2580586e2d40238b9a8` and is 89 ahead / 16 behind current `web-portal` head `d2d89dc1d4809db7f16c0c3bcbe691088b8a3e48`. It must be non-force synchronized and exact-head CI rerun before merge consideration. The six original review threads stay open until corresponding fixes are integrated and the frontend variant path is complete.
+- No staging apply, workflow dispatch, privileged SQL, role grant, provisioner invocation, fixture/order/stock/payment write or production operation occurred. B1.5 remains merged but NOT applied.
+
 ## Branch and database workflow
 - App and website changes are developed together on `web-portal` and released together to `main` through a reviewed pull request.
 - Both clients must use the same documented function signatures, status rules, money rules and RLS expectations. Put reusable client helpers in `shared/`.
