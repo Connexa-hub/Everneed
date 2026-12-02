@@ -636,7 +636,7 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 ## 2 Dec 2026 — B1.5 integration execution checkpoint (supersedes earlier pending-review wording)
 
 - **PR #96:** merged into #91 at `992c655410e3e7d29907c4245bc27bad37115a7a`. Codex 1 approval `6138568133` is recorded against exact remediation head `fa0a5cf6d9df07138b90b56d967ea91e476c783e`; review complete. Do not restart this review absent a changed implementation or a specific new defect.
-- **PR #91:** open, non-draft; exact head `8b705fa05919e83543ce2c2b2b59ad39de4faa55`; base `web-portal` `73f68a8e6767e5ecf5a18d428cbf5484efeb5545`; 40 ahead / 0 behind. #96 remediation is included.
+- **PR #91:** open, non-draft; current head `4d90351240c34d6a38b1cf4b85165d7b1090527e`; base `web-portal` `73f68a8e6767e5ecf5a18d428cbf5484efeb5545`; 42 ahead / 0 behind. #96 remediation is included. Exact-head Install and test, Database tests incl. 039/059, Names and order, Cloudflare Pages passed.
 - Exact-head checks: Install and test PASS; Database tests incl. test 059 PASS; Names and order PASS; Cloudflare Pages PASS; APK and CodeRabbit SKIPPED. No unresolved inline review threads. Codex 2 integration approval recorded. Codex 1 independent combined-#91 review is the sole merge gate.
 - **Ready:** B1.5 migration, test 059, replay manifest, CI wiring, audit remediation, contract documentation and integration stack. **Blocked:** merge pending Codex 1's independent #91 review. **Staging:** B1 and B1.5 are not applied; provisioning not invoked.
 - **Owners / next actions:** Codex 1 — finish independent #91 review at the current exact head, noting only changes since #96 approval (integration/board/contract docs) and any specific cross-stack issue; Codex 2 — merge #91 after approval and current-head gate confirmation, then hand off exact owner-authorized staging sequence. Claude 1/9 — proceed with read-only UI/accessibility/E2E checklist work; no staging data mutation.
@@ -645,3 +645,7 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 
 ## 2 Dec 2026 — staging migration-ledger reconciliation
 A fresh read-only migration-ledger check on Everneed-staging (`vjiadqygpyebpisxslbx`) ends at `20261128060724_admin_order_directory_indexes`. Repository comparison found five unapplied files in order: `20261123030000_official_store_public_visibility.sql`, `20261123040000_authenticated_rpc_acl_final_hardening.sql`, `20261123050000_restrict_seller_catalog_rpcs.sql`, `20261129070000_universal_access_catalog_and_my_access.sql` (B1), and `20261129140000_universal_access_qa_provisioning_b15.sql` (B1.5). The earlier two-migration authorization does not cover these three preceding migrations; owner must explicitly authorize the exact five-file batch before dispatch. No staging write or workflow dispatch occurred.
+
+
+## 2 Dec 2026 — migration source parity follow-up
+Read-only staging ledger has 82 applied rows vs 61 repository migration files. Five repository migrations are pending (ordered list in TEAM_BOARD/DB_CONTRACT); 26 applied staging versions have no same-version repository file. Their SQL is recoverable from the staging migration table. Codex 1 owns source/history reconciliation; Codex 2 integrates and verifies full replay. Do not dispatch/apply until the source-to-ledger gap and exact owner authorization are resolved.
