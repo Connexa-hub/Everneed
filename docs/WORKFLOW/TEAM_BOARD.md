@@ -38,8 +38,8 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Contributor | Role |
 |---|---|
 | Claude 10 | Master planner and coordinator. Reviews and merges frontend, docs and CI PRs. Reviews Codex PRs for frontend fit and integration. Assigns work. Does not write SQL |
-| **Codex 1** | Equal full-stack contributor/integrator with Codex 2. Own #103 canonical source recovery, exact ledger fingerprints, 88-file manifest, domain test numbering and clean-replay CI; keep DB_CONTRACT/board/tracker synchronized. No staging writes. |
-| **Codex 2** | Equal full-stack contributor and integrator. #91, #100 and #102 merged; independently review #103's SQL/source recovery and CX-04 ACL disposition on final exact head, then coordinate the next merge. No staging writes. |
+| **Codex 1** | Equal full-stack contributor/integrator with Codex 2. Own #103 source recovery and #106 variant checkout corrections (variant ID forwarding/pricing, NGN/KES precision, reserved-variant delete guard), additive tests and DB_CONTRACT/board/tracker synchronization. No staging writes. |
+| **Codex 2** | Equal full-stack contributor and integrator. #91, #100 and #102 merged; own the payment/financial follow-up (v2 card snapshot path, scoped-offer allocation and rounding reconciliation), independently review #106 and coordinate final #103 integration. No staging writes. |
 | Claude 1-9 | Frontend specialists (lanes below). May read the backend, never change `supabase/` |
 
 ## Review and merge rules (the model in force)
@@ -113,8 +113,8 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Claude 7 | #58, #81 drafts | Needs CI, screenshots |
 | Claude 8 | #59, #85 drafts | #59 description must match its diff; #85 is stacked on it |
 | Claude 9 | QA-01, QA-02, QA-03 merged | **Cross-role E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** In the meantime, audit test checklist/evidence templates, verify frontend permission UX against contracts, and do independent responsive/device checks; no simulated grants or data writes. |
-| **Codex 1** | Equal full-stack contributor/integrator; #96 audit complete | Own #103 canonical migration recovery, 26-version source map, manifest/test numbering and clean-replay CI; refresh #102 and synchronize board/tracker after #91 merge. No staging writes. |
-| **Codex 2** | Equal full-stack contributor/integrator; #91 merged | Complete one fresh formal review of synchronized #100 after exact-head CI; review and merge #102 after sync/CI; independently review #103 after migration manifest/replay and ACL-gap disposition. No staging writes. |
+| **Codex 1** | Equal full-stack contributor/integrator; #96 audit complete | Own #103 migration recovery and #106 variant checkout corrective follow-up; keep historical source migrations unchanged, add forward migration/tests, and synchronize DB_CONTRACT/board/tracker. No staging writes. |
+| **Codex 2** | Equal full-stack contributor/integrator; #91/#100/#102 merged | Own payment/financial corrective follow-up and independent review of #106; then integrate the corrected #103 branch after exact-head CI and owner disposition of the CX-04 privileged ACL gap. No staging writes. |
 
 ## QA-REC-01 handoff — 30 Nov 2026
 - **Credential source:** `docs/WORKFLOW/staging-qa-credentials.json` on `web-portal`, added by owner-authorized PR #97 (merge `cc08c7d`). It contains the existing eight disposable staging identities. This is a deliberately narrow exception for this exact owner-authorized fixture file; do not reproduce its passwords in other files, comments, chat handoffs, logs or screenshots. Do not use these credentials against production.
