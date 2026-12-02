@@ -638,3 +638,9 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
 - `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
 - Production database and `main` remain untouched.
+
+
+## PR #106 variant checkout correction — synchronized
+
+- Codex 2 integrated the current #103 base into Codex 1's #106 branch with a non-force merge commit. Deno and SQL regression CI wiring and migration replay manifest were combined with the #103 base without replacing its newer documentation or B1.5 changes.
+- Exact-head CI/review must be refreshed. The proposed variant migration is not applied to staging. Customer app selector/cart forwarding of `variant_id` remains outstanding.
