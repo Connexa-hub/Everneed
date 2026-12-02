@@ -312,3 +312,58 @@ For new migrations, use the exact timestamp version assigned by the staging migr
 - Migration `20261119031033_product_editor_mode_entitlement` explicitly keeps advanced product fields available on all tiers. Free/Starter use `product_editor_mode='guided'`; Growth/Pro use `full`. This is UI guidance, not a schema-field lock. Regression test 038 verifies the Free seller's capability RPC.
 
 - Internal catalogue SECURITY DEFINER trigger helpers are revoked from PUBLIC/anon/authenticated by migration `20261119031258_product_catalog_trigger_acl_hardening`; test 038 checks the ACL and then exercises the triggers through the normal insert/update path.
+
+## Universal Access B1 foundation — 2026-11-29
+
+Migration: `20261129070000_universal_access_catalog_and_my_access.sql`
+PR: #49 — `codex/universal-access-phase-b1`
+
+Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
+
+B1 establishes the fixed permission catalogue, initial role templates, scoped role assignments table, database role-template assignment guard, and read-only `public.my_access()` context introspection.
+
+- Platform and store contexts remain isolated; partner contexts use explicit partner scope.
+- `my_access()` returns canonical `scope_id` and `scope_name`; store contexts also expose `store_id` and `store_name` compatibility aliases.
+- Protected `platform_owner` and `store_owner` templates are non-assignable through ordinary assignment writes. Template activity and role/plane/scope consistency are checked by database guards.
+- Access catalogue and assignment tables are not directly exposed to anon/authenticated clients. `my_access()` is executable by authenticated callers only.
+- The migration intentionally restores the existing baseline `USAGE` grant on schema `private` to anon, authenticated and service_role. This preserves existing storefront RLS and trigger helper behavior; it does not grant client execution on the new private guard functions.
+- `my_access()` is context discovery only. It is not an authorization substitute. Protected RPCs and RLS policies must independently enforce live membership, permission, resource ownership, scope and state.
+- No roles are auto-assigned. The separate B1.5 follow-up owns privileged, audited, idempotent role provisioning and its no-self-grant/cross-plane tests.
+- Test 039 covers catalogue, role-template protection, scope consistency, ACLs, context shape, legacy compatibility and no automatic role assignment. The `Database tests` workflow explicitly runs test 039 before the Phase 2 suite.
+
+The migration filename is later than the verified Everneed-staging migration head `20261128060724_admin_order_directory_indexes`. This is a repository restamp only. Do not apply it until the refreshed PR has passed required CI and the staging migration gate is authorized. Production remains untouched.
+
+## Universal Access B1.5 — staging QA access provisioning
+
+Migration: `20261129140000_universal_access_qa_provisioning_b15.sql` (integrated in open PR #91; merge pending independent Codex 1 review of the combined stack).
+
+Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
+
+- Adds an internal audit table and trigger for role-assignment grants, revocations, changes and row deletion (recorded as a revoke event using OLD values). The audit table is not directly readable or writable by client roles or service_role; the SECURITY DEFINER trigger writes under its owner. A guard rejects audit-row UPDATE/DELETE. The UUID primary key uses no sequence.
+- Adds `private.provision_staging_qa_access()`, an idempotent, fixed-allowlist operation executable by `service_role` only. It accepts no user IDs, role names or scopes from a caller.
+- Fixed staging assignments: `qa.admin01` receives `platform_operations` and `platform_reviewer`; `qa.support01` receives `platform_support`; `qa.dispatch01` receives `platform_dispatcher`; `qa.logistics01` receives `platform_logistics_supervisor`. Grants expire at 2027-01-01 UTC.
+- Buyer accounts remain customer accounts. Seller accounts are not given a fabricated store scope; their store-owner context is derived only from actual `stores.owner_id` ownership after store creation.
+- Migration replay does not provision accounts automatically. After the B1 and B1.5 migrations are approved and applied to Everneed-staging, invoke the function once using the staging service-role execution path, then verify `my_access()` through authenticated sessions. Do not call on production.
+- Audit actor attribution separates the acting principal (`actor_id`, sourced only from `auth.uid()`) from the original grantor (`grantor_id`, sourced from the assignment row). Missing invoker identity is marked unknown rather than misattributed to the grantor. The fixed QA provisioner uses a transaction/backend-scoped private capability row that only its SECURITY DEFINER owner can create; service_role and client roles have no access, and caller-controlled custom GUCs are ignored. Test 059 attempts GUC spoofing, proves the trigger owner can write under SECURITY DEFINER while service_role cannot access the audit/context tables, and exercises grant/change/revoke/delete, no-op suppression, immutable history, idempotency, fail-closed behavior and rollback. This is a disposable staging QA bootstrap, not a general staff-management API or production grant path.
+
+
+### B1.5 integration status — 2 Dec 2026
+- PR #96 audit remediation is merged into PR #91 at `992c655410e3e7d29907c4245bc27bad37115a7a`; Codex 1 approved exact #96 head `fa0a5cf6d9df07138b90b56d967ea91e476c783e` (review `6138568133`). That review is complete; no repeat review is required because the remediation commit is unchanged.
+- Prior implementation checkpoint: `8b705fa05919e83543ce2c2b2b59ad39de4faa55`; base `web-portal` `73f68a8e6767e5ecf5a18d428cbf5484efeb5545`; 40 commits ahead / 0 behind. Its required checks incl. 039/059 passed. Subsequent commits are documentation-only; the live PR metadata/comments carry the exact current SHA and current-head CI. Avoid hardcoding a self-referential head SHA in this contract.
+- Exact-head CI: Install and test PASS; Database tests incl. test 059 PASS; Names and order PASS; Cloudflare Pages PASS. APK and CodeRabbit skipped as expected. Codex 2 integration approval is recorded; Codex 1's independent review of combined PR #91 remains the merge gate.
+- No migration apply, service-role provisioner invocation, role grants, fixture/order/stock/payment writes or production changes have occurred. Staging remains explicitly NOT applied.
+
+
+### Staging pending-migration reconciliation — 2 Dec 2026
+A fresh read-only `list_migrations` check on Everneed-staging (`vjiadqygpyebpisxslbx`) shows the applied ledger ends at `20261128060724_admin_order_directory_indexes`. Comparing the 82 applied ledger entries with the 61 repository migration files at PR #91 identifies five repository files not yet applied, in this order:
+1. `20261123030000_official_store_public_visibility.sql`
+2. `20261123040000_authenticated_rpc_acl_final_hardening.sql`
+3. `20261123050000_restrict_seller_catalog_rpcs.sql`
+4. `20261129070000_universal_access_catalog_and_my_access.sql` (B1)
+5. `20261129140000_universal_access_qa_provisioning_b15.sql` (B1.5)
+
+The first three are prerequisites in the repository migration sequence and cannot be omitted from a staging pending-list review. Any earlier authorization naming only B1 and B1.5 is narrower than this discovered batch and is insufficient to dispatch the workflow. Obtain explicit owner authorization for the exact five-file ordered batch before staging apply. No apply, workflow dispatch, role grant or provisioner invocation has occurred. Production remains untouched.
+
+
+### Staging migration source parity — 2 Dec 2026
+A read-only comparison reports 82 staging migration-ledger rows and 61 repository SQL files. Five repository migrations are pending in the order recorded above. Conversely, 26 already-applied staging versions have no same-version repository file. Their exact SQL remains recoverable from `supabase_migrations.schema_migrations.statements`; a read-only query confirmed a stored statement for each. Until the 26-version source mapping is reconciled (or exact files recovered and replay-tested), the repository cannot be described as a complete staging-equivalent migration history. Codex 1 owns source/history reconciliation; Codex 2 coordinates integration. No staging dispatch/apply is authorized.
