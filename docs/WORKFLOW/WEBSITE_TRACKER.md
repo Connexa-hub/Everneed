@@ -622,3 +622,7 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
 - `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
 - Production database and `main` remain untouched.
+
+
+## Staging migration-history recovery — 2 Dec 2026
+Codex 1 is restoring 26 source files identified from the staging ledger, using exact ledger version+name filenames. The recovery branch is `codex1/staging-migration-history-recovery-20261202` (base `web-portal`). The manifest is expanded from 60 to 86 entries. Domain-prefixed test names avoid the old ordinal collisions; 24 SQL regression tests and one FIN-02A concurrency test are wired in CI. Existing provider-neutral test 035 and universal-access test 039 are explicitly preserved. Exact-head CI and independent review remain pending; no staging apply, workflow dispatch, grants, provisioning, data writes or production changes have occurred. See `DB_CONTRACT.md` for the full source-to-ledger mapping.
