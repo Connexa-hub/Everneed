@@ -622,3 +622,30 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
 - `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
 - Production database and `main` remain untouched.
+
+## 29 Nov 2026 — Universal Access B1.5 QA provisioning (ChatGPT/Codex)
+
+- **Claim:** B1.5 staging QA access provisioning | P0 | ChatGPT/Codex | `codex/qa-access-provisioning-b15`.
+- Recovered the eight-account JSON from the owner. Read-only staging verification confirms all eight auth users exist and emails are confirmed. All eight legacy `profiles.role` values are `customer`; the JSON `intended_role` labels did not provision application permissions.
+- Added proposed migration `20261129140000_universal_access_qa_provisioning_b15.sql`: fixed allowlist, service-role-only idempotent provisioning, grant audit table/trigger, and expiry at 2027-01-01 UTC. No account IDs/passwords are committed.
+- QA grants are intentionally limited: admin = platform operations + reviewer; support = platform support; dispatch = platform dispatcher; logistics = platform logistics supervisor. Buyers remain customers. Sellers gain store-owner context only through actual store ownership.
+- Added test 059 and CI wiring; migration replay manifest and DB_CONTRACT updated. Audit remediation adds actor/grantor separation, unforgeable system attribution, service_role ACL isolation, immutable audit rows and behavioral grant/change/revoke/DELETE coverage.
+- **Status: #91 base branch synchronized with `web-portal` at merge commit `a44d56aaad76332151b42ed0c3c2608ac4a75796`. #96 audit remediation is being rebased as a merge commit onto the synchronized base; new-head CI and Codex 1 re-review are pending.** B1 migration 20261129070000 is not yet present in staging history. The repository workflow is manual owner-approved; no workflow-dispatch action is available through the current GitHub connection. No direct schema changes or role grants have been made to staging. Production untouched.
+
+
+## 2 Dec 2026 — B1.5 integration execution checkpoint (supersedes earlier pending-review wording)
+
+- **PR #96:** merged into #91 at `992c655410e3e7d29907c4245bc27bad37115a7a`. Codex 1 approval `6138568133` is recorded against exact remediation head `fa0a5cf6d9df07138b90b56d967ea91e476c783e`; review complete. Do not restart this review absent a changed implementation or a specific new defect.
+- **PR #91:** open, non-draft; base `web-portal` `73f68a8e6767e5ecf5a18d428cbf5484efeb5545`; #96 remediation is included. Prior implementation checkpoint `8b705fa...` was 40 ahead / 0 behind and passed required checks incl. 039/059. Subsequent status-only commits are tracked in PR discussion; use live PR metadata for exact current SHA/checks.
+- Exact-head checks: Install and test PASS; Database tests incl. test 059 PASS; Names and order PASS; Cloudflare Pages PASS; APK and CodeRabbit SKIPPED. No unresolved inline review threads. Codex 2 integration approval recorded. Codex 1 independent combined-#91 review is the sole merge gate.
+- **Ready:** B1.5 migration, test 059, replay manifest, CI wiring, audit remediation, contract documentation and integration stack. **Blocked:** merge pending Codex 1's independent #91 review. **Staging:** B1 and B1.5 are not applied; provisioning not invoked.
+- **Owners / next actions:** Codex 1 — finish independent #91 review at the current exact head, noting only changes since #96 approval (integration/board/contract docs) and any specific cross-stack issue; Codex 2 — merge #91 after approval and current-head gate confirmation, then hand off exact owner-authorized staging sequence. Claude 1/9 — proceed with read-only UI/accessibility/E2E checklist work; no staging data mutation.
+- **Safety:** no workflow dispatch, migrations, role grants, provisioning, account resets, fixture/order/stock/payment writes or production actions. Owner authorization and the approved manual staging workflow remain mandatory.
+
+
+## 2 Dec 2026 — staging migration-ledger reconciliation
+A fresh read-only migration-ledger check on Everneed-staging (`vjiadqygpyebpisxslbx`) ends at `20261128060724_admin_order_directory_indexes`. Repository comparison found five unapplied files in order: `20261123030000_official_store_public_visibility.sql`, `20261123040000_authenticated_rpc_acl_final_hardening.sql`, `20261123050000_restrict_seller_catalog_rpcs.sql`, `20261129070000_universal_access_catalog_and_my_access.sql` (B1), and `20261129140000_universal_access_qa_provisioning_b15.sql` (B1.5). The earlier two-migration authorization does not cover these three preceding migrations; owner must explicitly authorize the exact five-file batch before dispatch. No staging write or workflow dispatch occurred.
+
+
+## 2 Dec 2026 — migration source parity follow-up
+Read-only staging ledger has 82 applied rows vs 61 repository migration files. Five repository migrations are pending (ordered list in TEAM_BOARD/DB_CONTRACT); 26 applied staging versions have no same-version repository file. Their SQL is recoverable from the staging migration table. Codex 1 owns source/history reconciliation; Codex 2 integrates and verifies full replay. Do not dispatch/apply until the source-to-ledger gap and exact owner authorization are resolved.
