@@ -66,7 +66,8 @@ function assemble() {
     "(function(){var b=window.BUILD||{};\n" +
     "  window.EV_NATIVE_SELLER=true;            /* ds-app.js turns the phone shell on and adds the Shop entry */\n" +
     "  window.EV_SESSION_KEY=\"en_sess\";          /* the shopper app's key: one session for both shells */\n" +
-    "  window.EV_BASE=\"" + PREFIX + "\";             /* route prefix, used by core.js once X2-03 lands */\n" +
+    "  window.EV_BASE=\"" + PREFIX + "\";             /* path prefix core.js removes when reading and adds when writing addresses */\n" +
+    "  window.EV_ROUTE=\"hash\";                /* the route lives after the #, so a reload never depends on the app's local server fallback */\n" +
     "  window.EV_ENV=b.branch===\"main\"?\"live\":\"staging\"; /* unknown or missing build means staging */\n" +
     "})();\n");
 
