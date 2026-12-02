@@ -90,6 +90,16 @@ begin
     raise exception 'FAIL: cancellation did not mark the reservation restored';
   end if;
 
+  -- Repeated cancellation must not restore the same reservation a second time.
+  perform private.cancel_so(v_seller_order_id,'Repeated corrective regression cancellation',v_seller,'cancelled');
+  select stock into v_restored_stock from public.product_variants where id=v_variant_id;
+  if v_restored_stock <> 5 then
+    raise exception 'FAIL: repeated cancellation restored variant inventory more than once; stock is %',v_restored_stock;
+  end if;
+  if not exists(select 1 from public.order_items where order_id=v_order_id and variant_id=v_variant_id and inventory_restored) then
+    raise exception 'FAIL: repeated cancellation lost the restored reservation marker';
+  end if;
+
   v_checkout_kes := public.create_order(
     v_buyer,
     jsonb_build_array(jsonb_build_object('id',v_product_id,'variant_id',v_variant_id,'qty',1)),
