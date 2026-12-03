@@ -37,6 +37,22 @@
       "touchSmall": 2,
       "axe": {}
     },
+    "admin-hub": {
+      "touchSmall": 2,
+      "axe": {}
+    },
+    "admin-disputes-empty": {
+      "touchSmall": 2,
+      "axe": {}
+    },
+    "admin-disputes": {
+      "touchSmall": 2,
+      "axe": {}
+    },
+    "admin-dispute-case": {
+      "touchSmall": 2,
+      "axe": {}
+    },
     "seller-home": {
       "touchSmall": 2,
       "axe": {}
