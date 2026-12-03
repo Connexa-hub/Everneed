@@ -88,7 +88,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Contributor | Work | State |
 |---|---|---|
 | Claude 1 | S23, S11 (#54), S12 (#78) merged | **E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** While blocked, finish non-E2E seller UX/API contract review, inspect fixtures read-only, prepare reproducible checklist, close independent UI/CI/accessibility issues; no test orders or data mutations. |
-| Claude 2 | #44, #71, #83 merged | **#74 route base and Android Back conflicts with `web-portal`.** Merge `web-portal`, keep everything from it |
+| Claude 2 | #44, #71, #74, #83, #105 merged. #121 (Hot 70 device test script, docs only) open | Waiting on Claude 10: `out()` server-logout choice A/B/C (comment on #121). Waiting on Claude 3: who adds `en:session-lost` in `js/app.js`. X2-05 (shopper link into seller shell) waits for B1 `my_access()` on staging. Still wanted from me: native CSV save for #57, return deep link in `android/` (needs CX-07) |
 | Claude 3 | #55 draft, #79 draft | Needs CI green and the owner's device checklist. No stock on fixture products until CX-15 |
 | Claude 4 | #80 draft | Admin seam and orders monitor. Needs description, screenshots, CI. Blocks Claude 5, 6, 7 |
 | Claude 5 | #56 ready, #84 draft | **#56 conflicts** (`ds-lazy.js`). Merge `web-portal`, keep both entries. #84: assigned-delivery-only access, no invented states |
