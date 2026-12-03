@@ -1,0 +1,33 @@
+/* Legacy Android WebView fallbacks (Chrome 60-78), loaded before site.css and auth-showcase.css. Plain values only.
+   An old WebView drops declarations it cannot parse (clamp, min, svh, color-mix, inset, aspect-ratio); a dropped shorthand loses its weight
+   and family, and a dropped fill turns black. These stay in place then. Modern browsers re-read the same selectors later and those win.
+   Not covered: CSS owned by other lanes (ds, appshell, setup, plans, shell). */
+.sx{padding:64px 0}
+.h2x{font-size:2rem}
+.h1x{font-size:2.7rem}
+.bigd{font:700 2.2rem var(--font-display)}
+.stats2 b{font:600 3rem var(--font-display)}
+.pillx{background:var(--surface-1)}
+.ban{background:var(--brand)}
+.h-hero:before{top:-10%;right:-10%;left:-10%}
+@supports not (overflow:clip){.phone{height:600px}}
+@media(max-width:560px){@supports not (overflow:clip){.phone{height:538px}}}
+.auth-page,.auth-page #root,.auth-experience,.auth-page-wrap{min-height:100vh}
+.auth-page-wrap{max-width:1120px}
+.auth-form-area{max-width:540px}
+.auth-entry-card{padding:20px}
+.auth-step h2{font:680 1.2rem/1.1 var(--font-display)}
+#toast{width:calc(100vw - 32px);max-width:390px}
+.auth-page #toast{width:calc(100vw - 28px);max-width:360px}
+.auth-intro-area{min-height:300px}
+@media(max-height:700px) and (max-width:680px){.auth-intro-area{min-height:270px}}
+.ae-show{width:100%;max-width:920px}
+.ae-title{font:700 2.4rem/1 var(--font-display)}
+.ae-stage{gap:4px;margin-top:6px}
+.ae-art{width:17.5vw;min-width:66px;max-width:168px}
+.ae-art .k2{fill:var(--pc);fill-opacity:.5}
+.ae-art .k3{fill:var(--pc)}
+.ae-art .k3s{stroke:var(--pc)}
+.ae-word{font:800 2.5rem/1 var(--font-display);margin-top:8px}
+.ae-w{top:0;right:0;bottom:0;left:0}
+@media(max-width:420px){.ae-word{font-size:2.3rem}}
