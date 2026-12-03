@@ -66,8 +66,8 @@ const dget=(order,extra)=>p=>p.startsWith('orders?select=id,user_id,total,curren
  await t('detail: a reported bank transfer can be confirmed and cancelled',async()=>{const {h}=await page(ORD());assert(h.includes('data-act="ds-ord-confirm"')&&h.includes('data-act="ds-ord-cancel"')&&h.includes('Only confirm once the money is in'))});
  await t('detail: a card order awaiting payment cannot be confirmed by staff (the provider confirms it)',async()=>{const {h}=await page(ORD({status:'awaiting_payment',payment_status:'awaiting_payment',pm:'card'}));
    assert(!h.includes('ds-ord-confirm')&&h.includes('Card payments are confirmed by the payment provider')&&h.includes('data-act="ds-ord-cancel"'))});
- await t('detail: a paid order cannot be confirmed or cancelled here, and says why',async()=>{const {h}=await page(ORD({status:'paid',payment_status:'paid'}));
-   assert(!h.includes('data-act="ds-ord-')&&h.includes('already paid')&&h.includes('refunded first')&&(h.match(/disabled aria-disabled="true"/g)||[]).length===2)});
+ await t('detail: a paid order shows no Confirm or Cancel control at all, only the reason',async()=>{const {h}=await page(ORD({status:'paid',payment_status:'paid'}));
+   assert(!h.includes('data-act="ds-ord-')&&h.includes('already paid')&&h.includes('refunded first')&&!h.includes('disabled'))});
  await t('detail: delivered, cancelled, partly refunded and unknown states offer no action',async()=>{
    for(const o of [{status:'delivered',payment_status:'paid'},{status:'cancelled',payment_status:'awaiting_transfer'},{status:'paid',payment_status:'partially_refunded'},{status:'sent',payment_status:'awaiting_delivery'}]){const {h}=await page(ORD(o));assert(!h.includes('data-act="ds-ord-'),JSON.stringify(o))}});
  await t('detail: buyer words are escaped and labelled unverified; other currencies are not shown as naira; seller packages and delivery are listed',async()=>{
