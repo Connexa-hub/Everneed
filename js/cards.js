@@ -36,7 +36,7 @@ window.Cards=(function(){
       (retry?btn("cnew","Try payment again",1,order)+btn("cchk","Check payment status"):
        status==="abandoned"?btn("cnew","Continue payment",1,order)+btn("cchk","Check payment status"):
        btn("cchk","Check payment status",1))+
-      '<button class="lnk" data-act="cback">Return to cart</button>'+(ref?'<p class="m sm">Reference '+esc(ref)+". Keep it if you need help.</p>":""))
+      btn("cback","Return to cart")+(ref?'<p class="m sm">Reference '+esc(ref)+". Keep it if you need help.</p>":""))
   }
   /* silent: no toasts. soft: only react to "paid" (used on app start so an old pending payment never pops a sheet). */
   function check(silent,soft){
