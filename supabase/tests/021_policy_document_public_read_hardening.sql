@@ -1,7 +1,9 @@
--- 021 regression checks.
-begin;
-select ok((select count(*)=2 from pg_policies where schemaname='public' and tablename='policy_documents'
-  and policyname in ('policy documents public read','policy documents signed-in read')),'public and authenticated policy reads are separate');
-select ok(not has_function_privilege('anon','public.is_admin()','EXECUTE'),'anonymous policy reads do not require the admin RPC');
-select ok(has_function_privilege('authenticated','public.is_admin()','EXECUTE'),'signed-in policy read may check admin access');
-rollback;
+-- 021: public policy reads are separated from authenticated/admin reads.
+do $$
+begin
+  if (select count(*) from pg_policies where schemaname='public' and tablename='policy_documents' and policyname in ('policy documents public read','policy documents signed-in read'))<>2 then raise exception 'FAIL: public and authenticated policy reads are not separated'; end if;
+  if has_function_privilege('anon','public.is_admin()','EXECUTE') then raise exception 'FAIL: anonymous can execute admin RPC'; end if;
+  if not has_function_privilege('authenticated','public.is_admin()','EXECUTE') then raise exception 'FAIL: authenticated admin check execute privilege missing'; end if;
+  raise notice 'PASS: policy public-read ACL checks';
+end
+$$;
