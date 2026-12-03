@@ -1,6 +1,6 @@
 # Logistics UI spec: dispatcher queue, courier tasks, hub, exceptions
 
-**Author:** Claude 5 | **Status:** UI specification only, no code, no backend change | **Revised:** 2 Dec 2026 for Claude 10's acceptance criteria
+**Author:** Claude 5 | **Status:** UI specification only, no code, no backend change | **Revised:** 3 Dec 2026, aligned to the FIN-02 roles and permission keys (first revision 2 Dec for Claude 10's acceptance criteria)
 **Depends on:** `LOGISTICS_DISPATCH_CONTRACT_PROPOSAL.md` (FIN-02, merged in #50), the hub board in #56, `my_access()` (B1, merged in #49)
 
 This defines what the screens must show and do, against the `logistics_*` RPCs proposed in FIN-02. Nothing here is built. Nothing here may be faked: if the backend does not return it, the screen says it is not available.
@@ -29,6 +29,20 @@ What exists today (Codex, staging): `hub_receive` sets a seller order to `issue`
 6. **No GPS or location sharing** until consent and retention rules are approved.
 7. Staging only until the owner approves a release.
 
+## 1a. Roles and permission keys (from FIN-02)
+Permission names in FIN-02 are **proposed, not seeded**, and B1's fixed role catalogue is not expanded by it. Until a later migration seeds them, no one holds a `logistics.*` key and no logistics screen appears (section 2).
+
+| Role in FIN-02 | Screens here | Scope | Keys used |
+|---|---|---|---|
+| Platform logistics supervisor | Dispatcher queue, exceptions, hub issue resolution (future) | platform or assigned region | `logistics.shipments.read`, `logistics.assignments.reassign`, `logistics.exceptions.resolve` |
+| Dispatcher | Dispatcher queue, open exception | region or hub, and assigned jobs | `logistics.shipments.read`, `logistics.assignments.offer`, `logistics.assignments.reassign`, `logistics.exceptions.open`, `logistics.route.plan` and `logistics.stops.update` (unavailable, section 10) |
+| Hub staff | Hub screens | assigned hub or consignment | `logistics.hub.receive`, `logistics.hub.check`, `logistics.hub.consolidate`, `logistics.dispatch.confirm` |
+| Courier | Courier tasks | assigned leg only | `logistics.assignments.accept`, `logistics.assignments.decline`, `logistics.custody.scan`, `logistics.delivery.attempt`, `logistics.delivery.confirm` |
+| Store seller or fulfilment | None here: seller handover stays in the seller portal | store membership | not logistics keys |
+| Support | Safe tracking view only (3.6), no custody action | support case and authorised order | none of the worker keys |
+
+`logistics.customer_pii.read` is separate, minimal, time-bound and auditable; `logistics.pod.read` (viewing proof) is unavailable until the private storage contract exists.
+
 ## 2. Capability gating (how a screen knows what exists)
 The proposal does not define a capability probe. Until it does:
 - A logistics section appears only if `my_access()` lists a context carrying the matching `logistics.*` permission. No such context means no menu entry and a plain "You do not have access" page on a direct URL.
@@ -38,23 +52,23 @@ The proposal does not define a capability probe. Until it does:
 ## 3. Screens
 All mobile first (360 px), light and dark, touch targets 44 px or more, status never by colour alone, with loading, empty, error, denied and stale states each written out.
 
-### 3.1 Dispatcher queue (`logistics.shipments.read`, `logistics.assignments.offer`)
+### 3.1 Dispatcher queue (`logistics.shipments.read`, `logistics.assignments.offer`, `logistics.assignments.reassign`)
 Purpose: get every leg that is ready for a courier and keep it moving.
 - **Tabs:** Needs courier, Offered, Accepted, In transit, Exceptions. Each tab shows a count from the server, not from the loaded page.
 - **Card (per leg):** shortened opaque label, origin and destination as city and state, parcel count, age in the current state, assignment state with its server expiry time, courier display name. Nothing about the customer or the order contents (rule 2).
 - **Actions:**
-  - *Offer courier*: a picker of eligible couriers for this leg, a reason and an expiry. Calls `logistics_offer_assignment(p_leg, p_courier, p_expires_at, p_reason)`.
-  - *Reassign*: only on offered, declined, expired or accepted-but-not-started assignments, with a reason. Calls `logistics_reassign(p_assignment, p_new_courier, p_reason)`. The previous assignment stays visible as revoked.
+  - *Offer courier* (`logistics.assignments.offer`): a picker of eligible couriers for this leg, a reason and an expiry. Calls `logistics_offer_assignment(p_leg, p_courier, p_expires_at, p_reason)`.
+  - *Reassign* (`logistics.assignments.reassign`): only on offered, declined, expired or accepted-but-not-started assignments, with a reason. Calls `logistics_reassign(p_assignment, p_new_courier, p_reason)`. The previous assignment stays visible as revoked.
   - *Open exception*: structured reason, no free-form terminal state, through `logistics_record_event`.
 - **Not shown:** courier location, route line, ETA, customer phone or street.
 - **Empty copy:** each tab says what moves a leg into it, for example "A leg appears here after the hub has consolidated its parcels."
 
-### 3.2 Courier tasks (`logistics.assignments.accept`, `logistics.delivery.attempt`, `logistics.delivery.confirm`)
+### 3.2 Courier tasks (`logistics.assignments.accept`, `logistics.assignments.decline`, `logistics.custody.scan`, `logistics.delivery.attempt`, `logistics.delivery.confirm`)
 Purpose: one clear next step per job, usable one-handed on a budget phone with a weak connection.
 - **Scope:** only the courier's own jobs. There is no list of other couriers' jobs, no order history, no payment or seller data.
 - **Offers:** pickup and drop-off area (city and state), parcel count, expiry countdown from server time, Accept and Decline (optional note) through `logistics_assignment_response`. An expired offer shows as expired, not as a hidden item.
 - **Accepted job:** a stepper mirroring the server's leg state (waiting for pickup, in transit, arrived, delivered or attempt failed). Only the next legal action is enabled. The customer's name, phone and address appear here, after acceptance, for the active job only.
-- **Pickup and hand-off:** `logistics_record_event` and `logistics_dispatch_confirm`, each with an idempotency key.
+- **Pickup and hand-off:** custody events through `logistics_record_event` (`logistics.custody.scan`) and `logistics_dispatch_confirm`, each with an idempotency key. FIN-02 says a delivery is never claimed without the proof requirement succeeding; the screen follows that.
 - **Delivery:** "Confirm delivery" opens delivery-code entry (never stored or echoed). The result comes from `logistics_pod_confirm`, and the screen says delivered only after the server does. "Could not deliver" asks for an outcome and reason through `logistics_delivery_attempt`.
 - **Access ends mid-session:** if a call returns not-assigned, the job card is replaced with the "no longer assigned" message and the customer fields are removed.
 - **Weak connection:** every action shows pending, succeeded or failed; a failed call keeps its key and offers Retry; the queue shows when it was last refreshed. No hidden background queue that acts later.
@@ -88,10 +102,10 @@ Shoppers and support see delivery progress through `logistics_tracking(p_order)`
 - an ordered list of events, each with a plain label, a time, and a location no finer than city and state
 - parcel count and the current high-level status
 
-It must exclude internal notes, courier name, phone and ID, evidence payloads and links, staff identities and internal exception reasons. A customer sees only their own orders; support sees the same safe view for a case they are authorised on. No courier location. Owned by the shopper app and support surfaces; written here so the vocabulary stays shared.
+It must exclude internal notes, courier name, phone and ID, evidence payloads and links, staff identities and internal exception reasons. A customer sees only their own orders; support sees the same safe view for a case they are authorised on, with no custody action. No courier location. Owned by the shopper app and support surfaces; written here so the vocabulary stays shared.
 
 ## 4. Shared vocabulary (labels the UI uses)
-Assignment: Offered, Accepted, Declined, Expired, Revoked. Leg: Planned, Assigned, Accepted, Waiting for pickup, In transit, Arrived, Delivered, Delivery attempt failed, Exception, Return pending, Returned. These follow the FIN-02 state machine. If the server changes a state name, the labels change in one map, never per screen.
+Assignment: Offered, Accepted, Declined, Expired, Revoked, Completed. Leg: Planned, Assigned, Accepted, Waiting for pickup, In transit, Arrived, Delivered, Delivery attempt failed, Exception, Return pending, Returned. These follow the FIN-02 state machine, which says states may be refined; the server's names are authoritative. If the server changes a state name, the labels change in one map, never per screen.
 
 ## 5. What each RPC response must carry (asks to Codex)
 FIN-02 names the calls but not their results. The UI needs, at minimum:
@@ -138,9 +152,15 @@ Until the matching RPC exists and passes review, these show an "Not available ye
 | Courier identity and assignment | `logistics_offer_assignment`, eligible couriers read | Dispatch stays the free-text name on the legacy board |
 | Assignment accepted or declined | `logistics_assignment_response` | Nothing: no acceptance state is displayed |
 | Reassignment history | `logistics_reassign` | Nothing |
-| Custody scans and events | `logistics_record_event` | Nothing: no scan UI, no event timeline |
-| Live route and stops | route and stops model | Nothing: no map, no route line |
+| Custody scans and events | `logistics_record_event`, `logistics.custody.scan` | Nothing: no scan UI, no event timeline |
+| Route planning and stop updates | `logistics.route.plan`, `logistics.stops.update` and a stops model (no continuous GPS) | Nothing: no map, no route line, no stop list |
 | Courier location | consent and retention decision | Nothing, and never inferred |
-| Proof of delivery | `logistics_pod_confirm`, private storage contract | Delivery confirmation stays the existing code flow, unchanged |
+| Proof of delivery | `logistics_pod_confirm`, `logistics.pod.read`, private storage contract | Delivery confirmation stays the existing code flow, unchanged |
 | Hub issue resolution | resolution RPC set (section 6, item 6) | #56 Needs attention, read-only |
 | Customer-safe tracking | `logistics_tracking` | Whatever the shopper app shows today, unchanged |
+
+## 11. Hub board today (#56, merged): limits to know
+- The **To dispatch** tab is **unverified against real data**: staging has no order that is consolidated but not yet dispatched (the fixture CX01-09 is already delivered). Its logic is covered by unit tests only.
+- The page at `/admin/hub` has **no menu entry**. The entry waits for the admin section seam (#80).
+- The board selects `order_items.variant_options`, which is defined by Codex's PR #88 and must be on `web-portal` for databases built from migrations.
+- It has never run with a real admin session. Checks used the staging fixture rows through stubbed requests.
