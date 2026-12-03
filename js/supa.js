@@ -66,4 +66,4 @@ window.Supa=(function(){
   };
 })();
 /* When the server ends the session while the app is open, sign the screen out too (the app otherwise notices only on its next load). */
-window.addEventListener("en:session-lost",function(){if(window.A&&A.user&&A.user()){A.signout();A.notify("Your session ended. Please sign in again.","err")}});
+if(window.addEventListener)window.addEventListener("en:session-lost",function(){if(window.A&&A.user&&A.user()){A.signout();A.notify("Your session ended. Please sign in again.","err")}});
