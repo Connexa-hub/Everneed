@@ -19,6 +19,7 @@
     if(!p)return"";
     if(kind==="portal"){if(p[0]==="product")return"ds-editor.js";if(p[0]==="settings")return"settings.js";if(p[0]==="notifications")return"ds-notifications.js";if(p[0]==="earnings")return"ds-earnings.js";if(p[0]==="team"&&proto())return"ds-team.js"}
     if(kind==="admin"&&p[0]==="hub")return"ds-hub.js";
+    if(kind==="admin"&&p[0]==="disputes")return"ds-disputes.js"; /* WEB-AD11: read-only admin page */
     if(kind==="admin"&&proto()){if(p[0]==="staff")return"ds-team.js";if(p[0]==="dispatch")return"ds-dispatch.js"}
     return"";
   }
