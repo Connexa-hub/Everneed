@@ -7,20 +7,32 @@ window.Supa=(function(){
     if(!o.quiet)Busy.inc();return fetch(U+path,{method:o.m||"GET",headers:h,body:o.b===undefined?undefined:JSON.stringify(o.b)}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){var er=new Error((j&&(j.msg||j.message||j.error_description||j.error))||"Request failed ("+r.status+")");er.status=r.status;throw er}return j})}).then(function(v){if(!o.quiet)Busy.dec();return v},function(e){if(!o.quiet)Busy.dec();throw e})}
   /* Refresh tokens are single use (same rules as shared/supa.js, which the seller workspace uses with the same stored session):
      one refresh at a time, newest stored session first, and only a refusal from the server signs the person out, never being offline. */
-  var inflight=null;
+  var inflight=null,gen=0;
   function adopt(){var s=S.get("sess",null);if(s&&s.access_token&&(!sess||(s.expires_at||0)>(sess.expires_at||0)))sess=s}
   function dead(e){return!!e&&(e.status===400||e.status===401||e.status===403)}
+  /* The session is gone (the server refused it, or the person signed out). Bumping gen makes any refresh still in flight
+     discard its result, so a late response can never bring a signed-out session back. */
+  function drop(){gen++;inflight=null;sess=null;S.set("sess",null)}
+  /* The server ended the session: drop it and tell the app so it stops showing a signed-in person. */
+  function lost(){var had=!!sess;drop();if(had){try{window.dispatchEvent(new Event("en:session-lost"))}catch(e){}}}
   function refreshOnce(){
     if(inflight)return inflight;adopt();
     if(!sess||!sess.refresh_token)return Promise.reject(new Error("no session"));
-    var rt=sess.refresh_token;
-    inflight=raw("/auth/v1/token?grant_type=refresh_token",{m:"POST",b:{refresh_token:rt},anon:true}).then(setSess,function(e){
+    var rt=sess.refresh_token,g=gen,p=raw("/auth/v1/token?grant_type=refresh_token",{m:"POST",b:{refresh_token:rt},anon:true}).then(function(j){
+      if(g!==gen)throw new Error("signed out");
+      return setSess(j)},function(e){
+      if(g!==gen)throw new Error("signed out");
       var s=S.get("sess",null);if(s&&s.access_token&&s.refresh_token&&s.refresh_token!==rt){sess=s;return s}
-      throw e}).then(function(v){inflight=null;return v},function(e){inflight=null;throw e});
-    return inflight}
+      throw e}).then(function(v){if(inflight===p)inflight=null;return v},function(e){if(inflight===p)inflight=null;throw e});
+    inflight=p;return p}
   function ready(){adopt();if(!sess||sess.expires_at-Date.now()>60000)return Promise.resolve();
-    return refreshOnce().catch(function(e){if(dead(e)){sess=null;S.set("sess",null)}})}
-  function api(path,o){return ready().then(function(){return raw(path,o)})}
+    return refreshOnce().catch(function(e){if(dead(e))lost()})}
+  /* A 401 with a signed-in session means the access token was rejected (clock skew, revoked, or a refresh that never ran):
+     refresh once and repeat the request once. Anonymous calls and calls already repeated are never retried. */
+  function api(path,o){return ready().then(function(){return raw(path,o)}).catch(function(e){
+    if(!e||e.status!==401||!sess||(o&&(o.anon||o.r1)))throw e;
+    var o2={};for(var k in o)o2[k]=o[k];o2.r1=1;
+    return refreshOnce().then(function(){return api(path,o2)},function(r){if(dead(r))lost();throw e})})}
   return{
     on:on,ready:ready,sess:function(){return sess},uid:function(){return sess&&sess.uid||null},
     signUp:function(e,p,meta){return raw("/auth/v1/signup",{m:"POST",b:{email:e,password:p,data:meta},anon:true}).then(function(j){if(j&&j.access_token){setSess(j);return j}return{confirm:true}})},
@@ -30,7 +42,7 @@ window.Supa=(function(){
     signInIdToken:function(provider,idToken){if(provider!=="google"||!idToken)return Promise.reject(new Error("Google sign-in token is missing. Please try again."));return raw("/auth/v1/token?grant_type=id_token",{m:"POST",b:{provider:provider,id_token:idToken},anon:true}).then(setSess)},
     otp:function(phone){return raw("/auth/v1/otp",{m:"POST",b:{phone:phone},anon:true})},
     verify:function(phone,code){return raw("/auth/v1/verify",{m:"POST",b:{type:"sms",phone:phone,token:code},anon:true}).then(setSess)},
-    out:function(){if(sess)raw("/auth/v1/logout",{m:"POST"}).catch(function(){});sess=null;S.set("sess",null)},
+    out:function(){if(sess)raw("/auth/v1/logout",{m:"POST"}).catch(function(){});drop()},
     profile:function(){return api("/rest/v1/profiles?id=eq."+sess.uid+"&select=*").then(function(r){return r[0]||{}})},
     patchProfile:function(p){return api("/rest/v1/profiles?id=eq."+sess.uid,{m:"PATCH",b:p})},
     rpc:function(fn,args){return raw("/rest/v1/rpc/"+fn,{m:"POST",b:args,anon:true})},
@@ -53,3 +65,5 @@ window.Supa=(function(){
       Busy.inc();return ready().then(function(){return fetch(U+"/storage/v1/object/media/"+path,{method:"POST",headers:{apikey:K,Authorization:"Bearer "+(sess?sess.access_token:K),"Content-Type":"image/jpeg"},body:u})}).then(function(r){if(!r.ok)throw new Error("Image upload failed");return U+"/storage/v1/object/public/media/"+path}).then(function(v){Busy.dec();return v},function(e){Busy.dec();throw e})}
   };
 })();
+/* When the server ends the session while the app is open, sign the screen out too (the app otherwise notices only on its next load). */
+window.addEventListener("en:session-lost",function(){if(window.A&&A.user&&A.user()){A.signout();A.notify("Your session ended. Please sign in again.","err")}});
