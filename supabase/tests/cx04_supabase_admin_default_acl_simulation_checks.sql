@@ -14,6 +14,16 @@ BEGIN
 END
 $cx04_fixture_grant$;
 
+DO $cx04_fixture_global_grant$
+BEGIN
+  -- Global defaults are deliberately outside the schema-scoped revoke below.
+  EXECUTE format(
+    'ALTER DEFAULT PRIVILEGES FOR ROLE %I GRANT ALL ON TABLES TO anon, authenticated',
+    current_user
+  );
+END
+$cx04_fixture_global_grant$;
+
 DO $cx04_fixture_precondition$
 DECLARE
   anon_entries integer;
@@ -48,6 +58,7 @@ $cx04_fixture_revoke$;
 DO $cx04_fixture_assertions$
 DECLARE
   client_entries integer;
+  global_client_entries integer;
   service_privileges text;
 BEGIN
   SELECT count(*) INTO client_entries
@@ -59,6 +70,17 @@ BEGIN
     AND acl.grantee IN ('anon'::regrole::oid, 'authenticated'::regrole::oid);
   IF client_entries <> 0 THEN
     RAISE EXCEPTION 'FAIL: client default grants remain: %', client_entries;
+  END IF;
+
+  -- The global entries must still be detectable after the schema-only revoke.
+  SELECT count(*) INTO global_client_entries
+  FROM pg_default_acl d
+  CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+  WHERE d.defaclrole=current_user::regrole
+    AND d.defaclnamespace=0 AND d.defaclobjtype='r'
+    AND acl.grantee IN ('anon'::regrole::oid, 'authenticated'::regrole::oid);
+  IF global_client_entries = 0 THEN
+    RAISE EXCEPTION 'FAIL: global-default detection fixture was not visible';
   END IF;
 
   SELECT string_agg(acl.privilege_type, ',' ORDER BY acl.privilege_type)
