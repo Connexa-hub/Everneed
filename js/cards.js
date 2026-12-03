@@ -11,9 +11,11 @@ window.Cards=(function(){
   var btn=function(act,t,prim,o){return'<button class="btn '+(prim?"":"o ")+'w" data-act="'+act+'"'+(o?' data-o="'+esc(o)+'"':"")+">"+t+"</button>"};
   var keyName=function(order){return"pay_idem_"+order};
   var isNet=function(m){return/fetch|network|load failed|timeout|offline/i.test(m)};
+  /* 128 random bits as hex. the newer UUID helper needs Chrome 92 but the shopper WebView targets Chrome 60, so build the key from getRandomValues (Chrome 11). */
+  function rid(){var b=new Uint8Array(16),i,h="";if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);else for(i=0;i<16;i++)b[i]=Math.floor(Math.random()*256);for(i=0;i<16;i++)h+=(b[i]<16?"0":"")+b[i].toString(16);return h}
   function makeKey(order,fresh){
     var k=fresh?null:S.get(keyName(order),null);
-    if(!k){k="enpay_"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));S.set(keyName(order),k)}
+    if(!k){k="enpay_"+rid();S.set(keyName(order),k)}
     return k
   }
   function release(){inflight=false}
