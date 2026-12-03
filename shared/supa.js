@@ -25,17 +25,33 @@
   /* When the seller workspace is bundled in the app, both share one stored session (set window.EV_SESSION_KEY before this file loads).
      Another part of the app may have refreshed it, and refresh tokens are single use, so take the newest stored copy before using or refreshing ours. */
   function adopt(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.access_token&&(!sess||(s.expires_at||0)>(sess.expires_at||0)))sess=s}catch(e){}}
-  function ready(){adopt();if(!sess||sess.expires_at-Date.now()>60000)return Promise.resolve();
-    return raw("/auth/v1/token?grant_type=refresh_token",{m:"POST",b:{refresh_token:sess.refresh_token},anon:1}).then(save).catch(function(){sess=null;try{localStorage.removeItem(KEY)}catch(e){}})}
-  /* A stale or revoked access token makes every call fail with 401 and a reload never fixes it. Refresh once and retry; if the session cannot be
-     refreshed, drop it and tell the page (event "en:session-lost") so the person is sent to sign in instead of seeing a dead error page. */
+  /* Refresh tokens are single use. Two requests that both find the access token about to expire used to send the same refresh token twice; the
+     second was refused and the person was signed out. One refresh now runs at a time and every caller waits for it. If our refresh is refused
+     because another part of the app already used the token, the newer stored session is adopted instead. */
+  var inflight=null;
+  function stored(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
+  function dead(e){return!!e&&(e.status===400||e.status===401||e.status===403)} /* the server refused the token. Offline or a 5xx is NOT a reason to sign out */
+  function refreshOnce(){
+    if(inflight)return inflight;adopt();
+    if(!sess||!sess.refresh_token)return Promise.reject(new Error("no session"));
+    var rt=sess.refresh_token;
+    inflight=raw("/auth/v1/token?grant_type=refresh_token",{m:"POST",b:{refresh_token:rt},anon:1}).then(save,function(e){
+      var s=stored();if(s&&s.access_token&&s.refresh_token&&s.refresh_token!==rt){sess=s;return s}
+      throw e}).then(function(v){inflight=null;return v},function(e){inflight=null;throw e});
+    return inflight}
+  /* A stale or revoked access token makes every call fail with 401 and a reload never fixes it. Refresh once and retry; if the server refuses the
+     session, drop it and tell the page (event "en:session-lost") so the person is sent to sign in instead of seeing a dead error page. */
   function lost(){sess=null;try{localStorage.removeItem(KEY)}catch(e){}try{window.dispatchEvent(new Event("en:session-lost"))}catch(e){}}
-  function refreshNow(){adopt();if(!sess||!sess.refresh_token)return Promise.reject(new Error("no session"));
-    return raw("/auth/v1/token?grant_type=refresh_token",{m:"POST",b:{refresh_token:sess.refresh_token},anon:1}).then(save)}
+  function ready(){adopt();if(!sess||sess.expires_at-Date.now()>60000)return Promise.resolve();
+    return refreshOnce().catch(function(e){if(dead(e))lost()})} /* otherwise keep the session and let the request run; a 401 below retries */
+  function refreshNow(){return refreshOnce()}
   function api(p,o){return ready().then(function(){return raw(p,o)}).catch(function(e){
     if(!e||e.status!==401||!sess||(o&&o._r))throw e;
-    var had=sess.access_token;
-    return refreshNow().then(function(){var o2={};for(var k in (o||{}))o2[k]=o[k];o2._r=1;return raw(p,o2)},function(){lost();throw e})})}
+    return refreshNow().then(function(){var o2={};for(var k in (o||{}))o2[k]=o[k];o2._r=1;return raw(p,o2)},function(e2){if(dead(e2)||(e2&&e2.message==="no session"))lost();throw e})})}
+  /* Signed out (or in) in another tab of the website: follow it. Never fires in the page that made the change. */
+  try{window.addEventListener("storage",function(e){if(e.key!==KEY)return;
+    if(!e.newValue){if(sess){sess=null;try{window.dispatchEvent(new Event("en:session-lost"))}catch(x){}}return}
+    try{var n=JSON.parse(e.newValue);if(n&&n.access_token&&(!sess||(n.expires_at||0)>=(sess.expires_at||0)))sess=n}catch(x){}})}catch(e){}
   var REP={Prefer:"return=representation"};
   window.Supa={
     uid:function(){return sess&&sess.uid||null},
