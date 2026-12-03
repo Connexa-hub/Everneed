@@ -3,6 +3,7 @@
    - settings.js: only when a store settings page (/portal/settings/…) opens (about 10 KB gzipped).
    - ds-notifications.js: only when the notifications page (/portal/notifications) opens.
    - ds-earnings.js: the read-only seller earnings and ledger page, only when /portal/earnings opens.
+   - ds-hub.js: the live hub board, only for /admin/hub (WEB-AD09).
    - ds-team.js: the team/staff PREVIEW (sample data), only with the flag ?proto=roles (remembered for the tab, ?proto=off clears it).
    If a file cannot be loaded the normal page still opens. Files load from the same folder as this script (works under /seller/assets/). */
 (function(){
@@ -17,6 +18,7 @@
   function need(kind,p){
     if(!p)return"";
     if(kind==="portal"){if(p[0]==="product")return"ds-editor.js";if(p[0]==="settings")return"settings.js";if(p[0]==="notifications")return"ds-notifications.js";if(p[0]==="earnings")return"ds-earnings.js";if(p[0]==="team"&&proto())return"ds-team.js"}
+    if(kind==="admin"&&p[0]==="hub")return"ds-hub.js";
     if(kind==="admin"&&proto()){if(p[0]==="staff")return"ds-team.js";if(p[0]==="dispatch")return"ds-dispatch.js"}
     return"";
   }
@@ -27,5 +29,5 @@
       return load(f).then(function(){return C.V[k](p)},function(){return old(p)});
     };
   });
-  window.EVLazy={notifications:function(){return load("ds-notifications.js")},settings:function(){return load("settings.js")},editor:function(){return load("ds-editor.js")},earnings:function(){return load("ds-earnings.js")},team:function(){return load("ds-team.js")},dispatch:function(){return load("ds-dispatch.js")}};
+  window.EVLazy={notifications:function(){return load("ds-notifications.js")},settings:function(){return load("settings.js")},editor:function(){return load("ds-editor.js")},earnings:function(){return load("ds-earnings.js")},team:function(){return load("ds-team.js")},dispatch:function(){return load("ds-dispatch.js")},hub:function(){return load("ds-hub.js")}};
 })();
