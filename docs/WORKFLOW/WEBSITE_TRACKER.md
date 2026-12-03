@@ -1,18 +1,17 @@
-# Current coordination checkpoint — 2 Dec 2026
+# Current coordination checkpoint — 3 Dec 2026
 
 **Current contributor model:** Claude 1–9 frontend specialists, Claude 10 coordinator/integrator, Codex 1 and Codex 2 equal full-stack contributors/integrators.
 
-- #91 B1.5 merged at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; migration remains NOT applied and provisioner has not been invoked.
-- #103 current head `27aa8674d17686837aa53e31cab4163a481b6c64`, base `web-portal` `d2d89dc1d4809db7f16c0c3bcbe691088b8a3e48`; last confirmed compare **90 ahead / 0 behind**. Six original inline findings remain unresolved until additive fixes are integrated and independently verified.
-- #115–#118 are open, mergeable synchronization PRs. Proposed merge-result SHAs: #115 `711d2c95c11e5a90667d8ef9407843722a7e1f23`; #116 `e3ad530c2175c2cbe7d8e8fb40ddba0ad64a162f`; #117 `e9e984c4be174e079bbf3895d4ff2bd580c56707`; #118 `fa0da859b3e524addfd949413baddbda9feeb8ef`. Source-head CI on #103's shared source commit `27aa8674d17686837aa53e31cab4163a481b6c64` is green: Install and test + Database tests run `46948411019`, Migration Names/order run `46948410890`, and Web checks run `46947538840`. These runs are associated with #103/#115–#118 but test the source head, not each PR's proposed synthetic merge-result SHA. No exact-result Install/Database CI or formal independent reviews are recorded; no inline threads are open. Not merge-ready.
-- #106 variant backend head `17d821827cef1e1888b3719cf76be2219b38d95c` has Codex 2 formal approval and exact-head Install/Database + Names/order CI. Backend validation and immutable saved-card amount are implemented. Two #106 threads remain open: buyer `variant_id` forwarding awaits Claude 10; saved-card fix awaits integration into #103.
-- #119 is open against #103's branch at `cfff171cd79d9d083afd6226d7638fa399a3d20f`; it adds the NGN/KES two-decimal precision correction, outstanding-reservation delete guard, rollback-only SQL tests and CI/migration-order wiring. Exact-head Install/Database PASS (`46954394864`) and Migration Names/order PASS (`46954394788`); independent Codex 2 formal review is now requested on this exact head. The two backend #103 threads remain open pending integration.
-- #107 card checkout v2 snapshot wrapper remains formally approved at `ab8347989c6a1f1d93eeb1c30e6837beb313409e`; Install/Database PASS run `46826605126`.
-- #110 scoped-offer eligibility and signed rounding remains formally approved at `f1e48a18b4f7a93c568d4fa7e1c8ebd415e4516c`; Install/Database PASS `46827605533`, Names/order PASS `46827605419`.
-- #112 current head `755d1b40b8b3f4a11a8354224434fffb03055511` includes the staging fingerprint guard; privileged execution remains pending separate owner authorization and independent postflight. Do not treat preparation as execution.
+- #91 B1.5 merged at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; migration remains NOT applied; provisioner not invoked.
+- #103 head `27aa8674d17686837aa53e31cab4163a481b6c64`; six original inline findings remain unresolved. Source CI is green (Install/Database `46948411019`, migration-order `46948410890`, Web `46947538840`), but no exact-current-head formal approval or end-to-end completion.
+- #106 is the canonical variant backend PR at `1159e1cd018789b84c5448ebb8e44a2a7b9c26e1`: Codex 2 APPROVE `6158298760`, Install/Database PASS `46959578351`, migration-order PASS `46959578150`. Variant cancellation restores stock once. #119 is closed unmerged/superseded. Buyer variant selection and `variant_id` propagation through cart/checkout/Paystack remain frontend blockers.
+- #107 and #110 remain on their previously approved source heads; neither approval nor source CI validates the combined current #103 integration. #116/#117 remain open.
+- #115–#118 are refreshed and GitHub currently reports mergeable. Proposed synthetic merge results: #115 `630b4436ccd9cb3cb3b431ccf4f63dc09fb55dc0`; #116 `e3ad530c2175c2cbe7d8e8fb40ddba0ad64a162f`; #117 `e9e984c4be174e079bbf3895d4ff2bd580c56707`; #118 `631af9e8c6ceb71c3fd973a62f24174ae9f4e3d2`. All four exact SHAs currently have zero workflow runs/status contexts and no formal sync-PR reviews. Not merge-ready.
+- #112 CX-04 current head `946c6fc64a09382aa1406225649338e5373a3a9a` includes global-default ACL fail-closed checks and rollback-only detection. Older formal review states are anchored to a previous head; current head only shows Android build PASS `47159628518`. Install/Database + migration-order and fresh independent review remain missing. No privileged SQL execution.
 - No staging apply, workflow dispatch, privileged SQL, provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain untouched.
 
-**Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change.
+**Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change. Exact-head review/CI evidence must not be carried forward to a later SHA.
+
 ---
 
 # ACTIVE COORDINATION STANDARD (25 Nov 2026)
