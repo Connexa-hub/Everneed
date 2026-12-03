@@ -5,6 +5,7 @@
 DO $cx04_postflight$
 DECLARE
   client_entries integer;
+  global_client_entries integer;
   service_privileges text;
   actual_system_identifier text;
 BEGIN
@@ -40,6 +41,18 @@ BEGIN
 
   IF client_entries <> 0 THEN
     RAISE EXCEPTION 'FAIL: % supabase_admin client default ACL entries remain', client_entries;
+  END IF;
+
+  SELECT count(*) INTO global_client_entries
+  FROM pg_default_acl d
+  CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+  WHERE d.defaclrole='supabase_admin'::regrole
+    AND d.defaclnamespace=0
+    AND d.defaclobjtype='r'
+    AND acl.grantee IN ('anon'::regrole::oid, 'authenticated'::regrole::oid);
+
+  IF global_client_entries <> 0 THEN
+    RAISE EXCEPTION 'FAIL: % global supabase_admin client table defaults remain', global_client_entries;
   END IF;
 
   SELECT string_agg(acl.privilege_type, ',' ORDER BY acl.privilege_type)
