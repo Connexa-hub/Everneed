@@ -30,6 +30,14 @@ jobs:
         run: npm test
       - name: Tokens are up to date
         run: node tools/build-tokens.mjs && git diff --exit-code css/tokens.css
+      # Claude 2 (X2-01/X2-02): the web seller workspace must assemble, boot-resolve and pick the right Supabase project.
+      # Not packaged into the APK yet; that happens with the route prefix and ownership gate (X2-03, X2-05).
+      - name: Seller bundle assembles and passes checks
+        env:
+          BUILD_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          node tools/assemble-seller-bundle.mjs
+          node tools/check-seller-bundle.mjs
       # QA-01: 360 px smoke, axe and bundle budget; posts a report comment on the PR. See tools/qa/README.md.
       - uses: ./.github/actions/qa-smoke
   database:
@@ -48,6 +56,10 @@ jobs:
           version: 3.1.0
       - run: test -f supabase/config.toml || supabase init
       - run: supabase start -x edge-runtime,logflare,vector,imgproxy,studio,realtime,mailpit
+      - name: Universal access foundation checks (039)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/039_universal_access_foundation_checks.sql
+      - name: Universal access QA provisioning checks (059)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/059_universal_access_qa_provisioning_checks.sql
       - name: Run Phase 2 checks
         shell: bash
         run: |

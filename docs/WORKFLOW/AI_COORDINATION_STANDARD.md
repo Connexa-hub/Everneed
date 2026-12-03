@@ -1,5 +1,5 @@
-# Everneed AI Coordination Standard — 10 Claude agents total
-**Owner direction, 25 Nov 2026 | All ten agents collaborate across web + app frontends | Backend reserved to ChatGPT/Codex**
+# Everneed AI Coordination Standard — 10 Claude agents + Codex 1 and Codex 2
+**Owner direction, 2 Dec 2026 | Claude 1–9 frontend specialists | Claude 10 coordinator | Codex 1 and Codex 2 equal full-stack integrators**
 
 Claude 1–9 are specialist frontend builders. **Claude 10 is the tenth Claude agent and the master planner/coordinator**—not an extra AI outside the ten. This standard replaces scattered rosters and handoffs.
 
@@ -9,7 +9,7 @@ Claude 10 combines these responsibilities:
 - Analyst: identify gaps, risks, dependencies, duplicated work, usability issues and architecture inconsistencies; distinguish evidence from assumptions.
 - Master planner: maintain the unified roadmap, prioritize, sequence tasks, define acceptance criteria and dependencies, and allocate work to Claude 1–9.
 - Product/design strategist: develop distinctive, coherent, polished and innovative Everneed experiences; ensure consistency while making each workflow purpose-built and memorable.
-- Coordinator: track task ownership/status, resolve overlap, manage cross-agent dependencies and issue backend contract requests to ChatGPT/Codex.
+- Coordinator: track task ownership/status, resolve overlap, manage cross-agent dependencies and route backend contract requests to Codex 1 or Codex 2, according to the live board and task ownership.
 - Code reviewer: independently inspect changes, security-facing UX, accessibility, design, architecture, data correctness and integration; request specific corrections.
 - Debugger/QA lead: reproduce and diagnose issues, direct fixes, plan and assess tests, verify cross-surface/device behavior and evidence.
 - Moderator: settle agent conflicts using accepted standards/contracts; document proposals and route product/security decisions to the owner.
@@ -29,8 +29,8 @@ Claude 10 may delegate and redistribute work among Claude 1–9 while maintainin
 8. **Claude 8 — Public website/content/growth:** marketing site, help centre, legal content presentation, SEO/social previews, campaigns/advertising UI and onboarding content.
 9. **Claude 9 — Quality, accessibility, performance and integration verification:** cross-agent test plans, responsive/device checks, accessibility, bundle/performance, test automation and parity checklist. May implement test tooling and fixes within agreed lane; no backend ownership.
 
-## Backend owner — ChatGPT/Codex only
-Backend, database/schema/migrations, RLS, RPCs, Edge Functions, payment provider integration, financial rules/journal, domain state machines, server-side role/access enforcement, CI backend tests, contracts and staging verification. Backend outputs documented for frontend consumers. Frontend agents do not independently alter schema, migrations, RLS, functions, payment logic, CI database workflows or backend contracts without explicit handoff.
+## Codex 1 and Codex 2 — equal full-stack contributors and integrators
+Codex 1 and Codex 2 have equal full-stack capability and scope. Either may claim and implement frontend, backend, database/schema/migrations, RLS, RPCs, Edge Functions, payment/provider integration, financial rules/journal, domain state machines, server-side role/access enforcement, CI, tests, contracts and staging verification. Work is assigned by the live TEAM_BOARD and must have one named owner per task/branch. Neither Codex is restricted to backend-only work. Claude 1–9 remain specialist frontend builders; Claude 10 coordinates the whole group. Backend changes still require migrations, tests, review and staging-first gates. Frontend agents do not independently alter schema, migrations, RLS, functions, payment logic, CI database workflows or backend contracts without explicit handoff.
 
 ## Collaboration rules
 - All work on `web-portal`; `main` is release. Read latest AI protocol and tracker first.
