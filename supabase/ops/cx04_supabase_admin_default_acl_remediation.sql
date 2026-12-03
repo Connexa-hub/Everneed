@@ -60,6 +60,7 @@ DO $cx04_preflight$
 DECLARE
   anon_entries integer;
   authenticated_entries integer;
+  global_client_entries integer;
   service_privileges text;
 BEGIN
   SELECT count(*) FILTER (WHERE acl.grantee='anon'::regrole::oid),
@@ -76,6 +77,22 @@ BEGIN
     RAISE EXCEPTION
       'CX-04 preflight mismatch: expected 8 anon and 8 authenticated entries; got % and %',
       anon_entries, authenticated_entries;
+  END IF;
+
+  -- Global defaults (defaclnamespace = 0) also apply to public tables.
+  -- A schema-scoped REVOKE cannot remove them, so stop before mutation if present.
+  SELECT count(*) INTO global_client_entries
+  FROM pg_default_acl d
+  CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+  WHERE d.defaclrole='supabase_admin'::regrole
+    AND d.defaclnamespace=0
+    AND d.defaclobjtype='r'
+    AND acl.grantee IN ('anon'::regrole::oid, 'authenticated'::regrole::oid);
+
+  IF global_client_entries <> 0 THEN
+    RAISE EXCEPTION
+      'CX-04 preflight blocked: % global supabase_admin anon/authenticated table default ACL entries exist; schema-scoped revoke cannot remove them',
+      global_client_entries;
   END IF;
 
   SELECT string_agg(acl.privilege_type, ',' ORDER BY acl.privilege_type)
@@ -103,6 +120,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public
 DO $cx04_verify$
 DECLARE
   client_entries integer;
+  global_client_entries integer;
   service_privileges text;
 BEGIN
   SELECT count(*)
@@ -117,6 +135,18 @@ BEGIN
 
   IF client_entries <> 0 THEN
     RAISE EXCEPTION 'CX-04 verification failed: % client default ACL entries remain', client_entries;
+  END IF;
+
+  SELECT count(*) INTO global_client_entries
+  FROM pg_default_acl d
+  CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+  WHERE d.defaclrole='supabase_admin'::regrole
+    AND d.defaclnamespace=0
+    AND d.defaclobjtype='r'
+    AND acl.grantee IN ('anon'::regrole::oid, 'authenticated'::regrole::oid);
+
+  IF global_client_entries <> 0 THEN
+    RAISE EXCEPTION 'CX-04 verification failed: % global client default ACL entries remain', global_client_entries;
   END IF;
 
   SELECT string_agg(acl.privilege_type, ',' ORDER BY acl.privilege_type)
