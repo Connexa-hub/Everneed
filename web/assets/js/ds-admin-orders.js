@@ -82,15 +82,16 @@
   document.addEventListener("input",function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute("data-ordq"))filter()});
 
   /* ---- detail ---- */
-  function off(label,why,n){return'<div class="ds-acts"><button type="button" class="ds-btn s o" disabled aria-disabled="true" aria-describedby="ds-why'+n+'">'+label+'</button></div><p class="ds-faint" id="ds-why'+n+'" style="font-size:var(--ds-t-s)">'+esc(why)+"</p>"}
+  /* An action with no backend workflow is not shown at all; staff get one line saying why. */
+  function note(why){return'<p class="ds-faint" style="font-size:var(--ds-t-s)">'+esc(why)+"</p>"}
   function actions(o){
     var id=esc(o.id),h='<div class="ds-h"><h2>Actions</h2></div>';
     h+=canConfirm(o)
       ?'<div class="ds-acts"><button type="button" class="ds-btn s" data-act="ds-ord-confirm" data-id="'+id+'">'+D.icon("check",16)+'Confirm payment received</button></div><p class="ds-faint" id="ds-ordmsg" role="status" style="font-size:var(--ds-t-s)">Only confirm once the money is in the Everneed bank account. Confirming tells the sellers to start and credits their earnings.</p>'
-      :off("Confirm payment received",confirmWhy(o),1);
+      :note(confirmWhy(o));
     h+=canCancel(o)
       ?'<div class="ds-acts"><button type="button" class="ds-btn s o d" data-act="ds-ord-cancel" data-id="'+id+'">Cancel order</button></div>'
-      :off("Cancel order",cancelWhy(o),2);
+      :note(cancelWhy(o));
     return h;
   }
   function detail(id){
