@@ -30,14 +30,11 @@
   function canCancel(o){return has(PREPAY,o.payment_status)&&!has(DONE,o.status)}
   function confirmWhy(o){
     if(has(PAID,o.payment_status))return"This order is already paid.";
-    if(o.status==="cancelled")return"This order was cancelled.";
-    if(o.status==="delivered")return"This order is already delivered.";
     if(o.payment_status==="awaiting_payment")return"Card payments are confirmed by the payment provider. Staff cannot confirm them here.";
     return"Staff can only confirm bank transfers, and this payment state is not one.";
   }
   function cancelWhy(o){
     if(has(PAID,o.payment_status))return"A paid order cannot be cancelled from here. The buyer's money has to be refunded first, and refunds are not available on this screen yet.";
-    if(has(DONE,o.status))return"This order is already "+o.status+".";
     return"Cancelling is only available before payment, and this payment state is not one.";
   }
   function kinds(o){
@@ -87,6 +84,7 @@
   function note(why){return'<p class="ds-faint" style="font-size:var(--ds-t-s)">'+esc(why)+"</p>"}
   function actions(o){
     var id=esc(o.id),h='<div class="ds-h"><h2>Actions</h2></div>';
+    if(has(DONE,o.status))return h+note("This order is "+o.status+", so there is nothing left to confirm or cancel.");
     h+=canConfirm(o)
       ?'<div class="ds-acts"><button type="button" class="ds-btn s" data-act="ds-ord-confirm" data-id="'+id+'">'+D.icon("check",16)+'Confirm payment received</button></div><p class="ds-faint" id="ds-ordmsg" role="status" style="font-size:var(--ds-t-s)">Only confirm once the money is in the Everneed bank account. Confirming tells the sellers to start and credits their earnings.</p>'
       :note(confirmWhy(o));
