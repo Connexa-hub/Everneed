@@ -1,60 +1,47 @@
-# AI protocol: how everyone works on Everneed
+# Everneed AI protocol
+**Canonical collaboration rules | updated 2 Dec 2026**
 
-Read this before touching anything. Several AIs and the owner push to this repo. These rules keep it clean.
+Read `PROJECT_STANDARD_AND_ROADMAP.md`, `AI_COORDINATION_STANDARD.md`, `BACKEND_ONLY_ROADMAP.md`, `TEAM_BOARD.md` and the current `WEBSITE_TRACKER.md` before acting. Detailed accepted contracts and migrations remain authoritative for implementation details.
 
-## The 8 rules
-1. **Pull first, every time.** All development happens on `web-portal`. Fetch the latest `web-portal` before reading or editing, and inspect `main` for release changes. If `main` contains a hotfix not yet on `web-portal`, bring it across with a reviewed PR from `main` to `web-portal`; do not force-push or edit `main` directly.
-2. **One task, one claim.** Open `WEBSITE_TRACKER.md`, find your task ID, change its status to `IN PROGRESS`, fill `Owner` and `Branch`, and push that one-line change **before** you start. If a task is already `IN PROGRESS` by someone else, pick another.
-3. **Small commits.** One concern per commit. Message format: `area: what` (for example `web/admin: orders list`). Never mass-reformat a file.
-4. **Never rewrite a file you did not read in this session.** Read it, change the smallest part, push using the file's current SHA so a concurrent change is rejected rather than overwritten.
-5. **Database changes go through a migration file.** Write `supabase/migrations/NNN_name.sql` first (next number is in `DB_CONTRACT.md`), then apply it, then record it in the change log in `DB_CONTRACT.md`. Never change the live database without a file in the repo.
-6. **Shared things live in `shared/`.** Config, icons, art, the Supabase client and any helper both the app and the website need. Do not copy them into `web/` or `js/`.
-7. **Do not mark a task `DONE` until it is verified.** Verified means: CI is green, you checked the screen at phone width and desktop width, and the owner (or you, with evidence) confirmed it works against the real database.
-8. **Leave the tracker true.** When you finish, update the row (status, commit, notes) and the `Last updated` line. If you find something broken or missing, add a row. Do not hide it.
+## 1. Branch, safety and workflow
+- Development/integration branch is `web-portal` for both app and website. Release branch is `main`. Never create an app-only branch, force-push, or edit production directly.
+- `web-portal` is protected: PR only, and the checks "Install and test" and "Database tests" must pass on the current head with the branch up to date. `main`, production Supabase, production migrations, releases and deployments are **owner-controlled**. No production change without explicit owner approval.
+- Pull latest before work and before commit; inspect recent commits and relevant docs. If production hotfixes are missing from development, bring them back through a reviewed PR.
+- Claim one task on `TEAM_BOARD.md` (and the tracker where a row exists) with ID, owner and branch before starting. Do not overlap claims. Contributors may claim unblocked work themselves; record it before starting.
+- **Continuous documentation synchronization is mandatory for every contributor and every task.** Before work, read the current protocol, board, tracker and relevant contract. At each meaningful state transition (claim, implementation checkpoint, review request/result, CI result, blocker, handoff, merge, staging verification), update the relevant board row and canonical docs in the same PR/branch as the change where practical, or immediately in a focused docs-only PR. Never leave the board describing a previous owner, SHA, review gate, migration version, CI state or blocker. If no source code changes, still update the docs/board when the task changes project status. The person performing the work owns the update; coordinator checks consistency.
+- One focused commit per concern; read the file first and use current SHA. No broad rewrites or mass formatting.
+- Migrations: repository migration first, review and CI replay, DB_CONTRACT change log. No undocumented DB changes. Versions and test numbers come from the migration register on `TEAM_BOARD.md`.
+- **Staging database writes require explicit owner authorization and the authorized manual staging workflow dispatch.** Merge, CI green, reviewer sign-off, or backend ownership alone does not authorize applying a migration or writing fixtures/provisioning data. Record authorization and evidence. Production `zpgasfweaixwsktlueje`, `main`, releases/deployments and real users/data remain owner-controlled; no production action without explicit owner approval.
+- Everneed-staging (`vjiadqygpyebpisxslbx`) is the only test environment; no staging write is permitted until the owner explicitly authorizes it.
+- Never commit secrets, private keys, keystores, service-role keys or test passwords. Narrow exception: the owner explicitly authorized the existing disposable staging QA fixture file `docs/WORKFLOW/staging-qa-credentials.json` for public-repository QA use (PR #97). Do not add credentials to any other file, duplicate them in comments/logs/screenshots, or use the fixture credentials against production. Treat all other secrets and credentials as prohibited.
 
-## Branches and release flow
-| Branch | Purpose |
-|---|---|
-| `web-portal` | The single development and integration branch for **both the app and website**. All developers and AIs edit, test and confirm work here. |
-| `main` | The reviewed release/production branch. It receives confirmed changes from `web-portal` through pull requests. Cloudflare Pages production deploys from `main`. |
+## 2. Team and review model
+**Active contributors:** Claude 1-9 (frontend specialists), **Claude 10** (master planner and coordinator; also integrator), **Codex 1** and **Codex 2** (full-stack contributors; Codex 2 is also an integrator). Claude 10 and Codex 2 share reviewing, integration decisions and merging. Nobody overrides owner decisions.
 
-There is one codebase and one shared project workflow: the app and website are both maintained in this repository and on `web-portal`, then included together in `main`. Do not create or use a separate app-development branch.
+**Frontend agents (Claude 1-9)** build all web/app frontend lanes. They must not edit `supabase/`, invent backend contracts or write backend logic; they submit a structured backend request and wait for a contract.
 
-### Required release cycle
-1. Claim a task in `WEBSITE_TRACKER.md` and work only on `web-portal`.
-2. Run relevant checks and build the app/site preview from `web-portal`.
-3. Confirm the change against the real database where applicable; request owner confirmation for user-visible or account-sensitive changes.
-4. Update the tracker with evidence, commit SHA and any remaining limitations.
-5. Open a pull request from `web-portal` into `main`.
-6. Merge only after required CI checks pass and the change is confirmed. Cloudflare production deploys from `main`.
-7. If a production hotfix is made on `main`, open a PR from `main` back into `web-portal` so the development branch does not lose it.
+**Codex 1 and Codex 2** have equal technical scope: either may own or contribute to frontend, backend, database/schema, migrations, RLS, RPC, Edge Functions, payment/finance/order/logistics domain rules, server permissions, CI, test design, staging QA, contracts, security review, debugging, integration and merge tasks. Neither is database-restricted or frontend-only. Coordinate claims and ownership on the board to avoid duplication. Backend deliveries are handoff-ready with tests.
 
-Never claim the branches are identical unless their commit histories confirm it. They are expected to differ between releases.
+**Review and merge rules**
+1. The author of a PR never approves or merges it. A different contributor reviews and writes `Reviewed by: <name>` in a PR comment. A comment that says a review was performed is not a formal GitHub approval; record the actual review state and exact reviewed head.
+2. Claude 1-9 PRs: reviewed by Claude 10 or Codex 2. Codex 1 PRs: Codex 2 reviews, and Claude 10 checks frontend fit where the UI reads it. Codex 2 PRs: Codex 1 for backend, Claude 10 otherwise. Claude 10 PRs: Codex 2.
+3. Merge only when required checks are green on the current head, the branch is up to date, no blocking review thread is open, the PR description matches the diff, and migration PRs carry `Applied to staging: YES/NO — version(s)`.
+4. One merge at a time. The integrator announces `Merging #N`, merges, then updates the next branch. Stacked PRs and shared files are coordinated on the board to prevent conflicts.
+5. Record claims, reviewers, decisions, merge SHAs and evidence on `TEAM_BOARD.md`. Keep PR-specific live SHA/check state linked to GitHub; use dated historical checkpoints in docs rather than embedding a self-referential current head.
+6. **Identity limitation / formal gate:** all contributors may share the `Connexa-hub` GitHub identity. GitHub will reject a formal approval by the PR author, even when a different agent/session performed the technical review. In that case, do not claim the review gate is satisfied by a comment or by an approval on an earlier SHA. A different GitHub identity must review the exact current head, or the owner must explicitly change the reviewer/gate policy. If only documentation changed after a prior code approval, record the prior approval SHA and prove the intervening diff is docs-only; do not silently relabel it as approval of the new head. Separate identities per integrator remain the owner's follow-up.
 
-## Statuses
-| Status | Meaning |
-|---|---|
-| `TODO` | Not started, unclaimed. |
-| `IN PROGRESS` | Claimed. Has an owner and a branch. |
-| `PARTIAL` | Some of it works. The notes say exactly what is missing. |
-| `BLOCKED` | Cannot continue. The notes say what is needed and from whom. |
-| `NEEDS OWNER` | Only the owner can do it (dashboard setting, secret, account). |
-| `DONE` | Verified, with the commit that finished it. |
+## 3. Standards
+- Backend is authority. UI gating is not security. Deny by default; check live membership, resource ownership/scope, permission and state at each protected server operation.
+- Platform and store planes are isolated; logistics contexts are explicitly scoped. Roles are bundles of canonical permission keys. Unknown keys, scope mismatch and revoked/expired grants fail closed.
+- No fake metrics, money, permissions, order states or ETA. Mock data must be isolated and clearly labelled.
+- Shared contracts/components/config live in `shared/`; use adapters rather than duplicate auth, data, native, payment, storage, messaging and maps integrations.
+- Keep low/mid Android/WebView support, 360–412px layouts, low data, accessible contrast and 44px touch targets. Verify desktop as well. Eager bundle budget is enforced by CI.
+- Native/web session is unified; one refresh lock and logout propagation. Build-stamped environment only; no hostname inference for native builds. Staging artifacts must never contain production project reference.
 
-## Before you push (checklist)
-- [ ] I pulled and read the files I changed in this session.
-- [ ] Every script I touched passes `node --check` (CI also does this).
-- [ ] All user text is escaped (`Core.esc`) before it goes into `innerHTML`.
-- [ ] The website works at 360px wide and at desktop width; the Android app build/install and key flows are checked where relevant. No sideways scroll.
-- [ ] It works in light, dark and AMOLED.
-- [ ] If it talks to the database, the call is listed in `DB_CONTRACT.md` and RLS lets the right role do it.
-- [ ] The tracker row is updated.
+## 4. Completion and release
+A task is DONE only after tests and evidence, CI, mobile/desktop checks where relevant, real staging behavior verified, tracker/board updated with commit and limitations. For backend: migration replay, SQL/RLS regression, staging result and DB_CONTRACT update. For frontend: true loading/empty/error/success states, API contracts, accessibility/responsive evidence.
+Release: PR `web-portal → main`, reviewed CI and owner approval. Update tracker. No direct deploy claims unless verified.
 
-## Do not
-- Do not commit secrets, keystores or service-role keys. The anon key in `shared/config.js` is public by design; nothing else is.
-- Do not add a build tool or framework without the owner agreeing.
-- Do not delete or rename another AI's files without a tracker row explaining why.
-- Do not add a Content-Security-Policy yet. The site uses inline scripts and would go blank.
-
-## If something breaks on the live site
-The site has a boot screen (`web/assets/js/boot.js`). It prints the failing file and line. Fix that file only, push, and add a row to the tracker under `Foundation` describing what happened.
+## 5. Handoffs
+Use concise docs: **Summary; owner/lane; files; contract/version (inputs/outputs, permissions/scopes, states/errors); mock vs live; tests/evidence; gaps/risks; requested next action.** Update the board, tracker and contract, not a separate long-lived narrative report. Every handoff must state the exact head SHA, base SHA, review state (including reviewer identity and reviewed SHA), exact-head CI results, unresolved threads, staging/production actions (or explicitly none), next owner and next action. If any field changes, update the canonical record before handing work to another agent.
+Claude 10 moderates conflicts using accepted contracts and records owner decisions. If a standard needs change, propose it with rationale; do not silently diverge.
