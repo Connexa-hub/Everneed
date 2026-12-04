@@ -21,7 +21,7 @@
   function money(o,n){var v=n==null?o.total:n;if(!o.currency||o.currency==="NGN")return C.money(v);var x=Number(v||0);try{x=x.toLocaleString()}catch(e){}return o.currency+" "+x}
   function head(sub){return'<h1 class="ds-title">Orders</h1>'+(sub?'<p class="ds-sub">'+esc(sub)+"</p>":"")}
   function back(){return'<p><a class="ds-btn s o" href="/admin/orders">All orders</a></p>'}
-  function fact(v,l){return v===""||v==null?"":'<div class="ds-fact"><b>'+esc(v)+"</b><small>"+esc(l)+"</small></div>"}
+  function fact(v,l){return v===""||v==null?"":'<div class="ds-fact"><b style="overflow-wrap:anywhere">'+esc(v)+'</b><small style="overflow-wrap:anywhere">'+esc(l)+"</small></div>"}
   function payChip(o){var m=PAY[o.payment_status]||[words(o.payment_status),"","clock"];return D.chip(m[0],m[1],m[2])}
   function statChip(o){var s=o.status;return D.chip(words(s),s==="cancelled"||s==="disputed"?"bad":s==="delivered"?"ok":"info",s==="cancelled"?"errc":s==="delivered"?"okc":"truck")}
 
@@ -49,9 +49,10 @@
 
   /* ---- list ---- */
   var CHIPS=[["all","All"],["action","Needs action"],["unpaid","Unpaid"],["paid","Paid"],["issues","Disputed"],["cancelled","Cancelled"]];
+  /* The row wraps: when there is no room beside the text (360 px) the status and amount drop to their own line, so an order id never breaks across lines. */
   function row(o,by){
     var p=by[o.user_id]||{},b=p.name||p.email||"";
-    return'<div data-k="'+kinds(o)+'" data-n="'+esc((o.id+" "+b+" "+(p.email||"")).toLowerCase())+'"><a class="ds-row" href="/admin/orders/'+enc(o.id)+'"><span class="ds-ico">'+D.icon("receipt",20)+'</span><span class="ds-grow"><b>'+esc(o.id)+"</b><small>"+esc([b,ago(o.at)].filter(Boolean).join(" · "))+'</small></span><span class="ds-end">'+(o.status==="cancelled"?statChip(o):payChip(o))+"<b>"+esc(money(o))+"</b></span></a></div>";
+    return'<div data-k="'+kinds(o)+'" data-n="'+esc((o.id+" "+b+" "+(p.email||"")).toLowerCase())+'"><a class="ds-row" style="flex-wrap:wrap" href="/admin/orders/'+enc(o.id)+'"><span class="ds-ico">'+D.icon("receipt",20)+'</span><span class="ds-grow" style="min-width:10.5rem"><b>'+esc(o.id)+"</b><small>"+esc([b,ago(o.at)].filter(Boolean).join(" · "))+'</small></span><span class="ds-end" style="margin-left:auto">'+(o.status==="cancelled"||o.status==="disputed"?statChip(o):payChip(o))+"<b>"+esc(money(o))+"</b></span></a></div>";
   }
   function list(){
     return Supa.get("orders?select=id,user_id,total,currency,status,payment_status,at&order=at.desc&limit="+LIMIT).then(function(rows){
@@ -109,7 +110,7 @@
         return stp.then(function(st){
           var nm={};(st||[]).forEach(function(s){nm[s.id]=s.name});
           return head()+back()
-            +'<article class="ds-card"><div class="ds-top"><h2 class="ds-name">Order '+esc(o.id)+'</h2><div class="ds-chips">'+payChip(o)+statChip(o)+"</div></div>"
+            +'<article class="ds-card"><div class="ds-top"><h2 class="ds-name">Order '+esc(o.id)+'</h2><div class="ds-chips">'+payChip(o)+(o.status!==o.payment_status?statChip(o):"")+"</div></div>"
             +'<p class="ds-meta">'+esc([pr.name||pr.email,when(o.at)].filter(Boolean).join(" · "))+"</p>"
             +'<div class="ds-facts">'+fact(money(o),"Total")+(Number(o.delivery_fee)>0?fact(money(o,o.delivery_fee),"Delivery fee"):"")+(Number(o.discount)>0?fact("-"+money(o,o.discount),o.coupon?"Discount ("+o.coupon+")":"Discount"):"")+fact(o.pm?words(o.pm):"","Payment method")+fact(o.route?words(o.route):"","Delivery route")+fact(when(o.paid_at),"Paid")+fact(when(o.received_at),"Received by buyer")+"</div></article>"
             +((o.ref||o.payment_note)?'<div class="ds-h"><h2>What the buyer reported</h2><small>Typed by the buyer. Not verified.</small></div><div class="ds-facts">'+fact(o.ref,"Reference")+fact(o.payment_note,"Note")+"</div>":"")
