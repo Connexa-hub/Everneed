@@ -1,4 +1,5 @@
 /* Loads heavy or preview-only screens on demand so the first load stays small. Placed where ds-editor.js used to be in index.html.
+   - upload.js (the photo uploader, EVUpload): loaded together with ds-editor.js and settings.js, the only screens that upload photos (about 3.5 KB gzipped).
    - ds-editor.js: only when a product editor page (/portal/product/…) opens (about 8 KB gzipped).
    - settings.js: only when a store settings page (/portal/settings/…) opens (about 10 KB gzipped).
    - ds-notifications.js: only when the notifications page (/portal/notifications) opens.
@@ -14,7 +15,8 @@
   proto(); /* read the flag once at load, before the router rewrites the address */
   function load(f){
     if(got[f])return Promise.resolve();if(pend[f])return pend[f];
-    return pend[f]=new Promise(function(ok,no){var s=document.createElement("script");s.src=base+f;s.onload=function(){got[f]=1;ok()};s.onerror=function(){delete pend[f];no(new Error(f))};document.head.appendChild(s)});
+    var deps=(DEPS[f]||[]).filter(function(d){return!got[d]}).map(load);
+    return pend[f]=Promise.all(deps).catch(function(){}).then(function(){return new Promise(function(ok,no){var s=document.createElement("script");s.src=base+f;s.onload=function(){got[f]=1;ok()};s.onerror=function(){delete pend[f];no(new Error(f))};document.head.appendChild(s)})});
   }
   function need(kind,p){
     if(!p)return"";
@@ -23,6 +25,7 @@
     if(kind==="admin"&&proto()){if(p[0]==="staff")return"ds-team.js";if(p[0]==="dispatch")return"ds-dispatch.js"}
     return"";
   }
+  var DEPS={"ds-editor.js":["upload.js"],"settings.js":["upload.js"]}; /* files that must be present before these run */
   ["portal","admin"].forEach(function(k){
     var old=C.V[k];if(!old)return;
     C.V[k]=function(p){
