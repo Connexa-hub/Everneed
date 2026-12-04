@@ -56,6 +56,9 @@ const dget=(order,extra)=>p=>p.startsWith('orders?select=id,user_id,total,curren
  await t('list: a cancelled order shows as cancelled, not as awaiting its old payment state',async()=>{
    const x=boot({get:p=>p.startsWith('orders?')?[ORD({id:'EN-4',status:'cancelled',payment_status:'awaiting_transfer'})]:[]});const h=(await x.V.admin(['orders'])).html;
    assert(h.includes('<chip bad>cancelled</chip>')&&!h.includes('Awaiting bank transfer'))});
+ await t('list: a disputed order shows as disputed, not as paid; the row can wrap so ids never break at 360 px',async()=>{
+   const x=boot({get:p=>p.startsWith('orders?')?[ORD({id:'EN-5',status:'disputed',payment_status:'paid'})]:[]});const h=(await x.V.admin(['orders'])).html;
+   assert(h.includes('<chip bad>disputed</chip>')&&!h.includes('<chip ok>Paid</chip>')&&h.includes('class="ds-row" style="flex-wrap:wrap"'))});
  await t('list: says when only the latest 100 are shown; empty and failure states are honest',async()=>{
    const many=Array.from({length:100},(_,i)=>ORD({id:'E'+i}));let x=boot({get:p=>p.startsWith('orders?')?many:[]});let h=(await x.V.admin(['orders'])).html;assert(h.includes('The latest 100 orders')&&h.includes('backend request (B3)'));
    x=boot({get:p=>p.startsWith('orders?')?[]:[]});h=(await x.V.admin(['orders'])).html;assert(h.includes('No orders yet')&&!h.includes('ds-ordfilt'));
@@ -64,6 +67,9 @@ const dget=(order,extra)=>p=>p.startsWith('orders?select=id,user_id,total,curren
  // ---------- detail: which actions exist ----------
  const page=async(order,extra)=>{const x=boot({get:dget(order,extra)});const r=await x.V.admin(['orders',order.id]);return{x,h:r.html}};
  await t('detail: a reported bank transfer can be confirmed and cancelled',async()=>{const {h}=await page(ORD());assert(h.includes('data-act="ds-ord-confirm"')&&h.includes('data-act="ds-ord-cancel"')&&h.includes('Only confirm once the money is in'))});
+ await t('detail: the order-status chip appears only when it differs from the payment state',async()=>{
+   let r=await page(ORD());assert((r.h.match(/<chip /g)||[]).length===1,'reported transfer: one chip, not two');
+   r=await page(ORD({status:'disputed',payment_status:'paid'}));assert(r.h.includes('<chip ok>Paid</chip>')&&r.h.includes('<chip bad>disputed</chip>'))});
  await t('detail: a card order awaiting payment cannot be confirmed by staff (the provider confirms it)',async()=>{const {h}=await page(ORD({status:'awaiting_payment',payment_status:'awaiting_payment',pm:'card'}));
    assert(!h.includes('ds-ord-confirm')&&h.includes('Card payments are confirmed by the payment provider')&&h.includes('data-act="ds-ord-cancel"'))});
  await t('detail: a paid order shows no Confirm or Cancel control at all, only the reason',async()=>{const {h}=await page(ORD({status:'paid',payment_status:'paid'}));
