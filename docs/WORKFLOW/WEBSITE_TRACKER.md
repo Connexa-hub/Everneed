@@ -1,15 +1,16 @@
-# Current coordination checkpoint — 2 Dec 2026
+# Current coordination checkpoint — 3 Dec 2026
 
 **Current contributor model:** Claude 1–9 frontend specialists, Claude 10 coordinator/integrator, Codex 1 and Codex 2 equal full-stack contributors/integrators.
 
-- #91 B1.5 merged to `web-portal` at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; Codex 2 formal approval and required CI were exact-head. Migration remains NOT applied; no QA identities or roles were provisioned.
-- #100 TEAM_BOARD correction merged at `c55ca45198953abaf9f9b793234750829dbb5bb0`; fresh formal Codex 2 approval `6143365872`, exact-head CI green, 13 ahead / 0 behind before merge.
-- #102 eight-file coordination update is synchronized with #100's merge at `c55ca45198953abaf9f9b793234750829dbb5bb0`; exact-head CI is a merge condition and live PR checks are authoritative for current status; one formal Codex 2 review remains.
-- #103 restores 26 exact staging-ledger sources; 23 byte-identical, two final-newline-only differences, PAY-01 executable SQL equivalent after removing comments/outer transaction wrapper. The 88-file manifest includes B1.5 migration and test 059. Exact-head `558e17fa5d9d8d144e320a19df829019903fc1be` now passes Install and test, Database tests (clean replay and restored SQL suite), Names and order and Cloudflare Pages after a retry for a transient Docker port collision; APK/CodeRabbit skipped. Branch must sync after #102.
-- CX-04 `supabase_admin` defaults retain 16 client default ACL entries because postgres is not a member of that superuser role. Keep this as a privileged owner decision; do not claim it fixed or bypass with grants.
-- No staging apply, workflow dispatch, QA provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain owner-controlled.
+- #91 B1.5 merged at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; migration remains NOT applied; provisioner not invoked.
+- #103 head `27aa8674d17686837aa53e31cab4163a481b6c64`; six original inline findings remain unresolved. Source CI is green (Install/Database `46948411019`, migration-order `46948410890`, Web `46947538840`), but no exact-current-head formal approval or end-to-end completion.
+- #106 is the canonical variant backend PR at `1159e1cd018789b84c5448ebb8e44a2a7b9c26e1`: Codex 2 APPROVE `6158298760`, Install/Database PASS `46959578351`, migration-order PASS `46959578150`. Variant cancellation restores stock once. #119 is closed unmerged/superseded. Buyer variant selection and `variant_id` propagation through cart/checkout/Paystack remain frontend blockers.
+- #107 and #110 remain on their previously approved source heads; neither approval nor source CI validates the combined current #103 integration. #116/#117 remain open.
+- #115–#118 are refreshed and GitHub currently reports mergeable. Proposed synthetic merge results: #115 `630b4436ccd9cb3cb3b431ccf4f63dc09fb55dc0`; #116 `e3ad530c2175c2cbe7d8e8fb40ddba0ad64a162f`; #117 `e9e984c4be174e079bbf3895d4ff2bd580c56707`; #118 `631af9e8c6ceb71c3fd973a62f24174ae9f4e3d2`. All four exact SHAs currently have zero workflow runs/status contexts and no formal sync-PR reviews. Not merge-ready.
+- #112 CX-04 current head `946c6fc64a09382aa1406225649338e5373a3a9a` includes global-default ACL fail-closed checks and rollback-only detection. Older formal review states are anchored to a previous head; current head only shows Android build PASS `47159628518`. Install/Database + migration-order and fresh independent review remain missing. No privileged SQL execution.
+- No staging apply, workflow dispatch, privileged SQL, provisioning, role grants, fixture/order/stock/payment writes or production actions occurred. `main` and production remain untouched.
 
-**Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change.
+**Synchronization rule:** each contributor updates their own board row and affected canonical docs on every meaningful status change. Exact-head review/CI evidence must not be carried forward to a later SHA.
 
 ---
 
