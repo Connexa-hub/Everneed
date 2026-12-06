@@ -1,6 +1,11 @@
--- 023 managed category catalogue checks.
-begin;
-select ok((select count(*)>=20 from public.collections),'seller catalogue has at least twenty managed categories');
-select ok((select count(*)=count(distinct name) from public.collections),'category names are unique');
-select ok((select count(*)=0 from public.collections where name='' or icon is null or icon=''),'seeded categories have names and icons');
-rollback;
+-- 023: managed seller category catalogue integrity checks.
+do $$
+begin
+  if (select count(*) from public.collections)<20 then raise exception 'FAIL: fewer than twenty managed categories'; end if;
+  if (select count(*) from public.collections)<>(select count(distinct name) from public.collections) then
+    raise exception 'FAIL: category names are not unique';
+  end if;
+  if exists(select 1 from public.collections where name='' or icon is null or icon='') then
+    raise exception 'FAIL: category names/icons must be populated';
+  end if;
+end $$;
