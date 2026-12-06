@@ -35,6 +35,20 @@ let axeSource = null;
 try { axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch {}
 if (!axeSource && flag('--require-axe')) { console.error('FAIL axe-core is required (--require-axe) but not installed'); process.exit(2); }
 
+// Fixture for the admin disputes page (the real CX-01 staging dispute, read-only). Answers GET /rest/v1/<table> on the routes that carry it.
+const DISPUTE_FIXTURE = {
+  disputes: [{ id: '4d095dbf-de88-4f41-b73e-ba82dfaa1be9', order_id: '10032bae-47e7-4901-91ec-305d57d39db2', seller_order_id: '3470710b-67ff-452d-8d95-1255334e17d7',
+    opened_by: 'b1eb7804-30d2-4aaf-b580-688cd8a77b2c', reason: 'CX-01 QA dispute fixture: damaged item reported at hub', status: 'open',
+    created_at: '2026-11-27T12:31:01.636216+00:00', resolved_at: null, resolution: null, resolved_by: null }],
+  seller_orders: [{ id: '3470710b-67ff-452d-8d95-1255334e17d7', store_id: '382b0000-0000-4000-8000-000000000001', status: 'issue', subtotal: 30000 }],
+  stores: [{ id: '382b0000-0000-4000-8000-000000000001', name: 'Shopflow' }],
+  profiles: [{ id: 'b1eb7804-30d2-4aaf-b580-688cd8a77b2c', name: 'QA Customer', email: 'qa-customer@everneed.test', phone: null }],
+  orders: [{ id: '10032bae-47e7-4901-91ec-305d57d39db2', ref: null, total: 31000, status: 'preparing', payment_status: 'partially_refunded' }],
+  refunds: [{ id: 'r1', amount: 1000, status: 'processed', reason: 'CX01 staging simulated refund test', created_at: '2026-11-27T12:37:23Z' }],
+  conversations: [],
+  audit_log: [],
+};
+
 // Public routes from the router in web/assets/js/core.js, plus the not-found screen.
 const ROUTES = [
   { path: '/', name: 'home' },
@@ -47,6 +61,10 @@ const ROUTES = [
   { path: '/no-such-page', name: 'not-found', expectText: 'Page not found' },
   // Signed-in shells. `as` picks the stubbed session (see SESSIONS); every Supabase call is still stubbed.
   { path: '/admin', name: 'admin-home', as: 'admin' },
+  { path: '/admin/hub', name: 'admin-hub', as: 'admin' },
+  { path: '/admin/disputes', name: 'admin-disputes-empty', as: 'admin' },
+  { path: '/admin/disputes', name: 'admin-disputes', as: 'admin', stub: DISPUTE_FIXTURE },
+  { path: '/admin/disputes/4d095dbf-de88-4f41-b73e-ba82dfaa1be9', name: 'admin-dispute-case', as: 'admin', stub: DISPUTE_FIXTURE },
   { path: '/portal', name: 'seller-home', as: 'seller' },
   { path: '/portal/products', name: 'seller-products', as: 'seller' },
   { path: '/portal/orders', name: 'seller-orders', as: 'seller' },
@@ -106,6 +124,9 @@ for (const { route, w: VW } of PLAN) {
       if (sess && u.pathname.endsWith('/rest/v1/profiles') && u.searchParams.get('id') === 'eq.' + sess.uid) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: sess.uid, ...sess.profile }]) });
       if (sess && sess.store && u.pathname.endsWith('/rest/v1/stores') && u.searchParams.get('owner_id') === 'eq.' + sess.uid) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([sess.store]) });
       if (u.pathname.endsWith('/rpc/my_access')) return rt.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Could not find the function public.my_access' }) }); // not on staging yet
+      // Optional per-route fixture rows: route.stub = { <table>: [rows] } answers GET /rest/v1/<table> (never writes anywhere).
+      const table = (u.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
+      if (route.stub && table && route.stub[table]) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(route.stub[table]) });
       const body = u.pathname.includes('/rest/v1/rpc/') ? 'null' : u.pathname.includes('/rest/v1/') ? '[]' : '{}';
       return rt.fulfill({ status: u.pathname.includes('/auth/v1/') ? 400 : 200, contentType: 'application/json', body });
     }
@@ -121,8 +142,8 @@ for (const { route, w: VW } of PLAN) {
     const vis = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
     const small = [...document.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=tab]')]
       .filter(vis).filter((el) => { const b = el.getBoundingClientRect(); return b.width < 44 || b.height < 44; })
-      .map((el) => (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '')));
-    return { rootText: root ? root.innerText.trim().length : -1, text: document.body.innerText.slice(0, 4000), shellTabs: !!document.querySelector('.ax-tabs, .ax-rail'), scrollW: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), small };
+      .map((el) => { const b = el.getBoundingClientRect(); const sel = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''); return { sel, cls: typeof el.className === 'string' ? el.className.trim() : '', w: Math.round(b.width), h: Math.round(b.height), text: (el.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.value || '').trim().slice(0, 30), type: el.getAttribute('type') || '' }; });
+    return { rootText: root ? root.innerText.trim().length : -1, text: document.body.innerText.slice(0, 4000), shellTabs: !!document.querySelector('.ax-tabs, .ax-rail'), scrollW: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), small: small.map((x) => x.sel), smallDetail: small };
   });
   if (sess) {
     // The stubbed session must actually be in effect: a redirect (to sign-in or the account page) or the no-store setup screen means it was not.
@@ -138,6 +159,7 @@ for (const { route, w: VW } of PLAN) {
   if (/couldn[’']t load this page/i.test(m.text)) fail(r, 'boot diagnostics overlay shown ("Everneed couldn’t load this page"): ' + (m.text.match(/\[load\][^\n]*\n?[^\n]*/) || [''])[0].slice(0, 160));
   if (m.scrollW > VW + 1) fail(r, 'horizontal overflow at ' + VW + ' px: content is ' + m.scrollW + ' px wide');
   r.touchSmall = m.small.length;
+  if (primary) r.touchDetail = m.smallDetail;
   r.touchSample = [...new Set(m.small)].slice(0, 6);
 
   if (axeSource && primary) {
