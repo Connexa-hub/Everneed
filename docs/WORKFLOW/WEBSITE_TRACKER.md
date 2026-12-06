@@ -2,7 +2,7 @@
 
 **Current contributor model:** Claude 1–9 frontend specialists, Claude 10 coordinator/integrator, Codex 1 and Codex 2 equal full-stack contributors/integrators.
 
-- **CX-12 / PR #93 (canonical; #94 closed unmerged):** Claude 10's test-020 semantic correction is on feature head `e4b9a6d8e1a5971b9790168567f62e0e42be003a`. Codex 2 is synchronizing current `web-portal` head `f05b50ba622a0a7257b1162a1f3de025e4aee987` with a normal two-parent merge commit. Keep #93 draft; Install and test, Database tests and clean-replay legacy regression checks must pass on the synchronized head before independent re-review. No staging writes or migration application.
+- **CX-12 / PR #93 (canonical; #94 closed unmerged):** current head `6621cb60e65a2b1f2c486e2b064554f028509ecb` contains a normal two-parent merge of `web-portal` head `f05b50ba622a0a7257b1162a1f3de025e4aee987` into the prior feature head `e4b9a6d8e1a5971b9790168567f62e0e42be003a`; #93 is 0 behind and GitHub reports mergeable. Exact-head Install and test + Database tests run `47637211931` PASS; clean-replay legacy regression run `47637211977` PASS for 019–023, 026 and 035, including corrected test 020. Postgres accepted the regex/regexp_replace syntax. PR remains draft pending independent exact-head review; no staging writes or migration application.
 
 - #91 B1.5 merged to `web-portal` at `3672dac4a61000b4011fd3d4cb186b5ec8896d8b`; Codex 2 formal approval and required CI were exact-head. Migration remains NOT applied; no QA identities or roles were provisioned.
 - #100 TEAM_BOARD correction merged at `c55ca45198953abaf9f9b793234750829dbb5bb0`; fresh formal Codex 2 approval `6143365872`, exact-head CI green, 13 ahead / 0 behind before merge.
