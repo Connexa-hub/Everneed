@@ -42,6 +42,7 @@ const ROUTES = [
   { path: '/how-it-works', name: 'how-it-works' },
   { path: '/sell', name: 'sell' },
   { path: '/help', name: 'help' },
+  { path: '/shop', name: 'shop' }, // WEB-M10 app handoff page: lazy-loaded, so networkidle waits for it; its copy changes once the app is published
   { path: '/sign-in', name: 'sign-in' },
   { path: '/create-account', name: 'create-account' },
   { path: '/no-such-page', name: 'not-found', expectText: 'Page not found' },
