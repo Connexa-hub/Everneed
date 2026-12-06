@@ -1,0 +1,4 @@
+# Migration versions that may be inserted BEFORE the latest existing migration.
+# Used only for reviewed history restoration (re-adding migrations that are already applied in the live history).
+# One 14-digit version per line; '#' starts a comment. Every entry must be justified in the PR that adds it.
+# Leave this file empty of versions for ordinary work: new migrations sort after the latest existing one.
