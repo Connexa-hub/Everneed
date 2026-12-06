@@ -122,5 +122,10 @@ function seller(o){
    const y=seller({});y.V.inbox=()=>({layout:'admin',html:note+'<div class="ibx"></div>'});vm.runInContext(J('ds-seller.js'),y.ctx);
    assert((await y.V.inbox([])).html.includes('class="note"'))});
 
+ await t('orders: a hub "issue" order shows as Needs attention, counts as in progress, and says what happens next (real staging fixture status)',async()=>{
+   const orig={layout:'portal',title:'Dashboard',active:'portal',html:'x'};
+   const r=await seller({orders:[{id:'o1',order_id:'x1',status:'issue',route:'hub',subtotal:30000,earning:27000,commission:3000,created_at:'2026-11-27T12:00:00Z',customer_name:'Everneed',customer_city:'Ikeja',items:[]}],orig}).V.portal(['orders']);
+   assert(r.html.includes('Needs attention'));assert(!/>issue</.test(r.html));assert(r.html.includes('data-g="active"'));assert(!r.html.includes('data-g="closed"'))});
+
  console.log(`${pass} passed, ${fail} failed`);
 })();
