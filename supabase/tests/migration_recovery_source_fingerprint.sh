@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Immutable source-byte fingerprints for the 26 migrations restored from staging history.
+# Values are Git blob SHAs captured from the canonical restored branch after source reconciliation.
+set -euo pipefail
+
+check_blob() {
+  local expected="$1"
+  local file="$2"
+  if [[ ! -f "$file" ]]; then
+    echo "::error file=$file::Recovered migration source is missing"
+    exit 1
+  fi
+  local actual
+  actual="$(git hash-object "$file")"
+  if [[ "$actual" != "$expected" ]]; then
+    echo "::error file=$file::Historical migration source changed; expected Git blob $expected, found $actual"
+    exit 1
+  fi
+}
+
+check_blob 3a6056900fe3c75f54eadc8cd91aa838e751a7e3 supabase/migrations/20261119141116_20261119042700_variant_checkout_inventory.sql
+check_blob 7e6dedd53e06eefef81b207066cb4764e8e442ec supabase/migrations/20261119141117_20261119042710_official_store_live_entitlement_bypass.sql
+check_blob 9a3328a3f5bd1d0c9f0f270a515e4a5873a873a3 supabase/migrations/20261119141119_20261119122500_seller_product_quota_guard_security_definer.sql
+check_blob 209b3917ef02fa3788f0216c16dd2b6029771f0a supabase/migrations/20261119141121_20261119124500_products_guard_preserve_caller_role.sql
+check_blob 700c18f213123602f69acbcbdf5467e664d98e10 supabase/migrations/20261119141123_20261119125500_restore_seller_plan_catalog_read_grants.sql
+check_blob 99b6116c78ac73923f945c54451a780e94d087f6 supabase/migrations/20261119141124_20261119130500_revoke_anonymous_category_schema_rpc.sql
+check_blob 9515979e5bb37af87b94733707e76628451d4914 supabase/migrations/20261119145018_finance_journal_input_hardening.sql
+check_blob 4ccff17457cddb675d934d763c05d8dd14af6f5c supabase/migrations/20261119152038_fin02a_allocation_math.sql
+check_blob 6648e97e985b5b7e85a68f4c0eee826bdae0cd50 supabase/migrations/20261119195940_fin02a_offer_funding_controls.sql
+check_blob cbd96b1b994695144da85a2e94c99e045ef11ad2 supabase/migrations/20261120200044_fin02a_funding_audit_events.sql
+check_blob bf5387c0219c7b4f60bfe5ddfdb5b870e47b9f80 supabase/migrations/20261120200326_fin02a_snapshot_v2_storage.sql
+check_blob aa3ef1037073707abb5140dc12f4120583d293dd supabase/migrations/20261120200436_fin02a_store_totals_validation.sql
+check_blob b5c948ed89b4e83b5e31be6dfe9165c948368674 supabase/migrations/20261120200530_fin02a_rpc_acl_tightening.sql
+check_blob d86ad1948e0dd35b49a552bbe84b7c8ecc99422d supabase/migrations/20261120200620_fin02a_consent_audit_actor.sql
+check_blob ea9e9cc2f454df12ffcff4a82dfa8ae25e8a7d4c supabase/migrations/20261120203848_fin02a_snapshot_builder_checkout_integration.sql
+check_blob 05e9c692bfd7d3f4264ad84b48a9e4de65cf2678 supabase/migrations/20261120204156_fin02a_campaign_reservation_lifecycle.sql
+check_blob b488dead39d743ccf8997a13b2171e872f5d9fcd supabase/migrations/20261120204331_fin02a_snapshot_quote_identity_guard.sql
+check_blob 10e96c684cdfc66dde14e19daf54851de522b48e supabase/migrations/20261120204701_fin02a_card_checkout_wrapper_scope.sql
+check_blob ab2087c6af62c31d166143c64b5460c58fe4c876 supabase/migrations/20261122081311_fin02a_unpaid_checkout_expiry_worker.sql
+check_blob f271dec845b89fcfbf8196dfdc9b4d0d2074a8b1 supabase/migrations/20261122140408_fin03_verified_payment_journal_posting.sql
+check_blob b411c9e93dec80ae58717e514379242f49885407 supabase/migrations/20261127110139_cx04_public_table_privilege_trim.sql
+check_blob 5e44afb9341c19a49244f9f01cbb030226758413 supabase/migrations/20261127123323_cx01_hub_issue_dispatch_guard_fix.sql
+check_blob 0f47aac1bcefa642e62bdde6df85fb94408a0253 supabase/migrations/20261128053053_payment_manual_confirm_and_cancel_guards.sql
+check_blob ea20363a9518dd58d047cff0c6b570a55efbadea supabase/migrations/20261128060205_admin_order_directory_rpc.sql
+check_blob ee9f793240971a08323954568ebf2810764814fe supabase/migrations/20261128060320_admin_order_directory_total_count_fix.sql
+check_blob d23c5048244caa32d2867c256ab121f791e950cd supabase/migrations/20261128060724_admin_order_directory_indexes.sql
+
+echo "PASS: all 26 recovered migration source files match their canonical Git blob fingerprints."
