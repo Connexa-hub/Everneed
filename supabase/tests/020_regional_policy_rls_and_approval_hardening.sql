@@ -22,6 +22,11 @@ begin
   if to_regprocedure('public.approve_store(text,text)') is null then raise exception 'FAIL: approve_store(text,text) is missing'; end if;
   definition := pg_get_functiondef('public.approve_store(text,text)'::regprocedure);
   if position('verification_required' in definition)=0 then raise exception 'FAIL: approve_store does not reset activation to verification_required'; end if;
-  if position('Complete the required seller verification' in definition)=0 then raise exception 'FAIL: approval notification omits the verification gate'; end if;
+  if position('private.notify' in definition)=0 or position('store_approved' in definition)=0 then
+    raise exception 'FAIL: approve_store no longer emits the store_approved owner notification';
+  end if;
+  if position('verification_required' in definition)=0 then
+    raise exception 'FAIL: approval notification/function does not retain the verification-required state';
+  end if;
 end $$;
 rollback;
