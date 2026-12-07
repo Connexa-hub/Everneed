@@ -6,7 +6,7 @@
    - Specification fields that are lists get "choose or type your own" sheets.
    - A calmer bottom action bar with a readiness bar.
    The old inputs (#wsn1, #wsv1, #wsn2, #wsv2, vmode radios) stay in the form, hidden, and keep driving workspace.js, so saving is unchanged.
-   Per-variant price, photo and SKU need a backend contract (request R10); the page says so. */
+   Per-variant price, SKU and stock live on /portal/variants/<id> (ds-variants.js); the photo per variant still needs a contract. */
 (function(){
   var C=window.Core,D=window.DS,esc=C.esc,V=C.V,A=C.A,old=V.portal;
   if(!D||!old)return;
@@ -225,10 +225,11 @@
   };
   function decorateEditor(res){
     {
-      var html=res.html,bar=/<div class="actbar">([\s\S]*?)<\/div><\/form>/.exec(html);
+      var html=res.html,pidm=/name="id" value="([^"]+)"/.exec(res.html),pid=pidm?pidm[1]:"",bar=/<div class="actbar">([\s\S]*?)<\/div><\/form>/.exec(html);
       /* variant builder container and the hidden colour map */
       html=html.replace('<div class="card" id="ds-sec-variants"><h3>Variants</h3>','<div class="card ds-vcard" id="ds-sec-variants"><h3>Options and variants</h3><div id="ds-vb" aria-live="polite"></div>'+(D.spOk&&D.spOk()?'<input type="hidden" id="ds-vcol" name="attr_variant_colours" value=""><input type="hidden" name="attrt_variant_colours" value="json">':"")
-        +'<div class="ds-vnote">'+D.icon("lock",16)+"<span>Price, photo and SKU for each variant are not available yet. All variants share the product price and photos.</span></div>");
+        +(pid?'<div class="ds-vnote">'+D.icon("layers",16)+'<span>Need a different price, SKU or stock for a variant? </span><a class="ds-btn s o" href="/portal/variants/'+esc(pid)+'">Manage priced variants</a></div>'
+          :'<div class="ds-vnote">'+D.icon("lock",16)+"<span>Save the product first, then add variants with their own price, SKU and stock.</span></div>"));
       if(bar){
         var rv=/value="review">([^<]*)</.exec(bar[1]),hasDraft=/value="draft"/.test(bar[1]),hasSave=/value="save"/.test(bar[1]),again=rv&&/Resubmit/i.test(rv[1]);
         html=html.replace(bar[0],'<div class="actbar ds-bar"><i class="ds-barp" id="ds-barp" aria-hidden="true"></i><a class="ds-btn g ds-bx" href="/portal/products" aria-label="Cancel and go back">'+D.icon("x",20)+"</a>"
