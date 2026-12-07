@@ -7,6 +7,11 @@ declare
   expected record;
   actual_name text;
   actual_fingerprint text;
+  newline_fingerprint text;
+  concat_fingerprint text;
+  statement_count integer;
+  first_statement_length integer;
+  last_statement_length integer;
 begin
   if to_regclass('supabase_migrations.schema_migrations') is null then
     raise exception 'FAIL: Supabase migration history table is missing';
@@ -42,8 +47,15 @@ begin
       ('20261128060724','admin_order_directory_indexes','7c223121278ccbb470d9bec7abe60444')
     ) as provenance(version,name,fingerprint)
   loop
-    select m.name, md5(array_to_string(m.statements, E'\\n'))
-      into actual_name, actual_fingerprint
+    select m.name,
+           md5(array_to_string(m.statements, E'\\n')),
+           md5(array_to_string(m.statements, E'\n')),
+           md5(array_to_string(m.statements, '')),
+           cardinality(m.statements),
+           length(m.statements[1]),
+           length(m.statements[cardinality(m.statements)])
+      into actual_name, actual_fingerprint, newline_fingerprint, concat_fingerprint,
+           statement_count, first_statement_length, last_statement_length
       from supabase_migrations.schema_migrations m
       where m.version=expected.version;
 
@@ -54,6 +66,9 @@ begin
       raise exception 'FAIL: migration % name mismatch; expected %, found %',expected.version,expected.name,actual_name;
     end if;
     if actual_fingerprint is distinct from expected.fingerprint then
+      raise notice 'Fingerprint diagnostics for %: expected %, literal-backslash-n %, newline %, no-separator %, statement_count %, first_len %, last_len %',
+        expected.version, expected.fingerprint, actual_fingerprint, newline_fingerprint, concat_fingerprint,
+        statement_count, first_statement_length, last_statement_length;
       raise exception 'FAIL: migration % statement fingerprint mismatch; expected %, found %',expected.version,expected.fingerprint,actual_fingerprint;
     end if;
   end loop;
