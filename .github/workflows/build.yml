@@ -51,6 +51,10 @@ jobs:
           deno-version: v2.x
       - name: Type-check payment recovery worker
         run: deno check --config supabase/deno.json supabase/functions/payment-recovery/index.ts
+      - name: Type-check Paystack Edge Function
+        run: deno check --config supabase/deno.json supabase/functions/paystack/index.ts
+      - name: Test Paystack variant checkout pricing
+        run: deno test --config supabase/deno.json supabase/functions/paystack/checkout-pricing_test.ts
       - uses: supabase/setup-cli@v3
         with:
           version: 3.1.0
@@ -137,6 +141,7 @@ jobs:
           DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
           for test_file in \
             supabase/tests/variant_checkout_contract_checks.sql \
+            supabase/tests/variant_checkout_corrective_checks.sql \
             supabase/tests/fin01_journal_input_hardening_checks.sql \
             supabase/tests/fin02a_allocation_math_checks.sql \
             supabase/tests/fin02a_offer_funding_controls_checks.sql \
