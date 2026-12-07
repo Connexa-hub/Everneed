@@ -55,6 +55,8 @@ jobs:
         with:
           version: 3.1.0
       - run: test -f supabase/config.toml || supabase init
+      - name: Recovered migration source blob fingerprints
+        run: bash supabase/tests/migration_recovery_source_fingerprint.sh
       - run: supabase start -x edge-runtime,logflare,vector,imgproxy,studio,realtime,mailpit
       - name: Restored migration identity and staging fingerprint checks
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/migration_recovery_fingerprint_checks.sql
