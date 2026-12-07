@@ -20,7 +20,11 @@ function ed(o){o=o||{};const x=make({});
  await t('editor: variant builder replaces the radio and four inputs (they stay hidden in the form), hidden colour map only when specs loaded',async()=>{
    const r=await ed().V.portal(['product','p1']);
    assert(r.html.includes('id="ds-vb"')&&r.html.includes('Options and variants')&&r.html.includes('name="attr_variant_colours"')&&r.html.includes('value="json"'));
-   assert(r.html.includes('Price, photo and SKU for each variant are not available yet'));
+   assert(r.html.includes('Save the product first, then add variants')||r.html.includes('href="/portal/variants/'));
+   assert(!r.html.includes('/portal/variants/'))});
+ await t('editor: an existing product links to the variant manager; a new product is told to save first',async()=>{
+   const r=await ed({html:EDITOR.replace('id="wsform">','id="wsform"><input type="hidden" name="id" value="p1">')}).V.portal(['product','p1']);
+   assert(r.html.includes('href="/portal/variants/p1"')&&r.html.includes('Manage priced variants')&&!r.html.includes('Save the product first'))
    const q=await ed({spOk:false}).V.portal(['product','p1']);assert(!q.html.includes('attr_variant_colours'),'never sends attributes when specs failed to load')});
  await t('action bar: rectangles, close icon, Save draft and Send for review; no oversized circular buttons',async()=>{
    const r=await ed().V.portal(['product','p1']);
