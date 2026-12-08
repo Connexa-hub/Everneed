@@ -19,14 +19,14 @@ const part=(h,open,close)=>{const a=h.indexOf(open);return h.slice(a,h.indexOf(c
 const labels=h=>[...h.matchAll(/<span>([^<]+)<\/span>/g)].map(m=>m[1]);
 
 (async()=>{
- await t('phone: the tab bar keeps the five existing tabs and adds a More tab; Orders and Hub are not on the bar',async()=>{
+ await t('phone: the tab bar keeps the five existing tabs and adds a More tab; Orders, Hub and Disputes are not on the bar',async()=>{
    const h=boot().shell('admin'),bar=part(h,'<nav class="ax-tabs"','</nav>');
    assert.deepEqual(labels(bar),['Overview','Sellers','Review','Store','Inbox','More']);
    assert(bar.includes('style="--n:6"'),'six columns');assert(!bar.includes('/admin/orders"')||bar.includes('data-act="ds-more"'));
    assert(!/<a href="\/admin\/hub"/.test(bar)&&!/<a href="\/admin\/orders" class/.test(bar),'no direct Orders or Hub tab on the phone bar')});
- await t('desktop rail: lists every section, Orders and Hub before Inbox',async()=>{
+ await t('desktop rail: lists every section, Orders, Hub and Disputes before Inbox',async()=>{
    const h=boot().shell('admin'),rail=part(h,'<aside class="ax-rail"','</aside>');
-   assert.deepEqual(labels(rail),['Overview','Sellers','Review','Store','Orders','Hub','Inbox'])});
+   assert.deepEqual(labels(rail),['Overview','Sellers','Review','Store','Orders','Hub','Disputes','Inbox'])});
  await t('More tab has no href, so neither the router nor the tab-bar busy feedback treats a tap as a navigation; Enter and Space still open it',async()=>{
    const x=boot(),bar=part(x.shell('admin'),'<nav class="ax-tabs"','</nav>'),more=bar.slice(bar.lastIndexOf('<a '));
    assert(more.includes('data-act="ds-more"')&&more.includes('role="button"')&&more.includes('tabindex="0"')&&more.includes('aria-haspopup="dialog"'));
@@ -41,16 +41,16 @@ const labels=h=>[...h.matchAll(/<span>([^<]+)<\/span>/g)].map(m=>m[1]);
      assert(/<a [^>]*class="on" aria-current="page"[^>]*><i:layers>/.test(bar)||/data-act="ds-more"[^>]*class="on"/.test(bar),'More is current for '+k);
      assert((rail.match(/class="on"/g)||[]).length===1&&rail.includes('href="/'+k+'" class="on"'),'rail entry current for '+k)}
    const h=boot().shell('admin'),bar=part(h,'<nav class="ax-tabs"','</nav>');assert(!/data-act="ds-more"[^>]*class="on"/.test(bar)&&(bar.match(/class="on"/g)||[]).length===1,'only Overview is current')});
- await t('More sheet lists Orders and Hub, ticks the current one, and navigates',async()=>{
+ await t('More sheet lists Orders, Hub and Disputes, ticks the current one, and navigates',async()=>{
    const x=boot();x.shell('admin/hub');x.A['ds-more']();
-   assert.equal(x.calls.find(c=>c.startsWith('SHEET')),'SHEET [["Orders","receipt"],["Hub","check"]]');
+   assert.equal(x.calls.find(c=>c.startsWith('SHEET')),'SHEET [["Orders","receipt"],["Hub","check"],["Disputes","alert"]]');
    x.ctx.lastSheet.items[0].run();assert(x.calls.includes('GO /admin/orders'))});
- await t('Everneed Store workspace: no More tab, no Orders or Hub entry',async()=>{
+ await t('Everneed Store workspace: no More tab, no Hub or Disputes entry',async()=>{
    const x=boot({store:{'ev-admin-ctx':'store'}}),h=x.shell('admin/store'),bar=part(h,'<nav class="ax-tabs"','</nav>');
-   assert.deepEqual(labels(bar),['Overview','Products','Orders','Messages','Staff']);assert(!bar.includes('ds-more')&&!h.includes('href="/admin/hub"'))});
- await t('Hub is navigation only: the registry hands /admin/hub to the existing loader and never shows an error for it',async()=>{
-   const x=boot(),r=await x.V.admin(['hub']);assert(r.html.startsWith('PREV')&&r.html.includes('"hub"'));
-   assert.deepEqual(x.ctx.AdminSections.list(),['orders','hub'])});
+   assert.deepEqual(labels(bar),['Overview','Products','Orders','Messages','Staff']);assert(!bar.includes('ds-more')&&!h.includes('href="/admin/hub"')&&!h.includes('href="/admin/disputes"'))});
+ await t('Hub and Disputes are navigation only: the registry hands their routes to the existing loader and never shows an error for them',async()=>{
+   const x=boot(),r=await x.V.admin(['hub']);assert(r.html.startsWith('PREV')&&r.html.includes('"hub"'));assert((await x.V.admin(['disputes','abc'])).html.startsWith('PREV'));
+   assert.deepEqual(x.ctx.AdminSections.list(),['orders','hub','disputes'])});
  await t('a section with no src and no render falls through to the existing handler instead of failing',async()=>{
    const x=boot();x.ctx.AdminSections.register({key:'later',title:'Later',nav:false});const r=await x.V.admin(['later']);assert(r.html.startsWith('PREV'))});
  console.log(pass+' passed');
