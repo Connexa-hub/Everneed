@@ -12,7 +12,8 @@
   /* One line per section. */
   var SECTIONS=[
     {key:"orders",title:"Orders",label:"Orders",icon:"receipt",nav:"more",src:"ds-admin-orders.js"},
-    {key:"hub",title:"Hub",label:"Hub",icon:"truck",nav:"more"}
+    {key:"hub",title:"Hub",label:"Hub",icon:"truck",nav:"more"},
+    {key:"disputes",title:"Disputes",label:"Disputes",icon:"alert",nav:"more"}
   ];
   /* Routes that admin.js or ds-admin.js already own. */
   var RESERVED=["appearance","applications","sellers","stores","review","store","waitlist","staff","dispatch"];
