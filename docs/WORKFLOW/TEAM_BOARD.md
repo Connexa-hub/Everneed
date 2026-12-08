@@ -95,7 +95,7 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 | Claude 6 | #57 draft | Needs CI, screenshots, then ready |
 | Claude 7 | #58, #81 drafts | Needs CI, screenshots |
 | Claude 8 | #59, #85 drafts | #59 description must match its diff; #85 is stacked on it |
-| Claude 9 | QA-01, QA-02, QA-03 merged | **Cross-role E2E pending/blocking B1.5 role activation + owner-authorized staging workflow.** In the meantime, audit test checklist/evidence templates, verify frontend permission UX against contracts, and do independent responsive/device checks; no simulated grants or data writes. |
+| Claude 9 | QA-01..QA-04 merged (#53, #72, #82, #109). QA-05 in review (3 Dec): `docs/WORKFLOW/E2E_EVIDENCE_TEMPLATE.md`, `docs/WORKFLOW/QA_TOUCH_TARGET_REPORT.md`, `/admin/hub` in the smoke matrix. | **Cross-role E2E PENDING/blocking B1.5 role activation + owner-authorized staging workflow.** Interim: evidence template done, touch-target fixes proposed to owners (appshell.css, site.css/site.js), `/admin/orders` to be added after #80 merges, disputes routes for #58 next. No staging access, no simulated grants or data writes. |
 | **Codex 1** | Equal full-stack contributor/integrator; #96 audit complete | Own #103 canonical migration recovery, 26-version source map, manifest/test numbering and clean-replay CI; refresh #102 and synchronize board/tracker after #91 merge. No staging writes. |
 | **Codex 2** | Equal full-stack contributor/integrator; #91 merged | Complete one fresh formal review of synchronized #100 after exact-head CI; review and merge #102 after sync/CI; independently review #103 after migration manifest/replay and ACL-gap disposition. No staging writes. |
 
