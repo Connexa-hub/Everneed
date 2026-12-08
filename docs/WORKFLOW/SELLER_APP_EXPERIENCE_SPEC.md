@@ -160,6 +160,6 @@ Report: whether you were signed out at step 4 or 6 and what the screen said.
 Report: the message on any failure including a number in square brackets (for example `[16]`), and which Google account type it was (personal or work).
 
 ### Known limits to keep in mind while testing
-- Signing out of the seller side only clears this phone; the server login stays valid until it expires (open decision with Claude 10). Do not report this as a bug.
+- Signing out of the seller side also ends this phone's login on the server (this device only; other devices stay signed in). This ships with the sign-out PR (Claude 10 decision A); if your APK was built before it merged, the server login stays valid until it expires. Do not report that as a bug.
 - Seller screens opened from the shopper app depend on the staging database being ready for store access (B1). If **My store** shows no store for an owner account, say so and do not count it against T1 to T3; use the admin or official account if you have one.
 - Order of testing if time is short: T1, T2, T3, T7, T4, then T5 and T6 (they need the waiting time, so start the 70-minute wait first and do the others meanwhile).
