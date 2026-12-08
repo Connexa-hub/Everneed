@@ -19,7 +19,12 @@ const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] :
 const SITE = resolve(opt('--site', 'web'));
 const OUT = resolve(opt('--out', join(here, 'out')));
 const BASELINE = join(here, 'baseline.json');
-const WIDTH = 360; // fixed on purpose: with isMobile, window.innerWidth grows to fit overflowing content
+const WIDTH = 360; // primary width: touch-target and axe baselines are kept for this one only
+// QA-04 viewport matrix. Fixed sizes on purpose: with isMobile, window.innerWidth grows to fit overflowing content.
+// Extra widths check overflow, page errors, boot overlay and shell only; their results are named <route>@<width>.
+const MATRIX = { 360: { h: 780, mobile: true }, 412: { h: 915, mobile: true }, 768: { h: 1024, mobile: true }, 1280: { h: 800, mobile: false } };
+const WIDTHS = opt('--widths', '360,412,768,1280').split(',').map(Number);
+for (const w of WIDTHS) if (!MATRIX[w]) { console.error('unknown width ' + w + '; use ' + Object.keys(MATRIX).join(',')); process.exit(2); }
 const PROD_REF = 'zpgasfweaixwsktlueje';
 const require = createRequire(import.meta.url);
 
@@ -42,6 +47,7 @@ const ROUTES = [
   { path: '/no-such-page', name: 'not-found', expectText: 'Page not found' },
   // Signed-in shells. `as` picks the stubbed session (see SESSIONS); every Supabase call is still stubbed.
   { path: '/admin', name: 'admin-home', as: 'admin' },
+  { path: '/admin/hub', name: 'admin-hub', as: 'admin' },
   { path: '/portal', name: 'seller-home', as: 'seller' },
   { path: '/portal/products', name: 'seller-products', as: 'seller' },
   { path: '/portal/orders', name: 'seller-orders', as: 'seller' },
@@ -79,12 +85,14 @@ const results = [];
 let failures = 0;
 const fail = (r, msg) => { r.problems.push(msg); failures++; };
 
-for (const route of ROUTES) {
-  const ctx = await browser.newContext({ viewport: { width: WIDTH, height: 780 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const PLAN = ROUTES.flatMap((route) => WIDTHS.map((w) => ({ route, w })));
+for (const { route, w: VW } of PLAN) {
+  const primary = VW === WIDTH;
+  const ctx = await browser.newContext({ viewport: { width: VW, height: MATRIX[VW].h }, deviceScaleFactor: 1, isMobile: MATRIX[VW].mobile, hasTouch: MATRIX[VW].mobile });
   const sess = route.as ? SESSIONS[route.as] : null;
   if (sess) await ctx.addInitScript(([k, v]) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, [SESSION_KEY, { access_token: 'qa.stub.token', refresh_token: 'qa-stub-refresh', expires_at: Date.now() + 3600e3, uid: sess.uid }]);
   const page = await ctx.newPage();
-  const r = { name: route.name, path: route.path, problems: [], notes: [], external: new Set(), touchSmall: 0, axe: null };
+  const r = { name: primary ? route.name : route.name + '@' + VW, width: VW, path: route.path, problems: [], notes: [], external: new Set(), touchSmall: 0, axe: null };
   const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(String(e.message || e)));
   const consoleErrors = [];
@@ -99,6 +107,9 @@ for (const route of ROUTES) {
       if (sess && u.pathname.endsWith('/rest/v1/profiles') && u.searchParams.get('id') === 'eq.' + sess.uid) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: sess.uid, ...sess.profile }]) });
       if (sess && sess.store && u.pathname.endsWith('/rest/v1/stores') && u.searchParams.get('owner_id') === 'eq.' + sess.uid) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([sess.store]) });
       if (u.pathname.endsWith('/rpc/my_access')) return rt.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Could not find the function public.my_access' }) }); // not on staging yet
+      // Optional per-route fixture rows: route.stub = { <table>: [rows] } answers GET /rest/v1/<table> (never writes anywhere).
+      const table = (u.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
+      if (route.stub && table && route.stub[table]) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(route.stub[table]) });
       const body = u.pathname.includes('/rest/v1/rpc/') ? 'null' : u.pathname.includes('/rest/v1/') ? '[]' : '{}';
       return rt.fulfill({ status: u.pathname.includes('/auth/v1/') ? 400 : 200, contentType: 'application/json', body });
     }
@@ -114,8 +125,8 @@ for (const route of ROUTES) {
     const vis = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
     const small = [...document.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=tab]')]
       .filter(vis).filter((el) => { const b = el.getBoundingClientRect(); return b.width < 44 || b.height < 44; })
-      .map((el) => (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : '')));
-    return { rootText: root ? root.innerText.trim().length : -1, text: document.body.innerText.slice(0, 4000), shellTabs: !!document.querySelector('.ax-tabs, .ax-rail'), scrollW: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), small };
+      .map((el) => { const b = el.getBoundingClientRect(); const sel = el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''); return { sel, cls: typeof el.className === 'string' ? el.className.trim() : '', w: Math.round(b.width), h: Math.round(b.height), text: (el.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || el.value || '').trim().slice(0, 30), type: el.getAttribute('type') || '' }; });
+    return { rootText: root ? root.innerText.trim().length : -1, text: document.body.innerText.slice(0, 4000), shellTabs: !!document.querySelector('.ax-tabs, .ax-rail'), scrollW: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth), small: small.map((x) => x.sel), smallDetail: small };
   });
   if (sess) {
     // The stubbed session must actually be in effect: a redirect (to sign-in or the account page) or the no-store setup screen means it was not.
@@ -129,17 +140,18 @@ for (const route of ROUTES) {
   if (m.rootText < 20) fail(r, 'page rendered almost nothing (root text ' + m.rootText + ' chars)');
   if (route.expectText ? !m.text.includes(route.expectText) : /Something went wrong/.test(m.text)) fail(r, route.expectText ? 'expected "' + route.expectText + '" on screen' : 'error screen shown ("Something went wrong")');
   if (/couldn[’']t load this page/i.test(m.text)) fail(r, 'boot diagnostics overlay shown ("Everneed couldn’t load this page"): ' + (m.text.match(/\[load\][^\n]*\n?[^\n]*/) || [''])[0].slice(0, 160));
-  if (m.scrollW > WIDTH + 1) fail(r, 'horizontal overflow at ' + WIDTH + ' px: content is ' + m.scrollW + ' px wide');
+  if (m.scrollW > VW + 1) fail(r, 'horizontal overflow at ' + VW + ' px: content is ' + m.scrollW + ' px wide');
   r.touchSmall = m.small.length;
+  if (primary) r.touchDetail = m.smallDetail;
   r.touchSample = [...new Set(m.small)].slice(0, 6);
 
-  if (axeSource) {
+  if (axeSource && primary) {
     await page.addScriptTag({ content: axeSource });
     const a = await page.evaluate(() => axe.run(document, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa'] }, resultTypes: ['violations'] }).then((x) => x.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }))));
     r.axe = Object.fromEntries(a.map((v) => [v.id, v.nodes]));
     r.axeImpact = Object.fromEntries(a.map((v) => [v.id, v.impact]));
   }
-  await page.screenshot({ path: join(OUT, route.name + '-360.png'), fullPage: true });
+  await page.screenshot({ path: join(OUT, route.name + '-' + VW + '.png'), fullPage: true });
   await ctx.close();
   results.push(r);
 }
@@ -148,11 +160,11 @@ server.close();
 
 if (flag('--update-baseline')) {
   const next = { note: 'QA-01 baseline: counts of KNOWN touch-target and axe issues per route. The run fails only when a count goes UP. Lower the numbers as issues are fixed.', routes: {} };
-  for (const r of results) next.routes[r.name] = { touchSmall: r.touchSmall, ...(r.axe ? { axe: r.axe } : {}) };
+  for (const r of results.filter((x) => x.width === WIDTH)) next.routes[r.name] = { touchSmall: r.touchSmall, ...(r.axe ? { axe: r.axe } : {}) };
   writeFileSync(BASELINE, JSON.stringify(next, null, 2) + '\n');
   console.log('baseline written to ' + BASELINE);
 } else {
-  for (const r of results) {
+  for (const r of results.filter((x) => x.width === WIDTH)) {
     const b = baseline.routes[r.name];
     if (!b) r.notes.push('no baseline for this route (run with --update-baseline)');
     else {
