@@ -47,7 +47,8 @@
   /* Any problem inside the redesigned pages falls back to the original page, never to an error screen. */
   V.portal=function(p){
     var sub=p[0]||"";
-    return Promise.resolve(old(p)).then(function(res){
+    /* ask the server what this person may do before any control is drawn (EVAccess.gate reads that answer); a failure just keeps today's behaviour */
+    return Promise.all([old(p),window.EVAccess&&EVAccess.load?Promise.resolve(EVAccess.load()).catch(function(){}):0]).then(function(a){var res=a[0];
       if(sub==="plan"&&res&&res.layout==="portal"&&Supa.uid())return planNow(res).catch(function(){return res});
       if(sub==="orders"&&res&&res.layout==="portal"&&Supa.uid())return Supa.get("stores?select=activation_status&owner_id=eq."+enc(Supa.uid())).then(function(r){return r&&r[0]&&r[0].activation_status==="live"?orders(res):res},function(){return res});
       try{
@@ -322,7 +323,10 @@
   };
   function oacts(o){
     var r=o.route,m={pending:[["accepted","Accept order"],["rejected","Decline","o d"]],accepted:[["preparing","Start preparing"]],preparing:[["ready","Mark ready"]],ready:r==="direct"?[["out_for_delivery","Send out for delivery"]]:r==="hub"?[["handover_pending","Hand over to hub"]]:[]};
-    var l=m[o.status]||[],h=l.map(function(a){return'<button type="button" class="ds-btn'+(a[2]?" "+a[2].replace(" d"," d"):"")+'" data-to="'+a[0]+'">'+a[1]+"</button>"}).join("");
+    var l=m[o.status]||[];
+    /* the server decides; this only hides buttons a role cannot use. No answer from the server (my_access not available) keeps today's behaviour. */
+    if(l.length&&window.EVAccess&&EVAccess.gate("orders.act",true)===false)return'<p class="ds-note">'+esc(EVAccess.why())+"</p>";
+    var h=l.map(function(a){return'<button type="button" class="ds-btn'+(a[2]?" "+a[2].replace(" d"," d"):"")+'" data-to="'+a[0]+'">'+a[1]+"</button>"}).join("");
     var note=l.length?(o.status==="pending"?"Accept within the response time, or the order may be cancelled.":""):/^(handover_pending|at_hub|consolidated|out_for_delivery)$/.test(o.status)?"The next step is handled by the Everneed hub or delivery team.":o.status==="ready"?"Waiting for the delivery route to be set.":o.status==="issue"?"The hub found a problem with this handover. The Everneed team will contact you. Nothing to do here yet.":"";
     if(o.status!=="pending"&&["accepted","preparing","ready","handover_pending"].indexOf(o.status)>-1)note+=(note?" ":"")+"To cancel an accepted order, contact Everneed.";
     return h+(note?'<p class="ds-note">'+esc(note)+"</p>":"");
