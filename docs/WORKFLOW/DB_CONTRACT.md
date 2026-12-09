@@ -424,3 +424,11 @@ Migration: `20261209080000_variant_active_option_uniqueness.sql`
 Applied to staging: NO.
 
 A partial unique index on `(product_id, public.normalize_variant_option_values(option_values))` where `active` prevents duplicate active option combinations using the same canonicalization as the seller editor: option names and values are trimmed and case-insensitive, and JSONB key order is immaterial. Duplicate normalized option names are rejected. Archived variants retain their historical combinations and may be reactivated only after the conflicting active variant is archived. The migration preflights existing canonical duplicates and aborts without deleting or rewriting seller data. CI covers key-order equivalence, case/whitespace variants, duplicate normalized keys, cross-product independence, archive retention and safe reactivation.
+
+## Variant hardening V3 — plan entitlement and per-product cap
+
+Migration: `20261209090000_variant_plan_cap_enforcement.sql`
+
+Applied to staging: NO.
+
+The `private.product_variant_guard()` trigger enforces `seller_plan_entitlements.product_variants_enabled` for seller inserts and non-archive updates/reactivation, and limits each product to 60 active variants. It locks the parent product row before checking the count, serializing concurrent insert/reactivation attempts for that product. Archiving remains available after a plan downgrade, while edits/reactivation are blocked; the existing admin override is preserved. The CI regression covers disabled-plan active/inactive inserts, 60/61 boundaries, archive/add/reactivation behavior and admin override. This is database enforcement, not a change to plan prices or seeded entitlement values.
