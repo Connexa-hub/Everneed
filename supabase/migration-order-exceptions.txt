@@ -1,1 +1,31 @@
-# Migration versions allowed before the latest version for reviewed history restoration only.\n# One 14-digit version per line; every entry must be justified in its PR.\n
+# Reviewed migration-history restorations only: these 26 versions were recovered from the recorded staging history.
+# This allowlist permits these existing historical migrations to be restored before the latest version.
+# It does not authorize edits, renames, deletions, or arbitrary new migrations.
+# The separate 20261129090000 CX-04 migration is intentionally not included; it remains subject to normal ordering review.
+# One 14-digit migration version per line.
+20261119141116
+20261119141117
+20261119141119
+20261119141121
+20261119141123
+20261119141124
+20261119145018
+20261119152038
+20261119195940
+20261120200044
+20261120200326
+20261120200436
+20261120200530
+20261120200620
+20261120203848
+20261120204156
+20261120204331
+20261120204701
+20261122081311
+20261122140408
+20261127110139
+20261127123323
+20261128053053
+20261128060205
+20261128060320
+20261128060724
