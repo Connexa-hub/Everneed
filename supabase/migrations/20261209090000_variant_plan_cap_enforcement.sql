@@ -80,6 +80,6 @@ end
 $$;
 
 comment on function private.product_variant_guard() is
-  'Derives variant store ownership from its product; enforces seller plan variant entitlement and a 60 active-variant per-product cap on insert/reactivation, with parent-row locking to serialize concurrent changes. Admin and trusted service execution retain their existing override boundary.';
+  'Derives variant store ownership from its product; enforces seller plan variant entitlement on inserts and non-archive updates, and a 60 active-variant per-product cap on insert/reactivation, with parent-row locking to serialize concurrent changes. Admin and trusted service execution retain their existing override boundary.';
 
 commit;
