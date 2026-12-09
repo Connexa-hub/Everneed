@@ -66,7 +66,7 @@ assert.match(edge, /normalizeCheckoutItems\(b\.items\)/);
 
 assert.match(edge, /const variantIds = \[\.\.\.new Set\(items\.map/);
 assert.match(edge, /const variant: any = i\.variant_id \? variantsById\.get/);
-assert.match(edge, /effectiveUnitPrice\(p, variant\)/);assert.match(edge, /p_user:\s*u\.user\.id,\s*p_items:\s*items/);
+assert.match(edge, /effectiveUnitPrice\(p, variant\)/);\nassert.match(edge, /p_user:\s*u\.user\.id,\s*p_items:\s*items/);
 assert.match(edge, /create_order_with_(?:snapshot|financial_snapshot_v2)/);
 assert.match(edge, /db\.rpc\("create_order",\s*createArgs\)/);
 
