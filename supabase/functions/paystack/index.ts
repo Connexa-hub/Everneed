@@ -295,10 +295,11 @@ Deno.serve(async (req) => {
         p_offer: pr.offer ? { id: pr.offer.id, code: pr.offer.code || null, name: pr.offer.name, kind: pr.offer.kind, value: pr.offer.value } : null,
         p_fee: pr.fee, p_card_id: card_id,
       };
-      // Card checkout uses the snapshot wrapper. Manual/WhatsApp/POD flows retain
-      // their existing path until their separate payment lifecycle is implemented.
+      // Card checkout must create the immutable v1 quote and v2 financial allocation snapshot
+      // atomically; FIN-03 settlement refuses to journal an order without the v2 snapshot.
+      // Manual/WhatsApp/POD flows retain their existing path until separately migrated.
       const { data: order, error } = pm === "card"
-        ? await db.rpc("create_order_with_snapshot", { ...createArgs, p_pricing_context: pr.pricingContext })
+        ? await db.rpc("create_order_with_financial_snapshot_v2", { ...createArgs, p_pricing_context: pr.pricingContext })
         : await db.rpc("create_order", createArgs);
       if (error) return json({ error: error.message }, 400);
       return json({ order });
