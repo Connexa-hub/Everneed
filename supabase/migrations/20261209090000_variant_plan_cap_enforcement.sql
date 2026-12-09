@@ -13,6 +13,7 @@ declare
   variants_enabled boolean;
   active_count integer;
   enforce_feature boolean := false;
+  enforce_cap boolean := false;
 begin
   select p.store_id into parent_store
     from public.products p
@@ -38,8 +39,12 @@ begin
 
     if tg_op = 'INSERT' then
       enforce_feature := true;
-    elsif tg_op = 'UPDATE' and not old.active and new.active then
-      enforce_feature := true;
+      enforce_cap := new.active;
+    elsif tg_op = 'UPDATE' then
+      -- A plan downgrade must stop edits/reactivation, but sellers may always
+      -- archive an active variant so a plan change cannot strand live options.
+      enforce_feature := not (old.active and not new.active);
+      enforce_cap := not old.active and new.active;
     end if;
 
     if enforce_feature then
@@ -52,7 +57,7 @@ begin
         raise exception 'Product variants are not enabled on your current plan.';
       end if;
 
-      if new.active then
+      if enforce_cap then
         select count(*) into active_count
           from public.product_variants pv
          where pv.product_id = new.product_id
