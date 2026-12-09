@@ -47,9 +47,11 @@ assert.ok(normalizeMatch, 'checkout-pricing.ts exports normalizeCheckoutItems');
 const normalizeSource = normalizeMatch[0]
   .replace('export function normalizeCheckoutItems(input: unknown): CheckoutItem[]', 'function normalizeCheckoutItems(input)')
   .replace('const item = value as Record<string, unknown>;', 'const item = value;');
+const uuidPattern = pricing.match(/const UUID_PATTERN = .*;/);
+assert.ok(uuidPattern, 'checkout-pricing.ts defines its UUID validation pattern');
 const normalizeContext = {};
 vm.createContext(normalizeContext);
-vm.runInContext(normalizeSource + '\nthis.normalizeCheckoutItems = normalizeCheckoutItems;', normalizeContext);
+vm.runInContext(uuidPattern[0] + '\n' + normalizeSource + '\nthis.normalizeCheckoutItems = normalizeCheckoutItems;', normalizeContext);
 const normalizedLines = normalizeContext.normalizeCheckoutItems([buyerLine]);
 assert.deepEqual(JSON.parse(JSON.stringify(normalizedLines)), [{
   id: 'product-42', size: 'Red-M', qty: 2, variant_id: variantId,
