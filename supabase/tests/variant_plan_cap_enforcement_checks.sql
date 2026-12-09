@@ -14,6 +14,7 @@ declare
   restore_blocked boolean := false;
   archived_variant uuid;
   active_count integer;
+  g integer;
 begin
   if to_regprocedure('private.product_variant_guard()') is null then
     raise exception 'FAIL: product_variant_guard is missing';
@@ -57,9 +58,10 @@ begin
   if not inactive_insert_blocked then raise exception 'FAIL: seller inserted an inactive variant while plan feature was disabled'; end if;
 
   update public.seller_plan_entitlements set product_variants_enabled=true where plan_id='plan-free';
-  insert into public.product_variants(product_id,sku,option_values,price,active)
-  select product_id_,'V3-'||g,jsonb_build_object('Option',g::text),1000,true
-    from generate_series(1,60) g;
+  for g in 1..60 loop
+    insert into public.product_variants(product_id,sku,option_values,price,active)
+    values(product_id_,'V3-'||g,jsonb_build_object('Option',g::text),1000,true);
+  end loop;
 
   select id into archived_variant from public.product_variants where product_id=product_id_ and sku='V3-1';
   begin
