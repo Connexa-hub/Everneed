@@ -11,6 +11,7 @@ import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
 import { join, extname, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { routeFixtureDecision } from './route-fixtures.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -109,7 +110,8 @@ for (const { route, w: VW } of PLAN) {
       if (u.pathname.endsWith('/rpc/my_access')) return rt.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Could not find the function public.my_access' }) }); // not on staging yet
       // Optional per-route fixture rows: route.stub = { <table>: [rows] } answers GET /rest/v1/<table> (never writes anywhere).
       const table = (u.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
-      if (route.stub && table && route.stub[table]) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(route.stub[table]) });
+      const fixture = routeFixtureDecision(rt.request().method(), route.stub, table);
+      if (fixture) return rt.fulfill({ status: fixture.status, contentType: 'application/json', body: JSON.stringify(fixture.body) });
       const body = u.pathname.includes('/rest/v1/rpc/') ? 'null' : u.pathname.includes('/rest/v1/') ? '[]' : '{}';
       return rt.fulfill({ status: u.pathname.includes('/auth/v1/') ? 400 : 200, contentType: 'application/json', body });
     }
