@@ -10,6 +10,8 @@ declare
   category_id text;
   feature_blocked boolean := false;
   inactive_insert_blocked boolean := false;
+  edit_blocked boolean := false;
+  disabled_archive_variant uuid;
   cap_blocked boolean := false;
   restore_blocked boolean := false;
   archived_variant uuid;
@@ -58,6 +60,26 @@ begin
   if not inactive_insert_blocked then raise exception 'FAIL: seller inserted an inactive variant while plan feature was disabled'; end if;
 
   update public.seller_plan_entitlements set product_variants_enabled=true where plan_id='plan-free';
+  insert into public.product_variants(product_id,sku,option_values,price,active)
+  values(product_id_,'V3-DISABLED-ARCHIVE',jsonb_build_object('Option','archive-me'),1000,true)
+  returning id into disabled_archive_variant;
+
+  update public.seller_plan_entitlements set product_variants_enabled=false where plan_id='plan-free';
+  begin
+    update public.product_variants set price=1100 where id=disabled_archive_variant;
+  exception when raise_exception then
+    if sqlerrm not ilike '%not enabled%' then raise; end if;
+    edit_blocked:=true;
+  end;
+  if not edit_blocked then raise exception 'FAIL: seller edited an existing variant while plan feature was disabled'; end if;
+
+  -- Archiving remains permitted after a plan downgrade.
+  update public.product_variants set active=false where id=disabled_archive_variant;
+  if exists(select 1 from public.product_variants where id=disabled_archive_variant and active) then
+    raise exception 'FAIL: seller could not archive an existing variant after plan downgrade';
+  end if;
+  update public.seller_plan_entitlements set product_variants_enabled=true where plan_id='plan-free';
+
   for g in 1..60 loop
     insert into public.product_variants(product_id,sku,option_values,price,active)
     values(product_id_,'V3-'||g,jsonb_build_object('Option',g::text),1000,true);
