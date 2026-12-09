@@ -1,6 +1,7 @@
 name: Migration files
 
 # Replay order is derived from supabase/migrations; existing migration files are immutable.
+# V3 extends the V2 branch; this checker validates the full inherited migration directory.
 on:
   push:
     paths:
