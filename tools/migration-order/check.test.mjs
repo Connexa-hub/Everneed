@@ -1,7 +1,10 @@
 // Tests for tools/migration-order/check.mjs. Run: node --test tools/migration-order/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, existsSync } from "node:fs";
+import { readdirSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { check, derivedOrder, parseExceptions, validTimestamp, versionOf } from "./check.mjs";
 
 const OK = ["000_baseline.sql", "0020_a.sql", "0021_b.sql", "003_c.sql", "0030_d.sql", "004_e.sql", "033_f.sql", "20261116201132_g.sql", "20261129070000_h.sql"];
@@ -59,4 +62,49 @@ test("parseExceptions ignores comments and blank lines", () => {
 test("versionOf", () => { assert.equal(versionOf("0020_multivendor_foundation.sql"), "0020"); assert.equal(versionOf("notes.txt"), null); });
 test("the repository's own supabase/migrations passes static checks", { skip: !existsSync(new URL("../../supabase/migrations/", import.meta.url)) }, () => {
   const head = readdirSync(new URL("../../supabase/migrations/", import.meta.url)); assert.deepEqual(check({ head }), []);
+});
+
+
+// Exercise the CLI's real Git plumbing, not a mocked "modified" array.
+// The fixture edits an existing migration without changing its filename; git diff
+// must report it and the append-only checker must fail the command.
+test("CLI rejects a same-filename migration edit detected through a real Git diff", () => {
+  const root = mkdtempSync(join(tmpdir(), "everneed-migration-git-regression-"));
+  try {
+    mkdirSync(join(root, "tools/migration-order"), { recursive: true });
+    mkdirSync(join(root, "supabase/migrations"), { recursive: true });
+    writeFileSync(join(root, "tools/migration-order/check.mjs"), readFileSync(new URL("./check.mjs", import.meta.url)));
+    writeFileSync(join(root, "supabase/migrations/000_baseline.sql"), "-- baseline\n");
+    writeFileSync(join(root, "supabase/migrations/20261129070000_existing.sql"), "-- original body\n");
+    writeFileSync(join(root, "supabase/migration-order-exceptions.txt"), "# intentionally empty fixture\n");
+
+    execFileSync("git", ["init", "-q"], { cwd: root, stdio: "ignore" });
+    execFileSync("git", ["config", "user.name", "Migration Regression Test"], { cwd: root, stdio: "ignore" });
+    execFileSync("git", ["config", "user.email", "migration-regression@example.invalid"], { cwd: root, stdio: "ignore" });
+    execFileSync("git", ["add", "supabase/migrations", "supabase/migration-order-exceptions.txt"], { cwd: root, stdio: "ignore" });
+    execFileSync("git", ["commit", "-q", "-m", "base migration history"], { cwd: root, stdio: "ignore" });
+    const base = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+
+    // Keep the path and filename identical; only the blob content changes.
+    writeFileSync(join(root, "supabase/migrations/20261129070000_existing.sql"), "-- modified body\n");
+    const checker = join(root, "tools/migration-order/check.mjs");
+    assert.throws(
+      () => execFileSync(process.execPath, [checker, "--base", base, "--dir", "supabase/migrations", "--exceptions", "supabase/migration-order-exceptions.txt"], { cwd: root, encoding: "utf8" }),
+      (error) => {
+        assert.equal(error.status, 1);
+        assert.match(String(error.stdout), /20261129070000_existing\.sql was modified in place/);
+        return true;
+      }
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("reviewed migration restoration allowlist contains exactly 26 unique timestamp versions", () => {
+  const entries = parseExceptions(readFileSync(new URL("../../supabase/migration-order-exceptions.txt", import.meta.url), "utf8"));
+  assert.equal(entries.length, 26);
+  assert.equal(new Set(entries).size, 26);
+  for (const version of entries) assert.match(version, /^\\d{14}$/);
+  assert.ok(!entries.includes("20261129090000"), "the separate CX-04 migration is not a restoration exception");
 });
