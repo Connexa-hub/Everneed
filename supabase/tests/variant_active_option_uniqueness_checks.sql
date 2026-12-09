@@ -14,12 +14,15 @@ declare
   reactivation_blocked boolean := false;
 begin
   if not exists (
-    select 1 from pg_indexes
-     where schemaname='public'
-       and tablename='product_variants'
-       and indexname='product_variants_active_product_options_key'
-       and indexdef ilike 'CREATE UNIQUE INDEX%'
-       and pg_get_expr((select i.indpred from pg_index i where i.indexrelid=to_regclass('public.product_variants_active_product_options_key')),(select i.indrelid from pg_index i where i.indexrelid=to_regclass('public.product_variants_active_product_options_key')))='active'
+    select 1
+      from pg_index i
+      join pg_class ix on ix.oid=i.indexrelid
+      join pg_namespace ns on ns.oid=ix.relnamespace
+     where ns.nspname='public'
+       and ix.relname='product_variants_active_product_options_key'
+       and i.indisunique
+       and pg_get_expr(i.indpred,i.indrelid)='active'
+       and pg_get_indexdef(i.indexrelid) ilike '%(product_id, option_values)%'
   ) then
     raise exception 'FAIL: active product/options unique index is missing';
   end if;
