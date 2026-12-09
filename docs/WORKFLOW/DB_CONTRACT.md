@@ -423,8 +423,7 @@ Migration: `20261209080000_variant_active_option_uniqueness.sql`
 
 Applied to staging: NO.
 
-A partial unique index on `(product_id, option_values)` where `active` prevents two active variants for the same product from sharing an option combination. PostgreSQL JSONB equality treats object key order as immaterial. Archived variants retain their historical option combinations and may be reactivated only after the conflicting active variant is archived. The migration performs a duplicate preflight and aborts with the affected product/options instead of silently deleting or rewriting seller data. CI regression coverage verifies duplicate rejection, JSONB key-order equivalence, cross-product independence, archive retention and safe reactivation.
-
+A partial unique index on `(product_id, public.normalize_variant_option_values(option_values))` where `active` prevents duplicate active option combinations using the same canonicalization as the seller editor: option names and values are trimmed and case-insensitive, and JSONB key order is immaterial. Duplicate normalized option names are rejected. Archived variants retain their historical combinations and may be reactivated only after the conflicting active variant is archived. The migration preflights existing canonical duplicates and aborts without deleting or rewriting seller data. CI covers key-order equivalence, case/whitespace variants, duplicate normalized keys, cross-product independence, archive retention and safe reactivation.
 
 ## Variant hardening V3 — plan entitlement and per-product cap
 
