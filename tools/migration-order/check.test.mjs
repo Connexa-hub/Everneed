@@ -84,10 +84,14 @@ test("CLI rejects a same-filename migration edit detected through a real Git dif
     execFileSync("git", ["add", "supabase/migrations", "supabase/migration-order-exceptions.txt"], { cwd: root, stdio: "ignore" });
     execFileSync("git", ["commit", "-q", "-m", "base migration history"], { cwd: root, stdio: "ignore" });
     const base = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+    const checker = join(root, "tools/migration-order/check.mjs");
+
+    // First prove the unmodified migration passes against the committed base.
+    const unchanged = execFileSync(process.execPath, [checker, "--base", base, "--dir", "supabase/migrations", "--exceptions", "supabase/migration-order-exceptions.txt"], { cwd: root, encoding: "utf8" });
+    assert.match(unchanged, /OK: 2 migrations, replay 000_baseline\.sql \.\. 20261129070000_existing\.sql, append-only against/);
 
     // Keep the path and filename identical; only the blob content changes.
     writeFileSync(join(root, "supabase/migrations/20261129070000_existing.sql"), "-- modified body\n");
-    const checker = join(root, "tools/migration-order/check.mjs");
     assert.throws(
       () => execFileSync(process.execPath, [checker, "--base", base, "--dir", "supabase/migrations", "--exceptions", "supabase/migration-order-exceptions.txt"], { cwd: root, encoding: "utf8" }),
       (error) => {
