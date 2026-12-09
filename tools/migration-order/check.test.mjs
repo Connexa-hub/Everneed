@@ -105,6 +105,6 @@ test("reviewed migration restoration allowlist contains exactly 26 unique timest
   const entries = parseExceptions(readFileSync(new URL("../../supabase/migration-order-exceptions.txt", import.meta.url), "utf8"));
   assert.equal(entries.length, 26);
   assert.equal(new Set(entries).size, 26);
-  for (const version of entries) assert.match(version, /^\\d{14}$/);
+  for (const version of entries) assert.match(version, /^\d{14}$/);
   assert.ok(!entries.includes("20261129090000"), "the separate CX-04 migration is not a restoration exception");
 });
