@@ -424,3 +424,12 @@ Migration: `20261209080000_variant_active_option_uniqueness.sql`
 Applied to staging: NO.
 
 A partial unique index on `(product_id, option_values)` where `active` prevents two active variants for the same product from sharing an option combination. PostgreSQL JSONB equality treats object key order as immaterial. Archived variants retain their historical option combinations and may be reactivated only after the conflicting active variant is archived. The migration performs a duplicate preflight and aborts with the affected product/options instead of silently deleting or rewriting seller data. CI regression coverage verifies duplicate rejection, JSONB key-order equivalence, cross-product independence, archive retention and safe reactivation.
+
+
+## Variant hardening V3 — plan entitlement and per-product cap
+
+Migration: `20261209090000_variant_plan_cap_enforcement.sql`
+
+Applied to staging: NO.
+
+The `private.product_variant_guard()` trigger enforces `seller_plan_entitlements.product_variants_enabled` for seller inserts and reactivation, and limits each product to 60 active variants. It locks the parent product row before checking the count, serializing concurrent insert/reactivation attempts for that product. Archiving remains available when the plan flag is disabled; edits to existing active variants remain possible, and the existing admin override is preserved. The CI regression covers disabled-plan active/inactive inserts, 60/61 boundaries, archive/add/reactivation behavior and admin override. This is database enforcement, not a change to plan prices or seeded entitlement values.
