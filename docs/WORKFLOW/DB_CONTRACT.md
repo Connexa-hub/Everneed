@@ -407,3 +407,38 @@ Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 
 **Safety:** no staging migration apply, workflow dispatch, role grant/provisioning, data mutation, or production operation is authorized by this restoration. The canonical files are proposed repository sources only.
 
+
+
+## Variant checkout corrective follow-up (proposed migration 20261202015500)
+
+- The Paystack checkout Edge Function preserves and validates a supplied `variant_id`, verifies that the active variant belongs to the selected product and store, and resolves regular/sale pricing server-side before calculating the offer and checkout total.
+- The corrective forward migration replaces the legacy `public.create_order` body with two-decimal NGN/KES item unit-price rounding, consistent with the quote and total precision. It also blocks hard deletion of variants with outstanding order-item inventory reservations; deletion becomes possible after cancellation has restored the reserved stock.
+- Saved-card pay-on-delivery uses the immutable checkout-time order total/currency rather than repricing a later product/variant state. Deno and SQL regression coverage is wired into Database CI.
+- The customer app still needs a separate selector/cart/checkout change to send `variant_id`; the backend PR does not alone complete end-to-end variant purchasing. Migration is proposed only and is not applied to staging or production.
+
+
+## Variant hardening V2 — active option uniqueness
+
+Migration: `20261209080000_variant_active_option_uniqueness.sql`
+
+Applied to staging: NO.
+
+A partial unique index on `(product_id, option_values)` where `active` prevents two active variants for the same product from sharing an option combination. PostgreSQL JSONB equality treats object key order as immaterial. Archived variants retain their historical option combinations and may be reactivated only after the conflicting active variant is archived. The migration performs a duplicate preflight and aborts with the affected product/options instead of silently deleting or rewriting seller data. CI regression coverage verifies duplicate rejection, JSONB key-order equivalence, cross-product independence, archive retention and safe reactivation.
+
+
+## Variant hardening V3 — plan entitlement and per-product cap
+
+Migration: `20261209090000_variant_plan_cap_enforcement.sql`
+
+Applied to staging: NO.
+
+The `private.product_variant_guard()` trigger enforces `seller_plan_entitlements.product_variants_enabled` for seller inserts and reactivation, and limits each product to 60 active variants. It locks the parent product row before checking the count, serializing concurrent insert/reactivation attempts for that product. Archiving remains available when the plan flag is disabled; edits to existing active variants remain possible, and the existing admin override is preserved. The CI regression covers disabled-plan active/inactive inserts, 60/61 boundaries, archive/add/reactivation behavior and admin override. This is database enforcement, not a change to plan prices or seeded entitlement values.
+
+
+## FIN-02A scoped-offer and rounding reconciliation (additive corrective migration 20261202070000)
+
+- The v2 financial builder freezes per-order-item promotion eligibility using the persisted product collection and the selected offer's scope/target. `scope='all'` applies to all order lines; `scope='collection'` applies only where `products.col = offers.target`. Unsupported scopes and a collection offer with an empty target fail closed. Discount minor units are allocated only among eligible lines; ineligible lines receive zero offer discount and cannot absorb seller/platform funding.
+- Promotional discount is taken from the immutable v1 `recorded_order_discount_minor`, not inferred from `gross_merchandise_minor - net_merchandise_minor`. The signed `rounding_adjustment_minor = net - (gross - recorded_discount)` is recorded separately and bounded by the number of order lines. Thus line-level currency rounding can no longer masquerade as an offer or require an offer identity.
+- Snapshot persistence validates item allocations against the recorded discount, then reconciles the buyer's actual net amount using the separate signed rounding adjustment. FIN-03 settlement journals positive rounding to `revenue.checkout_rounding` and negative rounding to `expense.checkout_rounding`, preserving double-entry balance without changing offer funding or seller allocation.
+- Regression coverage: `fin02a_scoped_offer_rounding_reconciliation_checks.sql` verifies collection-only allocation with mixed eligible/ineligible products, no-offer negative rounding, positive rounding, and settlement journal account wiring. This is local Database CI coverage only until an owner-approved staging migration and staging test are performed.
+- This migration is additive; restored historical migration sources are unchanged. It is not applied to staging or production by this change.
