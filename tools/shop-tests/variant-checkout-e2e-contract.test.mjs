@@ -40,6 +40,21 @@ assert.deepEqual(JSON.parse(JSON.stringify(buyerLine)), {
   id: 'product-42', size: 'Red-M', qty: 2, variant_id: variantId,
 });
 
+// Execute the actual Edge checkout normalizer from checkout-pricing.ts (strip
+// only TypeScript annotations for this Node 20 offline contract test).
+const normalizeMatch = pricing.match(/export function normalizeCheckoutItems\(input: unknown\): CheckoutItem\[\] \{[\s\S]*?\n\}/);
+assert.ok(normalizeMatch, 'checkout-pricing.ts exports normalizeCheckoutItems');
+const normalizeSource = normalizeMatch[0]
+  .replace('export function normalizeCheckoutItems(input: unknown): CheckoutItem[]', 'function normalizeCheckoutItems(input)')
+  .replace('const item = value as Record<string, unknown>;', 'const item = value;');
+const normalizeContext = {};
+vm.createContext(normalizeContext);
+vm.runInContext(normalizeSource + '\nthis.normalizeCheckoutItems = normalizeCheckoutItems;', normalizeContext);
+const normalizedLines = normalizeContext.normalizeCheckoutItems([buyerLine]);
+assert.deepEqual(JSON.parse(JSON.stringify(normalizedLines)), [{
+  id: 'product-42', size: 'Red-M', qty: 2, variant_id: variantId,
+}]);
+
 // The actual order handler maps cart keys through itm and passes those lines as
 // the items field of the Paystack create action (not product-only rows).
 assert.match(app, /var items=Object\.keys\(cart\)[^;]*\.map\(itm\)/);
@@ -48,14 +63,14 @@ assert.match(app, /Supa\.fn\("paystack",\{action:"create",items:items,/);
 // The Edge Function normalizes the buyer-supplied array and forwards the
 // normalized objects to the database RPC p_items argument.
 assert.match(edge, /normalizeCheckoutItems\(b\.items\)/);
-assert.match(edge, /p_user:\s*u\.user\.id,\s*p_items:\s*items/);
-assert.match(edge, /create_order_with_snapshot/);
+
+assert.match(edge, /const variantIds = \[\.\.\.new Set\(items\.map/);
+assert.match(edge, /const variant: any = i\.variant_id \? variantsById\.get/);
+assert.match(edge, /effectiveUnitPrice\(p, variant\)/);assert.match(edge, /p_user:\s*u\.user\.id,\s*p_items:\s*items/);
+assert.match(edge, /create_order_with_(?:snapshot|financial_snapshot_v2)/);
 assert.match(edge, /db\.rpc\("create_order",\s*createArgs\)/);
 
-// Runtime normalization is covered by checkout-pricing_test.ts; assert its
-// implementation preserves a valid UUID instead of dropping it.
-assert.match(pricing, /const variantId = String\(item\.variant_id \?\? ""\)\.trim\(\)/);
-assert.match(pricing, /\.\.\.\(variantId \? \{ variant_id: variantId \} : \{\}\)/);
+// Runtime normalization above executes the actual checkout-pricing.ts function.
 
 // The corrective SQL migration validates the variant and persists that same
 // UUID into public.order_items; DB regression tests exercise the SQL path.
