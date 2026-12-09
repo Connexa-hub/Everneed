@@ -415,3 +415,12 @@ Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 - The corrective forward migration replaces the legacy `public.create_order` body with two-decimal NGN/KES item unit-price rounding, consistent with the quote and total precision. It also blocks hard deletion of variants with outstanding order-item inventory reservations; deletion becomes possible after cancellation has restored the reserved stock.
 - Saved-card pay-on-delivery uses the immutable checkout-time order total/currency rather than repricing a later product/variant state. Deno and SQL regression coverage is wired into Database CI.
 - The customer app still needs a separate selector/cart/checkout change to send `variant_id`; the backend PR does not alone complete end-to-end variant purchasing. Migration is proposed only and is not applied to staging or production.
+
+
+## Variant hardening V2 — active option uniqueness
+
+Migration: `20261209080000_variant_active_option_uniqueness.sql`
+
+Applied to staging: NO.
+
+A partial unique index on `(product_id, option_values)` where `active` prevents two active variants for the same product from sharing an option combination. PostgreSQL JSONB equality treats object key order as immaterial. Archived variants retain their historical option combinations and may be reactivated only after the conflicting active variant is archived. The migration performs a duplicate preflight and aborts with the affected product/options instead of silently deleting or rewriting seller data. CI regression coverage verifies duplicate rejection, JSONB key-order equivalence, cross-product independence, archive retention and safe reactivation.
