@@ -431,8 +431,7 @@ Migration: `20261209090000_variant_plan_cap_enforcement.sql`
 
 Applied to staging: NO.
 
-The `private.product_variant_guard()` trigger enforces `seller_plan_entitlements.product_variants_enabled` for seller inserts and reactivation, and limits each product to 60 active variants. It locks the parent product row before checking the count, serializing concurrent insert/reactivation attempts for that product. Archiving remains available when the plan flag is disabled; edits to existing active variants remain possible, and the existing admin override is preserved. The CI regression covers disabled-plan active/inactive inserts, 60/61 boundaries, archive/add/reactivation behavior and admin override. This is database enforcement, not a change to plan prices or seeded entitlement values.
-
+The `private.product_variant_guard()` trigger enforces `seller_plan_entitlements.product_variants_enabled` for seller inserts and non-archive updates/reactivation, and limits each product to 60 active variants. It locks the parent product row before checking the count, serializing concurrent insert/reactivation attempts for that product. Archiving remains available after a plan downgrade, while edits/reactivation are blocked; the existing admin override is preserved. The CI regression covers disabled-plan active/inactive inserts, 60/61 boundaries, archive/add/reactivation behavior and admin override. This is database enforcement, not a change to plan prices or seeded entitlement values.
 
 ## FIN-02A scoped-offer and rounding reconciliation (additive corrective migration 20261202070000)
 
