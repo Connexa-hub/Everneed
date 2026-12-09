@@ -112,11 +112,28 @@ await t('after the product list is reloaded the variant data is re-applied from 
   eq(list[0].vid, { M: 'v1', L: 'v2' }); eq(list[0].price, 5000);
 });
 
-await t('a failed load changes nothing and can be retried', async () => {
+await t('a failed load REJECTS (so checkout can stop), changes nothing and can be retried', async () => {
   const p = prod();
   const e = env([p], [new Error('Failed to fetch'), [V(1, { Size: 'M' }, 100)]]);
-  eq(await e.V.ensure(['p1']), false); eq(p.vid, undefined); ok(e.errs.length === 1, 'reported');
+  let err = null; try { await e.V.ensure(['p1']); } catch (x) { err = x; }
+  ok(err && /Failed to fetch/.test(err.message), 'ensure rejected'); eq(p.vid, undefined); ok(e.errs.length === 1, 'reported');
   eq(await e.V.ensure(['p1']), true, 'retry works'); eq(p.vid, { M: 'v1' });
+});
+
+await t('a successful EMPTY answer resolves false (legacy product), not a failure, and is not asked again', async () => {
+  const p = prod();
+  const e = env([p], [[]]);
+  eq(await e.V.ensure(['p1']), false); eq(p.vid, undefined); eq(p.vloaded, undefined); eq(e.V.has('p1'), false);
+  eq(await e.V.ensure(['p1']), false); eq(e.calls.length, 1, 'asked once');
+});
+await t('a second caller during a request waits for it, and sees its failure', async () => {
+  const p = prod(); let rej; const e = env([p], []);
+  e.ctx.Supa.q = (url) => { e.calls.push({ url }); return new Promise((_, r) => { rej = r; }); };
+  const a = e.V.ensure(['p1']).then(() => 'ok', () => 'failed'), b = e.V.ensure(['p1']).then(() => 'ok', () => 'failed');
+  await tick(); rej(new Error('Failed to fetch'));
+  eq([await a, await b], ['failed', 'failed']); eq(e.calls.length, 1, 'one request');
+  e.ctx.Supa.q = () => Promise.resolve([V(1, { Size: 'M' }, 100)]);
+  eq(await e.V.ensure(['p1']), true, 'a later retry works');
 });
 
 await t('product page price: From the lowest while no option is chosen, then the chosen option (with was-price)', async () => {

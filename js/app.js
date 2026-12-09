@@ -19,7 +19,8 @@ function optIssue(){var ks=Object.keys(cart);for(var i=0;i<ks.length;i++){var p=
 var vp=null;
 function loadVar(){if(window.Variants)return Promise.resolve();if(vp)return vp;vp=new Promise(function(res,rej){var s=document.createElement("script");s.src="js/variants.js";s.onload=res;s.onerror=function(){vp=null;rej(new Error("options"))};document.head.appendChild(s)});return vp}
 function lazyVar(){if(!window.Supa||!Supa.on())return Promise.resolve();var c=cur(),ids=c[0]==="p"?[c[1]]:Object.keys(cart).map(pid);return loadVar().then(function(){return Variants.ensure(ids)}).then(function(ch){if(ch)refresh()},function(){})}
-function withVar(fn){if(!window.Supa||!Supa.on()){fn();return}var ids=Object.keys(cart).map(pid);loadVar().then(function(){return Variants.ensure(ids)}).then(fn,fn)}
+/* Checkout waits for the option data of every product in the cart. If it could not be loaded (network, script, server) we STOP: the cart is kept and the shopper is told to try again. A successful empty answer is a legacy product and goes on. */
+function withVar(fn){if(!window.Supa||!Supa.on()){fn();return}var ids=Object.keys(cart).map(pid);loadVar().then(function(){return Variants.ensure(ids)}).then(function(){fn()},function(){notify("Could not load the product options, so nothing was ordered. Your cart is saved. Check your connection and tap Checkout again.","err")})}
 var isAdmin=function(){return!!(user&&user.admin)};
 var cols=function(){var s=S.collections().length?S.collections().map(function(x){return x.name}):CFG.collections.slice();P().forEach(function(p){if(s.indexOf(p.col)<0)s.push(p.col)});return s};
 var empty=function(t,d,k){return'<div class="c emp">'+(window.Motion?Motion.scene(k||"empty",1):'<div class="eb">'+ico("shop",44)+'</div>')+'<h3>'+t+'</h3><p class="m">'+d+'</p></div>'};

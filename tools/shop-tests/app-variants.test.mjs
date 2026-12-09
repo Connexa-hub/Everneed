@@ -74,5 +74,36 @@ t('checkout is guarded twice and variants.js is only loaded lazily', () => {
   ok(!/variants\.js/.test(idx), 'variants.js is not an eager script in index.html');
 });
 
+
+/* Checkout must fail CLOSED when the variant lookup fails (Codex 2 P1 on #134). withVar is taken from the real js/app.js. */
+const ta = async (name, fn) => { try { await fn(); passed++; console.log('ok   ' + name); } catch (e) { failed++; console.error('FAIL ' + name + '\n     ' + (e && e.message || e)); } };
+const WV = grab(/function withVar\(fn\)\{[^\n]*\n/, 'withVar');
+async function runWithVar(ensure, loadOk = true) {
+  const notes = [], placed = [], ctx = { cart: { 'S~Red-M': 1 }, pid: (k) => String(k).split('~')[0], Promise,
+    Supa: { on: () => true }, notify: (m, k) => notes.push([m, k]), loadVar: () => loadOk ? Promise.resolve() : Promise.reject(new Error('options')),
+    Variants: { ensure } };
+  ctx.window = ctx;
+  vm.createContext(ctx); vm.runInContext(WV + 'this.go=withVar;', ctx);
+  ctx.go(() => placed.push('checkout'));
+  for (let i = 0; i < 8; i++) await new Promise((r) => setImmediate(r));
+  return { notes, placed, cart: ctx.cart };
+}
+await ta('checkout does not start when the variant lookup fails; the cart is kept and a retry message is shown', async () => {
+  const r = await runWithVar(() => Promise.reject(new Error('Failed to fetch')));
+  eq(r.placed, []); eq(r.cart, { 'S~Red-M': 1 }); eq(r.notes.length, 1); eq(r.notes[0][1], 'err'); ok(/try again|Checkout again/i.test(r.notes[0][0]) && /cart is saved/.test(r.notes[0][0]), 'retry message');
+});
+await ta('checkout does not start when the options script itself fails to load', async () => {
+  const r = await runWithVar(() => Promise.resolve(true), false);
+  eq(r.placed, []); eq(r.notes.length, 1);
+});
+await ta('checkout starts after a successful lookup, and after a successful EMPTY lookup (legacy products)', async () => {
+  for (const v of [true, false]) { const r = await runWithVar(() => Promise.resolve(v)); eq(r.placed, ['checkout']); eq(r.notes, []); }
+});
+t('a failed lookup never reaches Place order or the Paystack create call', () => {
+  const co = grab(/if\(k==="checkout"\)\{withVar\([^\n]*\n/, 'checkout click');
+  ok(!/then\(fn,\s*fn\)/.test(APP), 'withVar no longer calls fn on rejection');
+  ok(/withVar\(function\(\)\{if\(!user\)login/.test(co), 'checkout goes through withVar');
+});
+
 if (failed) { console.error(failed + ' app-variants test(s) failed'); process.exit(1); }
 console.log('app-variants tests passed: ' + passed);
