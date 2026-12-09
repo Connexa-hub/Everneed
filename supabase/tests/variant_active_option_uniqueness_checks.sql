@@ -18,21 +18,23 @@ begin
      where schemaname='public'
        and tablename='product_variants'
        and indexname='product_variants_active_product_options_key'
-       and indexdef ilike '%unique index%'
-       and indexdef ilike '%where (active%'
+       and indexdef ilike 'CREATE UNIQUE INDEX%'
+       and pg_get_expr((select i.indpred from pg_index i where i.indexrelid=to_regclass('public.product_variants_active_product_options_key')),(select i.indrelid from pg_index i where i.indexrelid=to_regclass('public.product_variants_active_product_options_key')))='active'
   ) then
     raise exception 'FAIL: active product/options unique index is missing';
   end if;
 
   insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_super_admin)
   values(admin_user,'authenticated','authenticated','variant-unique-admin-'||admin_user||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
-        (seller_user,'authenticated','authenticated','variant-unique-seller-'||seller_user||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),'{}'::jsonb,now(),false);
+        (seller_user,'authenticated','authenticated','variant-unique-seller-'||seller_user||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
   insert into public.profiles(id,name,email,role)
   values(admin_user,'Variant Unique Admin','variant-unique-admin-'||admin_user||'@example.test','admin'),
         (seller_user,'Variant Unique Seller','variant-unique-seller-'||seller_user||'@example.test','merchant')
   on conflict(id) do update set role=excluded.role,name=excluded.name,email=excluded.email;
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
   values(store_id_,seller_user,'variant-unique-'||seller_user,'Variant Unique Store','approved','live','NG','Africa/Lagos');
+  insert into public.store_subscriptions(store_id,plan_id,status,current_period_start,current_period_end)
+  values(store_id_,'plan-free','trialing',now(),now()+interval '30 days');
   select id into category_id from public.collections order by id limit 1;
   if category_id is null then raise exception 'FAIL: catalogue category fixture missing'; end if;
 
