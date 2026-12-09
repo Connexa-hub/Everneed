@@ -35,6 +35,23 @@ let axeSource = null;
 try { axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch {}
 if (!axeSource && flag('--require-axe')) { console.error('FAIL axe-core is required (--require-axe) but not installed'); process.exit(2); }
 
+// Fixture for the admin orders monitor (WEB-AD08, #80): invented QA rows, read-only. Only GET /rest/v1/<table> is answered from it.
+const BUYER = '00000000-0000-4000-8000-0000000000d1';
+const ORDER_ROWS = [
+  { id: 'EN-QA-0001', user_id: BUYER, total: 5000, currency: 'NGN', pm: 'bank_transfer', status: 'payment_reported', payment_status: 'payment_reported', at: 1796000000000, ref: 'QA-TRANSFER-REF', payment_note: 'QA note', route: 'hub', delivery_fee: 500, discount: 0, paid_at: null, received_at: null },
+  { id: 'EN-QA-0002', user_id: BUYER, total: 12000, currency: 'NGN', pm: 'card', status: 'awaiting_payment', payment_status: 'awaiting_payment', at: 1795990000000 },
+  { id: 'EN-QA-0003', user_id: BUYER, total: 8000, currency: 'NGN', pm: 'card', status: 'paid', payment_status: 'paid', at: 1795980000000 },
+  { id: 'EN-QA-0004', user_id: BUYER, total: 3000, currency: 'NGN', pm: 'bank_transfer', status: 'cancelled', payment_status: 'awaiting_transfer', at: 1795970000000 },
+  { id: 'EN-QA-0005', user_id: BUYER, total: 9000, currency: 'NGN', pm: 'card', status: 'disputed', payment_status: 'paid', at: 1795960000000 },
+];
+const ORDERS_FIXTURE = {
+  orders: ORDER_ROWS,
+  profiles: [{ id: BUYER, name: 'QA Buyer', email: 'qa-buyer@everneed.test' }],
+  seller_orders: [{ id: 'so-qa-1', store_id: '00000000-0000-4000-8000-0000000000c1', status: 'pending', subtotal: 4500, released: true, accept_by: '2026-12-06T00:00:00Z', created_at: '2026-11-30T10:00:00Z' }],
+  stores: [{ id: '00000000-0000-4000-8000-0000000000c1', name: 'QA Store' }],
+  deliveries: [{ id: 'd-qa-1', mode: 'hub', status: 'pending' }],
+};
+
 // Public routes from the router in web/assets/js/core.js, plus the not-found screen.
 const ROUTES = [
   { path: '/', name: 'home' },
@@ -48,6 +65,12 @@ const ROUTES = [
   // Signed-in shells. `as` picks the stubbed session (see SESSIONS); every Supabase call is still stubbed.
   { path: '/admin', name: 'admin-home', as: 'admin' },
   { path: '/admin/hub', name: 'admin-hub', as: 'admin' },
+  // Orders monitor states. `hang` never answers the table (loading state), `fail` answers it with a 500 (error state), no stub gives [] (empty state).
+  { path: '/admin/orders', name: 'admin-orders-loading', as: 'admin', hang: ['orders'] },
+  { path: '/admin/orders', name: 'admin-orders-empty', as: 'admin', expect: 'No orders yet' },
+  { path: '/admin/orders', name: 'admin-orders', as: 'admin', stub: ORDERS_FIXTURE, expect: 'EN-QA-0001' },
+  { path: '/admin/orders', name: 'admin-orders-error', as: 'admin', fail: ['orders'], expect: 'could not load' },
+  { path: '/admin/orders/EN-QA-0001', name: 'admin-order-detail', as: 'admin', stub: ORDERS_FIXTURE, expect: 'Confirm payment received' },
   { path: '/portal', name: 'seller-home', as: 'seller' },
   { path: '/portal/products', name: 'seller-products', as: 'seller' },
   { path: '/portal/orders', name: 'seller-orders', as: 'seller' },
@@ -85,7 +108,9 @@ const results = [];
 let failures = 0;
 const fail = (r, msg) => { r.problems.push(msg); failures++; };
 
-const PLAN = ROUTES.flatMap((route) => WIDTHS.map((w) => ({ route, w })));
+const ONLY = opt('--only', null); // comma-separated route names: run just those (local debugging)
+if (ONLY && flag('--update-baseline')) { console.error('refusing --update-baseline together with --only: it would drop the other routes from the baseline'); process.exit(2); }
+const PLAN = ROUTES.filter((x) => !ONLY || ONLY.split(',').includes(x.name)).flatMap((route) => WIDTHS.map((w) => ({ route, w })));
 for (const { route, w: VW } of PLAN) {
   const primary = VW === WIDTH;
   const ctx = await browser.newContext({ viewport: { width: VW, height: MATRIX[VW].h }, deviceScaleFactor: 1, isMobile: MATRIX[VW].mobile, hasTouch: MATRIX[VW].mobile });
@@ -107,6 +132,15 @@ for (const { route, w: VW } of PLAN) {
       if (sess && u.pathname.endsWith('/rest/v1/profiles') && u.searchParams.get('id') === 'eq.' + sess.uid) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ id: sess.uid, ...sess.profile }]) });
       if (sess && sess.store && u.pathname.endsWith('/rest/v1/stores') && u.searchParams.get('owner_id') === 'eq.' + sess.uid) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([sess.store]) });
       if (u.pathname.endsWith('/rpc/my_access')) return rt.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ message: 'Could not find the function public.my_access' }) }); // not on staging yet
+      // Read-only guard: a smoke run must never write. Any non-GET REST call that is not a read-style RPC, and any RPC that sounds like a write, fails the run.
+      const method = rt.request().method();
+      if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && /\/rest\/v1\//.test(u.pathname) && (!/\/rpc\//.test(u.pathname) || /\/rpc\/[a-z_]*(confirm|cancel|refund|resolve|suspend|approve|reject|review|dispatch|release)[a-z_]*$/.test(u.pathname))) {
+        fail(r, 'WRITE attempted during the smoke run: ' + method + ' ' + u.pathname);
+        return rt.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ message: 'QA smoke is read-only' }) });
+      }
+      const tbl = (u.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
+      if (route.hang && tbl && route.hang.includes(tbl)) return; // never answered: the page stays in its loading state
+      if (route.fail && tbl && route.fail.includes(tbl)) return rt.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ message: 'QA stub: forced failure' }) });
       // Optional per-route fixture rows: route.stub = { <table>: [rows] } answers GET /rest/v1/<table> (never writes anywhere).
       const table = (u.pathname.match(/\/rest\/v1\/([a-z_]+)$/) || [])[1];
       if (route.stub && table && route.stub[table]) return rt.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(route.stub[table]) });
@@ -116,8 +150,8 @@ for (const { route, w: VW } of PLAN) {
     return rt.abort();
   });
   try {
-    await page.goto(ORIGIN + route.path, { waitUntil: 'networkidle', timeout: 30000 });
-    await page.waitForTimeout(400);
+    if (route.hang) { await page.goto(ORIGIN + route.path, { waitUntil: 'domcontentloaded', timeout: 30000 }); await page.waitForTimeout(1800); }
+    else { await page.goto(ORIGIN + route.path, { waitUntil: 'networkidle', timeout: 30000 }); await page.waitForTimeout(400); }
   } catch (e) { fail(r, 'navigation failed: ' + e.message); }
 
   const m = await page.evaluate(() => {
@@ -132,12 +166,14 @@ for (const { route, w: VW } of PLAN) {
     // The stubbed session must actually be in effect: a redirect (to sign-in or the account page) or the no-store setup screen means it was not.
     const finalPath = new URL(page.url()).pathname.replace(/\/+$/, '') || '/';
     if (finalPath !== route.path) fail(r, 'signed-in route ended at ' + finalPath + ' instead of ' + route.path + ' (session stub not accepted?)');
-    if (!m.shellTabs) fail(r, 'app shell not rendered (no .ax-tabs or .ax-rail): the stubbed ' + route.as + ' session or store was not accepted');
+    if (!m.shellTabs && !route.hang) fail(r, 'app shell not rendered (no .ax-tabs or .ax-rail): the stubbed ' + route.as + ' session or store was not accepted');
     if (sess.store && /Would you like to become a seller/.test(m.text)) fail(r, 'seller stub not recognised: the "become a seller" setup screen was shown');
   }
+  if (route.expect && !m.text.includes(route.expect)) fail(r, 'expected "' + route.expect + '" on screen (state not reached)');
   if (pageErrors.length) fail(r, 'uncaught page errors: ' + pageErrors.slice(0, 3).join(' | '));
   if (consoleErrors.length) fail(r, 'console errors: ' + consoleErrors.slice(0, 3).join(' | '));
-  if (m.rootText < 20) fail(r, 'page rendered almost nothing (root text ' + m.rootText + ' chars)');
+  if (route.hang && m.rootText < 20) r.notes.push('loading state paints nothing at all: no shell, spinner or skeleton while the request is pending (router-wide: /admin/sellers and /admin/hub behave the same)');
+  if (m.rootText < 20 && !route.hang) fail(r, 'page rendered almost nothing (root text ' + m.rootText + ' chars)');
   if (route.expectText ? !m.text.includes(route.expectText) : /Something went wrong/.test(m.text)) fail(r, route.expectText ? 'expected "' + route.expectText + '" on screen' : 'error screen shown ("Something went wrong")');
   if (/couldn[’']t load this page/i.test(m.text)) fail(r, 'boot diagnostics overlay shown ("Everneed couldn’t load this page"): ' + (m.text.match(/\[load\][^\n]*\n?[^\n]*/) || [''])[0].slice(0, 160));
   if (m.scrollW > VW + 1) fail(r, 'horizontal overflow at ' + VW + ' px: content is ' + m.scrollW + ' px wide');
