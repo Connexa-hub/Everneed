@@ -1,4 +1,9 @@
-# Migration versions that may be inserted BEFORE the latest existing migration.
-# Used only for reviewed history restoration (re-adding migrations that are already applied in the live history).
-# One 14-digit version per line; '#' starts a comment. Every entry must be justified in the PR that adds it.
-# Leave this file empty of versions for ordinary work: new migrations sort after the latest existing one.
+# Reviewed exceptions for tools/migration-order/check.mjs (one entry per line; '#' starts a comment).
+#
+#   <14-digit version>      a migration that may be inserted BEFORE the latest existing migration
+#                           (reviewed history restoration only: re-adding migrations that are already applied in the live history).
+#   modify:<filename>       a reviewed edit of an EXISTING migration's content. Only for a migration that is not applied anywhere
+#                           (for example merged but never applied to staging). Applied migrations are immutable: add a new migration instead.
+#
+# Every entry must be justified in the PR that adds it and reviewed by someone other than the author.
+# Leave this file free of entries for ordinary work: new migrations sort after the latest existing one and existing ones do not change.

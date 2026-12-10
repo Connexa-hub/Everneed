@@ -4,9 +4,11 @@
 // (so 0020 sorts before 003 and every 14-digit timestamp sorts after the short legacy versions). This script:
 //   * derives that replay order from the directory,
 //   * rejects malformed names, duplicate versions, invalid versions and a replay that does not start at 000_baseline.sql,
-//   * when given a base revision, rejects deleted or renamed migrations (applied migrations are append-only),
+//   * when given a base revision, rejects deleted or renamed migrations and CHANGED CONTENT of an existing migration
+//     (applied migrations are append-only and immutable: the Git blob ID at the base must equal the file's blob ID),
 //     new legacy-style versions, and new versions that sort before the latest existing migration
-//     (re-stamp them, or list the version in supabase/migration-order-exceptions.txt for a reviewed history restoration).
+//     (re-stamp them, or list the version in supabase/migration-order-exceptions.txt for a reviewed history restoration;
+//     a reviewed edit of a migration that is not applied anywhere is listed there as `modify:<filename>`).
 //
 // CLI: node tools/migration-order/check.mjs [--dir supabase/migrations] [--base <git revision>] [--exceptions <file>]
 import { readdirSync, readFileSync, existsSync } from "node:fs";
@@ -39,7 +41,7 @@ export function parseExceptions(text) {
 }
 
 /** Returns a list of { message, file? }. Empty means the directory (and the change against base) is valid. */
-export function check({ head, base = null, exceptions = [] }) {
+export function check({ head, base = null, exceptions = [], headBlobs = null, baseBlobs = null }) {
   const errors = [];
   const err = (message, file) => errors.push(file ? { message, file } : { message });
   if (!Array.isArray(head) || head.length === 0) {
@@ -82,6 +84,19 @@ export function check({ head, base = null, exceptions = [] }) {
     for (const f of base) {
       if (!headSet.has(f)) err(`Existing migration ${f} is missing from this change (deleted or renamed). Applied migrations are append-only.`, f);
     }
+    if (headBlobs && baseBlobs) {
+      const modifyAllowed = new Set(exceptions.filter((x) => x.startsWith("modify:")).map((x) => x.slice(7)));
+      for (const f of base) {
+        if (!headSet.has(f)) continue;
+        const b = baseBlobs.get(f);
+        const h = headBlobs.get(f);
+        if (b === undefined || h === undefined) {
+          err(`Cannot compare the content of existing migration ${f} (blob ID unavailable at ${b === undefined ? "base" : "head"}).`, f);
+        } else if (b !== h && !modifyAllowed.has(f)) {
+          err(`Existing migration ${f} was modified (blob ${b.slice(0, 12)} at base, ${h.slice(0, 12)} now). Applied migrations are immutable: add a new migration instead, or list modify:${f} in supabase/migration-order-exceptions.txt for a reviewed edit of a migration that is not applied anywhere.`, f);
+        }
+      }
+    }
     const baseVersions = base.map(versionOf).filter((v) => v !== null).sort(cmp);
     const baseMax = baseVersions.length ? baseVersions[baseVersions.length - 1] : null;
     const allowed = new Set(exceptions);
@@ -98,10 +113,28 @@ export function check({ head, base = null, exceptions = [] }) {
   return errors;
 }
 
+// Name -> Git blob ID of every entry in <dir> at a revision (git ls-tree: "<mode> <type> <oid>\t<path>").
 function listBase(rev, dir) {
   const prefix = dir.replace(/\/+$/, "") + "/";
-  const out = execFileSync("git", ["ls-tree", "--name-only", rev, prefix], { encoding: "utf8" });
-  return out.split("\n").filter(Boolean).map((p) => p.slice(prefix.length));
+  const out = execFileSync("git", ["ls-tree", rev, prefix], { encoding: "utf8" });
+  const map = new Map();
+  for (const line of out.split("\n").filter(Boolean)) {
+    const m = /^\d+ (\w+) ([0-9a-f]{40,64})\t(.+)$/.exec(line);
+    if (m && m[1] === "blob") map.set(m[3].slice(prefix.length), m[2]);
+  }
+  return map;
+}
+
+// Name -> Git blob ID of the files as they are on disk (raw bytes, no filters), one git call for all of them.
+function hashHead(dir, names) {
+  const prefix = dir.replace(/\/+$/, "") + "/";
+  const paths = names.map((n) => prefix + n);
+  if (!paths.length) return new Map();
+  const out = execFileSync("git", ["hash-object", "--no-filters", "--stdin-paths"], { encoding: "utf8", input: paths.join("\n") + "\n" });
+  const ids = out.split("\n").filter(Boolean);
+  const map = new Map();
+  names.forEach((n, i) => map.set(n, ids[i]));
+  return map;
 }
 
 function main(argv) {
@@ -114,23 +147,27 @@ function main(argv) {
   const exFile = arg("--exceptions", "supabase/migration-order-exceptions.txt");
   const head = readdirSync(dir);
   let base = null;
+  let baseBlobs = null;
+  let headBlobs = null;
   if (baseRev) {
     try {
-      base = listBase(baseRev, dir);
+      baseBlobs = listBase(baseRev, dir);
+      base = [...baseBlobs.keys()];
+      headBlobs = hashHead(dir, head.filter((n) => baseBlobs.has(n)));
     } catch (e) {
       console.log(`::error::Could not read ${dir} at base revision ${baseRev}: ${e.message}`);
       return 1;
     }
   }
   const exceptions = existsSync(exFile) ? parseExceptions(readFileSync(exFile, "utf8")) : [];
-  const errors = check({ head, base, exceptions });
+  const errors = check({ head, base, exceptions, headBlobs, baseBlobs });
   for (const e of errors) console.log(`::error${e.file ? ` file=${dir}/${e.file}` : ""}::${e.message}`);
   const order = derivedOrder(head);
   if (errors.length) {
     console.log(`${errors.length} problem(s) in ${dir} (${head.length} entries${base ? ", compared with " + baseRev : ", no base revision"}).`);
     return 1;
   }
-  console.log(`OK: ${order.length} migrations, replay ${order[0]} .. ${order[order.length - 1]}${base ? `, append-only against ${baseRev} (${head.length - base.length} added)` : ", no base revision (static checks only)"}.`);
+  console.log(`OK: ${order.length} migrations, replay ${order[0]} .. ${order[order.length - 1]}${base ? `, append-only and content-identical against ${baseRev} (${head.length - base.length} added)` : ", no base revision (static checks only)"}.`);
   return 0;
 }
 

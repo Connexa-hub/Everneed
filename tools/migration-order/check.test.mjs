@@ -80,6 +80,23 @@ test("a change that only adds the same version as base keeps passing (no false p
   assert.deepEqual(check({ head: OK, base: OK }), []);
 });
 
+test("pure blob comparison: identical blob IDs pass, differing blob IDs fail, modify: exception allows one file", () => {
+  const b = new Map(OK.map((f, i) => [f, String(i + 1).padStart(40, "a")]));
+  assert.deepEqual(check({ head: OK, base: OK, headBlobs: new Map(b), baseBlobs: b }), []);
+  const changed = new Map(b);
+  changed.set("033_f.sql", "c".repeat(40));
+  const r = check({ head: OK, base: OK, headBlobs: changed, baseBlobs: b });
+  has(r, /Existing migration 033_f\.sql was modified/);
+  assert.equal(r.length, 1);
+  assert.deepEqual(check({ head: OK, base: OK, headBlobs: changed, baseBlobs: b, exceptions: ["modify:033_f.sql"] }), []);
+  has(check({ head: OK, base: OK, headBlobs: changed, baseBlobs: b, exceptions: ["modify:000_baseline.sql"] }), /033_f\.sql was modified/);
+});
+
+test("pure blob comparison: a missing blob ID is an error, never a silent pass", () => {
+  const b = new Map([["033_f.sql", "b".repeat(40)]]);
+  has(check({ head: OK, base: OK, headBlobs: new Map(), baseBlobs: b }), /Cannot compare the content of existing migration/);
+});
+
 test("parseExceptions ignores comments and blank lines", () => {
   assert.deepEqual(parseExceptions("# header\n\n20261117000000 # restore\n  20261118000000  \r\n"), ["20261117000000", "20261118000000"]);
   assert.deepEqual(parseExceptions(undefined), []);
