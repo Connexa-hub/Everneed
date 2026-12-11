@@ -47,3 +47,18 @@ Not testable by an agent: real-phone camera and gallery, native Google sign-in o
 
 ## 4. Limits of this review
 No signed-in session was used. All backend facts come from read-only SQL on staging on 2 Dec (function and policy definitions, counts, the `my_seller_orders` output as the store owner inside a rolled-back transaction). Browser checks used stubbed Supabase at 360 px.
+
+## 5. Owner device-test script (seller screens, real phone)
+
+For the owner on the Tecno Hot 70 (or any phone), signed in with the Shopflow Google account on the staging site. **No passwords are needed or should be shared. Do not send screenshots that show tokens or emails.** Nothing here marks any E2E step as passed; it only gathers evidence. Steps 1 to 5 only read. Step 6 uploads a photo to the Shopflow fixture store, so do it only after you have said yes to it.
+
+For every step reply with: **step number, "worked" or "broken", and one line on what you saw.** If something looks wrong, add a screenshot.
+
+1. **Home.** Open the staging site and tap **Home**. Report: the "In progress, not yet delivered" amount, and whether any card or tab is cut off at the left or right edge. (Only once PR #120 is merged: also tap **View earnings** on that card and report whether the Earnings page opens.)
+2. **Orders.** Tap **Orders**, then tap each order in turn. Report the status word shown on each (for example Handover, At hub, On its way, Delivered, Needs attention) and the words on any button. If you see a raw word such as `issue`, report it.
+3. **Notifications.** On Home tap the **Notifications** button. Report: whether rows appear grouped under Today or Earlier, what happens when you tap **Unread**, and whether **Load more** appears. Do not tap **Mark all as read** unless you want those marked.
+4. **Settings.** Tap the menu, then **Settings**. Open **Store profile**, **Opening hours**, **Returns and exchanges**, **Delivery and pickup**. Report whether each opens and shows your store's details. Do not press Save.
+5. **Earnings link.** Tap **Me**, then **Earnings** under **Money**. Report whether the Earnings page opens and whether the amounts look plausible. (Only once PR #120 is merged; before that there is no Earnings row, which is expected.)
+6. **Photo upload (writes, needs your yes).** Tap **Products**, then **Add product**. Type a name and a price, choose a category, then tap the photo box and pick one photo from the gallery. Report: whether the photo thumbnail appears, and if a red message appears under it, the exact words. Then, in the browser address bar, open the developer console if you can and send the text printed by `JSON.stringify(EVUpload.last)`; if you cannot open it, say so. Do not publish the product: leave the page without saving (the photo itself is already uploaded to the store's staging storage).
+
+Send each result as plain text. If a step needs a sign-in you cannot complete, stop and say which step.
