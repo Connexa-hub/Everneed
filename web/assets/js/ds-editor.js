@@ -216,8 +216,18 @@
       fire(inp,"change")})};
 
   /* ---------- wrap the editor page ---------- */
+  /* Server answer decides (EVAccess); with none, every control works as before. The server still checks every write. */
+  function lockByAccess(){
+    var Ac=window.EVAccess;if(!Ac||!Ac.gate)return;
+    var ok=function(g){return Ac.gate(g,true)!==false},f=document.getElementById("wsform");if(!f)return;
+    function off(n){Array.prototype.forEach.call(n,function(x){x.disabled=true})}
+    function note(into){into.insertAdjacentHTML("afterbegin",'<p class="ds-note" role="status">'+esc(Ac.why())+"</p>")}
+    if(!ok("catalogue.edit")){off(f.querySelectorAll("input,select,textarea,button"));note(f);return}
+    if(!ok("catalogue.publish")){var b=f.querySelector('button[value="review"]');if(b){b.disabled=true;note(b.parentNode)}}
+    if(!ok("inventory.edit")){var s=document.getElementById("ds-sec-stock");if(s){off(s.querySelectorAll("input,select,textarea,button"));note(s)}}
+  }
   V.portal=function(p){
-    return Promise.resolve(old(p)).then(function(res){
+    return Promise.all([old(p),window.EVAccess&&EVAccess.load?Promise.resolve(EVAccess.load()).catch(function(){}):0]).then(function(a){var res=a[0];
       if(!res||res.layout!=="portal"||p[0]!=="product"||!res.html||res.html.indexOf('id="wsform"')<0)return res;
       var keep=res.html,keepAfter=res.after;
       try{return decorateEditor(res)}catch(e){res.html=keep;res.after=keepAfter;return res}
@@ -237,7 +247,7 @@
             :(hasDraft?'<button class="ds-btn o" type="submit" value="draft">Save draft</button>':"")+'<button class="ds-btn" type="submit" value="review">'+D.icon("send",18)+(again?"Send again":"Send for review")+"</button>")+"</div></form>");
       }
       res.html=html;var af=res.after;
-      res.after=function(){if(af)af();
+      res.after=function(){if(af)af();lockByAccess();
         var vals=(D.spVals&&D.spVals())||{},vc=vals.variant_colours;COL={};if(vc&&typeof vc==="object")Object.keys(vc).forEach(function(k){COL[k]=vc[k]});
         draw();new MutationObserver(function(){decorate()}).observe(el("wstbl")||doc.body,{childList:true});
         var f=form();if(f)["change","input"].forEach(function(t){f.addEventListener(t,function(e){if(e.target&&(e.target.id==="wsn1"||e.target.id==="wsv1"||e.target.id==="wsn2"||e.target.id==="wsv2"||e.target.name==="vmode"))setTimeout(draw,0)})});
