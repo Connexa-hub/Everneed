@@ -1,9 +1,12 @@
 /* Loads heavy or preview-only screens on demand so the first load stays small. Placed where ds-editor.js used to be in index.html.
+   - upload.js (the photo uploader, EVUpload): loaded together with ds-editor.js and settings.js, the only screens that upload photos (about 3.5 KB gzipped).
    - ds-editor.js: only when a product editor page (/portal/product/…) opens (about 8 KB gzipped).
    - settings.js: only when a store settings page (/portal/settings/…) opens (about 10 KB gzipped).
    - ds-notifications.js: only when the notifications page (/portal/notifications) opens.
    - ds-earnings.js: the read-only seller earnings and ledger page, only when /portal/earnings opens.
+   - ds-hub.js: the live hub board, only for /admin/hub (WEB-AD09).
    - ds-team.js: the team/staff PREVIEW (sample data), only with the flag ?proto=roles (remembered for the tab, ?proto=off clears it).
+   - app-handoff.js + app-handoff.css: the public /shop page (WEB-M10), only when /shop opens.
    If a file cannot be loaded the normal page still opens. Files load from the same folder as this script (works under /seller/assets/). */
 (function(){
   var C=window.Core;if(!C||!C.V||!C.V.portal)return;
@@ -12,14 +15,18 @@
   proto(); /* read the flag once at load, before the router rewrites the address */
   function load(f){
     if(got[f])return Promise.resolve();if(pend[f])return pend[f];
-    return pend[f]=new Promise(function(ok,no){var s=document.createElement("script");s.src=base+f;s.onload=function(){got[f]=1;ok()};s.onerror=function(){delete pend[f];no(new Error(f))};document.head.appendChild(s)});
+    var deps=(DEPS[f]||[]).filter(function(d){return!got[d]}).map(load);
+    return pend[f]=Promise.all(deps).catch(function(){}).then(function(){return new Promise(function(ok,no){var s=document.createElement("script");s.src=base+f;s.onload=function(){got[f]=1;ok()};s.onerror=function(){delete pend[f];no(new Error(f))};document.head.appendChild(s)})});
   }
   function need(kind,p){
     if(!p)return"";
     if(kind==="portal"){if(p[0]==="product")return"ds-editor.js";if(p[0]==="settings")return"settings.js";if(p[0]==="notifications")return"ds-notifications.js";if(p[0]==="earnings")return"ds-earnings.js";if(p[0]==="team"&&proto())return"ds-team.js"}
+    if(kind==="admin"&&p[0]==="hub")return"ds-hub.js";
+    if(kind==="admin"&&p[0]==="disputes")return"ds-disputes.js"; /* WEB-AD11: read-only admin page */
     if(kind==="admin"&&proto()){if(p[0]==="staff")return"ds-team.js";if(p[0]==="dispatch")return"ds-dispatch.js"}
     return"";
   }
+  var DEPS={"ds-editor.js":["upload.js"],"settings.js":["upload.js"]}; /* files that must be present before these run */
   ["portal","admin"].forEach(function(k){
     var old=C.V[k];if(!old)return;
     C.V[k]=function(p){
@@ -27,5 +34,16 @@
       return load(f).then(function(){return C.V[k](p)},function(){return old(p)});
     };
   });
-  window.EVLazy={notifications:function(){return load("ds-notifications.js")},settings:function(){return load("settings.js")},editor:function(){return load("ds-editor.js")},earnings:function(){return load("ds-earnings.js")},team:function(){return load("ds-team.js")},dispatch:function(){return load("ds-dispatch.js")}};
+  /* Public /shop (WEB-M10): the app handoff page and its stylesheet load only when /shop opens. If either file fails, the plain /shop page opens. */
+  function loadCss(f){
+    if(got[f])return Promise.resolve();if(pend[f])return pend[f];
+    return pend[f]=new Promise(function(ok,no){var l=document.createElement("link");l.rel="stylesheet";l.href=base.replace(/js\/$/,"css/")+f;l.onload=function(){got[f]=1;ok()};l.onerror=function(){delete pend[f];no(new Error(f))};document.head.appendChild(l)});
+  }
+  var shop=C.V.shop;
+  if(typeof shop==="function")C.V.shop=function(){
+    var a=arguments;
+    if(got["app-handoff.js"])return shop.apply(this,a);
+    return Promise.all([loadCss("app-handoff.css"),load("app-handoff.js")]).then(function(){return C.V.shop.apply(null,a)},function(){return shop.apply(null,a)});
+  };
+  window.EVLazy={notifications:function(){return load("ds-notifications.js")},settings:function(){return load("settings.js")},editor:function(){return load("ds-editor.js")},earnings:function(){return load("ds-earnings.js")},team:function(){return load("ds-team.js")},dispatch:function(){return load("ds-dispatch.js")},hub:function(){return load("ds-hub.js")}};
 })();

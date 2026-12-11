@@ -406,4 +406,3 @@ Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 6. `20261129140000_universal_access_qa_provisioning_b15.sql` (B1.5; NOT applied)
 
 **Safety:** no staging migration apply, workflow dispatch, role grant/provisioning, data mutation, or production operation is authorized by this restoration. The canonical files are proposed repository sources only.
-

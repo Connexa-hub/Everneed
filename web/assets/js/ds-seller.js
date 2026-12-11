@@ -11,7 +11,7 @@
   var enc=encodeURIComponent,soft=function(){return[]};
   var ST={draft:["Draft","","clip"],pending_review:["In review","info","clock"],published:["Live","ok","okc"],rejected:["Needs changes","bad","errc"],archived:["Archived","","box"]};
   var TABS=[["all","All"],["published","Live"],["pending_review","In review"],["draft","Drafts"],["rejected","Needs changes"],["archived","Archived"]];
-  var ACTIVE=["accepted","preparing","ready","handover_pending","at_hub","consolidated","out_for_delivery"];
+  var ACTIVE=["accepted","preparing","ready","handover_pending","at_hub","consolidated","out_for_delivery","issue"];
   function unwrap(r){return r&&r.data!==undefined?r.data:r}
   function num(n){try{return new Intl.NumberFormat().format(n||0)}catch(e){return String(n||0)}}
   function photo(p){return p.images&&p.images.length?p.images[0]:(p.img||"")}
@@ -47,7 +47,8 @@
   /* Any problem inside the redesigned pages falls back to the original page, never to an error screen. */
   V.portal=function(p){
     var sub=p[0]||"";
-    return Promise.resolve(old(p)).then(function(res){
+    /* ask the server what this person may do before any control is drawn (EVAccess.gate reads that answer); a failure just keeps today's behaviour */
+    return Promise.all([old(p),window.EVAccess&&EVAccess.load?Promise.resolve(EVAccess.load()).catch(function(){}):0]).then(function(a){var res=a[0];
       if(sub==="plan"&&res&&res.layout==="portal"&&Supa.uid())return planNow(res).catch(function(){return res});
       if(sub==="orders"&&res&&res.layout==="portal"&&Supa.uid())return Supa.get("stores?select=activation_status&owner_id=eq."+enc(Supa.uid())).then(function(r){return r&&r[0]&&r[0].activation_status==="live"?orders(res):res},function(){return res});
       try{
@@ -116,7 +117,7 @@
           +'<div class="ds-h"><h2>To do</h2></div><div class="ds-rows">'+(tasks.length?tasks.join(""):D.empty({icon:"okc",title:"You are all caught up",text:"Nothing needs your attention right now."}))+"</div>"
           +plan
           +'<div class="ds-h"><h2>Recent orders</h2></div><div class="ds-rows">'+(recent||D.empty({icon:"box",title:"No orders yet",text:"Orders appear here as shoppers buy."}))+"</div>"
-          +'<div class="ds-card"><b>In progress, not yet delivered</b><p class="ds-sub">'+C.money(inprog)+"</p><small>Withdrawals are not available yet.</small></div>"
+          +'<div class="ds-card"><b>In progress, not yet delivered</b><p class="ds-sub">'+C.money(inprog)+"</p><small>Withdrawals are not available yet.</small>"+(window.EVAccess&&EVAccess.gate("finance.view",true)===false?"":'<a class="ds-btn o s" href="/portal/earnings" style="margin-top:10px">View earnings</a>')+"</div>"
           +(cap?'<div class="ds-h"><h2>Growth tools</h2></div><div class="ds-grid c2">'+tools(cap)+"</div>":"");
         return out(html,"Dashboard","portal");
       });
@@ -267,7 +268,7 @@
   document.addEventListener("click",function(e){if(SP.on&&e.target.closest&&e.target.closest("#wsmedia"))setTimeout(checklist,300)});
 
   /* ---------- orders: status changes go through the seller_transition RPC, which checks ownership, payment and legal steps ---------- */
-  var OS={pending:["New","warn","bell"],accepted:["Accepted","info","okc"],preparing:["Preparing","info","box"],ready:["Ready","info","okc"],handover_pending:["Handover","info","clock"],at_hub:["At hub","info","store"],consolidated:["At hub","info","store"],out_for_delivery:["On its way","info","send"],delivered:["Delivered","ok","okc"],cancelled:["Cancelled","bad","x"],rejected:["Declined","bad","x"],returned:["Returned","bad","alert"]};
+  var OS={pending:["New","warn","bell"],accepted:["Accepted","info","okc"],preparing:["Preparing","info","box"],ready:["Ready","info","okc"],handover_pending:["Handover","info","clock"],at_hub:["At hub","info","store"],consolidated:["At hub","info","store"],out_for_delivery:["On its way","info","send"],delivered:["Delivered","ok","okc"],cancelled:["Cancelled","bad","x"],rejected:["Declined","bad","x"],returned:["Returned","bad","alert"],issue:["Needs attention","warn","alert"]};
   var OT=[["all","All"],["pending","New"],["active","In progress"],["delivered","Delivered"],["closed","Closed"]];
   var OL=[],OF={tab:"all",q:""};
   function grp(o){return o.status==="pending"?"pending":o.status==="delivered"?"delivered":ACTIVE.indexOf(o.status)>-1?"active":"closed"}
@@ -322,8 +323,11 @@
   };
   function oacts(o){
     var r=o.route,m={pending:[["accepted","Accept order"],["rejected","Decline","o d"]],accepted:[["preparing","Start preparing"]],preparing:[["ready","Mark ready"]],ready:r==="direct"?[["out_for_delivery","Send out for delivery"]]:r==="hub"?[["handover_pending","Hand over to hub"]]:[]};
-    var l=m[o.status]||[],h=l.map(function(a){return'<button type="button" class="ds-btn'+(a[2]?" "+a[2].replace(" d"," d"):"")+'" data-to="'+a[0]+'">'+a[1]+"</button>"}).join("");
-    var note=l.length?(o.status==="pending"?"Accept within the response time, or the order may be cancelled.":""):/^(handover_pending|at_hub|consolidated|out_for_delivery)$/.test(o.status)?"The next step is handled by the Everneed hub or delivery team.":o.status==="ready"?"Waiting for the delivery route to be set.":"";
+    var l=m[o.status]||[];
+    /* the server decides; this only hides buttons a role cannot use. No answer from the server (my_access not available) keeps today's behaviour. */
+    if(l.length&&window.EVAccess&&EVAccess.gate("orders.act",true)===false)return'<p class="ds-note">'+esc(EVAccess.why())+"</p>";
+    var h=l.map(function(a){return'<button type="button" class="ds-btn'+(a[2]?" "+a[2].replace(" d"," d"):"")+'" data-to="'+a[0]+'">'+a[1]+"</button>"}).join("");
+    var note=l.length?(o.status==="pending"?"Accept within the response time, or the order may be cancelled.":""):/^(handover_pending|at_hub|consolidated|out_for_delivery)$/.test(o.status)?"The next step is handled by the Everneed hub or delivery team.":o.status==="ready"?"Waiting for the delivery route to be set.":o.status==="issue"?"The hub found a problem with this handover. The Everneed team will contact you. Nothing to do here yet.":"";
     if(o.status!=="pending"&&["accepted","preparing","ready","handover_pending"].indexOf(o.status)>-1)note+=(note?" ":"")+"To cancel an accepted order, contact Everneed.";
     return h+(note?'<p class="ds-note">'+esc(note)+"</p>":"");
   }
