@@ -61,8 +61,17 @@
     if(S.kind==="admin"&&c.assignee!==me)h+='<button class="btn s" data-ix="mine">Assign to me</button>';
     if(S.kind!=="admin"&&c.status==="open"&&c.kind!=="admin_user")h+='<button class="btn s" data-ix="esc">'+ic("shield",14)+"Ask Everneed to step in</button>";return h}
   function hdr(c){var h=$("#thh");if(h)h.innerHTML='<div class="tth"><button class="ibx2" data-ix="back" aria-label="Back to list">'+ic("back",18)+'</button><div class="grow1"><b>'+esc(title(c))+"</b><small>"+esc(KIND[c.kind]+(c.store&&c.kind!=="store"?" \u00b7 "+c.store.name:"")+(c.order_id?" \u00b7 Order "+c.order_id.slice(0,8):""))+"</small></div>"+acts(c)+"</div>"+info(c)}
+  /* Seller side only (shoppers and Everneed staff are never gated here). The server answer decides; none keeps today's behaviour. */
+  function lockReply(id){
+    if(S.kind!=="seller"||!window.EVAccess)return;
+    Promise.resolve(EVAccess.load&&EVAccess.load()).catch(function(){}).then(function(){
+      if(S.sel!==id||EVAccess.gate("inbox.reply",true)!==false)return;
+      var cm=$("#thb .cmp");if(!cm||cm.getAttribute("data-locked"))return;cm.setAttribute("data-locked","1");
+      Array.prototype.forEach.call(cm.querySelectorAll("textarea,button,input"),function(x){x.disabled=true});
+      cm.insertAdjacentHTML("beforebegin",'<p class="ds-note" role="status">'+esc(EVAccess.why())+"</p>")})
+  }
   function open(id){var c=S.list.filter(function(x){return x.id===id})[0];if(!c)return;dispose();S.sel=id;try{history.replaceState(null,"","#/inbox/"+id)}catch(e){}$("#ibx").classList.add("sel");
-    $("#ibt").innerHTML='<div id="thh"></div><div class="thb" id="thb"></div>';hdr(c);S.th=Chat.Thread($("#thb"),id,{canned:S.kind!=="buyer",ph:S.kind==="buyer"?"Write a message":"Write a reply"});S.unread[id]=0;c.admin_unread=false;paintTabs();paintList()}
+    $("#ibt").innerHTML='<div id="thh"></div><div class="thb" id="thb"></div>';hdr(c);S.th=Chat.Thread($("#thb"),id,{canned:S.kind!=="buyer",ph:S.kind==="buyer"?"Write a message":"Write a reply"});lockReply(id);S.unread[id]=0;c.admin_unread=false;paintTabs();paintList()}
   function openGuest(id){var g=S.guests.filter(function(x){return x.id===id})[0];if(!g)return;dispose();S.sel=null;$("#ibx").classList.add("sel");
     $("#ibt").innerHTML='<div class="tth"><button class="ibx2" data-ix="back" aria-label="Back to list">'+ic("back",18)+'</button><div class="grow1"><b>'+esc(g.name||"Visitor")+"</b><small>Live visitor \u00b7 "+esc(g.topic||"")+' \u00b7 not saved</small></div><button class="btn o s" data-ix="invite">Invite to sign in</button><button class="btn o s danger" data-ix="gend">End chat</button></div><div class="thb" id="thb"></div>';
     S.gt=Chat.GuestSide($("#thb"),g,"agent",{ph:"Reply to the visitor",name:"Everneed"});S.gid=g.id;Supa.patch("support_queue",g.id,{status:"active",claimed_by:Supa.uid()}).catch(function(){})}
