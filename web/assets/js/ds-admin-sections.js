@@ -10,7 +10,8 @@
   var cs=document.currentScript&&document.currentScript.src,base=cs?cs.replace(/ds-admin-sections\.js.*$/,""):"/assets/js/",SEC={},got={},pend={};
   /* One line per section. */
   var SECTIONS=[
-    {key:"orders",title:"Orders",label:"Orders",icon:"receipt",nav:true,src:"ds-admin-orders.js"}
+    {key:"orders",title:"Orders",label:"Orders",icon:"receipt",nav:true,src:"ds-admin-orders.js"},
+    {key:"finance",title:"Finance",label:"Finance",icon:"wallet",nav:false,src:"ds-admin-finance.js"}
   ];
   /* Routes that admin.js or ds-admin.js already own. */
   var RESERVED=["appearance","applications","sellers","stores","review","store","waitlist","staff","dispatch"];
