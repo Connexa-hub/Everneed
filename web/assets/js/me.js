@@ -33,6 +33,7 @@
           var h='<div class="me-hd"><span class="me-av">'+(s.logo_url?'<img alt="" src="'+esc(s.logo_url)+'">':esc((s.name||"S").charAt(0).toUpperCase()))+'</span><div><h1>'+esc(s.name)+"</h1><p>"+pill(st[0],st[1])+"</p></div></div>"
             +(plan?'<div class="me-grp"><h2>Your plan</h2>'+row("/portal/plan","card",plan.plan_name||"Plan",usage)
               +(list.length?'<ul class="me-feat">'+list.slice(0,6).map(function(x){return"<li>"+esc(x)+"</li>"}).join("")+"</ul>":"")+"</div>":"")
+            +(window.EVAccess&&EVAccess.gate("finance.view",true)===false?"":'<div class="me-grp"><h2>Money</h2>'+row("/portal/earnings","card","Earnings","Sales, commission and balance")+"</div>")
             +'<div class="me-grp"><h2>Help</h2>'+row("/inbox","chat","Messages","Customers and Everneed")+"</div>"
             +'<div class="me-grp"><h2>Preferences</h2>'+row("/portal/appearance","palette","Appearance","Light, dark and colour")+alerts()+"</div>"
             +'<div class="me-grp">'+btn('data-act="out"',"exit","Sign out")+"</div>";
