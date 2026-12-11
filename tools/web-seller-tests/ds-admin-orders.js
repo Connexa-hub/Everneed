@@ -56,6 +56,9 @@ const dget=(order,extra)=>p=>p.startsWith('orders?select=id,user_id,total,curren
  await t('list: a cancelled order shows as cancelled, not as awaiting its old payment state',async()=>{
    const x=boot({get:p=>p.startsWith('orders?')?[ORD({id:'EN-4',status:'cancelled',payment_status:'awaiting_transfer'})]:[]});const h=(await x.V.admin(['orders'])).html;
    assert(h.includes('<chip bad>cancelled</chip>')&&!h.includes('Awaiting bank transfer'))});
+ await t('list: a disputed order shows as disputed, not as paid; the row can wrap so ids never break at 360 px',async()=>{
+   const x=boot({get:p=>p.startsWith('orders?')?[ORD({id:'EN-5',status:'disputed',payment_status:'paid'})]:[]});const h=(await x.V.admin(['orders'])).html;
+   assert(h.includes('<chip bad>disputed</chip>')&&!h.includes('<chip ok>Paid</chip>')&&h.includes('class="ds-row" style="flex-wrap:wrap"'))});
  await t('list: says when only the latest 100 are shown; empty and failure states are honest',async()=>{
    const many=Array.from({length:100},(_,i)=>ORD({id:'E'+i}));let x=boot({get:p=>p.startsWith('orders?')?many:[]});let h=(await x.V.admin(['orders'])).html;assert(h.includes('The latest 100 orders')&&h.includes('backend request (B3)'));
    x=boot({get:p=>p.startsWith('orders?')?[]:[]});h=(await x.V.admin(['orders'])).html;assert(h.includes('No orders yet')&&!h.includes('ds-ordfilt'));
@@ -64,12 +67,16 @@ const dget=(order,extra)=>p=>p.startsWith('orders?select=id,user_id,total,curren
  // ---------- detail: which actions exist ----------
  const page=async(order,extra)=>{const x=boot({get:dget(order,extra)});const r=await x.V.admin(['orders',order.id]);return{x,h:r.html}};
  await t('detail: a reported bank transfer can be confirmed and cancelled',async()=>{const {h}=await page(ORD());assert(h.includes('data-act="ds-ord-confirm"')&&h.includes('data-act="ds-ord-cancel"')&&h.includes('Only confirm once the money is in'))});
+ await t('detail: the order-status chip appears only when it differs from the payment state',async()=>{
+   let r=await page(ORD());assert((r.h.match(/<chip /g)||[]).length===1,'reported transfer: one chip, not two');
+   r=await page(ORD({status:'disputed',payment_status:'paid'}));assert(r.h.includes('<chip ok>Paid</chip>')&&r.h.includes('<chip bad>disputed</chip>'))});
  await t('detail: a card order awaiting payment cannot be confirmed by staff (the provider confirms it)',async()=>{const {h}=await page(ORD({status:'awaiting_payment',payment_status:'awaiting_payment',pm:'card'}));
    assert(!h.includes('ds-ord-confirm')&&h.includes('Card payments are confirmed by the payment provider')&&h.includes('data-act="ds-ord-cancel"'))});
- await t('detail: a paid order cannot be confirmed or cancelled here, and says why',async()=>{const {h}=await page(ORD({status:'paid',payment_status:'paid'}));
-   assert(!h.includes('data-act="ds-ord-')&&h.includes('already paid')&&h.includes('refunded first')&&(h.match(/disabled aria-disabled="true"/g)||[]).length===2)});
+ await t('detail: a paid order shows no Confirm or Cancel control at all, only the reason',async()=>{const {h}=await page(ORD({status:'paid',payment_status:'paid'}));
+   assert(!h.includes('data-act="ds-ord-')&&h.includes('already paid')&&h.includes('refunded first')&&!h.includes('disabled'))});
  await t('detail: delivered, cancelled, partly refunded and unknown states offer no action',async()=>{
-   for(const o of [{status:'delivered',payment_status:'paid'},{status:'cancelled',payment_status:'awaiting_transfer'},{status:'paid',payment_status:'partially_refunded'},{status:'sent',payment_status:'awaiting_delivery'}]){const {h}=await page(ORD(o));assert(!h.includes('data-act="ds-ord-'),JSON.stringify(o))}});
+   for(const o of [{status:'delivered',payment_status:'paid'},{status:'cancelled',payment_status:'awaiting_transfer'},{status:'paid',payment_status:'partially_refunded'},{status:'sent',payment_status:'awaiting_delivery'}]){const {h}=await page(ORD(o));assert(!h.includes('data-act="ds-ord-'),JSON.stringify(o))}
+   const {h}=await page(ORD({status:'cancelled',payment_status:'awaiting_transfer'}));assert(h.includes('This order is cancelled, so there is nothing left to confirm or cancel.')&&(h.match(/ds-faint/g)||[]).length===1,'a finished order gets one line, not two')});
  await t('detail: buyer words are escaped and labelled unverified; other currencies are not shown as naira; seller packages and delivery are listed',async()=>{
    const {h}=await page(ORD({ref:'<b>x</b>',payment_note:'"hi"',currency:'USD',total:12.5,delivery_fee:2,discount:1,coupon:'C1'}),p=>p.startsWith('seller_orders')?[{id:'s1',store_id:'st1',status:'pending',subtotal:3,released:true,accept_by:'2026-11-26T00:00:00Z'}]:p.startsWith('stores')?[{id:'st1',name:'Ada <Store>'}]:p.startsWith('deliveries')?[{id:'d1',mode:'hub',status:'pending'}]:[]);
    assert(!h.includes('<b>x</b>')&&h.includes('&lt;b&gt;x&lt;/b&gt;')&&h.includes('Not verified')&&h.includes('USD 12.5')&&!h.includes('N12.5')&&h.includes('Ada &lt;Store&gt;')&&h.includes('accept by W(2026-11-26)')&&h.includes('hub delivery'))});
