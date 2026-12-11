@@ -97,5 +97,13 @@ const btn=(id)=>({getAttribute:k=>k==='data-id'?id:null});
    f.phone.value='0801';f.note.value='Gate B';x=setup({rows,fields:f});await x.ctx.Core.V.admin(['hub']);x.ctx.Core.A['ds-hb-dis'](btn('o1'));s=x.sheets[0];s.L.input({});s.L.click(click('go'));await tick();
    assert.equal(JSON.stringify(x.rpcs[0][1].p_courier),JSON.stringify({name:'Musa',phone:'0801',note:'Gate B'}));
    x=setup({rows:[ord('o1','ready_for_delivery',[so('a','consolidated')])]});await x.ctx.Core.V.admin(['hub']);x.ctx.Core.A['ds-hb-dis'](btn('o1'));assert.equal(x.sheets.length,0)});
+ await t('hub falls back to a select without variant_options when that column is missing, then keeps using it',async()=>{
+   let n=0;const x=setup({getFn:q=>{n++;return /variant_options/.test(q)?Promise.reject(new Error('column order_items_1.variant_options does not exist')):Promise.resolve([ord('o1','paid',[so('a','pending')])])}});
+   const r=await x.ctx.Core.V.admin(['hub']);assert(!/could not load/.test(r.html),'board loads');
+   assert.equal(x.gets.length,2);assert(/variant_options/.test(x.gets[0])&&!/variant_options/.test(x.gets[1]));
+   await x.ctx.Core.V.admin(['hub']);assert.equal(x.gets.length,3,'second load goes straight to the short select');assert(!/variant_options/.test(x.gets[2]))});
+ await t('hub keeps the full select when the column exists, and shows other errors honestly (no silent retry)',async()=>{
+   let x=setup({rows:[ord('o1','paid',[so('a','pending')])]});await x.ctx.Core.V.admin(['hub']);assert.equal(x.gets.length,1);assert(/variant_options/.test(x.gets[0]));
+   x=setup({getFn:()=>Promise.reject(new Error('JWT expired'))});const r=await x.ctx.Core.V.admin(['hub']);assert.equal(x.gets.length,1);assert(/could not load/.test(r.html)&&/JWT expired/.test(r.html))});
  console.log(pass+' passed, '+fail+' failed');
 })();

@@ -35,7 +35,7 @@ Run, in order. Record result, screenshot (no emails or tokens visible) and the c
 | # | Step | Expected | Writes? |
 |---|---|---|---|
 | 1 | Open `/portal` | Home card "In progress, not yet delivered" equals the sum of `earning` over the active released orders returned by `my_seller_orders` (compare with the RPC output; do not assume a number). New-orders count is 0 until a pending order is released | no |
-| 2 | Open `/portal/orders`, open each of the 5 orders | Labels: Handover, Needs attention (hub issue; **only after PR #89 merges**, before that the raw word `issue` shows), Delivered, On its way, At hub. The "Earned, delivered" stat equals the sum of `earning` of delivered orders (₦27,000 on the last read-only run). No action buttons that have no step | no |
+| 2 | Open `/portal/orders`, open each of the 5 orders | Labels: Handover, Needs attention (hub issue; PR #89 merged on 4 Dec, so the raw word `issue` must not appear), Delivered, On its way, At hub. The "Earned, delivered" stat equals the sum of `earning` of delivered orders (₦27,000 on the last read-only run). No action buttons that have no step | no |
 | 3 | Open `/portal/notifications` | Real rows for this person only, grouped by day; Unread filter; Load more | no |
 | 4 | Open `/portal/settings` and each of profile, hours, returns, delivery | Fields load from `stores` and `store_private`; Holiday mode row disabled with "Not available yet" | no |
 | 5 | Change nothing, press Save on hours | Either the button is enabled (owner) and writes `storefront_details` only, or disabled with the reason (restricted role) | **yes, fixture store only, owner must approve this step** |

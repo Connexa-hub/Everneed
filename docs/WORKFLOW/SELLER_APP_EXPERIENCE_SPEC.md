@@ -81,3 +81,85 @@ App frontend, `js/motion.js` + `css/motion.css` (inline SVG and CSS animation on
 - Notifications are a compact pill that springs in from the top, no progress bar; swipe up or tap to dismiss.
 - Signed-out Me is minimal: scene, one line, one Sign in button, Appearance.
 - Not tested: real device, system permission dialogs, motion performance on low-end phones (Infinix Hot 70 check is the owner's).
+
+## Hot 70 device test script (owner, staging build)
+
+Nothing in this section has been run on a phone. Everything below is what the code is built to do; this script is how we find out. Please run it on the Infinix Hot 70 with a **staging** APK (any branch except `main`; `main` points at live and must not be used). Use the fake staging test accounts only.
+
+**How to report.** For each test write the number (for example `T3`) and `PASS` or `FAIL`. On a FAIL, add: the screen you were on, what you tapped last, the exact words on screen (a screenshot is best), and whether it happens every time or once. Send it all to Claude 10 on the board or in the PR comments. If a step is unclear, stop there and say which step; do not guess.
+
+**Before you start.** Install the staging APK. Sign out if you are signed in. Turn on the phone's gesture or button Back as you normally use it (note which: 3-button or gesture; the test is the same). Have one staging account that is a store owner, and its email inbox open on the phone or another device.
+
+### T1. Seller screen opens and survives a reload (#74)
+Why: inside the app the seller pages use a `#` in the address. This is an assumption about how the app serves pages, and this test is its proof.
+1. Sign in with the store-owner account in the shopper app.
+2. Tap **Me**, then the **Shop / My store** switch, then **My store**.
+3. Expect: the seller screen opens (store name or "Portal"), with the bottom bar. No shopper screen, no blank page.
+4. Tap **Products** in the bottom bar. Expect: the products list.
+5. Open any product (a nested page). Expect: its detail or edit screen.
+6. Reload this page: swipe down to refresh, or fully close the app from recents, reopen it, then tap **My store** again and go back to the same product.
+   If you can pull to refresh, do that on the product screen first. Expect: the same product screen comes back, not the shopper home, not a blank page.
+Report: PASS only if step 6 shows the seller product screen. On FAIL say what appeared instead (shopper home, blank, an error).
+
+### T2. Android Back from the first seller screen (#74)
+1. From the shopper **Me** tab, tap **My store**. You are on the first seller screen (home).
+2. Press the phone's Back once.
+3. Expect: you return to the shopper app (Me or home), still signed in. The app does not close, and you do not get a blank page.
+4. Open **My store** again, go to **Products**, press Back once. Expect: you go to the seller home, not out of the seller side.
+5. Press Back once more. Expect: you return to the shopper app.
+Report: at which Back press the behaviour was wrong, and what you saw.
+
+### T3. Back with something open on top (#74)
+1. In **My store**, open **Products**, then tap **Add product** (or any button that opens a sheet, picker or dialog on top of the page).
+2. With the sheet open, press Back once.
+3. Expect: only the sheet closes. You stay on the same page underneath.
+4. Press Back again. Expect: now the page itself goes back.
+5. Repeat with another overlay if you can find one (the filter sheet, a confirm dialog, the menu).
+Report: any overlay where Back left the page instead of closing the overlay first.
+
+### T4. Forgot password by emailed code (#83)
+1. Sign out. Tap **Sign in**, type the staging test account email, continue to the password step.
+2. Tap **Forgot your password?**
+3. Expect: a screen saying "Check your email" and that if the address has an account a 6-digit code was sent. Open the inbox.
+4. Expect: an email with a 6-digit code within about a minute. Check spam too.
+   - The code needs the staging email template to include the code. If the email arrives with only a link and no code, that is a staging setting, not an app fault. Report it exactly like that.
+5. Type the code. Expect: a "Choose a new password" screen and you are signed in.
+6. Enter a new password (6 or more characters) twice, tap **Save password**. Expect: you land in the app signed in.
+7. Sign out and sign in with the new password. Expect: it works.
+8. Unknown email: sign out, tap **Forgot your password?** with an address that has no account (for example `nobody-test@example.com`). Expect: the same "Check your email" message as in step 3. It must not say the account does not exist. No email arrives.
+9. Wrong code: repeat steps 1 to 3 and enter `000000`. Expect: an error message, and you stay on the code screen.
+Report: which step failed, whether the email arrived (and how long it took), and the exact on-screen text. Never paste a real password; the fake account is fine.
+
+### T5. Token about to expire (#105)
+Why: the staging sign-in token lasts about an hour, and a refresh token can be used only once. Before the fix, two screens asking at the same moment could use it twice and sign you out. We cannot force this on a phone, so the test is to let the token age and then make the app ask for many things at once.
+1. Sign in as the store-owner account and open **My store**. Leave the app. Note the time.
+2. Wait at least 70 minutes with the phone awake or asleep (the phone may stay on Wi-Fi). Do not open the app in this time.
+3. Open the app and, straight away, tap **My store**. This loads several things at once.
+4. Expect: the screen loads normally, with products, orders or whatever the store has. You are not sent to sign in, and there is no "Your sign-in expired" message.
+5. Switch to the shopper side and back to **My store** twice. Expect: still signed in.
+6. Repeat steps 1 to 5 once more (a second run, different timing, is useful).
+Report: whether you were sent to sign in, and the exact message if there was one. Say how long the phone was idle.
+
+### T6. Offline while the token refreshes (#105)
+1. Sign in and open **My store**. Leave the phone idle for 70 minutes as in T5 (so the token is out of date).
+2. Before opening the app, turn on **Airplane mode** (Wi-Fi and data off).
+3. Open the app, then tap **My store**.
+4. Expect: you may see an offline or "can't load" message, but you are **not** signed out and are not sent to the sign-in screen.
+5. Turn Airplane mode off. Wait about 10 seconds, then pull to refresh or reopen **My store**.
+6. Expect: the data loads, still signed in, no sign-in needed.
+Report: whether you were signed out at step 4 or 6 and what the screen said.
+
+### T7. Native Google sign-in (APP-13)
+1. Sign out. Tap **Sign in**, then **Continue with Google**.
+2. Expect: the Android account chooser (a bottom sheet) listing the Google accounts on the phone. It must not open a browser tab and must not ask you to type an email.
+3. Choose an account. Expect: you return to Everneed signed in. If this Google account has never been used on staging, expect the profile step (name and date of birth) before the app opens.
+4. Sign out and repeat with the same account. Expect: signed in again with no profile step.
+5. Tap **Continue with Google**, then dismiss the chooser (tap outside or Back). Expect: a short "Google sign-in cancelled." message and you stay on the sign-in screen. The button works again afterwards.
+6. Optional: an account whose email already has an email-and-password account. Report exactly what happens (we have not decided whether the accounts link).
+7. Airplane mode on, tap **Continue with Google**. Expect: a message that sign-in is unavailable offline.
+Report: the message on any failure including a number in square brackets (for example `[16]`), and which Google account type it was (personal or work).
+
+### Known limits to keep in mind while testing
+- Signing out of the seller side also ends this phone's login on the server (this device only; other devices stay signed in). This ships with the sign-out PR (Claude 10 decision A); if your APK was built before it merged, the server login stays valid until it expires. Do not report that as a bug.
+- Seller screens opened from the shopper app depend on the staging database being ready for store access (B1). If **My store** shows no store for an owner account, say so and do not count it against T1 to T3; use the admin or official account if you have one.
+- Order of testing if time is short: T1, T2, T3, T7, T4, then T5 and T6 (they need the waiting time, so start the 70-minute wait first and do the others meanwhile).
