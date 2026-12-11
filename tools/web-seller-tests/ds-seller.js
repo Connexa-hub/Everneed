@@ -131,6 +131,10 @@ function seller(o){
    assert(none.includes('Accept order'),'no EVAccess: unchanged');assert(legacy.includes('Accept order'),'server gave no answer: unchanged');assert(yes.includes('Accept order'));
    assert(!no.includes('Accept order')&&!no.includes('Decline')&&no.includes('Your role cannot do this.'))});
 
+ await t('home: View earnings link points at /portal/earnings, and is hidden only when the server says finance is not allowed',async()=>{
+   const home=async(g)=>{const x=seller();if(g!==undefined)x.ctx.EVAccess={load:()=>Promise.resolve(),gate:(k,l)=>k==='finance.view'?g:l,why:()=>'no'};return (await x.V.portal([])).html};
+   assert((await home()).includes('href="/portal/earnings"'));assert((await home(true)).includes('href="/portal/earnings"'));assert(!(await home(false)).includes('/portal/earnings'))});
+
  await t('orders: a hub "issue" order shows as Needs attention, counts as in progress, and says what happens next (real staging fixture status)',async()=>{
    const orig={layout:'portal',title:'Dashboard',active:'portal',html:'x'};
    const r=await seller({orders:[{id:'o1',order_id:'x1',status:'issue',route:'hub',subtotal:30000,earning:27000,commission:3000,created_at:'2026-11-27T12:00:00Z',customer_name:'Everneed',customer_city:'Ikeja',items:[]}],orig}).V.portal(['orders']);
