@@ -1,6 +1,13 @@
--- 023 managed category catalogue checks.
+-- 023 managed seller category catalogue regression.
 begin;
-select ok((select count(*)>=20 from public.collections),'seller catalogue has at least twenty managed categories');
-select ok((select count(*)=count(distinct name) from public.collections),'category names are unique');
-select ok((select count(*)=0 from public.collections where name='' or icon is null or icon=''),'seeded categories have names and icons');
+do $$
+declare n integer; total integer;
+begin
+  select count(*) into total from public.collections;
+  if total < 20 then raise exception 'FAIL: expected at least 20 managed categories, found %',total; end if;
+  select count(*) into n from (select name from public.collections group by name having count(*)>1) duplicates;
+  if n <> 0 then raise exception 'FAIL: % duplicate category names found',n; end if;
+  select count(*) into n from public.collections where name='' or icon is null or icon='';
+  if n <> 0 then raise exception 'FAIL: % categories have missing names or icons',n; end if;
+end $$;
 rollback;
