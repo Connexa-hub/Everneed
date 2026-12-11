@@ -1,15 +1,18 @@
 # Trust and safety audit: verification and fraud-report queues
-**Author: Claude 7 | 28 Nov 2026 | Read-only audit of staging (`vjiadqygpyebpisxslbx`) and the repo at `web-portal` @ `5840ed3`. Nothing was changed. Production untouched.**
+**Author: Claude 7 | 28 Nov 2026, corrected 2 Dec 2026 after Codex review of #81 | Read-only audit of staging (`vjiadqygpyebpisxslbx`) and the repo at `web-portal`. Nothing was changed. Production untouched.**
+
+> **Corrections 2 Dec (Codex findings on #81, each re-checked against staging):** (1) the earlier claim that `request_store_activation` is the table's only writer was wrong; it only reads it, and no database function writes these rows. (2) That function ignores `is_sandbox`, so activation must be made sandbox-aware. (3) BR-AD11-02 now specifies errors and retry behaviour.
 
 ## Result in one paragraph
-A verification-cases view **already exists** (`/admin/sellers/verification` in `admin.js`), so no new queue is needed there. What is missing is a way for an admin to **review** a check (no function writes the reviewer columns) and an entire **fraud / abuse report** capability (no table, function or policy). Both are backend work. Until they exist, the only honest UI is the existing read-only verification tab and, for reports, nothing. I will build no fraud-report screen that implies data exists.
+A verification-cases view **already exists** (`/admin/sellers/verification` in `admin.js`), so no new queue is needed there. What is missing is a way for an admin to **review** a check (no database function writes the table at all) and an entire **fraud / abuse report** capability (no table, function or policy). Both are backend work. Until they exist, the only honest UI is the existing read-only verification tab and, for reports, nothing. I will build no fraud-report screen that implies data exists.
 
 ## What exists today
 | Area | Found on staging | Evidence |
 |---|---|---|
 | `store_verification_checks` | 15 columns including `status`, `provider`, `provider_outcome`, `reviewed_by`, `reviewed_at`, `safe_note`, `is_sandbox`. **0 rows.** RLS on, one SELECT policy: owner of the store or `is_admin()`. Grant to `authenticated` is **SELECT only** | catalog queries 28 Nov |
 | `seller_verification_rules` | 7 columns, 4 policies, RLS on | catalog query |
-| Writers of `store_verification_checks` | Only `request_store_activation(p_store)` (SECURITY DEFINER, authenticated). **No function sets `reviewed_by`, `reviewed_at` or a review outcome** | function-body search |
+| Writers of `store_verification_checks` | **No database function writes these rows.** The only function that mentions the table is `request_store_activation(p_store)` (SECURITY DEFINER, authenticated), and function-body inspection on 2 Dec shows it only **reads** the table (no insert, update or delete) to find missing checks, then updates `stores`. Rows must come from a path outside the catalog (a service-role Edge Function or provider webhook) or nothing writes them yet. **No function sets `reviewed_by`, `reviewed_at` or a review outcome** | function-body regex check 2 Dec |
+| `request_store_activation` and sandbox | The body does **not** mention `is_sandbox`: it checks status and expiry only, so a sandbox check marked `verified` would count towards activating a real store | same check |
 | `admin_set_verification_scope(country, check_type, scope, reason)` | Edits which checks are required per country; admin-only; not a case review | function list |
 | Fraud, abuse, report, flag, moderation tables | **None** (searched `public` for verif, fraud, report, flag, abuse, risk, kyc, moderat, block, suspen) | catalog query |
 | Report-like functions | `report_payment(order_id, reference, note)`: a customer payment self-report on the legacy payment path, **not** a fraud report. `suspend_store(p_store, p_reason)`: admin store suspension (exists, used by the Stores tab) | function list |
@@ -32,7 +35,7 @@ Gaps, none of them mine to fix in `admin.js`:
 - **States:** a manual decision must not overwrite a provider result for `identity` or `face_liveness`; refuse with a clear error. Sandbox checks (`is_sandbox`) must never count as real verification.
 - **Errors:** not found, not permitted, illegal transition, provider-owned check, note too short.
 - **Idempotency:** same status twice returns the current row; lock the row.
-- **Side effects:** set `reviewed_by`, `reviewed_at`, `safe_note`; `audit_log` row (`target_id` = store id, `after` holds the reason); notify the seller; re-evaluate activation using the existing `request_store_activation` rules, never duplicated.
+- **Side effects:** set `reviewed_by`, `reviewed_at`, `safe_note`; `audit_log` row (`target_id` = store id, `after` holds the reason); notify the seller; re-evaluate activation with the **shared eligibility logic, which must first be made sandbox-aware**. `request_store_activation` today checks status and expiry only and ignores `is_sandbox` (verified 2 Dec), so reusing it unchanged would let a sandbox `verified` row activate a store. Fix that in the shared logic (exclude `is_sandbox = true`), not inside the new function, and keep one copy of the rule.
 - **Owner decision needed:** may a human ever mark identity or face checks verified? (compliance question, default: no.)
 
 ## BACKEND REQUEST BR-AD11-02: report and flag intake (Codex)
@@ -43,6 +46,12 @@ There is nothing to build a fraud-report queue on. Proposal for review, not for 
 - **Reads:** admin all; the reporter their own; the reported seller sees **nothing** about who reported.
 - **Abuse limits:** per-reporter daily cap (suggest 10) and one open report per reporter and target.
 - **Side effects:** `audit_log` row; optional notification to the reporter on closure (no outcome detail beyond "reviewed").
+- **Errors (stable codes, raised as the exception message so the client can map them):**
+  - `report_trust_issue`: `not_signed_in`, `target_not_found`, `own_target` (cannot report your own store or product), `invalid_category`, `details_length`, `rate_limited` (daily cap reached).
+  - `admin_resolve_report`: `not_admin`, `report_not_found`, `illegal_transition`, `note_too_short` (3 to 500 chars).
+- **Idempotency and retries:**
+  - `report_trust_issue`: a partial unique index on `(reporter_id, target_type, target_id)` where status is open or investigating. A retry after a timeout, or a repeat tap, returns the **existing** report id with `already_reported = true`. It is not an error and creates no second row, audit entry or notification.
+  - `admin_resolve_report`: lock the row. Allowed moves: open to investigating, actioned or dismissed; investigating to actioned or dismissed. `actioned` and `dismissed` are final. Asking for the state the report is already in returns the current row and writes **no** new audit entry or notification, so a retry never repeats a side effect.
 - **Owner decisions needed:** categories, whether the reported seller is told, retention period for reports and reporter identity, and who may act on payment-fraud reports (finance, not support).
 
 ## What I will and will not build
