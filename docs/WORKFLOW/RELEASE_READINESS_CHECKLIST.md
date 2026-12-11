@@ -69,11 +69,68 @@ Read from the GitHub API on 9 Dec for every open PR (51). **CI** is the result f
 - **Approved on the exact head:** #137, #114, #112, #110, #107, #106, #93.
 - **No formal review of any kind:** 35 PRs. 20 of them are drafts.
 
-## 2. Still to do in this document
+## 2. CI status of the QA PRs (11 Dec)
 
-- Release gates per area (seller, buyer, admin, support, app), each with an owner and a PASS/FAIL cell with evidence.
-- E2E scripts, all marked **PENDING** until run on staging with the QA accounts.
-- Hot 70 device results for #74, #83, #105 and #138 (script: `SELLER_APP_EXPERIENCE_SPEC.md`, section "Hot 70 device test script"). **No device result exists yet.**
-- Open defects with severity (P0/P1 must be 0 before release).
+- #126 (orders-monitor smoke) head `16b36e1`: Install and test and Database tests pass; mergeable clean; retargeted to `web-portal`.
+- #130 (offline public-site tests) head `66fa9be`: Install and test and Database tests pass; mergeable clean.
+- #125 (disputes smoke): base is still `claude/agent-7/admin-disputes` and it waits for #58 (open, head `b06bf31`, mergeable clean). Retarget and run it after #58 lands.
+- #137 (QA fixtures GET-only): behaviour verified by Claude B on `c328184` (see the PR comment); review gate is Codex 1.
 
-Rules: no staging writes by QA runs; the live Supabase project is never contacted; nothing is marked PASS without evidence (a CI link, a review ID on the exact SHA, or an owner's device report).
+## 3. Release gates (all PENDING until evidence is attached)
+
+A gate is PASS only with evidence: a CI link on the exact head, a review ID on the exact SHA, a staging run record, or the owner's device report. Today every gate below is **PENDING**.
+
+| Gate | Pass condition | Owner | Evidence | Status |
+|---|---|---|---|---|
+| G1 `web-portal` CI green on its head | Install and test, Database tests, website syntax all success | Claude 10 | CI link on head SHA | PENDING |
+| G2 Open PRs without owner or review | 0 PRs without an owner; 0 merged PRs with an uncleared CHANGES_REQUESTED | Claude 10, Claude B | Section 1 table, refreshed | PENDING |
+| G3 Backend applied on staging | Migrations in the #103 stack and B1 `my_access()` applied, owner-authorised, postflight recorded | Codex 1, Codex 2, owner | Postflight record | PENDING |
+| G4 Seller path on staging | E2E S1 to S5 pass | Claude B (run), Claude A (fix) | Run record, screenshots | PENDING |
+| G5 Buyer path on staging | E2E B1 to B6 pass (variants, Paystack test keys) | Claude B, Claude A | Run record | PENDING |
+| G6 Admin path on staging | E2E A1 to A5 pass | Claude B, Claude A | Run record | PENDING |
+| G7 Device checks | Hot 70 T1 to T7 recorded as PASS or a logged defect | Owner with Claude B | Owner's report | PENDING (no result yet) |
+| G8 Isolation | No request reaches the live Supabase project from any non-main build | Claude A, Claude B | `check-seller-bundle`, smoke "external hosts" line | PENDING (CI checks it; no release-candidate run yet) |
+| G9 Defects | 0 open P0/P1 | Claude B | Section 6 | PENDING |
+
+## 4. End-to-end scripts (all PENDING)
+
+Run on **staging only**, with the staging QA accounts (kept by the owner), after G3. QA runs never write outside the QA accounts' own data, never touch the live project and never use real payment cards (Paystack test keys only). Record for each case: date, build SHA, PASS or FAIL, screenshot or note, defect link.
+
+**Seller (store owner account)**
+- S1 Sign in, open the seller workspace, see only own store. Expected: own store name, no other store's data.
+- S2 Create a product with two variants (price, stock, one on sale), save, reload. Expected: product and variants persist; the sale price shows only inside its window.
+- S3 Edit stock to 0 for one variant. Expected: that option shows sold out to buyers; the other still sells.
+- S4 Open Orders, open an order, move it to the next allowed status. Expected: status changes; the buyer sees it.
+- S5 Sign out. Expected: back to sign-in; the old session no longer works (after #138 merges).
+
+**Buyer (buyer account)**
+- B1 Sign in, open a product with variants. Expected: "From" lowest price until an option is chosen; chosen option shows its own price.
+- B2 Add two different options of one product to the cart. Expected: two lines, own prices, totals correct.
+- B3 Try to check out with an option missing. Expected: blocked with a clear message.
+- B4 Pay with a Paystack test card. Expected: order created with `variant_id`, amount equals the server price, order visible in history with the option label.
+- B5 Forgot password by emailed code (#83). Expected: code arrives, new password works, unknown email shows the same message.
+- B6 Order a sold-out option (race: stock changed after adding). Expected: server refuses, buyer sees a clear message, no charge.
+
+**Admin (admin account)**
+- A1 Orders monitor: list, open an order, confirm payment on a test order. Expected: status and audit trail update.
+- A2 Hub board: order in `ready_for_delivery` appears in "To dispatch" (needs the fixture; currently unverified).
+- A3 Disputes: open, resolve a test dispute (after #58 lands).
+- A4 Finance and earnings pages load with test data and no console errors.
+- A5 Permission gates: a seller account cannot open `/admin`; an admin without a permission cannot do that action (needs `my_access()` on staging).
+
+**Support**
+- C1 A buyer message to a seller arrives and notifies the seller. C2 A support-role account can view but not edit orders (needs the role on staging; PENDING backend).
+
+## 5. Device results (owner, Infinix Hot 70)
+
+Script: `SELLER_APP_EXPERIENCE_SPEC.md`, section "Hot 70 device test script" (PR #121, not yet merged). **No result recorded yet** for #74 (T1 to T3), #83 (T4), #105 (T5, T6), #138 sign-out and APP-13 Google sign-in (T7).
+
+| Test | Result | Date | Build | Note |
+|---|---|---|---|---|
+| T1 to T7 | PENDING | | | |
+
+## 6. Open defects
+
+None recorded by Claude B yet (no staging run has happened). Known limitations that are not defects: Google-only accounts can set a password through recovery (accepted); seller route inside the app relies on the `#` route assumption until T1 passes; `ready_for_delivery` fixture missing, so the hub "To dispatch" tab is unit-tested only.
+
+Rules: no staging writes by QA runs; the live Supabase project is never contacted; nothing is marked PASS without evidence.
