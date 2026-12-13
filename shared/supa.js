@@ -67,7 +67,9 @@
     user:function(){return api("/auth/v1/user")},
     /* Merge keys into the signed-in user's own metadata, for example {welcomed_at:"2026-11-12T10:00:00Z"}. Existing keys stay. */
     setUserData:function(d){return api("/auth/v1/user",{m:"PUT",b:{data:d}})},
-    out:function(){sess=null;try{localStorage.removeItem(KEY)}catch(e){}},
+    /* Sign out: end this device's session on the server too (scope=local, so other devices stay signed in), without waiting for it.
+       The request is built before the stored session is cleared so it carries the old token; offline or refused is ignored, the person is signed out here either way. */
+    out:function(){if(sess&&sess.access_token){try{raw("/auth/v1/logout?scope=local",{m:"POST"}).catch(function(){})}catch(e){}}sess=null;try{localStorage.removeItem(KEY)}catch(e){}},
     get:function(p){return api("/rest/v1/"+p)},
     insert:function(t,o){return api("/rest/v1/"+t,{m:"POST",b:o,h:REP})},
     patch:function(t,id,p){return api("/rest/v1/"+t+"?id=eq."+encodeURIComponent(id),{m:"PATCH",b:p,h:REP})},

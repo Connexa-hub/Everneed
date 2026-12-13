@@ -144,5 +144,11 @@ function page(o){
    await x.ctx.Core.V.portal(['earnings']);assert.equal(x.added.length,1);assert.equal(typeof x.ctx.EVLazy.earnings,'function')});
  await t('lazy: if ds-earnings.js cannot load, the normal portal page opens instead of an error',async()=>{
    const x=lazy('fail');assert.equal((await x.ctx.Core.V.portal(['earnings'])).html,'plain:earnings')});
+ await t('access: a role without finance access sees the reason and no ledger is read; no answer or allowed keeps the page',async()=>{
+   const mk=(g)=>{const x=page();x.ctx.EVAccess={load:()=>{x.loaded=(x.loaded||0)+1;return Promise.resolve()},gate:(k,l)=>k==='finance.view'?(g===null?l:g):l,why:()=>'Your role cannot do this.'};return x};
+   const no=mk(false),r=await no.ctx.Core.V.portal(['earnings']);
+   assert(no.loaded>=1,'access is loaded first');assert(r.html.includes('not available to your role')&&r.html.includes('Your role cannot do this.'));
+   assert(!no.calls.some(c=>/ledger_entries|store_balance/.test(c)),'no finance read for a denied role');
+   for(const g of [true,null]){const y=mk(g),q=await y.ctx.Core.V.portal(['earnings']);await q.after&&q.after();await tick();assert(!q.html.includes('not available to your role'));assert(y.calls.some(c=>/ledger_entries|store_balance|stores\?/.test(c)))}});
  console.log(pass+' passed, '+fail+' failed');
 })();
