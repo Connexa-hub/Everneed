@@ -41,6 +41,25 @@
       "touchSmall": 2,
       "axe": {}
     },
+    "admin-orders-loading": {
+      "touchSmall": 0
+    },
+    "admin-orders-empty": {
+      "touchSmall": 2,
+      "axe": {}
+    },
+    "admin-orders": {
+      "touchSmall": 3,
+      "axe": {}
+    },
+    "admin-orders-error": {
+      "touchSmall": 2,
+      "axe": {}
+    },
+    "admin-order-detail": {
+      "touchSmall": 2,
+      "axe": {}
+    },
     "seller-home": {
       "touchSmall": 2,
       "axe": {}
