@@ -86,7 +86,11 @@
   }
   V.portal=function(p){
     if(p[0]!=="earnings"||!Supa.uid())return old(p);
-    return load();
+    /* the server still checks every read; this only keeps a role without finance access from a page of errors */
+    return Promise.resolve(window.EVAccess&&EVAccess.load?Promise.resolve(EVAccess.load()).catch(function(){}):0).then(function(){
+      if(window.EVAccess&&EVAccess.gate("finance.view",true)===false)return{layout:"portal",active:"portal/earnings",title:"Earnings",html:D.empty({icon:"lock",title:"Earnings are not available to your role",text:EVAccess.why()})};
+      return load();
+    });
   };
   A["ds-reload"]=A["ds-reload"]||function(){C.go(location.pathname,true)};
 
