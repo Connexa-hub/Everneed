@@ -36,6 +36,20 @@ let axeSource = null;
 try { axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch {}
 if (!axeSource && flag('--require-axe')) { console.error('FAIL axe-core is required (--require-axe) but not installed'); process.exit(2); }
 
+// Fixture for the admin disputes page (the real CX-01 staging dispute, read-only). Answers GET /rest/v1/<table> on the routes that carry it.
+const DISPUTE_FIXTURE = {
+  disputes: [{ id: '4d095dbf-de88-4f41-b73e-ba82dfaa1be9', order_id: '10032bae-47e7-4901-91ec-305d57d39db2', seller_order_id: '3470710b-67ff-452d-8d95-1255334e17d7',
+    opened_by: 'b1eb7804-30d2-4aaf-b580-688cd8a77b2c', reason: 'CX-01 QA dispute fixture: damaged item reported at hub', status: 'open',
+    created_at: '2026-11-27T12:31:01.636216+00:00', resolved_at: null, resolution: null, resolved_by: null }],
+  seller_orders: [{ id: '3470710b-67ff-452d-8d95-1255334e17d7', store_id: '382b0000-0000-4000-8000-000000000001', status: 'issue', subtotal: 30000 }],
+  stores: [{ id: '382b0000-0000-4000-8000-000000000001', name: 'Shopflow' }],
+  profiles: [{ id: 'b1eb7804-30d2-4aaf-b580-688cd8a77b2c', name: 'QA Customer', email: 'qa-customer@everneed.test', phone: null }],
+  orders: [{ id: '10032bae-47e7-4901-91ec-305d57d39db2', ref: null, total: 31000, status: 'preparing', payment_status: 'partially_refunded' }],
+  refunds: [{ id: 'r1', amount: 1000, status: 'processed', reason: 'CX01 staging simulated refund test', created_at: '2026-11-27T12:37:23Z' }],
+  conversations: [],
+  audit_log: [],
+};
+
 // Fixture for the admin orders monitor (WEB-AD08, #80): invented QA rows, read-only. Only GET /rest/v1/<table> is answered from it.
 const BUYER = '00000000-0000-4000-8000-0000000000d1';
 const ORDER_ROWS = [
@@ -66,6 +80,9 @@ const ROUTES = [
   // Signed-in shells. `as` picks the stubbed session (see SESSIONS); every Supabase call is still stubbed.
   { path: '/admin', name: 'admin-home', as: 'admin' },
   { path: '/admin/hub', name: 'admin-hub', as: 'admin' },
+  { path: '/admin/disputes', name: 'admin-disputes-empty', as: 'admin' },
+  { path: '/admin/disputes', name: 'admin-disputes', as: 'admin', stub: DISPUTE_FIXTURE },
+  { path: '/admin/disputes/4d095dbf-de88-4f41-b73e-ba82dfaa1be9', name: 'admin-dispute-case', as: 'admin', stub: DISPUTE_FIXTURE },
   // Orders monitor states. `hang` never answers the table (loading state), `fail` answers it with a 500 (error state), no stub gives [] (empty state).
   { path: '/admin/orders', name: 'admin-orders-loading', as: 'admin', hang: ['orders'] },
   { path: '/admin/orders', name: 'admin-orders-empty', as: 'admin', expect: 'No orders yet' },
