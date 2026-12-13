@@ -16,8 +16,9 @@
     dispatch:["Nothing ready to dispatch","A parcel appears here after every seller on the order has been consolidated."],
     out:["Nothing on the way","Orders you dispatch from the hub appear here."],
     issue:["No problems recorded","Orders with missing or damaged items appear here."]};
-  /* order_items.variant_options is defined by migration 20261129120000_order_item_variant_options.sql (Codex, branch codex/order-item-variant-options). Merge that migration before or with this file. */
+  /* order_items.variant_options is defined by migration 20261129120000_order_item_variant_options.sql (Codex, branch codex/order-item-variant-options). Until it is applied the board retries once without that column (see V.admin below), so /admin/hub still loads. */
   var Q="orders?select=id,status,route,at,cust,seller_orders(id,status,handed_over_at,hub_received_at,hub_check,stores(name),order_items(id,name,size,qty,variant_options)),deliveries(status,courier_name,courier_phone,parcel_label,dispatched_at)&route=eq.hub&status=in.(paid,confirmed,preparing,ready_for_delivery,out_for_delivery)&order=at.desc&limit="+CAP;
+  var NOVO=false,Q0=Q.replace(",variant_options","");
   var F={g:"check"},ROWS=[];
 
   function one(x){return Array.isArray(x)?x[0]||null:x||null}
@@ -132,7 +133,9 @@
   V.admin=function(p){var me=C.me&&C.me();
     if(!p||p[0]!=="hub"||!me||me.role!=="admin"||!(window.Supa&&Supa.uid()))return oa(p);
     if(C.adminCtx&&C.adminCtx()==="store")return{redirect:"/admin/store"};
-    return Supa.get(Q).then(function(r){ROWS=Array.isArray(r)?r:[];return out(page())},function(e){ROWS=[];css();
+    /* Until the variant_options migration is on the database the full select fails on that one column. Retry once without it so the board still loads (item names then show no option). Any other error is shown as before. */
+    var fetchRows=function(){return Supa.get(NOVO?Q0:Q).catch(function(e){if(!NOVO&&/variant_options/i.test(String(e&&e.message||e))){NOVO=true;return Supa.get(Q0)}throw e})};
+    return fetchRows().then(function(r){ROWS=Array.isArray(r)?r:[];return out(page())},function(e){ROWS=[];css();
       return out('<div class="ds-headrow"><h1 class="ds-title">Hub</h1></div>'+D.banner("error","The hub board could not load",e&&e.message||"Please try again in a moment.",{label:"Try again",act:"ds-hb-ref"}))})};
   window.EVHub={groups:groups,canConsolidate:canConsolidate,waiting:waiting,buildCheck:buildCheck,label:label,itemName:itemName,card:card,view:view,rows:function(r){if(r)ROWS=r;return ROWS},tab:function(t){if(t)F.g=t;return F.g}};
 })();

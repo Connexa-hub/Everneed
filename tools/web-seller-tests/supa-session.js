@@ -49,5 +49,14 @@ function env(script,exp){
    h({key:'en_web_sess',newValue:JSON.stringify({access_token:'again',refresh_token:'r',expires_at:Date.now()+3600e3,uid:'u1'})});await x.Supa.get('a');assert.equal(x.calls.pop()[1],'Bearer again');
    h({key:'other',newValue:null});assert.equal(x.events.length,1)});
 
+ await t('sign out: calls logout with scope=local and the old token, then clears the stored session without firing session-lost',async()=>{
+   const e=env(()=>({s:204,b:null}));e.Supa.out();
+   assert.equal(e.calls.length,1);assert(/\/auth\/v1\/logout\?scope=local$/.test(e.calls[0][0]));assert.equal(e.calls[0][1],'Bearer old');
+   assert(!e.store.en_web_sess);assert.equal(e.Supa.uid(),null);assert.equal(e.events.length,0)});
+ await t('sign out offline or refused: still signed out here, no error escapes',async()=>{
+   for(const r of [{net:1},{s:500,b:{message:'x'}},{s:401,b:{message:'x'}}]){const e=env(()=>r);e.Supa.out();await new Promise(z=>setTimeout(z,5));assert(!e.store.en_web_sess);assert.equal(e.Supa.uid(),null);assert.equal(e.events.length,0)}});
+ await t('sign out when already signed out: no request',async()=>{
+   const e=env(()=>({s:204,b:null}));e.Supa.out();e.Supa.out();assert.equal(e.calls.length,1)});
+
  console.log(`${pass} passed, ${fail} failed`);
 })();
