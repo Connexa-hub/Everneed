@@ -117,7 +117,7 @@
           +'<div class="ds-h"><h2>To do</h2></div><div class="ds-rows">'+(tasks.length?tasks.join(""):D.empty({icon:"okc",title:"You are all caught up",text:"Nothing needs your attention right now."}))+"</div>"
           +plan
           +'<div class="ds-h"><h2>Recent orders</h2></div><div class="ds-rows">'+(recent||D.empty({icon:"box",title:"No orders yet",text:"Orders appear here as shoppers buy."}))+"</div>"
-          +'<div class="ds-card"><b>In progress, not yet delivered</b><p class="ds-sub">'+C.money(inprog)+"</p><small>Withdrawals are not available yet.</small></div>"
+          +'<div class="ds-card"><b>In progress, not yet delivered</b><p class="ds-sub">'+C.money(inprog)+"</p><small>Withdrawals are not available yet.</small>"+(window.EVAccess&&EVAccess.gate("finance.view",true)===false?"":'<a class="ds-btn o s" href="/portal/earnings" style="margin-top:10px">View earnings</a>')+"</div>"
           +(cap?'<div class="ds-h"><h2>Growth tools</h2></div><div class="ds-grid c2">'+tools(cap)+"</div>":"");
         return out(html,"Dashboard","portal");
       });
