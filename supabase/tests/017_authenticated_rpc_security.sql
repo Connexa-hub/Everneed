@@ -44,6 +44,7 @@ declare
   v_seller_a uuid := gen_random_uuid();
   v_seller_b uuid := gen_random_uuid();
   v_admin uuid := gen_random_uuid();
+  v_commission_policy uuid;
   v_store_a text;
   v_store_b text;
   v_product_a text;
@@ -134,11 +135,12 @@ begin
     policy_kind,policy_version,country,currency,route,currency_exponent,
     commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
   ) values('commission','F17-NG-COMMISSION-CI','NG','NGN','any',2,10.00,'f17-ci-v1',now()-interval '1 day',v_admin,now()-interval '1 minute','f17-ci-approved-commission');
+  select id into v_commission_policy from private.commercial_fee_policies where policy_version='F17-NG-COMMISSION-CI';
   perform public.zz_f17_as(v_seller_a);
-  perform public.accept_seller_fee_policy(v_store_a,(select id from private.commercial_fee_policies where policy_version='F17-NG-COMMISSION-CI'));
+  perform public.accept_seller_fee_policy(v_store_a,v_commission_policy);
   perform public.zz_f17_back();
   perform public.zz_f17_as(v_seller_b);
-  perform public.accept_seller_fee_policy(v_store_b,(select id from private.commercial_fee_policies where policy_version='F17-NG-COMMISSION-CI'));
+  perform public.accept_seller_fee_policy(v_store_b,v_commission_policy);
   perform public.zz_f17_back();
 
   perform public.zz_f17_svc();
