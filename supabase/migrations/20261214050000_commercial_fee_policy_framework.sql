@@ -114,8 +114,10 @@ security definer
 set search_path = ''
 as $
 begin
-  if tg_table_name = 'commercial_fee_policies' and old.approved_at is null then
-    if tg_op = 'DELETE' then return old; else return new; end if;
+  if tg_table_name = 'commercial_fee_policies' then
+    if old.approved_at is null then
+      if tg_op = 'DELETE' then return old; else return new; end if;
+    end if;
   end if;
   raise exception 'Approved commercial fee policies and revocation records are immutable; supersede or revoke by append-only record.'
     using errcode = '55000';
@@ -257,10 +259,1373 @@ declare
   v_policy private.commercial_fee_policies%rowtype;
   v_owner uuid;
 begin
-  if p_policy_kind not in ('commission','delivery')
-     or p_country !~ '^[A-Z]{2}$'
-     or p_currency !~ '^[A-Z]{3}$'
-     or p_quoted_at is null then
+  if p_policy_kind is null or p_policy_kind not in ('commission','delivery')
+     or p_country is null or p_country !~ '^[A-Z]{2}
+    raise exception 'Invalid commercial fee policy lookup.';
+  end if;
+
+  if (p_policy_kind = 'commission' and (p_route <> 'any' or nullif(trim(p_store_id),'') is null))
+     or (p_policy_kind = 'delivery' and (p_route not in ('direct','hub') or p_store_id is not null)) then
+    raise exception 'Commercial fee policy scope does not match the fee type.';
+  end if;
+
+  select count(*) into v_count
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at)
+    and not exists (select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
+
+  if v_count <> 1 then
+    raise exception 'No unique approved % fee policy for %/% route % at quote time.',
+      p_policy_kind,p_country,p_currency,p_route;
+  end if;
+
+  select p.* into strict v_policy
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at);
+
+  if p_policy_kind = 'commission' then
+    select s.owner_id into v_owner
+    from public.stores s
+    where s.id = p_store_id;
+
+    if not found or v_owner is null or not exists (
+      select 1
+      from private.seller_fee_policy_acceptances a
+      where a.store_id = p_store_id
+        and a.policy_id = v_policy.id
+        and a.accepted_by = v_owner
+        and a.seller_terms_version = v_policy.seller_terms_version
+    ) then
+      raise exception 'The current seller has not accepted the approved commission policy.';
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'policy_id',v_policy.id,
+    'policy_kind',v_policy.policy_kind,
+    'policy_version',v_policy.policy_version,
+    'country',v_policy.country,
+    'currency',v_policy.currency,
+    'route',v_policy.route,
+    'currency_exponent',v_policy.currency_exponent,
+    'commission_rate_pct',v_policy.commission_rate_pct,
+    'delivery_fee_minor',v_policy.delivery_fee_minor,
+    'seller_terms_version',v_policy.seller_terms_version,
+    'effective_from',v_policy.effective_from,
+    'effective_until',v_policy.effective_until,
+    'approved_at',v_policy.approved_at,
+    'approval_reference',v_policy.approval_reference
+  );
+end
+$$;
+
+revoke all on function private.resolve_commercial_fee_policy(text,text,text,text,text,timestamptz) from public, anon, authenticated, service_role;
+
+create or replace function private.build_commercial_fee_quote(
+  p_country text,
+  p_currency text,
+  p_route text,
+  p_sellers jsonb,
+  p_quoted_at timestamptz default now()
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_delivery_policy jsonb;
+  v_commission_policy jsonb;
+  v_seller jsonb;
+  v_store_id text;
+  v_basis_minor bigint;
+  v_is_official boolean;
+  v_owner uuid;
+  v_rate numeric;
+  v_commission_minor bigint;
+  v_delivery_minor bigint;
+  v_total_commission_minor bigint := 0;
+  v_exponent smallint;
+  v_seller_quotes jsonb := '[]'::jsonb;
+  v_seller_count integer;
+  v_distinct_seller_count integer;
+begin
+  if p_country is null or p_country !~ '^[A-Z]{2}
+    raise exception 'Invalid commercial quote request.';
+  end if;
+
+  v_seller_count := jsonb_array_length(p_sellers);
+  if v_seller_count not between 1 and 50 then
+    raise exception 'Commercial quote requires between 1 and 50 seller packages.';
+  end if;
+
+  select count(distinct value->>'store_id') into v_distinct_seller_count
+  from jsonb_array_elements(p_sellers);
+  if v_distinct_seller_count <> v_seller_count then
+    raise exception 'Commercial quote contains duplicate seller packages.';
+  end if;
+
+  v_exponent := private.commercial_expected_currency_exponent(p_currency);
+  v_delivery_policy := private.resolve_commercial_fee_policy(
+    'delivery',p_country,p_currency,p_route,null,p_quoted_at
+  );
+  if (v_delivery_policy->>'currency_exponent')::smallint <> v_exponent then
+    raise exception 'Delivery policy currency exponent does not match the supported currency contract.';
+  end if;
+  v_delivery_minor := (v_delivery_policy->>'delivery_fee_minor')::bigint;
+
+  for v_seller in select value from jsonb_array_elements(p_sellers) loop
+    v_store_id := nullif(trim(v_seller->>'store_id'),'');
+    if v_store_id is null or coalesce(v_seller->>'commission_basis_minor','') !~ '^[0-9]+$' then
+      raise exception 'Seller commission basis must be a non-negative integer minor-unit amount.';
+    end if;
+    v_basis_minor := (v_seller->>'commission_basis_minor')::bigint;
+
+    select s.is_official,s.owner_id into v_is_official,v_owner
+    from public.stores s
+    where s.id = v_store_id;
+    if not found then
+      raise exception 'Commercial quote references an unknown seller store.';
+    end if;
+
+    if coalesce(v_is_official,false) then
+      v_rate := 0;
+      v_commission_minor := 0;
+      v_commission_policy := null;
+    else
+      v_commission_policy := private.resolve_commercial_fee_policy(
+        'commission',p_country,p_currency,'any',v_store_id,p_quoted_at
+      );
+      if (v_commission_policy->>'currency_exponent')::smallint <> v_exponent then
+        raise exception 'Commission policy currency exponent does not match the supported currency contract.';
+      end if;
+      v_rate := (v_commission_policy->>'commission_rate_pct')::numeric;
+      v_commission_minor := private.commercial_commission_minor(v_basis_minor,v_rate);
+    end if;
+
+    v_total_commission_minor := v_total_commission_minor + v_commission_minor;
+    v_seller_quotes := v_seller_quotes || jsonb_build_array(jsonb_build_object(
+      'store_id',v_store_id,
+      'commission_basis_minor',v_basis_minor,
+      'commission_rate_pct',v_rate,
+      'commission_minor',v_commission_minor,
+      'commission_policy_id',case when v_commission_policy is null then null else v_commission_policy->'policy_id' end,
+      'commission_policy_version',case when v_commission_policy is null then null else v_commission_policy->'policy_version' end,
+      'seller_terms_version',case when v_commission_policy is null then null else v_commission_policy->'seller_terms_version' end
+    ));
+  end loop;
+
+  return jsonb_build_object(
+    'schema_version',1,
+    'quoted_at',p_quoted_at,
+    'country',p_country,
+    'currency',p_currency,
+    'currency_exponent',v_exponent,
+    'route',p_route,
+    'delivery',jsonb_build_object(
+      'policy_id',v_delivery_policy->'policy_id',
+      'policy_version',v_delivery_policy->'policy_version',
+      'amount_minor',v_delivery_minor,
+      'currency_exponent',v_exponent
+    ),
+    'sellers',v_seller_quotes,
+    'totals',jsonb_build_object(
+      'delivery_fee_minor',v_delivery_minor,
+      'commission_minor',v_total_commission_minor
+    )
+  );
+end
+$$;
+
+revoke all on function private.build_commercial_fee_quote(text,text,text,jsonb,timestamptz) from public, anon, authenticated, service_role;
+
+     or p_currency is null or p_currency !~ '^[A-Z]{3}
+    raise exception 'Invalid commercial fee policy lookup.';
+  end if;
+
+  if (p_policy_kind = 'commission' and (p_route <> 'any' or nullif(trim(p_store_id),'') is null))
+     or (p_policy_kind = 'delivery' and (p_route not in ('direct','hub') or p_store_id is not null)) then
+    raise exception 'Commercial fee policy scope does not match the fee type.';
+  end if;
+
+  select count(*) into v_count
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at)
+    and not exists (select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
+
+  if v_count <> 1 then
+    raise exception 'No unique approved % fee policy for %/% route % at quote time.',
+      p_policy_kind,p_country,p_currency,p_route;
+  end if;
+
+  select p.* into strict v_policy
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at);
+
+  if p_policy_kind = 'commission' then
+    select s.owner_id into v_owner
+    from public.stores s
+    where s.id = p_store_id;
+
+    if not found or v_owner is null or not exists (
+      select 1
+      from private.seller_fee_policy_acceptances a
+      where a.store_id = p_store_id
+        and a.policy_id = v_policy.id
+        and a.accepted_by = v_owner
+        and a.seller_terms_version = v_policy.seller_terms_version
+    ) then
+      raise exception 'The current seller has not accepted the approved commission policy.';
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'policy_id',v_policy.id,
+    'policy_kind',v_policy.policy_kind,
+    'policy_version',v_policy.policy_version,
+    'country',v_policy.country,
+    'currency',v_policy.currency,
+    'route',v_policy.route,
+    'currency_exponent',v_policy.currency_exponent,
+    'commission_rate_pct',v_policy.commission_rate_pct,
+    'delivery_fee_minor',v_policy.delivery_fee_minor,
+    'seller_terms_version',v_policy.seller_terms_version,
+    'effective_from',v_policy.effective_from,
+    'effective_until',v_policy.effective_until,
+    'approved_at',v_policy.approved_at,
+    'approval_reference',v_policy.approval_reference
+  );
+end
+$$;
+
+revoke all on function private.resolve_commercial_fee_policy(text,text,text,text,text,timestamptz) from public, anon, authenticated, service_role;
+
+create or replace function private.build_commercial_fee_quote(
+  p_country text,
+  p_currency text,
+  p_route text,
+  p_sellers jsonb,
+  p_quoted_at timestamptz default now()
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_delivery_policy jsonb;
+  v_commission_policy jsonb;
+  v_seller jsonb;
+  v_store_id text;
+  v_basis_minor bigint;
+  v_is_official boolean;
+  v_owner uuid;
+  v_rate numeric;
+  v_commission_minor bigint;
+  v_delivery_minor bigint;
+  v_total_commission_minor bigint := 0;
+  v_exponent smallint;
+  v_seller_quotes jsonb := '[]'::jsonb;
+  v_seller_count integer;
+  v_distinct_seller_count integer;
+begin
+  if p_country !~ '^[A-Z]{2}$' or p_currency !~ '^[A-Z]{3}$'
+     or p_route not in ('direct','hub') or p_quoted_at is null
+     or jsonb_typeof(p_sellers) is distinct from 'array' then
+    raise exception 'Invalid commercial quote request.';
+  end if;
+
+  v_seller_count := jsonb_array_length(p_sellers);
+  if v_seller_count not between 1 and 50 then
+    raise exception 'Commercial quote requires between 1 and 50 seller packages.';
+  end if;
+
+  select count(distinct value->>'store_id') into v_distinct_seller_count
+  from jsonb_array_elements(p_sellers);
+  if v_distinct_seller_count <> v_seller_count then
+    raise exception 'Commercial quote contains duplicate seller packages.';
+  end if;
+
+  v_exponent := private.commercial_expected_currency_exponent(p_currency);
+  v_delivery_policy := private.resolve_commercial_fee_policy(
+    'delivery',p_country,p_currency,p_route,null,p_quoted_at
+  );
+  if (v_delivery_policy->>'currency_exponent')::smallint <> v_exponent then
+    raise exception 'Delivery policy currency exponent does not match the supported currency contract.';
+  end if;
+  v_delivery_minor := (v_delivery_policy->>'delivery_fee_minor')::bigint;
+
+  for v_seller in select value from jsonb_array_elements(p_sellers) loop
+    v_store_id := nullif(trim(v_seller->>'store_id'),'');
+    if v_store_id is null or coalesce(v_seller->>'commission_basis_minor','') !~ '^[0-9]+$' then
+      raise exception 'Seller commission basis must be a non-negative integer minor-unit amount.';
+    end if;
+    v_basis_minor := (v_seller->>'commission_basis_minor')::bigint;
+
+    select s.is_official,s.owner_id into v_is_official,v_owner
+    from public.stores s
+    where s.id = v_store_id;
+    if not found then
+      raise exception 'Commercial quote references an unknown seller store.';
+    end if;
+
+    if coalesce(v_is_official,false) then
+      v_rate := 0;
+      v_commission_minor := 0;
+      v_commission_policy := null;
+    else
+      v_commission_policy := private.resolve_commercial_fee_policy(
+        'commission',p_country,p_currency,'any',v_store_id,p_quoted_at
+      );
+      if (v_commission_policy->>'currency_exponent')::smallint <> v_exponent then
+        raise exception 'Commission policy currency exponent does not match the supported currency contract.';
+      end if;
+      v_rate := (v_commission_policy->>'commission_rate_pct')::numeric;
+      v_commission_minor := private.commercial_commission_minor(v_basis_minor,v_rate);
+    end if;
+
+    v_total_commission_minor := v_total_commission_minor + v_commission_minor;
+    v_seller_quotes := v_seller_quotes || jsonb_build_array(jsonb_build_object(
+      'store_id',v_store_id,
+      'commission_basis_minor',v_basis_minor,
+      'commission_rate_pct',v_rate,
+      'commission_minor',v_commission_minor,
+      'commission_policy_id',case when v_commission_policy is null then null else v_commission_policy->'policy_id' end,
+      'commission_policy_version',case when v_commission_policy is null then null else v_commission_policy->'policy_version' end,
+      'seller_terms_version',case when v_commission_policy is null then null else v_commission_policy->'seller_terms_version' end
+    ));
+  end loop;
+
+  return jsonb_build_object(
+    'schema_version',1,
+    'quoted_at',p_quoted_at,
+    'country',p_country,
+    'currency',p_currency,
+    'currency_exponent',v_exponent,
+    'route',p_route,
+    'delivery',jsonb_build_object(
+      'policy_id',v_delivery_policy->'policy_id',
+      'policy_version',v_delivery_policy->'policy_version',
+      'amount_minor',v_delivery_minor,
+      'currency_exponent',v_exponent
+    ),
+    'sellers',v_seller_quotes,
+    'totals',jsonb_build_object(
+      'delivery_fee_minor',v_delivery_minor,
+      'commission_minor',v_total_commission_minor
+    )
+  );
+end
+$$;
+
+revoke all on function private.build_commercial_fee_quote(text,text,text,jsonb,timestamptz) from public, anon, authenticated, service_role;
+
+     or p_route is null or p_quoted_at is null then
+    raise exception 'Invalid commercial fee policy lookup.';
+  end if;
+
+  if (p_policy_kind = 'commission' and (p_route <> 'any' or nullif(trim(p_store_id),'') is null))
+     or (p_policy_kind = 'delivery' and (p_route not in ('direct','hub') or p_store_id is not null)) then
+    raise exception 'Commercial fee policy scope does not match the fee type.';
+  end if;
+
+  select count(*) into v_count
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at)
+    and not exists (select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
+
+  if v_count <> 1 then
+    raise exception 'No unique approved % fee policy for %/% route % at quote time.',
+      p_policy_kind,p_country,p_currency,p_route;
+  end if;
+
+  select p.* into strict v_policy
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at);
+
+  if p_policy_kind = 'commission' then
+    select s.owner_id into v_owner
+    from public.stores s
+    where s.id = p_store_id;
+
+    if not found or v_owner is null or not exists (
+      select 1
+      from private.seller_fee_policy_acceptances a
+      where a.store_id = p_store_id
+        and a.policy_id = v_policy.id
+        and a.accepted_by = v_owner
+        and a.seller_terms_version = v_policy.seller_terms_version
+    ) then
+      raise exception 'The current seller has not accepted the approved commission policy.';
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'policy_id',v_policy.id,
+    'policy_kind',v_policy.policy_kind,
+    'policy_version',v_policy.policy_version,
+    'country',v_policy.country,
+    'currency',v_policy.currency,
+    'route',v_policy.route,
+    'currency_exponent',v_policy.currency_exponent,
+    'commission_rate_pct',v_policy.commission_rate_pct,
+    'delivery_fee_minor',v_policy.delivery_fee_minor,
+    'seller_terms_version',v_policy.seller_terms_version,
+    'effective_from',v_policy.effective_from,
+    'effective_until',v_policy.effective_until,
+    'approved_at',v_policy.approved_at,
+    'approval_reference',v_policy.approval_reference
+  );
+end
+$$;
+
+revoke all on function private.resolve_commercial_fee_policy(text,text,text,text,text,timestamptz) from public, anon, authenticated, service_role;
+
+create or replace function private.build_commercial_fee_quote(
+  p_country text,
+  p_currency text,
+  p_route text,
+  p_sellers jsonb,
+  p_quoted_at timestamptz default now()
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_delivery_policy jsonb;
+  v_commission_policy jsonb;
+  v_seller jsonb;
+  v_store_id text;
+  v_basis_minor bigint;
+  v_is_official boolean;
+  v_owner uuid;
+  v_rate numeric;
+  v_commission_minor bigint;
+  v_delivery_minor bigint;
+  v_total_commission_minor bigint := 0;
+  v_exponent smallint;
+  v_seller_quotes jsonb := '[]'::jsonb;
+  v_seller_count integer;
+  v_distinct_seller_count integer;
+begin
+  if p_country !~ '^[A-Z]{2}$' or p_currency !~ '^[A-Z]{3}$'
+     or p_route not in ('direct','hub') or p_quoted_at is null
+     or jsonb_typeof(p_sellers) is distinct from 'array' then
+    raise exception 'Invalid commercial quote request.';
+  end if;
+
+  v_seller_count := jsonb_array_length(p_sellers);
+  if v_seller_count not between 1 and 50 then
+    raise exception 'Commercial quote requires between 1 and 50 seller packages.';
+  end if;
+
+  select count(distinct value->>'store_id') into v_distinct_seller_count
+  from jsonb_array_elements(p_sellers);
+  if v_distinct_seller_count <> v_seller_count then
+    raise exception 'Commercial quote contains duplicate seller packages.';
+  end if;
+
+  v_exponent := private.commercial_expected_currency_exponent(p_currency);
+  v_delivery_policy := private.resolve_commercial_fee_policy(
+    'delivery',p_country,p_currency,p_route,null,p_quoted_at
+  );
+  if (v_delivery_policy->>'currency_exponent')::smallint <> v_exponent then
+    raise exception 'Delivery policy currency exponent does not match the supported currency contract.';
+  end if;
+  v_delivery_minor := (v_delivery_policy->>'delivery_fee_minor')::bigint;
+
+  for v_seller in select value from jsonb_array_elements(p_sellers) loop
+    v_store_id := nullif(trim(v_seller->>'store_id'),'');
+    if v_store_id is null or coalesce(v_seller->>'commission_basis_minor','') !~ '^[0-9]+$' then
+      raise exception 'Seller commission basis must be a non-negative integer minor-unit amount.';
+    end if;
+    v_basis_minor := (v_seller->>'commission_basis_minor')::bigint;
+
+    select s.is_official,s.owner_id into v_is_official,v_owner
+    from public.stores s
+    where s.id = v_store_id;
+    if not found then
+      raise exception 'Commercial quote references an unknown seller store.';
+    end if;
+
+    if coalesce(v_is_official,false) then
+      v_rate := 0;
+      v_commission_minor := 0;
+      v_commission_policy := null;
+    else
+      v_commission_policy := private.resolve_commercial_fee_policy(
+        'commission',p_country,p_currency,'any',v_store_id,p_quoted_at
+      );
+      if (v_commission_policy->>'currency_exponent')::smallint <> v_exponent then
+        raise exception 'Commission policy currency exponent does not match the supported currency contract.';
+      end if;
+      v_rate := (v_commission_policy->>'commission_rate_pct')::numeric;
+      v_commission_minor := private.commercial_commission_minor(v_basis_minor,v_rate);
+    end if;
+
+    v_total_commission_minor := v_total_commission_minor + v_commission_minor;
+    v_seller_quotes := v_seller_quotes || jsonb_build_array(jsonb_build_object(
+      'store_id',v_store_id,
+      'commission_basis_minor',v_basis_minor,
+      'commission_rate_pct',v_rate,
+      'commission_minor',v_commission_minor,
+      'commission_policy_id',case when v_commission_policy is null then null else v_commission_policy->'policy_id' end,
+      'commission_policy_version',case when v_commission_policy is null then null else v_commission_policy->'policy_version' end,
+      'seller_terms_version',case when v_commission_policy is null then null else v_commission_policy->'seller_terms_version' end
+    ));
+  end loop;
+
+  return jsonb_build_object(
+    'schema_version',1,
+    'quoted_at',p_quoted_at,
+    'country',p_country,
+    'currency',p_currency,
+    'currency_exponent',v_exponent,
+    'route',p_route,
+    'delivery',jsonb_build_object(
+      'policy_id',v_delivery_policy->'policy_id',
+      'policy_version',v_delivery_policy->'policy_version',
+      'amount_minor',v_delivery_minor,
+      'currency_exponent',v_exponent
+    ),
+    'sellers',v_seller_quotes,
+    'totals',jsonb_build_object(
+      'delivery_fee_minor',v_delivery_minor,
+      'commission_minor',v_total_commission_minor
+    )
+  );
+end
+$$;
+
+revoke all on function private.build_commercial_fee_quote(text,text,text,jsonb,timestamptz) from public, anon, authenticated, service_role;
+
+     or p_currency is null or p_currency !~ '^[A-Z]{3}
+    raise exception 'Invalid commercial quote request.';
+  end if;
+
+  v_seller_count := jsonb_array_length(p_sellers);
+  if v_seller_count not between 1 and 50 then
+    raise exception 'Commercial quote requires between 1 and 50 seller packages.';
+  end if;
+
+  select count(distinct value->>'store_id') into v_distinct_seller_count
+  from jsonb_array_elements(p_sellers);
+  if v_distinct_seller_count <> v_seller_count then
+    raise exception 'Commercial quote contains duplicate seller packages.';
+  end if;
+
+  v_exponent := private.commercial_expected_currency_exponent(p_currency);
+  v_delivery_policy := private.resolve_commercial_fee_policy(
+    'delivery',p_country,p_currency,p_route,null,p_quoted_at
+  );
+  if (v_delivery_policy->>'currency_exponent')::smallint <> v_exponent then
+    raise exception 'Delivery policy currency exponent does not match the supported currency contract.';
+  end if;
+  v_delivery_minor := (v_delivery_policy->>'delivery_fee_minor')::bigint;
+
+  for v_seller in select value from jsonb_array_elements(p_sellers) loop
+    v_store_id := nullif(trim(v_seller->>'store_id'),'');
+    if v_store_id is null or coalesce(v_seller->>'commission_basis_minor','') !~ '^[0-9]+$' then
+      raise exception 'Seller commission basis must be a non-negative integer minor-unit amount.';
+    end if;
+    v_basis_minor := (v_seller->>'commission_basis_minor')::bigint;
+
+    select s.is_official,s.owner_id into v_is_official,v_owner
+    from public.stores s
+    where s.id = v_store_id;
+    if not found then
+      raise exception 'Commercial quote references an unknown seller store.';
+    end if;
+
+    if coalesce(v_is_official,false) then
+      v_rate := 0;
+      v_commission_minor := 0;
+      v_commission_policy := null;
+    else
+      v_commission_policy := private.resolve_commercial_fee_policy(
+        'commission',p_country,p_currency,'any',v_store_id,p_quoted_at
+      );
+      if (v_commission_policy->>'currency_exponent')::smallint <> v_exponent then
+        raise exception 'Commission policy currency exponent does not match the supported currency contract.';
+      end if;
+      v_rate := (v_commission_policy->>'commission_rate_pct')::numeric;
+      v_commission_minor := private.commercial_commission_minor(v_basis_minor,v_rate);
+    end if;
+
+    v_total_commission_minor := v_total_commission_minor + v_commission_minor;
+    v_seller_quotes := v_seller_quotes || jsonb_build_array(jsonb_build_object(
+      'store_id',v_store_id,
+      'commission_basis_minor',v_basis_minor,
+      'commission_rate_pct',v_rate,
+      'commission_minor',v_commission_minor,
+      'commission_policy_id',case when v_commission_policy is null then null else v_commission_policy->'policy_id' end,
+      'commission_policy_version',case when v_commission_policy is null then null else v_commission_policy->'policy_version' end,
+      'seller_terms_version',case when v_commission_policy is null then null else v_commission_policy->'seller_terms_version' end
+    ));
+  end loop;
+
+  return jsonb_build_object(
+    'schema_version',1,
+    'quoted_at',p_quoted_at,
+    'country',p_country,
+    'currency',p_currency,
+    'currency_exponent',v_exponent,
+    'route',p_route,
+    'delivery',jsonb_build_object(
+      'policy_id',v_delivery_policy->'policy_id',
+      'policy_version',v_delivery_policy->'policy_version',
+      'amount_minor',v_delivery_minor,
+      'currency_exponent',v_exponent
+    ),
+    'sellers',v_seller_quotes,
+    'totals',jsonb_build_object(
+      'delivery_fee_minor',v_delivery_minor,
+      'commission_minor',v_total_commission_minor
+    )
+  );
+end
+$$;
+
+revoke all on function private.build_commercial_fee_quote(text,text,text,jsonb,timestamptz) from public, anon, authenticated, service_role;
+
+     or p_currency is null or p_currency !~ '^[A-Z]{3}
+    raise exception 'Invalid commercial fee policy lookup.';
+  end if;
+
+  if (p_policy_kind = 'commission' and (p_route <> 'any' or nullif(trim(p_store_id),'') is null))
+     or (p_policy_kind = 'delivery' and (p_route not in ('direct','hub') or p_store_id is not null)) then
+    raise exception 'Commercial fee policy scope does not match the fee type.';
+  end if;
+
+  select count(*) into v_count
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at)
+    and not exists (select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
+
+  if v_count <> 1 then
+    raise exception 'No unique approved % fee policy for %/% route % at quote time.',
+      p_policy_kind,p_country,p_currency,p_route;
+  end if;
+
+  select p.* into strict v_policy
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at);
+
+  if p_policy_kind = 'commission' then
+    select s.owner_id into v_owner
+    from public.stores s
+    where s.id = p_store_id;
+
+    if not found or v_owner is null or not exists (
+      select 1
+      from private.seller_fee_policy_acceptances a
+      where a.store_id = p_store_id
+        and a.policy_id = v_policy.id
+        and a.accepted_by = v_owner
+        and a.seller_terms_version = v_policy.seller_terms_version
+    ) then
+      raise exception 'The current seller has not accepted the approved commission policy.';
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'policy_id',v_policy.id,
+    'policy_kind',v_policy.policy_kind,
+    'policy_version',v_policy.policy_version,
+    'country',v_policy.country,
+    'currency',v_policy.currency,
+    'route',v_policy.route,
+    'currency_exponent',v_policy.currency_exponent,
+    'commission_rate_pct',v_policy.commission_rate_pct,
+    'delivery_fee_minor',v_policy.delivery_fee_minor,
+    'seller_terms_version',v_policy.seller_terms_version,
+    'effective_from',v_policy.effective_from,
+    'effective_until',v_policy.effective_until,
+    'approved_at',v_policy.approved_at,
+    'approval_reference',v_policy.approval_reference
+  );
+end
+$$;
+
+revoke all on function private.resolve_commercial_fee_policy(text,text,text,text,text,timestamptz) from public, anon, authenticated, service_role;
+
+create or replace function private.build_commercial_fee_quote(
+  p_country text,
+  p_currency text,
+  p_route text,
+  p_sellers jsonb,
+  p_quoted_at timestamptz default now()
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_delivery_policy jsonb;
+  v_commission_policy jsonb;
+  v_seller jsonb;
+  v_store_id text;
+  v_basis_minor bigint;
+  v_is_official boolean;
+  v_owner uuid;
+  v_rate numeric;
+  v_commission_minor bigint;
+  v_delivery_minor bigint;
+  v_total_commission_minor bigint := 0;
+  v_exponent smallint;
+  v_seller_quotes jsonb := '[]'::jsonb;
+  v_seller_count integer;
+  v_distinct_seller_count integer;
+begin
+  if p_country !~ '^[A-Z]{2}$' or p_currency !~ '^[A-Z]{3}$'
+     or p_route not in ('direct','hub') or p_quoted_at is null
+     or jsonb_typeof(p_sellers) is distinct from 'array' then
+    raise exception 'Invalid commercial quote request.';
+  end if;
+
+  v_seller_count := jsonb_array_length(p_sellers);
+  if v_seller_count not between 1 and 50 then
+    raise exception 'Commercial quote requires between 1 and 50 seller packages.';
+  end if;
+
+  select count(distinct value->>'store_id') into v_distinct_seller_count
+  from jsonb_array_elements(p_sellers);
+  if v_distinct_seller_count <> v_seller_count then
+    raise exception 'Commercial quote contains duplicate seller packages.';
+  end if;
+
+  v_exponent := private.commercial_expected_currency_exponent(p_currency);
+  v_delivery_policy := private.resolve_commercial_fee_policy(
+    'delivery',p_country,p_currency,p_route,null,p_quoted_at
+  );
+  if (v_delivery_policy->>'currency_exponent')::smallint <> v_exponent then
+    raise exception 'Delivery policy currency exponent does not match the supported currency contract.';
+  end if;
+  v_delivery_minor := (v_delivery_policy->>'delivery_fee_minor')::bigint;
+
+  for v_seller in select value from jsonb_array_elements(p_sellers) loop
+    v_store_id := nullif(trim(v_seller->>'store_id'),'');
+    if v_store_id is null or coalesce(v_seller->>'commission_basis_minor','') !~ '^[0-9]+$' then
+      raise exception 'Seller commission basis must be a non-negative integer minor-unit amount.';
+    end if;
+    v_basis_minor := (v_seller->>'commission_basis_minor')::bigint;
+
+    select s.is_official,s.owner_id into v_is_official,v_owner
+    from public.stores s
+    where s.id = v_store_id;
+    if not found then
+      raise exception 'Commercial quote references an unknown seller store.';
+    end if;
+
+    if coalesce(v_is_official,false) then
+      v_rate := 0;
+      v_commission_minor := 0;
+      v_commission_policy := null;
+    else
+      v_commission_policy := private.resolve_commercial_fee_policy(
+        'commission',p_country,p_currency,'any',v_store_id,p_quoted_at
+      );
+      if (v_commission_policy->>'currency_exponent')::smallint <> v_exponent then
+        raise exception 'Commission policy currency exponent does not match the supported currency contract.';
+      end if;
+      v_rate := (v_commission_policy->>'commission_rate_pct')::numeric;
+      v_commission_minor := private.commercial_commission_minor(v_basis_minor,v_rate);
+    end if;
+
+    v_total_commission_minor := v_total_commission_minor + v_commission_minor;
+    v_seller_quotes := v_seller_quotes || jsonb_build_array(jsonb_build_object(
+      'store_id',v_store_id,
+      'commission_basis_minor',v_basis_minor,
+      'commission_rate_pct',v_rate,
+      'commission_minor',v_commission_minor,
+      'commission_policy_id',case when v_commission_policy is null then null else v_commission_policy->'policy_id' end,
+      'commission_policy_version',case when v_commission_policy is null then null else v_commission_policy->'policy_version' end,
+      'seller_terms_version',case when v_commission_policy is null then null else v_commission_policy->'seller_terms_version' end
+    ));
+  end loop;
+
+  return jsonb_build_object(
+    'schema_version',1,
+    'quoted_at',p_quoted_at,
+    'country',p_country,
+    'currency',p_currency,
+    'currency_exponent',v_exponent,
+    'route',p_route,
+    'delivery',jsonb_build_object(
+      'policy_id',v_delivery_policy->'policy_id',
+      'policy_version',v_delivery_policy->'policy_version',
+      'amount_minor',v_delivery_minor,
+      'currency_exponent',v_exponent
+    ),
+    'sellers',v_seller_quotes,
+    'totals',jsonb_build_object(
+      'delivery_fee_minor',v_delivery_minor,
+      'commission_minor',v_total_commission_minor
+    )
+  );
+end
+$$;
+
+revoke all on function private.build_commercial_fee_quote(text,text,text,jsonb,timestamptz) from public, anon, authenticated, service_role;
+
+     or p_route is null or p_quoted_at is null then
+    raise exception 'Invalid commercial fee policy lookup.';
+  end if;
+
+  if (p_policy_kind = 'commission' and (p_route <> 'any' or nullif(trim(p_store_id),'') is null))
+     or (p_policy_kind = 'delivery' and (p_route not in ('direct','hub') or p_store_id is not null)) then
+    raise exception 'Commercial fee policy scope does not match the fee type.';
+  end if;
+
+  select count(*) into v_count
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at)
+    and not exists (select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
+
+  if v_count <> 1 then
+    raise exception 'No unique approved % fee policy for %/% route % at quote time.',
+      p_policy_kind,p_country,p_currency,p_route;
+  end if;
+
+  select p.* into strict v_policy
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at);
+
+  if p_policy_kind = 'commission' then
+    select s.owner_id into v_owner
+    from public.stores s
+    where s.id = p_store_id;
+
+    if not found or v_owner is null or not exists (
+      select 1
+      from private.seller_fee_policy_acceptances a
+      where a.store_id = p_store_id
+        and a.policy_id = v_policy.id
+        and a.accepted_by = v_owner
+        and a.seller_terms_version = v_policy.seller_terms_version
+    ) then
+      raise exception 'The current seller has not accepted the approved commission policy.';
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'policy_id',v_policy.id,
+    'policy_kind',v_policy.policy_kind,
+    'policy_version',v_policy.policy_version,
+    'country',v_policy.country,
+    'currency',v_policy.currency,
+    'route',v_policy.route,
+    'currency_exponent',v_policy.currency_exponent,
+    'commission_rate_pct',v_policy.commission_rate_pct,
+    'delivery_fee_minor',v_policy.delivery_fee_minor,
+    'seller_terms_version',v_policy.seller_terms_version,
+    'effective_from',v_policy.effective_from,
+    'effective_until',v_policy.effective_until,
+    'approved_at',v_policy.approved_at,
+    'approval_reference',v_policy.approval_reference
+  );
+end
+$$;
+
+revoke all on function private.resolve_commercial_fee_policy(text,text,text,text,text,timestamptz) from public, anon, authenticated, service_role;
+
+create or replace function private.build_commercial_fee_quote(
+  p_country text,
+  p_currency text,
+  p_route text,
+  p_sellers jsonb,
+  p_quoted_at timestamptz default now()
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_delivery_policy jsonb;
+  v_commission_policy jsonb;
+  v_seller jsonb;
+  v_store_id text;
+  v_basis_minor bigint;
+  v_is_official boolean;
+  v_owner uuid;
+  v_rate numeric;
+  v_commission_minor bigint;
+  v_delivery_minor bigint;
+  v_total_commission_minor bigint := 0;
+  v_exponent smallint;
+  v_seller_quotes jsonb := '[]'::jsonb;
+  v_seller_count integer;
+  v_distinct_seller_count integer;
+begin
+  if p_country !~ '^[A-Z]{2}$' or p_currency !~ '^[A-Z]{3}$'
+     or p_route not in ('direct','hub') or p_quoted_at is null
+     or jsonb_typeof(p_sellers) is distinct from 'array' then
+    raise exception 'Invalid commercial quote request.';
+  end if;
+
+  v_seller_count := jsonb_array_length(p_sellers);
+  if v_seller_count not between 1 and 50 then
+    raise exception 'Commercial quote requires between 1 and 50 seller packages.';
+  end if;
+
+  select count(distinct value->>'store_id') into v_distinct_seller_count
+  from jsonb_array_elements(p_sellers);
+  if v_distinct_seller_count <> v_seller_count then
+    raise exception 'Commercial quote contains duplicate seller packages.';
+  end if;
+
+  v_exponent := private.commercial_expected_currency_exponent(p_currency);
+  v_delivery_policy := private.resolve_commercial_fee_policy(
+    'delivery',p_country,p_currency,p_route,null,p_quoted_at
+  );
+  if (v_delivery_policy->>'currency_exponent')::smallint <> v_exponent then
+    raise exception 'Delivery policy currency exponent does not match the supported currency contract.';
+  end if;
+  v_delivery_minor := (v_delivery_policy->>'delivery_fee_minor')::bigint;
+
+  for v_seller in select value from jsonb_array_elements(p_sellers) loop
+    v_store_id := nullif(trim(v_seller->>'store_id'),'');
+    if v_store_id is null or coalesce(v_seller->>'commission_basis_minor','') !~ '^[0-9]+$' then
+      raise exception 'Seller commission basis must be a non-negative integer minor-unit amount.';
+    end if;
+    v_basis_minor := (v_seller->>'commission_basis_minor')::bigint;
+
+    select s.is_official,s.owner_id into v_is_official,v_owner
+    from public.stores s
+    where s.id = v_store_id;
+    if not found then
+      raise exception 'Commercial quote references an unknown seller store.';
+    end if;
+
+    if coalesce(v_is_official,false) then
+      v_rate := 0;
+      v_commission_minor := 0;
+      v_commission_policy := null;
+    else
+      v_commission_policy := private.resolve_commercial_fee_policy(
+        'commission',p_country,p_currency,'any',v_store_id,p_quoted_at
+      );
+      if (v_commission_policy->>'currency_exponent')::smallint <> v_exponent then
+        raise exception 'Commission policy currency exponent does not match the supported currency contract.';
+      end if;
+      v_rate := (v_commission_policy->>'commission_rate_pct')::numeric;
+      v_commission_minor := private.commercial_commission_minor(v_basis_minor,v_rate);
+    end if;
+
+    v_total_commission_minor := v_total_commission_minor + v_commission_minor;
+    v_seller_quotes := v_seller_quotes || jsonb_build_array(jsonb_build_object(
+      'store_id',v_store_id,
+      'commission_basis_minor',v_basis_minor,
+      'commission_rate_pct',v_rate,
+      'commission_minor',v_commission_minor,
+      'commission_policy_id',case when v_commission_policy is null then null else v_commission_policy->'policy_id' end,
+      'commission_policy_version',case when v_commission_policy is null then null else v_commission_policy->'policy_version' end,
+      'seller_terms_version',case when v_commission_policy is null then null else v_commission_policy->'seller_terms_version' end
+    ));
+  end loop;
+
+  return jsonb_build_object(
+    'schema_version',1,
+    'quoted_at',p_quoted_at,
+    'country',p_country,
+    'currency',p_currency,
+    'currency_exponent',v_exponent,
+    'route',p_route,
+    'delivery',jsonb_build_object(
+      'policy_id',v_delivery_policy->'policy_id',
+      'policy_version',v_delivery_policy->'policy_version',
+      'amount_minor',v_delivery_minor,
+      'currency_exponent',v_exponent
+    ),
+    'sellers',v_seller_quotes,
+    'totals',jsonb_build_object(
+      'delivery_fee_minor',v_delivery_minor,
+      'commission_minor',v_total_commission_minor
+    )
+  );
+end
+$$;
+
+revoke all on function private.build_commercial_fee_quote(text,text,text,jsonb,timestamptz) from public, anon, authenticated, service_role;
+
+     or p_route is null or p_route not in ('direct','hub') or p_quoted_at is null
+     or jsonb_typeof(p_sellers) is distinct from 'array' then
+    raise exception 'Invalid commercial quote request.';
+  end if;
+
+  v_seller_count := jsonb_array_length(p_sellers);
+  if v_seller_count not between 1 and 50 then
+    raise exception 'Commercial quote requires between 1 and 50 seller packages.';
+  end if;
+
+  select count(distinct value->>'store_id') into v_distinct_seller_count
+  from jsonb_array_elements(p_sellers);
+  if v_distinct_seller_count <> v_seller_count then
+    raise exception 'Commercial quote contains duplicate seller packages.';
+  end if;
+
+  v_exponent := private.commercial_expected_currency_exponent(p_currency);
+  v_delivery_policy := private.resolve_commercial_fee_policy(
+    'delivery',p_country,p_currency,p_route,null,p_quoted_at
+  );
+  if (v_delivery_policy->>'currency_exponent')::smallint <> v_exponent then
+    raise exception 'Delivery policy currency exponent does not match the supported currency contract.';
+  end if;
+  v_delivery_minor := (v_delivery_policy->>'delivery_fee_minor')::bigint;
+
+  for v_seller in select value from jsonb_array_elements(p_sellers) loop
+    v_store_id := nullif(trim(v_seller->>'store_id'),'');
+    if v_store_id is null or coalesce(v_seller->>'commission_basis_minor','') !~ '^[0-9]+$' then
+      raise exception 'Seller commission basis must be a non-negative integer minor-unit amount.';
+    end if;
+    v_basis_minor := (v_seller->>'commission_basis_minor')::bigint;
+
+    select s.is_official,s.owner_id into v_is_official,v_owner
+    from public.stores s
+    where s.id = v_store_id;
+    if not found then
+      raise exception 'Commercial quote references an unknown seller store.';
+    end if;
+
+    if coalesce(v_is_official,false) then
+      v_rate := 0;
+      v_commission_minor := 0;
+      v_commission_policy := null;
+    else
+      v_commission_policy := private.resolve_commercial_fee_policy(
+        'commission',p_country,p_currency,'any',v_store_id,p_quoted_at
+      );
+      if (v_commission_policy->>'currency_exponent')::smallint <> v_exponent then
+        raise exception 'Commission policy currency exponent does not match the supported currency contract.';
+      end if;
+      v_rate := (v_commission_policy->>'commission_rate_pct')::numeric;
+      v_commission_minor := private.commercial_commission_minor(v_basis_minor,v_rate);
+    end if;
+
+    v_total_commission_minor := v_total_commission_minor + v_commission_minor;
+    v_seller_quotes := v_seller_quotes || jsonb_build_array(jsonb_build_object(
+      'store_id',v_store_id,
+      'commission_basis_minor',v_basis_minor,
+      'commission_rate_pct',v_rate,
+      'commission_minor',v_commission_minor,
+      'commission_policy_id',case when v_commission_policy is null then null else v_commission_policy->'policy_id' end,
+      'commission_policy_version',case when v_commission_policy is null then null else v_commission_policy->'policy_version' end,
+      'seller_terms_version',case when v_commission_policy is null then null else v_commission_policy->'seller_terms_version' end
+    ));
+  end loop;
+
+  return jsonb_build_object(
+    'schema_version',1,
+    'quoted_at',p_quoted_at,
+    'country',p_country,
+    'currency',p_currency,
+    'currency_exponent',v_exponent,
+    'route',p_route,
+    'delivery',jsonb_build_object(
+      'policy_id',v_delivery_policy->'policy_id',
+      'policy_version',v_delivery_policy->'policy_version',
+      'amount_minor',v_delivery_minor,
+      'currency_exponent',v_exponent
+    ),
+    'sellers',v_seller_quotes,
+    'totals',jsonb_build_object(
+      'delivery_fee_minor',v_delivery_minor,
+      'commission_minor',v_total_commission_minor
+    )
+  );
+end
+$$;
+
+revoke all on function private.build_commercial_fee_quote(text,text,text,jsonb,timestamptz) from public, anon, authenticated, service_role;
+
+     or p_currency is null or p_currency !~ '^[A-Z]{3}
+    raise exception 'Invalid commercial fee policy lookup.';
+  end if;
+
+  if (p_policy_kind = 'commission' and (p_route <> 'any' or nullif(trim(p_store_id),'') is null))
+     or (p_policy_kind = 'delivery' and (p_route not in ('direct','hub') or p_store_id is not null)) then
+    raise exception 'Commercial fee policy scope does not match the fee type.';
+  end if;
+
+  select count(*) into v_count
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at)
+    and not exists (select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
+
+  if v_count <> 1 then
+    raise exception 'No unique approved % fee policy for %/% route % at quote time.',
+      p_policy_kind,p_country,p_currency,p_route;
+  end if;
+
+  select p.* into strict v_policy
+  from private.commercial_fee_policies p
+  where p.policy_kind = p_policy_kind
+    and p.country = p_country
+    and p.currency = p_currency
+    and p.route = p_route
+    and p.approved_at is not null
+    and p.approved_by is not null
+    and length(trim(coalesce(p.approval_reference,''))) > 0
+    and p.effective_from <= p_quoted_at
+    and (p.effective_until is null or p.effective_until > p_quoted_at);
+
+  if p_policy_kind = 'commission' then
+    select s.owner_id into v_owner
+    from public.stores s
+    where s.id = p_store_id;
+
+    if not found or v_owner is null or not exists (
+      select 1
+      from private.seller_fee_policy_acceptances a
+      where a.store_id = p_store_id
+        and a.policy_id = v_policy.id
+        and a.accepted_by = v_owner
+        and a.seller_terms_version = v_policy.seller_terms_version
+    ) then
+      raise exception 'The current seller has not accepted the approved commission policy.';
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'policy_id',v_policy.id,
+    'policy_kind',v_policy.policy_kind,
+    'policy_version',v_policy.policy_version,
+    'country',v_policy.country,
+    'currency',v_policy.currency,
+    'route',v_policy.route,
+    'currency_exponent',v_policy.currency_exponent,
+    'commission_rate_pct',v_policy.commission_rate_pct,
+    'delivery_fee_minor',v_policy.delivery_fee_minor,
+    'seller_terms_version',v_policy.seller_terms_version,
+    'effective_from',v_policy.effective_from,
+    'effective_until',v_policy.effective_until,
+    'approved_at',v_policy.approved_at,
+    'approval_reference',v_policy.approval_reference
+  );
+end
+$$;
+
+revoke all on function private.resolve_commercial_fee_policy(text,text,text,text,text,timestamptz) from public, anon, authenticated, service_role;
+
+create or replace function private.build_commercial_fee_quote(
+  p_country text,
+  p_currency text,
+  p_route text,
+  p_sellers jsonb,
+  p_quoted_at timestamptz default now()
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_delivery_policy jsonb;
+  v_commission_policy jsonb;
+  v_seller jsonb;
+  v_store_id text;
+  v_basis_minor bigint;
+  v_is_official boolean;
+  v_owner uuid;
+  v_rate numeric;
+  v_commission_minor bigint;
+  v_delivery_minor bigint;
+  v_total_commission_minor bigint := 0;
+  v_exponent smallint;
+  v_seller_quotes jsonb := '[]'::jsonb;
+  v_seller_count integer;
+  v_distinct_seller_count integer;
+begin
+  if p_country !~ '^[A-Z]{2}$' or p_currency !~ '^[A-Z]{3}$'
+     or p_route not in ('direct','hub') or p_quoted_at is null
+     or jsonb_typeof(p_sellers) is distinct from 'array' then
+    raise exception 'Invalid commercial quote request.';
+  end if;
+
+  v_seller_count := jsonb_array_length(p_sellers);
+  if v_seller_count not between 1 and 50 then
+    raise exception 'Commercial quote requires between 1 and 50 seller packages.';
+  end if;
+
+  select count(distinct value->>'store_id') into v_distinct_seller_count
+  from jsonb_array_elements(p_sellers);
+  if v_distinct_seller_count <> v_seller_count then
+    raise exception 'Commercial quote contains duplicate seller packages.';
+  end if;
+
+  v_exponent := private.commercial_expected_currency_exponent(p_currency);
+  v_delivery_policy := private.resolve_commercial_fee_policy(
+    'delivery',p_country,p_currency,p_route,null,p_quoted_at
+  );
+  if (v_delivery_policy->>'currency_exponent')::smallint <> v_exponent then
+    raise exception 'Delivery policy currency exponent does not match the supported currency contract.';
+  end if;
+  v_delivery_minor := (v_delivery_policy->>'delivery_fee_minor')::bigint;
+
+  for v_seller in select value from jsonb_array_elements(p_sellers) loop
+    v_store_id := nullif(trim(v_seller->>'store_id'),'');
+    if v_store_id is null or coalesce(v_seller->>'commission_basis_minor','') !~ '^[0-9]+$' then
+      raise exception 'Seller commission basis must be a non-negative integer minor-unit amount.';
+    end if;
+    v_basis_minor := (v_seller->>'commission_basis_minor')::bigint;
+
+    select s.is_official,s.owner_id into v_is_official,v_owner
+    from public.stores s
+    where s.id = v_store_id;
+    if not found then
+      raise exception 'Commercial quote references an unknown seller store.';
+    end if;
+
+    if coalesce(v_is_official,false) then
+      v_rate := 0;
+      v_commission_minor := 0;
+      v_commission_policy := null;
+    else
+      v_commission_policy := private.resolve_commercial_fee_policy(
+        'commission',p_country,p_currency,'any',v_store_id,p_quoted_at
+      );
+      if (v_commission_policy->>'currency_exponent')::smallint <> v_exponent then
+        raise exception 'Commission policy currency exponent does not match the supported currency contract.';
+      end if;
+      v_rate := (v_commission_policy->>'commission_rate_pct')::numeric;
+      v_commission_minor := private.commercial_commission_minor(v_basis_minor,v_rate);
+    end if;
+
+    v_total_commission_minor := v_total_commission_minor + v_commission_minor;
+    v_seller_quotes := v_seller_quotes || jsonb_build_array(jsonb_build_object(
+      'store_id',v_store_id,
+      'commission_basis_minor',v_basis_minor,
+      'commission_rate_pct',v_rate,
+      'commission_minor',v_commission_minor,
+      'commission_policy_id',case when v_commission_policy is null then null else v_commission_policy->'policy_id' end,
+      'commission_policy_version',case when v_commission_policy is null then null else v_commission_policy->'policy_version' end,
+      'seller_terms_version',case when v_commission_policy is null then null else v_commission_policy->'seller_terms_version' end
+    ));
+  end loop;
+
+  return jsonb_build_object(
+    'schema_version',1,
+    'quoted_at',p_quoted_at,
+    'country',p_country,
+    'currency',p_currency,
+    'currency_exponent',v_exponent,
+    'route',p_route,
+    'delivery',jsonb_build_object(
+      'policy_id',v_delivery_policy->'policy_id',
+      'policy_version',v_delivery_policy->'policy_version',
+      'amount_minor',v_delivery_minor,
+      'currency_exponent',v_exponent
+    ),
+    'sellers',v_seller_quotes,
+    'totals',jsonb_build_object(
+      'delivery_fee_minor',v_delivery_minor,
+      'commission_minor',v_total_commission_minor
+    )
+  );
+end
+$$;
+
+revoke all on function private.build_commercial_fee_quote(text,text,text,jsonb,timestamptz) from public, anon, authenticated, service_role;
+
+     or p_route is null or p_quoted_at is null then
     raise exception 'Invalid commercial fee policy lookup.';
   end if;
 
