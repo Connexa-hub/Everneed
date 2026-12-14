@@ -462,3 +462,107 @@ The engine must expose distinct, auditable milestones:
 
 POD, courier code entry, payment webhook receipt, internal refund approval and a manually entered payout reference are not substitutes for these milestones.
 
+
+
+## 17. Schema precision and minor-unit audit (source-verified)
+
+The base marketplace schema in `004_marketplace_core.sql` declares the following amount columns as PostgreSQL unconstrained `numeric` (no declared precision or scale): `orders.delivery_fee`, `seller_orders.subtotal/commission/earning`, `order_items.unit_price/line_total`, `order_item_fees.commission_rate/commission_amount`, `refunds.amount`, `ledger_entries.amount` and `payouts.amount`. The migration does not enforce a fixed decimal scale for these columns. Their effective precision therefore comes from explicit function arithmetic, constraints and the consuming contract—not from a `numeric(p,s)` declaration. The legacy ledger and payout tables separately default `currency` to NGN; seller-order and item-fee rows have no currency column.
+
+This matters for two reasons:
+
+- Do not describe the old schema as intrinsically two-decimal or zero-decimal. The function explicitly rounds selected values; the columns themselves do not.
+- Do not infer currency from a numeric scale. The documented legacy contract is NGN for seller-order subtotal/commission/earning and item-fee commission; parent/item checkout amounts follow the order currency. A future multi-currency ledger must carry currency explicitly at each accounting grain.
+
+### 17.1 Three different precision concepts
+
+Keep these distinct:
+
+1. **Database storage:** unconstrained `numeric` in the legacy marketplace tables above.
+2. **Legacy display rounding:** `create_order` chooses `dg = 0` for NGN/KES and `dg = 2` for other currencies when persisting `order_items.unit_price`; it separately rounds `line_total` and parent totals to two decimal places.
+3. **Provider currency exponent:** migration 027's v1 wrapper explicitly accepts NGN, GHS, KES, ZAR, GBP and USD with exponent 2, then stores payment attempts in integer minor units under migration 026. This is the quote/provider representation and must not be confused with the legacy display-rounding variable `dg`.
+
+The current wrapper's supported-currency list is an explicit allow-list, not a general ISO-4217 currency metadata service. Extend it only with a reviewed exponent source and regression fixtures.
+
+### 17.2 Concrete legacy rounding mismatch
+
+For an illustrative NGN line with base unit price ₦100.49, quantity 3 and effective conversion rate 1:
+
+- `order_items.unit_price = round(100.49, 0) = 100`;
+- `order_items.line_total = round(100.49 × 3, 2) = 301.47`;
+- the displayed unit price multiplied by quantity is ₦300, while the persisted line total is ₦301.47.
+
+This is not a database-scale truncation; it is the legacy function applying different explicit rounding rules to unit and line amounts. A buyer-facing item view that recomputes line total from displayed unit price will disagree with the parent/order snapshot. The refreshed variant-aware implementation must choose one canonical exact amount representation and derive display values from it; it must not silently change historical rows.
+
+### 17.3 What v1 snapshot actually freezes
+
+Migration 027 derives `gross_minor` from persisted `order_items.line_total × 100`, not from `unit_price × qty`. It allocates `net_merchandise_minor` proportionally across item gross values using floor for earlier rows and gives the final row the deterministic remainder ordered by item ID. It stores `recorded_order_discount_minor` separately from the derived `allocated_discount_minor`, and allows a signed aggregate rounding adjustment between gross merchandise and net merchandise.
+
+Consequences and required tests:
+
+- Snapshot gross and payment amount must reconcile to the persisted parent totals in integer minor units, including delivery fee, without recomputing from the rounded display unit price.
+- Assert `sum(items.gross_minor) = amounts.gross_merchandise_minor`, `sum(items.net_refundable_minor) = amounts.net_merchandise_minor`, and `sum(items.discount_allocation_minor) - sum(items.rounding_adjustment_minor) = amounts.allocated_discount_minor` under the exact builder semantics.
+- Assert `amounts.total_minor = amounts.net_merchandise_minor + amounts.delivery_fee_minor` and equals the payment-attempt amount for the same quote.
+- Test one-line and multi-line orders, NGN/KES legacy display rounding, fractional FX, discounts, free/paid delivery and last-row remainder behavior.
+- Do not assume `recorded_order_discount_minor` equals the sum of item `discount_allocation_minor`: the wrapper derives allocation from gross versus persisted net merchandise, so conversion/rounding can create a distinct adjustment. Preserve both facts and test their relationship.
+- Refund eligibility must be bounded by the frozen item-level refundable allocations and cumulative successful refunds; a legacy `refunds.amount` numeric value alone is not a minor-unit or provider-success proof.
+
+### 17.4 Exact legacy amount contract and remaining verification
+
+| Field | Base declaration in 004 | Current documented meaning |
+|---|---|---|
+| `orders.total/discount/delivery_fee` | `numeric` | Buyer/order currency; explicit creator rounding and v1 snapshot conversion to integer minor units |
+| `seller_orders.subtotal/commission/earning` | `numeric` | Legacy NGN/base currency; no per-row currency field |
+| `order_items.unit_price/line_total` | `numeric` | Order currency; unit price has legacy `dg` display rounding while line total is rounded to 2 |
+| `order_item_fees.commission_rate/commission_amount` | `numeric` | Legacy commission rate and NGN/base-currency commission amount; no currency field |
+| `refunds.amount` | `numeric` | Legacy major-unit amount; no currency/exponent or provider execution identity |
+| `private.payment_attempts.amount_minor` | `bigint` | Exact provider amount in minor units, paired with ISO currency and exponent |
+| `private.provider_refunds.amount_minor` | `bigint` | Exact provider refund amount in minor units, paired with ISO currency and exponent |
+
+The 026/027 files are migration definitions on the repository branch; their presence does not prove they have been applied to staging or production. Exact live column types, function definitions, grants and trigger state must be checked on the intended target after migration replay. The prior schema snapshot is based on an older commit and must not be represented as current live catalog evidence.
+
+## 18. Worked reconciliation fixtures (illustrative, not approved policy)
+
+These are engineering test vectors, not Everneed's approved commercial rates, fee schedule or refund policy. They deliberately use a zero commission rate and no promotion so that the engine's arithmetic can be tested without inventing seller terms.
+
+### 18.1 Single seller, NGN, no discount
+
+Assume an approved test fixture with two items: line A gross ₦1,000.00, line B gross ₦2,000.00, delivery ₦500.00, no discount, and exponent 2.
+
+- Merchandise gross = 300,000 minor units.
+- Merchandise net = 300,000 minor units.
+- Delivery = 50,000 minor units.
+- Parent/payment total = 350,000 minor units.
+- Item refundable allocations = 100,000 and 200,000 minor units.
+- Sum of item allocations + delivery = payment amount.
+
+Expected assertions: parent total equals payment attempt amount; item allocations sum exactly to net merchandise; delivery remains a separate parent component until an approved delivery-refund allocation policy exists.
+
+### 18.2 Multi-seller proportional remainder
+
+Assume three item gross values of 100, 100 and 100 minor units and a persisted net merchandise amount of 299 minor units due to an illustrative one-minor-unit rounding difference.
+
+- Proportional floor allocations for the first two items = 99 and 99.
+- Final item receives deterministic remainder = 101.
+- Total item net allocations = 299 exactly.
+
+This fixture intentionally demonstrates the current v1 last-row remainder behavior; it does not establish that the last item or its seller should bear commercial loss. Before v2 becomes the universal allocation contract, owner/finance must approve a fair residual policy (for example, deterministic largest-remainder distribution with stable tie-break), then tests must pin the approved rule.
+
+### 18.3 Partial seller cancellation/refund bounds
+
+For a two-seller order with frozen refundable item allocations of 12,500 and 7,500 minor units, a cancellation of seller A must not refund more than 12,500 minor units for merchandise, and must not alter seller B's package or payable allocation. Delivery-fee treatment remains unresolved and must not be guessed. Repeated cancellation/refund commands must be idempotent; cumulative provider-confirmed refunds may never exceed the original successful payment amount or the policy-approved refundable cap.
+
+## 19. Updated implementation gates
+
+Before implementation can be split into migrations/code slices:
+
+1. Refresh #145 onto the accepted #103 integration base and resolve conflicts; validate its exact function definitions, variant ID propagation, stock reservation/restoration and cancellation behavior.
+2. Decide and test one canonical order-currency amount model; remove legacy mismatch for new orders without rewriting historical order rows.
+3. Make route resolution precede delivery quote calculation; bind an approved tariff/version or fail closed.
+4. Require owner-approved commission schedule/version and seller acceptance; do not fall back to the legacy 10% seed as a commercial decision.
+5. Agree currency exponent source, integer-minor-unit conversion and deterministic rounding/residual allocation.
+6. Approve offer funding, delivery allocation/refund, partial seller cancellation, return and chargeback policy.
+7. Prove every payment method's quote/attempt/verification path and keep provider network calls outside SQL transactions.
+8. Verify exact ACLs, function ownership/search_path, migration replay, staging catalog and regression suite on the refreshed integration head.
+9. Keep all legacy orders without immutable snapshots explicitly legacy/unreconciled; never synthesize missing financial facts.
+
+These gates extend the 16 December acceptance criteria; they do not authorize implementation, staging writes or production changes.
