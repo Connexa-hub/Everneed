@@ -6,6 +6,7 @@ do $$
 declare
   v_uid uuid:=gen_random_uuid();
   v_admin uuid:=gen_random_uuid();
+  v_commission_policy uuid;
   v_store text:='fin03-store-'||gen_random_uuid()::text;
   v_offer text:=gen_random_uuid()::text;
   v_order_id text:=gen_random_uuid()::text;
