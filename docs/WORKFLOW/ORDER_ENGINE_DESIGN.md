@@ -363,3 +363,102 @@ Therefore:
 
 The exact numeric rounding mode and database column scales must be covered by regression tests on the target schema; the formulas above describe the expressions in migration 007, not a new policy decision.
 
+
+
+## 16. Codex 2 independent technical review — incorporated findings
+
+Codex 2 reviewed the design against the current `web-portal` tree and read-only staging catalog/settings. These findings are accepted as design constraints, not as authorization for staging changes.
+
+### 16.1 Route must be resolved before delivery is quoted
+
+Current Paystack `price()` reads `settings[country].fee/freeFrom` and sends the resulting `p_fee` into `create_order`. The database then selects direct-versus-hub route inside `create_order`. The fee is therefore not proven to be the fee for the route that is ultimately selected. The SQL function accepts the caller-supplied fee as an input and adds it directly after currency conversion.
+
+**Target contract:**
+1. Validate cart lines and destination.
+2. Resolve route eligibility from the same validated products/stores/destination and available operations.
+3. Resolve an explicitly approved route/service tariff and free-delivery threshold for the selected country/currency/route.
+4. If route or tariff is missing/unapproved, fail closed or offer only another route with an approved tariff; do not treat missing settings as free delivery.
+5. Persist route, route reason, tariff/policy ID and version, currency/exponent, calculation basis, fee and refund treatment in the immutable quote.
+6. Pass a server-computed quote identity into order creation; the database validates it against the persisted route and quote rather than trusting an arbitrary fee argument.
+
+The checkout must calculate one parent-level delivery quote only. If future consignment splitting changes delivery cost, it must be a new disclosed/approved quote or a platform-funded operational variance—not an undisclosed second customer charge.
+
+### 16.2 Commission configuration is not commercial approval
+
+The current creator selects store override → category rate → `private.pol('commission_pct', 10)`, applies plan discount and writes `order_item_fees`. A legacy staging setting contains `commission_pct: 10`, but the Seller Fees & Settlement Policy explicitly says **Commission rate: NOT SET** and states that no charge is authorised by a blank field or that policy alone.
+
+**Target contract:**
+- A seeded default or historical 10% value is legacy configuration, not founder/legal approval.
+- Before a non-zero commission is applied, require an owner-approved, versioned, effective-dated commercial schedule and evidence that the seller accepted the applicable schedule.
+- If no approved schedule/acceptance applies to the order, do not silently fall back to a non-zero default. Fail closed or apply only a separately approved zero-commission schedule.
+- Freeze schedule ID/version, seller acceptance evidence, rate, calculation basis, effective time and policy decision on the order's financial snapshot.
+- Define whether commission is calculated before/after seller-funded and platform-funded discounts, tax, delivery and other charges. Do not infer this from legacy arithmetic.
+- Keep quote, earned, journal-posted and payable as distinct financial milestones. Payment confirmation alone is not seller earnings; fulfilment/return/dispute rules determine when payable becomes eligible.
+
+### 16.3 Delivery tariffs and operating areas are not approved
+
+The staging read-only settings check found no country-keyed fee/free-threshold rows for the checked initial-market country/currency keys. The Delivery & Fulfilment Policy expressly says it does not approve any delivery area, tariff, time, hub address or service guarantee.
+
+**Target contract:** distinguish:
+- approved zero-fee route/tariff;
+- approved positive-fee route/tariff;
+- missing/unapproved tariff;
+- route operationally unavailable.
+
+Only the first two are quotable. Missing configuration must never silently become a free service. The route must be disabled or the checkout must fail with a safe, actionable message until the owner approves coverage and pricing.
+
+### 16.4 Variant price must have one authoritative resolution path
+
+The current Edge Function normalizes buyer cart entries to `{ id, size, qty }`, dropping any incoming `variant_id`. Its `price()` helper reloads only `products.price`, while the staging creator resolves active variant/sale price. Thus the Edge Function quote and the database order creator can use different prices.
+
+**Required integration regression:**
+
+`buyer cart (variant_id) → Edge Function normalized cart → active variant/sale-price resolution → offer/commission/delivery quote → create_order input → persisted order_items.variant_id + unit_price + line_total → v1/v2 snapshots → payment_attempt amount`
+
+The same server-resolved line-price set must feed all downstream calculations. Never price from product base price in one layer and variant sale price in another. #134 and refreshed #145 remain explicit prerequisites before variant checkout can be described as end-to-end.
+
+### 16.5 Commission basis, rounding and delivery allocation
+
+The final financial contract must state, with worked test vectors:
+- commission base for each item after seller-funded discount and platform-funded discount;
+- treatment of tax, delivery, refunds, chargebacks and non-qualifying sales;
+- per-item commission rounding and deterministic residual assignment;
+- how item totals reconcile to seller-package and parent totals;
+- whether delivery fee is parent-level only or allocated to seller packages for accounting/refunds;
+- how a package refund treats the shared parent delivery fee without refunding it multiple times.
+
+No formula should be selected until the commercial schedule and delivery policy are approved. Legacy NGN seller ledger amounts must remain distinct from v2 buyer-currency minor-unit allocations.
+
+### 16.6 Call graph and access-control boundary
+
+Observed current call path for card checkout:
+
+`buyer → Paystack Edge Function (JWT auth) → price()/offers/settings/FX → create_order_with_snapshot (service_role) → create_order (service_role) → orders + seller_orders + order_items + order_item_fees + stock/offer writes → immutable v1 snapshot → create_payment_attempt → Paystack initialize/charge → signed webhook inbox → server-side verify → settle_verified_payment_attempt → financial journal + seller-order release`
+
+The intended v2 integration inserts the v2 allocation builder and campaign budget reservation into the same order-creation transaction before payment attempt creation. Verify this exact call path on the refreshed #145 head before treating it as current.
+
+Non-card paths currently differ:
+- bank transfer / WhatsApp / card-later checkout → Paystack Edge Function → legacy `create_order`;
+- bank report → authenticated `report_payment` → admin transfer verification/confirmation through legacy `admin_confirm_payment` / `confirm_payment_core`;
+- card-later delivery confirmation → `confirm_received_for` → `private.deliver` → legacy `chargeSaved` reprices and calls Paystack with a new timestamp reference → legacy `confirm_payment`. This is not protected by the current immutable attempt lifecycle.
+
+Fulfilment path:
+`seller_transition` → seller package state / `private.sync_order` → `hub_receive` → `hub_consolidate` → `dispatch` → `mark_delivered` or buyer `confirm_received` → `private.deliver` → scheduled auto-confirm / earnings release as applicable.
+
+Cancellation/refund path:
+`cancel_order` or `cancel_order_for` → `private.cancel_order_core` → `private.cancel_so` → stock restoration + legacy refund row/ledger reversal; separate admin `refund` writes a `processed` legacy refund and ledger adjustment. Provider refund execution is a distinct 026 `provider_refunds` layer and must be wired and confirmed; legacy `processed` is not provider success.
+
+**ACL rule:** public/client entry points may be granted only to their intended role and must enforce actor/resource scope inside the routine. `create_order`, `confirm_payment`, `cancel_order_for` and `confirm_received_for` are service-role-only in the recorded migration grants. Seller, hub and admin RPCs are authenticated entry points with internal ownership/role checks. Payment-attempt, provider-event, provider-refund, v2 snapshot and journal tables are private-only and accessed through narrowly scoped trusted RPCs. SECURITY DEFINER routines require explicit owner, EXECUTE ACL, fixed safe search_path and internal authorization review. Re-check exact ACLs on the refreshed integration and target staging catalog; the repository's older grant snapshot is not proof of today's live ACL.
+
+### 16.7 Commission lifecycle
+
+The engine must expose distinct, auditable milestones:
+1. **Quoted:** the approved commercial schedule and rate are evaluated for the checkout; no seller liability or revenue is posted.
+2. **Order accepted / payment verified:** immutable item/store allocation is bound to the paid order; this is not automatically final earned revenue if the commercial agreement defines completion/fulfilment as the earning event.
+3. **Earned:** the contractual earning event occurs (to be approved; current product policy expects qualifying completed sales, subject to refund/return/chargeback rules).
+4. **Journal-posted:** balanced debit/credit entries record the commission and corresponding seller payable/clearing liability in the same idempotent financial event.
+5. **Seller-payable:** seller package meets the approved delivery, return-window, dispute and verification gates; amount is not necessarily provider-settled cash.
+6. **Paid out:** provider transfer is confirmed/reconciled; only now may the amount be labelled paid.
+
+POD, courier code entry, payment webhook receipt, internal refund approval and a manually entered payout reference are not substitutes for these milestones.
+
