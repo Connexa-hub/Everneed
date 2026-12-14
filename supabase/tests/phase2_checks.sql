@@ -148,14 +148,14 @@ begin
 
   perform public.zz_as(um1);
   perform public.accept_seller_fee_policy(
-    (select id from private.commercial_fee_policies where policy_kind='commission' and policy_version='NG-COMMISSION-CI-2026-01'),
-    sA
+    sA,
+    (select id from private.commercial_fee_policies where policy_kind='commission' and policy_version='NG-COMMISSION-CI-2026-01')
   );
   perform public.zz_back();
   perform public.zz_as(um2);
   perform public.accept_seller_fee_policy(
-    (select id from private.commercial_fee_policies where policy_kind='commission' and policy_version='NG-COMMISSION-CI-2026-01'),
-    sB
+    sB,
+    (select id from private.commercial_fee_policies where policy_kind='commission' and policy_version='NG-COMMISSION-CI-2026-01')
   );
   perform public.zz_back();
 
