@@ -134,7 +134,7 @@ begin
   v_order:=public.create_order(
     v_buyer,
     jsonb_build_array(jsonb_build_object('id',v_product,'size','','qty',1)),
-    'NG','bank',jsonb_build_object('state','Abuja','city','Abuja'),
+    'NG','bank',jsonb_build_object('street','1 Test Street','city','Abuja','state','Abuja','zip','900001','delivery_quote_id',v_delivery_checkout_quote->>'quote_id'),
     1,'NGN',0,null,0,null
   );
   v_order_id:=v_order->>'id';
