@@ -54,6 +54,8 @@ begin
   perform set_config('request.jwt.claim.sub',v_seller::text,true);
   perform set_config('request.jwt.claims',json_build_object('sub',v_seller,'role','authenticated')::text,true);
   perform public.accept_seller_fee_policy(v_store,v_commission_policy);
+  perform set_config('request.jwt.claim.role','service_role',true);
+  perform set_config('request.jwt.claims',json_build_object('sub',v_uid,'role','service_role')::text,true);
 
   insert into public.offers(id,name,kind,value,scope,code,active)
   values(v_offer,'Snapshot test promotion','fixed',20,'all','FIN02A_TEST_'||substr(v_offer,1,8),true);
