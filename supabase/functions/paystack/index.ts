@@ -341,8 +341,13 @@ Deno.serve(async (req) => {
         p_quote_id: deliveryQuoteId,
       });
       if (deliveryQuoteError || !deliveryQuote || deliveryQuote.status !== "quoted") {
-        const code = String(deliveryQuote?.status || "delivery_quote_not_found");
-        return json({ error: code === "expired" ? "Your delivery quote expired. Please review an updated quote." : "Your delivery quote is no longer valid. Please review an updated quote.", code }, 409);
+        const status = String(deliveryQuote?.status || "");
+        const code = status === "expired"
+          ? "delivery_quote_expired"
+          : status === "already_used"
+            ? "delivery_quote_already_used"
+            : "delivery_quote_not_found";
+        return json({ error: code === "delivery_quote_expired" ? "Your delivery quote expired. Please review an updated quote." : "Your delivery quote is no longer valid. Please review an updated quote.", code }, 409);
       }
       if (deliveryQuote.currency !== cur) {
         return json({ error: "Your delivery quote currency changed. Please review an updated quote.", code: "delivery_quote_mismatch" }, 409);
