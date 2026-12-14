@@ -96,8 +96,18 @@ begin
     id,policy_kind,policy_version,country,currency,route,currency_exponent,
     delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
   ) values
-    (v_delivery_hub_policy,'delivery','NG-HUB-2026-01','NG','NGN','hub',2,350,now()-interval '1 day',v_admin,now(),'owner-approval-fixture-hub'),
-    (v_delivery_direct_policy,'delivery','NG-DIRECT-2026-01','NG','NGN','direct',2,0,now()-interval '1 day',v_admin,now(),'owner-approval-fixture-direct');
+    (v_delivery_hub_policy,'delivery','NG-HUB-2026-01','NG','NGN','hub',2,350,now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-hub'),
+    (v_delivery_direct_policy,'delivery','NG-DIRECT-2026-01','NG','NGN','direct',2,0,now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-direct');
+
+  v_failed := false;
+  begin
+    perform private.resolve_commercial_fee_policy(
+      'delivery','NG','NGN','hub',null,now()-interval '36 hours'
+    );
+  exception when sqlstate 'P0001' then
+    v_failed := position('No unique approved delivery fee policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: policy approval was applied retroactively to a pre-approval quote'; end if;
 
   -- A delivery tariff alone is insufficient; seller commission must also be approved.
   v_failed := false;
@@ -117,7 +127,7 @@ begin
     commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
   ) values(
     v_commission_policy,'commission','NG-COMMISSION-2026-01','NG','NGN','any',2,
-    10.25,'seller-fees-v1',now()-interval '1 day',v_admin,now(),'owner-approval-fixture-commission'
+    10.25,'seller-fees-v1',now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-commission'
   );
 
   -- A commission schedule is not chargeable until this exact store owner accepts it.
@@ -144,6 +154,16 @@ begin
 
   perform set_config('request.jwt.claim.sub',v_seller::text,true);
   perform public.accept_seller_fee_policy(v_store,v_commission_policy);
+
+  v_failed := false;
+  begin
+    perform private.resolve_commercial_fee_policy(
+      'commission','NG','NGN','any',v_store,now()-interval '1 hour'
+    );
+  exception when sqlstate 'P0001' then
+    v_failed := position('has not accepted' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: seller acceptance was applied retroactively to a pre-acceptance quote'; end if;
 
   v_quote := private.build_commercial_fee_quote(
     'NG','NGN','hub',
