@@ -6,6 +6,7 @@ do $$
 declare
   v_buyer uuid := gen_random_uuid();
   v_seller uuid := gen_random_uuid();
+  v_admin uuid := gen_random_uuid();
   v_store_id text := gen_random_uuid()::text;
   v_product_id text := gen_random_uuid()::text;
   v_variant_id uuid;
@@ -25,12 +26,14 @@ begin
   insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_super_admin)
   values
     (v_buyer,'authenticated','authenticated','variant-corrective-buyer-'||v_buyer||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
-    (v_seller,'authenticated','authenticated','variant-corrective-seller-'||v_seller||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
+    (v_seller,'authenticated','authenticated','variant-corrective-seller-'||v_seller||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+    (v_admin,'authenticated','authenticated','variant-corrective-admin-'||v_admin||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
 
   insert into public.profiles(id,name,email,role)
   values
     (v_buyer,'Variant Corrective Buyer','variant-corrective-buyer-'||v_buyer||'@example.test','customer'),
-    (v_seller,'Variant Corrective Seller','variant-corrective-seller-'||v_seller||'@example.test','merchant')
+    (v_seller,'Variant Corrective Seller','variant-corrective-seller-'||v_seller||'@example.test','merchant'),
+    (v_admin,'Variant Corrective Admin','variant-corrective-admin-'||v_admin||'@example.test','admin')
   on conflict(id) do update set name=excluded.name,email=excluded.email,role=excluded.role;
 
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
@@ -46,6 +49,25 @@ begin
   insert into public.product_variants(product_id,store_id,sku,option_values,price,stock,track_stock,allow_backorder,active)
   values(v_product_id,v_store_id,'VAR-CORRECTIVE',jsonb_build_object('Size','M'),100.505,5,true,false,true)
   returning id into v_variant_id;
+
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+  ) values
+    ('delivery','VAR-NG-HUB-CI','NG','NGN','hub',2,0,now()-interval '1 day',v_admin,now()-interval '1 minute','variant-ci-zero-ng-hub'),
+    ('delivery','VAR-KE-HUB-CI','KE','KES','hub',2,0,now()-interval '1 day',v_admin,now()-interval '1 minute','variant-ci-zero-ke-hub');
+
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
+  ) values
+    ('commission','VAR-NG-COMMISSION-CI','NG','NGN','any',2,10.00,'variant-ci-v1',now()-interval '1 day',v_admin,now()-interval '1 minute','variant-ci-commission-ng'),
+    ('commission','VAR-KE-COMMISSION-CI','KE','KES','any',2,10.00,'variant-ci-v1',now()-interval '1 day',v_admin,now()-interval '1 minute','variant-ci-commission-ke');
+
+  perform set_config('request.jwt.claim.sub',v_seller::text,true);
+  perform set_config('request.jwt.claims',json_build_object('sub',v_seller,'role','authenticated')::text,true);
+  perform public.accept_seller_fee_policy(v_store_id,(select id from private.commercial_fee_policies where policy_version='VAR-NG-COMMISSION-CI'));
+  perform public.accept_seller_fee_policy(v_store_id,(select id from private.commercial_fee_policies where policy_version='VAR-KE-COMMISSION-CI'));
 
   v_checkout := public.create_order(
     v_buyer,
