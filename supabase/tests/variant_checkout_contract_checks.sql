@@ -59,6 +59,8 @@ do $$
 declare
   buyer uuid:=gen_random_uuid();
   seller uuid:=gen_random_uuid();
+  v_admin uuid:=gen_random_uuid();
+  v_commission_policy uuid;
   v_store_id text:=gen_random_uuid()::text;
   prod text:=gen_random_uuid()::text;
   other_prod text:=gen_random_uuid()::text;
@@ -75,14 +77,32 @@ declare
 begin
   insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_super_admin)
   values(buyer,'authenticated','authenticated','variant-ci-buyer-'||buyer||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
-        (seller,'authenticated','authenticated','variant-ci-seller-'||seller||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
+        (seller,'authenticated','authenticated','variant-ci-seller-'||seller||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+        (v_admin,'authenticated','authenticated','variant-ci-admin-'||v_admin||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
   insert into public.profiles(id,name,email,role) values(buyer,'Variant CI Buyer','variant-ci-buyer-'||buyer||'@example.test','customer'),
-    (seller,'Variant CI Seller','variant-ci-seller-'||seller||'@example.test','merchant')
+    (seller,'Variant CI Seller','variant-ci-seller-'||seller||'@example.test','merchant'),
+    (v_admin,'Variant CI Admin','variant-ci-admin-'||v_admin||'@example.test','admin')
     on conflict(id) do update set name=excluded.name,email=excluded.email,role=excluded.role;
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
   values(v_store_id,seller,'variant-ci-'||seller,'Variant CI Store','approved','live','NG','Africa/Lagos');
   insert into public.store_subscriptions(store_id,plan_id,status,current_period_start,current_period_end)
   values(v_store_id,'plan-starter','trialing',now(),now()+interval '30 days');
+
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+  ) values('delivery','VAR-CONTRACT-NG-HUB-CI','NG','NGN','hub',2,0,now()-interval '1 day',v_admin,now()-interval '1 minute','variant-contract-zero-hub');
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
+  ) values('commission','VAR-CONTRACT-NG-COMMISSION-CI','NG','NGN','any',2,10.00,'variant-contract-v1',now()-interval '1 day',v_admin,now()-interval '1 minute','variant-contract-commission')
+  returning id into v_commission_policy;
+  perform set_config('request.jwt.claim.sub',seller::text,true);
+  perform set_config('request.jwt.claims',json_build_object('sub',seller,'role','authenticated')::text,true);
+  perform public.accept_seller_fee_policy(v_store_id,v_commission_policy);
+  perform set_config('request.jwt.claim.role','service_role',true);
+  perform set_config('request.jwt.claims',json_build_object('sub',seller,'role','service_role')::text,true);
+
   insert into public.products(id,name,col,price,store_id,status,slug,stock)
   values(prod,'Variant checkout CI product',(select id from public.collections order by id limit 1),1000,v_store_id,'published',prod,99),
         (other_prod,'Variant mismatch CI product',(select id from public.collections order by id limit 1),1000,v_store_id,'published',other_prod,99);
@@ -167,7 +187,7 @@ begin
   update public.product_variants set sale_ends_at=now()+interval '1 day' where id=variant;
 
   -- Snapshot-backed card checkout retains variant identity and options.
-  checkout:=public.create_order_with_snapshot(buyer,jsonb_build_array(jsonb_build_object('id',prod,'variant_id',variant,'qty',1)),'NG','card',cust,1,'NGN',0,null,0,null,pricing);
+  checkout:=public.create_order_with_financial_snapshot_v2(buyer,jsonb_build_array(jsonb_build_object('id',prod,'variant_id',variant,'qty',1)),'NG','card',cust,1,'NGN',0,null,0,null,pricing);
   v_order_id:=checkout->>'id';
   select checkout_snapshot into snapshot from public.orders where id=v_order_id;
   if snapshot->'items'->0->>'variant_id'<>variant::text
