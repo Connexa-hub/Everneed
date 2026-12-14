@@ -55,8 +55,7 @@ begin
   insert into public.profiles(id,name,email,role)
   values
     (v_admin,'Fee Order Admin','fee-order-admin-'||v_admin||'@example.test','admin'),
-    (v_seller,'Fee Order Seller','fee-order-seller-'||v_seller||'@example.test','merchant'),
-    (v_buyer,'Fee Order Buyer','fee-order-buyer-'||v_buyer||'@example.test','buyer')
+    (v_seller,'Fee Order Seller','fee-order-seller-'||v_seller||'@example.test','merchant')
   on conflict(id) do update set name=excluded.name,email=excluded.email,role=excluded.role;
 
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
