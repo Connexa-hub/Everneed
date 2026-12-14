@@ -135,10 +135,10 @@ begin
     commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
   ) values('commission','F17-NG-COMMISSION-CI','NG','NGN','any',2,10.00,'f17-ci-v1',now()-interval '1 day',v_admin,now()-interval '1 minute','f17-ci-approved-commission');
   perform public.zz_f17_as(v_seller_a);
-  perform public.accept_seller_fee_policy((select id from private.commercial_fee_policies where policy_version='F17-NG-COMMISSION-CI'),v_store_a);
+  perform public.accept_seller_fee_policy(v_store_a,(select id from private.commercial_fee_policies where policy_version='F17-NG-COMMISSION-CI'));
   perform public.zz_f17_back();
   perform public.zz_f17_as(v_seller_b);
-  perform public.accept_seller_fee_policy((select id from private.commercial_fee_policies where policy_version='F17-NG-COMMISSION-CI'),v_store_b);
+  perform public.accept_seller_fee_policy(v_store_b,(select id from private.commercial_fee_policies where policy_version='F17-NG-COMMISSION-CI'));
   perform public.zz_f17_back();
 
   perform public.zz_f17_svc();
