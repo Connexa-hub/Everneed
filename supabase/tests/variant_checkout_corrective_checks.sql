@@ -68,6 +68,8 @@ begin
   perform set_config('request.jwt.claims',json_build_object('sub',v_seller,'role','authenticated')::text,true);
   perform public.accept_seller_fee_policy(v_store_id,(select id from private.commercial_fee_policies where policy_version='VAR-NG-COMMISSION-CI'));
   perform public.accept_seller_fee_policy(v_store_id,(select id from private.commercial_fee_policies where policy_version='VAR-KE-COMMISSION-CI'));
+  perform set_config('request.jwt.claim.role','service_role',true);
+  perform set_config('request.jwt.claims',json_build_object('sub',v_seller,'role','service_role')::text,true);
 
   v_checkout := public.create_order(
     v_buyer,
