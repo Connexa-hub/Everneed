@@ -500,7 +500,7 @@ Migration 027 derives `gross_minor` from persisted `order_items.line_total × 10
 Consequences and required tests:
 
 - Snapshot gross and payment amount must reconcile to the persisted parent totals in integer minor units, including delivery fee, without recomputing from the rounded display unit price.
-- Assert `sum(items.gross_minor) = amounts.gross_merchandise_minor`, `sum(items.net_refundable_minor) = amounts.net_merchandise_minor`, and `sum(items.discount_allocation_minor) - sum(items.rounding_adjustment_minor) = amounts.allocated_discount_minor` under the exact builder semantics.
+- Assert `sum(items.gross_minor) = amounts.gross_merchandise_minor` and `sum(items.net_refundable_minor) = amounts.net_merchandise_minor`. Assert the aggregate fields `allocated_discount_minor = greatest(gross_merchandise_minor - net_merchandise_minor, 0)` and `rounding_adjustment_minor = greatest(net_merchandise_minor - gross_merchandise_minor, 0)` independently; do not derive either from a netted sum of item-level positive-only fields.
 - Assert `amounts.total_minor = amounts.net_merchandise_minor + amounts.delivery_fee_minor` and equals the payment-attempt amount for the same quote.
 - Test one-line and multi-line orders, NGN/KES legacy display rounding, fractional FX, discounts, free/paid delivery and last-row remainder behavior.
 - Do not assume `recorded_order_discount_minor` equals the sum of item `discount_allocation_minor`: the wrapper derives allocation from gross versus persisted net merchandise, so conversion/rounding can create a distinct adjustment. Preserve both facts and test their relationship.
@@ -545,7 +545,7 @@ Assume three item gross values of 100, 100 and 100 minor units and a persisted n
 - Final item receives deterministic remainder = 101.
 - Total item net allocations = 299 exactly.
 
-This fixture intentionally demonstrates the current v1 last-row remainder behavior; it does not establish that the last item or its seller should bear commercial loss. Before v2 becomes the universal allocation contract, owner/finance must approve a fair residual policy (for example, deterministic largest-remainder distribution with stable tie-break), then tests must pin the approved rule.
+The resulting per-item v1 fields are refundable allocations 99, 99 and 101, with item-level discount-allocation fields 1, 1 and 0 and a rounding-adjustment field of 1 on the last item. This fixture intentionally demonstrates that the deterministic last-row remainder can make one item's net allocation exceed its gross by one minor unit; it does not establish that the last item or its seller should bear commercial loss. Before v2 becomes the universal allocation contract, owner/finance must approve a fair residual policy (for example, deterministic largest-remainder distribution with stable tie-break), then tests must pin the approved rule.
 
 ### 18.3 Partial seller cancellation/refund bounds
 
