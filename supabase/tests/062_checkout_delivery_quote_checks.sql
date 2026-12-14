@@ -111,6 +111,15 @@ begin
   end if;
 
   perform set_config('request.jwt.claim.sub',v_buyer::text,true);
+  update private.checkout_delivery_quotes
+  set quoted_at=now()-interval '20 minutes',expires_at=now()-interval '1 minute'
+  where id=(v_quote->>'quote_id')::uuid;
+  v_read:=public.get_checkout_delivery_quote((v_quote->>'quote_id')::uuid);
+  if v_read->>'status'<>'expired' then
+    raise exception 'FAIL: expired quote was not reported as expired';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',v_buyer::text,true);
   v_read:=public.quote_checkout_delivery(
     jsonb_build_array(jsonb_build_object('id',v_product,'size','','qty',1)),
     jsonb_build_object('country','GB','street','12 Test Road','city','London','state','London','postcode','SW1A 1AA')
