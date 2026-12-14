@@ -13,6 +13,7 @@ declare
   v_delivery_direct_policy uuid := gen_random_uuid();
   v_duplicate_policy uuid := gen_random_uuid();
   v_quote jsonb;
+  v_policy_view jsonb;
   v_failed boolean;
   v_fn oid;
   v_def text;
@@ -44,6 +45,14 @@ begin
      or has_function_privilege('anon',v_fn,'execute')
      or has_function_privilege('service_role',v_fn,'execute') then
     raise exception 'FAIL: seller fee acceptance RPC ACL is not authenticated-only';
+  end if;
+
+  v_fn := to_regprocedure('public.get_current_seller_fee_policy(text,text,text)');
+  if v_fn is null
+     or not has_function_privilege('authenticated',v_fn,'execute')
+     or has_function_privilege('anon',v_fn,'execute')
+     or has_function_privilege('service_role',v_fn,'execute') then
+    raise exception 'FAIL: seller fee policy read RPC ACL is not authenticated-only';
   end if;
 
   foreach v_def in array array[
@@ -129,6 +138,23 @@ begin
     v_commission_policy,'commission','NG-COMMISSION-2026-01','NG','NGN','any',2,
     10.25,'seller-fees-v1',now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-commission'
   );
+
+  perform set_config('request.jwt.claim.sub',v_seller::text,true);
+  v_policy_view:=public.get_current_seller_fee_policy(v_store,'NG','NGN');
+  if v_policy_view->>'policy_id'<>v_commission_policy::text
+     or (v_policy_view->>'commission_rate_pct')::numeric<>10.25
+     or v_policy_view->>'seller_terms_version'<>'seller-fees-v1' then
+    raise exception 'FAIL: current seller could not read the exact approved commission policy';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',v_other::text,true);
+  v_failed:=false;
+  begin
+    perform public.get_current_seller_fee_policy(v_store,'NG','NGN');
+  exception when sqlstate 'P0001' then
+    v_failed:=position('Only the current store owner' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: non-owner could read the store commission policy'; end if;
 
   -- A commission schedule is not chargeable until this exact store owner accepts it.
   v_failed := false;
