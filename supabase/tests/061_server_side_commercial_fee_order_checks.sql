@@ -168,6 +168,23 @@ begin
 
   v_failed:=false;
   begin
+    perform public.create_order(
+      v_buyer,
+      jsonb_build_array(jsonb_build_object('id',v_product,'size','','qty',1)),
+      'NG','bank',jsonb_build_object('street','1 Test Street','city','Abuja','state','Abuja','zip','900001','delivery_quote_id',v_delivery_checkout_quote->>'quote_id'),
+      1,'NGN',0,null,0,null
+    );
+  exception when sqlstate 'P0001' then
+    v_failed:=sqlerrm='delivery_quote_already_used';
+  end;
+  if not v_failed
+     or (select count(*) from public.orders where user_id=v_buyer)<>1
+     or (select stock from public.products where id=v_product)<>v_stock-1 then
+    raise exception 'FAIL: a consumed delivery quote was replayed or failed to roll back the second reservation';
+  end if;
+
+  v_failed:=false;
+  begin
     update private.order_commercial_fee_quotes set quote='{}'::jsonb where order_id=v_order_id;
   exception when sqlstate '55000' then
     v_failed:=true;
