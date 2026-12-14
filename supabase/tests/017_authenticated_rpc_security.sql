@@ -125,6 +125,22 @@ begin
   perform public.review_product(v_product_b, 'publish');
   perform public.zz_f17_back();
 
+  -- CI-only approved fee schedules; both sellers accept the exact commission terms.
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+  ) values('delivery','F17-NG-HUB-CI','NG','NGN','hub',2,0,now()-interval '1 day',v_admin,now()-interval '1 minute','f17-ci-approved-hub');
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
+  ) values('commission','F17-NG-COMMISSION-CI','NG','NGN','any',2,10.00,'f17-ci-v1',now()-interval '1 day',v_admin,now()-interval '1 minute','f17-ci-approved-commission');
+  perform public.zz_f17_as(v_seller_a);
+  perform public.accept_seller_fee_policy((select id from private.commercial_fee_policies where policy_version='F17-NG-COMMISSION-CI'),v_store_a);
+  perform public.zz_f17_back();
+  perform public.zz_f17_as(v_seller_b);
+  perform public.accept_seller_fee_policy((select id from private.commercial_fee_policies where policy_version='F17-NG-COMMISSION-CI'),v_store_b);
+  perform public.zz_f17_back();
+
   perform public.zz_f17_svc();
   v_order := public.create_order(
     v_buyer,
