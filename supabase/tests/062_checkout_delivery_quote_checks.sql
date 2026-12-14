@@ -6,12 +6,16 @@ do $$
 declare
   v_admin uuid:=gen_random_uuid();
   v_seller uuid:=gen_random_uuid();
+  v_seller2 uuid:=gen_random_uuid();
   v_buyer uuid:=gen_random_uuid();
   v_other uuid:=gen_random_uuid();
   v_store text:=gen_random_uuid()::text;
+  v_store2 text:=gen_random_uuid()::text;
   v_product text:=gen_random_uuid()::text;
+  v_product2 text:=gen_random_uuid()::text;
   v_category text;
   v_policy uuid:=gen_random_uuid();
+  v_direct_policy uuid:=gen_random_uuid();
   v_quote jsonb;
   v_read jsonb;
   v_stock integer;
@@ -40,13 +44,15 @@ begin
   values
     (v_admin,'authenticated','authenticated','delivery-quote-admin-'||v_admin||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
     (v_seller,'authenticated','authenticated','delivery-quote-seller-'||v_seller||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+    (v_seller2,'authenticated','authenticated','delivery-quote-seller2-'||v_seller2||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
     (v_buyer,'authenticated','authenticated','delivery-quote-buyer-'||v_buyer||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
     (v_other,'authenticated','authenticated','delivery-quote-other-'||v_other||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
 
   insert into public.profiles(id,name,email,role)
   values
     (v_admin,'Delivery Quote Admin','delivery-quote-admin-'||v_admin||'@example.test','admin'),
-    (v_seller,'Delivery Quote Seller','delivery-quote-seller-'||v_seller||'@example.test','merchant')
+    (v_seller,'Delivery Quote Seller','delivery-quote-seller-'||v_seller||'@example.test','merchant'),
+    (v_seller2,'Delivery Quote Seller 2','delivery-quote-seller2-'||v_seller2||'@example.test','merchant')
   on conflict(id) do update set name=excluded.name,email=excluded.email,role=excluded.role;
 
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
@@ -54,10 +60,21 @@ begin
   insert into public.store_subscriptions(store_id,plan_id,status,current_period_start,current_period_end)
   values(v_store,'plan-free','trialing',now(),now()+interval '30 days');
 
+  insert into public.store_private(store_id,pickup_address,phone,direct_delivery_enabled,delivery_zones)
+  values(v_store,'12 Test Road','08000000000',true,'["FCT"]'::jsonb);
+
+  insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
+  values(v_store2,v_seller2,'delivery-quote-2-'||v_store2,'Delivery Quote Store 2','approved','live','NG','Africa/Lagos');
+  insert into public.store_subscriptions(store_id,plan_id,status,current_period_start,current_period_end)
+  values(v_store2,'plan-free','trialing',now(),now()+interval '30 days');
+
   select id into v_category from public.collections where lower(name)='phones and tablets' limit 1;
   if v_category is null then raise exception 'FAIL: seeded product category is missing'; end if;
   insert into public.products(id,name,col,price,store_id,status,slug,stock)
   values(v_product,'Delivery Quote Test Product',v_category,1000,v_store,'published','delivery-quote-'||v_product,9);
+
+  insert into public.products(id,name,col,price,store_id,status,slug,stock)
+  values(v_product2,'Delivery Quote Test Product 2',v_category,1500,v_store2,'published','delivery-quote-'||v_product2,9);
   select stock into v_stock from public.products where id=v_product;
 
   insert into private.commercial_fee_policies(
@@ -68,6 +85,14 @@ begin
     425,now()-interval '1 day',v_admin,now(),'owner-approval-delivery-quote-fixture'
   );
 
+  insert into private.commercial_fee_policies(
+    id,policy_kind,policy_version,country,currency,route,currency_exponent,
+    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+  ) values(
+    v_direct_policy,'delivery','NG-DIRECT-DQ-2026-01','NG','NGN','direct',2,
+    250,now()-interval '1 day',v_admin,now(),'owner-approval-direct-delivery-quote-fixture'
+  );
+
   perform set_config('request.jwt.claim.sub',v_buyer::text,true);
   v_quote:=public.quote_checkout_delivery(
     jsonb_build_array(jsonb_build_object('id',v_product,'size','','qty',1)),
@@ -75,10 +100,10 @@ begin
   );
 
   if v_quote->>'status'<>'quoted'
-     or v_quote->>'route'<>'hub'
+     or v_quote->>'route'<>'direct'
      or v_quote->>'currency'<>'NGN'
      or (v_quote->>'exponent')::integer<>2
-     or (v_quote->>'delivery_minor')::bigint<>425
+     or (v_quote->>'delivery_minor')::bigint<>250
      or v_quote->>'quote_id' is null
      or v_quote->>'version'<>'NG-HUB-DQ-2026-01'
      or (v_quote->>'expires_at')::timestamptz<=now()
@@ -95,9 +120,22 @@ begin
 
   v_read:=public.get_checkout_delivery_quote((v_quote->>'quote_id')::uuid);
   if v_read->>'status'<>'quoted'
+     or v_read->>'route'<>'direct'
+     or (v_read->>'delivery_minor')::bigint<>250 then
+    raise exception 'FAIL: shopper could not read their active direct delivery quote';
+  end if;
+
+  v_read:=public.quote_checkout_delivery(
+    jsonb_build_array(
+      jsonb_build_object('id',v_product,'size','','qty',1),
+      jsonb_build_object('id',v_product2,'size','','qty',1)
+    ),
+    jsonb_build_object('country','NG','street','12 Test Road','city','Abuja','state','FCT','zip','900001')
+  );
+  if v_read->>'status'<>'quoted'
      or v_read->>'route'<>'hub'
      or (v_read->>'delivery_minor')::bigint<>425 then
-    raise exception 'FAIL: shopper could not read their active delivery quote';
+    raise exception 'FAIL: multi-seller basket did not select the hub tariff: %',v_read;
   end if;
 
   perform set_config('request.jwt.claim.sub',v_other::text,true);
@@ -151,7 +189,7 @@ begin
     raise exception 'FAIL: street address is not bound to the quote fingerprint';
   end if;
 
-  raise notice 'PASS: authenticated shopper quote, server route, typed no-policy/unserviceable, private fields, buyer isolation, no inventory writes and basket/address binding';
+  raise notice 'PASS: authenticated shopper quote, direct-zone and multi-seller hub route selection, typed no-policy/unserviceable, private fields, buyer isolation, no inventory writes and basket/address binding';
 end
 $$;
 
