@@ -166,3 +166,139 @@ The final design must contain:
 - owner decisions, unresolved blockers and explicit out-of-scope items.
 
 **No implementation starts from this draft.** After Claude 10 confirms the task ID, reviewer(s) and owner decisions, submit the final design as a focused documentation PR. Implementation then splits into separately owned, reviewed and tested migration/code slices.
+
+
+## 8. Source-backed function and event inventory
+
+This inventory is based on the current `web-portal` source, principally migration 007, the 026/027 payment lifecycle migrations, the Paystack Edge Function and the existing read-only legacy-path audit. Names below describe current responsibilities, not a claim that every path is production-ready.
+
+| Function / component | Current responsibility | Trust boundary / observed limitation |
+|---|---|---|
+| Paystack Edge Function checkout handler | Authenticates buyer, derives server-side pricing context and calls order RPC | Current source calls `create_order_with_snapshot` for card and legacy `create_order` for bank, WhatsApp and `card_later`. Must keep buyer identity tied to JWT; no client amount/price authority. |
+| `public.create_order` | Parent order, stock decrement, route, offer redemption, seller-order/item/fee rows and delivery secret | SECURITY DEFINER, service-role grant in grant block. Legacy `search_path=public`; unqualified names/temp table require a dedicated hardening refactor, not a blind search-path alteration. |
+| `public.create_order_with_snapshot` | Calls legacy creator and attaches immutable v1 quote/hash in same DB transaction | Service-role only. Snapshot failure rolls back nested order creation. Current Edge Function card path calls this wrapper. |
+| `public.create_order_with_financial_snapshot_v2` | Intended card path composing v1 quote, v2 allocation and campaign hold | Service-role-only integration in the combined work. Must verify exact merged function signature and Edge Function call on the refreshed integration head. |
+| `private.confirm_payment_core` / `public.confirm_payment` | Locks order, marks paid, releases seller orders, creates sale/commission legacy ledger rows, notifies and syncs parent state | Legacy core returns `already` if already paid without comparing a second provider transaction with the original successful attempt. Card must use verified attempt/snapshot settlement path, not this as a substitute. |
+| `public.report_payment` | Buyer records a bank-transfer report and reference/note | Authenticated buyer ownership check; report is not proof of payment. Admin verification is a separate action. |
+| `public.admin_confirm_payment` | Admin-confirmed transfer via legacy settlement core | Must be limited to transfer states; never used to confirm a card charge. |
+| `public.seller_transition` | Store owner/admin advances seller package; enforces ownership, release, allowed transition and blocks hub/delivery-only transitions | Store owner or admin. Calls `private.cancel_so` for reject/cancel; direct route can create/update delivery on seller out-for-delivery. |
+| `public.hub_receive` | Admin checks each seller-order item and moves package to `at_hub` or `issue` | Admin-only. Current JSON validation requires every expected item but migration 017 hardening must also reject extra/duplicate item IDs and require exact one-to-one coverage. |
+| `public.hub_consolidate` | Requires all active seller packages to pass hub check, moves them to consolidated and creates one parent delivery | Admin-only; one delivery row per parent order. Cannot represent split consignments. |
+| `public.dispatch` | Assigns courier fields to the parent delivery, moves consolidated packages to out-for-delivery and sets auto-confirm deadline | Admin-only; no dedicated courier assignment/acceptance or append-only custody-event record in this legacy routine. |
+| `public.mark_delivered` / `public.confirm_received` / `public.confirm_received_for` | Validates direct seller/admin delivery code or buyer confirmation; invokes delivery core | Rate-limits code attempts. Legacy code is four-digit plaintext in `order_secrets`; `private.deliver` marks all active seller packages delivered for the parent. Code hardening and consignment-specific POD remain required. |
+| `private.cancel_so` / `private.cancel_order_core` | Cancels/rejects package or parent, restores legacy product stock, creates legacy refund request for paid released packages, reverses seller ledger rows and syncs parent | Uses proportional allocation from mutable order-item totals. It creates an `approved` refund and “refund is on its way” notification; this does not execute Paystack. Stock restoration needs reservation identity and exactly-once protection for variant-aware checkout. |
+| `public.refund` | Admin records a refund and adjusts legacy seller ledger | Current implementation marks refund `processed` immediately and posts local ledger adjustments; no provider refund confirmation. Must not be used as proof customer funds returned. |
+| `public.release_earnings` / `public.run_scheduled_jobs` | Moves eligible legacy sale/commission ledger rows to available after delivery/hold; expires rentals, handles missed seller acceptance and auto-confirms deliveries | Scheduler installation must be independently verified. A function existing in SQL does not prove a cron schedule is active. |
+| `public.record_payout` | Admin records payout reference and debits legacy seller ledger | Manual bookkeeping, not a Paystack Transfer submission or provider-confirmed payout. |
+| `private.payment_attempts` / provider inbox / provider refunds | 026 foundation for immutable attempt identity, durable webhook inbox and provider refund execution state | Private-only; Edge Functions use narrowly scoped RPCs. Receipt of webhook is not settlement; legacy refund state is not provider success. |
+| `private.order_financial_snapshots_v2` | Frozen per-item/store funding and commission allocations | Immutable snapshot; validate reconciliation and matching budget reservation before settlement/refund consumes it. |
+
+## 9. Data ownership and currency matrix
+
+The key design rule is that one checkout has multiple accounting views. The same numeric value must never be copied between base-currency and buyer-currency columns without an explicit conversion and provenance.
+
+| Record | Identity / grain | Primary owner | Amount / currency meaning | Mutability rule |
+|---|---|---|---|---|
+| `orders` | One customer checkout / parent | Platform order engine | Buyer-facing currency, parent total, discount, delivery fee, payment and commercial status | Operational status changes; legacy commercial values retained for compatibility. v1/v2 snapshots are write-once. |
+| `seller_orders` | One seller package per parent/store | Platform creates; seller operates; hub/admin controls protected steps | Legacy subtotal, commission and earning are base-currency values in the legacy model; do not assume buyer-currency. | State changes only through authorized transition RPCs; accounting snapshots remain historical. |
+| `order_items` | One line/package item | Platform order engine | Product/variant identity, quantity and persisted line totals; currency interpretation must follow the exact schema/version. In v1/v2 allocation use snapshot minor units, not inferred live prices. | Item identity and quote facts must not be silently repriced after checkout. |
+| `order_item_fees` | Commission record per item | Platform policy engine | Legacy commission basis/rate; v2 must freeze the applied rate and minor-unit amount. | Historical policy version/rate must be reproducible; no retroactive rate changes. |
+| `checkout_snapshot` v1 | One immutable parent quote | Trusted checkout wrapper | FX source/time/rate, markup, currency exponent, gross/net, delivery and deterministic per-line refundable allocations in integer minor units | Write once; hash must match canonical JSON. Legacy orders may have no snapshot. |
+| `order_financial_snapshots_v2` | One immutable financial allocation per parent | Trusted financial builder | Buyer-currency minor units for seller/platform discount funding, commission, seller payable and store aggregates | Immutable; exact sum and budget-hold reconciliation required. |
+| `payment_attempts` | One provider attempt | Payment service | Integer minor-unit amount, ISO currency, exponent, provider reference and snapshot identity | Attempt identity/amount immutable; lifecycle state advances through trusted RPC. One active attempt per order is enforced in the 026 design. |
+| `provider_event_inbox` | One deduplicated provider event | Verified webhook processor | Sanitized evidence and signature verification result | Event identity/evidence immutable; only processing bookkeeping changes. |
+| `offer_budget_reservations` | One platform subsidy reservation | Campaign budget service | Platform-funded discount in campaign currency minor units | Reserve once; consume on verified paid event; release on eligible unpaid cancellation/expiry; no overspend under concurrency. |
+| `deliveries` | Currently one shipment per parent order | Hub/dispatch operations | No customer charge authority; route, carrier details, status and proof | Current unique parent-order shape cannot represent split consignments; design extension required before split delivery. |
+| `refunds` | Legacy refund request per parent/package | Support/admin workflow | Legacy numeric major-unit amount; must be bounded by frozen refundable amount | Legacy `approved`/`processed` not provider confirmation. Link to separate provider refund execution evidence. |
+| `provider_refunds` | Provider execution per refund request | Payment service | Exact amount in minor units, currency/exponent, provider ref and idempotency key | Immutable identity/amount; state only advances from provider evidence. |
+| `ledger_entries` | Legacy seller-facing balance movements | Platform finance routines | Legacy seller balance view, not a full double-entry journal or provider cash balance | Preserve for compatibility; reversals are separate rows/status evidence. |
+| FIN-03 journal (target) | Balanced transaction with debit/credit postings | Finance ledger | Per-currency balanced postings, account chart and provider clearing reconciliation | Append-only; corrections through reversing transactions. |
+
+**Outstanding schema verification:** before the final PR, inspect the current schema snapshot and migration history for exact numeric precision and currency semantics of `order_items.unit_price`, `order_items.line_total`, `seller_orders.subtotal/commission/earning`, `order_item_fees`, `refunds.amount` and the latest FIN-02A item fields. Where a field's currency is not explicitly stored, its contract must be documented and the final integration test must prove the conversion path.
+
+## 10. Current state-transition matrix
+
+This matrix records the observed legacy flow and the proposed control requirements. It is not a new status enum proposal.
+
+| Aggregate | Observed current transitions | Authorized actor / guard | Side effects and unresolved control |
+|---|---|---|---|
+| Parent order after checkout | Method-dependent initial status: card `awaiting_payment`, bank `awaiting_transfer`, WhatsApp `sent`, card-later `awaiting_delivery` | Trusted service-role checkout path | Parent, seller packages, items, stock and delivery secret created in one transaction. Need idempotency key and explicit quote expiry. |
+| Parent payment | `awaiting_transfer` → `payment_reported`; verified/approved settlement → `paid` | Buyer can report own transfer; admin confirms transfer; verified provider path settles card | Report is not payment proof. Legacy settlement creates seller ledger entries and releases seller packages. Duplicate successful provider event must compare attempt identity and amount/currency. |
+| Seller package | `pending` → `accepted` → `preparing` → `ready`; hub path `ready` → `handover_pending`; direct path can progress to `out_for_delivery` | Authenticated store owner for own package or admin; package must be released; transition graph via `private.so_step_ok` | Seller cannot set delivered/at_hub/consolidated. Reject/cancel calls package cancellation, restores stock and may create legacy refund. |
+| Seller package cancellation | Eligible non-terminal package → `rejected` or `cancelled` | Seller only when still pending for seller cancellation; admin can resolve protected cases | Restores stock; paid released package produces proportional legacy refund approval and seller-ledger reversal. Need frozen allocation and idempotent reservation release/provider refund. |
+| Hub intake | `handover_pending` → `at_hub` or `issue` | Admin/hub operator via `hub_receive` | Item checks stored as JSON. Require exact expected item IDs once each, condition, count, receiving actor, timestamp and custody event. |
+| Hub consolidation | All active seller packages `at_hub` → `consolidated` | Admin/hub operator | Creates one delivery row per parent. Need consignment entity for partial/split consolidation and package-to-consignment mapping. |
+| Hub dispatch | Parent `ready_for_delivery` and route hub → `out_for_delivery`; consolidated seller packages also transition | Admin/dispatcher via `dispatch` | Writes courier name/phone/note and timestamp. Need dispatcher/courier identity, custody acceptance, scan evidence and idempotent event. |
+| Direct dispatch | Seller package transition to `out_for_delivery` on direct route | Seller owner/admin via seller transition | Creates/updates parent delivery. Must ensure only one active package/route and proper courier evidence. |
+| Delivery | Parent `out_for_delivery`/`shipped` → `delivered`; active seller packages also marked delivered | Direct seller/admin code path, buyer confirmation path or scheduled auto-confirm | One parent event currently marks all active packages delivered. Must separate delivery fact from payment collection; code should be hashed, expiring, single-use and consignment-scoped. |
+| Refund | Legacy automatic cancellation can create `approved`; admin `refund` writes `processed` | Admin | Both are internal records/ledger effects, not provider refund confirmation. Provider execution needs attempt linkage, idempotency, bounded cumulative amount and terminal provider evidence. |
+| Seller earnings | Legacy sale/commission ledger entries become `available` after delivered + configured hold | Scheduled `release_earnings` routine | Verify scheduler installation and ensure disputes/refunds/KYC/settlement hold eligibility. Available is not the same as cash in provider balance. |
+| Payout | Admin enters reference and amount; legacy payout/ledger rows created | Admin | Not automated transfer. Target must use payout batch/item, provider reference, idempotency and verified provider transfer result. |
+
+### 10.1 Required invariants across every transition
+
+- A caller may change only a resource they own or are explicitly authorized to operate; hub and platform scopes must not be inferred from store ownership.
+- Every transition locks the aggregate row(s), checks the current state and writes the state change plus required audit/outbox side effects in the same transaction.
+- Retrying the same command/event must not double-reserve stock, consume campaign budget twice, create duplicate ledger/journal postings, send duplicate provider refunds or deliver the same consignment twice.
+- A parent order is not paid because a buyer reported a transfer or because a delivery code was entered.
+- A delivered package does not imply a successful delayed card charge; collection and fulfilment are independent.
+- A refund request approved internally is not a completed provider refund.
+- Seller payable, available seller balance, platform cash and provider-settled funds are distinct quantities.
+- Partial seller cancellation must not cancel or refund unrelated seller packages beyond the frozen allocated amount.
+- Legacy orders without snapshots remain legacy; do not synthesize a fake v1/v2 snapshot from current catalog or FX values.
+
+## 11. Transaction and external-side-effect boundaries
+
+| Operation | Same database transaction | External call boundary | Retry key / evidence |
+|---|---|---|---|
+| Checkout creation | Parent + seller orders + items + stock decrement/reservation + offer redemption + v1 quote + v2 allocation + platform budget hold | None inside SQL transaction | Buyer-scoped checkout idempotency key; canonical snapshot hash |
+| Payment initialization | Persist attempt/reference and immutable amount before network request; record provider response afterward | Paystack initialize/charge request outside DB transaction | Attempt ID/idempotency key and stable provider reference |
+| Webhook receipt | Verify signature on raw body, insert deduplicated inbox event and mark receipt | No provider side effect in inbox transaction | Provider + event key; signature evidence |
+| Payment settlement | Lock attempt/order; verify exact amount/currency/reference/state; mark attempt success; release seller packages; post balanced journal; consume campaign hold | Provider verification query before settlement if webhook evidence is insufficient | Provider transaction ID/reference unique constraint |
+| Cancellation before payment | Lock parent/package; move status; release owned stock reservation; release offer hold; close or expire payment attempt only when safe | If provider attempt is unresolved, reconcile before assuming no charge occurred | Cancellation command ID and reservation IDs |
+| Refund | Create bounded refund request and reserve refundable balance; write state/audit | Submit provider refund after durable request; record response; reconcile async status | Refund idempotency key + provider refund reference |
+| Hub handover / dispatch / POD | Lock seller package/consignment; append custody event; update current-state projection; audit | Carrier integrations, if any, outside transaction | Unique scan/event ID; actor, timestamp and evidence hash |
+| Payout | Calculate eligible amount and reserve it atomically; create payout batch/item | Paystack Transfer outside transaction; reconcile callback/status | Stable transfer reference/idempotency key |
+| Journal correction | Append reversal and replacement postings atomically | No external call | Original transaction ID and correction reason |
+
+No SQL transaction may remain open while waiting on Paystack, carrier APIs, email, SMS or other network services. Persist intent first; perform external action; then persist verified outcome.
+
+## 12. Payment-method compatibility matrix
+
+| Method | Current order creation | Snapshot / attempt | Payment proof / settlement | Current assessment |
+|---|---|---|---|---|
+| Card at checkout | Current Edge Function uses `create_order_with_snapshot`; combined integration intends v2 wrapper | v1 exists; v2 path in #107/#145 integration | Paystack verification/webhook and attempt settlement path | Closest to target; exact-head combined PR, amount/currency and journal regression still required. |
+| Bank transfer | Legacy `create_order` | No complete v1/v2 snapshot/attempt on the current legacy path | Buyer report then admin confirmation through legacy core | Report is not proof. Needs frozen quote, transfer reference verification/reconciliation and idempotent settlement. |
+| WhatsApp | Legacy `create_order` | No immutable snapshot/attempt in current path | Manual/out-of-band process; exact payment evidence not established by creator | Must define whether this is a draft/reservation or a confirmed order before launch. |
+| Card later / pay-on-delivery | Legacy `create_order` with `awaiting_delivery`; after receipt Edge Function recalculates current pricing and charges saved authorization | No v1 snapshot/payment_attempt on this path; not covered by 029–031 recovery | Delivery can be marked before charge; retries can generate a new reference | High-risk compatibility exception. Business decision required to retain/remove. If retained, snapshot at checkout, stable attempt after consent/delivery, same reference on retry, payment separate from delivery. |
+| Future virtual account | Not established by current order creator | Must use same immutable quote/attempt identity model | Provider transfer/account credit must be verified and reconciled | Design for provider-independent payment method; do not claim implemented. |
+| Pay on delivery without saved card | Not established as a complete path | No complete snapshot/attempt | Cash collection/receipt process not established | Do not expose as available until operational, accounting and fraud controls are approved. |
+
+## 13. Implementation sequencing after design approval
+
+1. **Integration baseline:** refresh #145 against the exact accepted #103 head; reconcile migration-order checker, all six review threads, v1/v2 contracts, variant buyer payload and exact-head CI. Do not merge until review and CX-04 owner gate are resolved.
+2. **Order creator hardening:** preserve public signature compatibility; make cart validation strict; resolve buyer identity from trusted context; harden `search_path` safely; add idempotency and quote expiry; add tests for duplicate requests and concurrent inventory.
+3. **Variant reservation:** bind cart line to variant ID, resolve active/sale price server-side, persist reservation identity and restore once on every eligible terminal path. Keep legacy size/product stock for legacy orders.
+4. **Quote/finance parity:** define and test snapshot requirements for each payment method; ensure item/store/order totals reconcile in integer minor units; freeze offer, commission, FX and delivery policy provenance.
+5. **Payment-method lifecycle:** remove or safely redesign `card_later`; implement bank-transfer proof/reconciliation; define WhatsApp order semantics; only then claim all channels use the same quote/attempt controls.
+6. **Refund provider execution:** make refund requests bounded against snapshot allocations; provider submit/confirm lifecycle; handle partial package cancellation and duplicate requests; never mark processed before provider evidence.
+7. **Fulfilment consignment model:** add package-to-consignment mapping and append-only custody events before split consignments or multiple deliveries; strengthen POD code storage/expiry/one-time consumption.
+8. **Finance/payout:** integrate balanced journal and provider settlement reconciliation; replace manual payout recording with provider-confirmed transfer workflow; verify seller KYC/hold/dispute controls.
+9. **Staging acceptance:** migration replay on clean DB, upgrade-path tests, DB regression suite, security/ACL/RLS review, checkout/payment E2E, hub/courier/POD E2E, refund/payout simulations and low-end device QA.
+10. **Production gate:** owner-authorized operations only after backups/restore drill, secrets and provider account verification, monitoring/alerts, rollback plan, legal/business policy approvals and final independent security review.
+
+## 14. Immediate design risks requiring owner decisions
+
+- Should `card_later` / pay-on-delivery be retained at all? Its present path marks delivery before attempting the charge and reprices after checkout.
+- Should WhatsApp checkout create a stock-reserved order, a quote/draft, or a manually confirmed order? Current creator reserves stock and writes seller packages despite the external payment/contact workflow.
+- Should bank-transfer orders reserve stock immediately and for how long? No expiry contract is evident in the current creator.
+- What is the approved quote/stock hold expiry, and how should a late Paystack success be handled after cancellation/release?
+- Is delivery fee charged once per parent, allocated across seller packages, or tied to consignments? Current creator stores one parent delivery fee and v1 snapshot policy labels delivery refund admin-review-required.
+- Can a parent have partial fulfilment and partial delivery, or must every seller package be delivered together? Current `deliver` marks all active packages delivered at once.
+- What is the source of truth for FX quote validity and customer-visible currency? Pricing policy and payment exponent must be versioned.
+- Which actor may initiate, approve and execute a refund? Current legacy admin function conflates internal refund approval with processed status.
+- What hub roles can perform receive, consolidation and dispatch? Existing routines use `need_admin()`; the role-plane model must authorize scoped operations without granting broad platform admin.
+- Is there a separate carrier/courier app or does dispatcher record a carrier manually? Current `dispatch` records name/phone/note only.
+- Who owns the operational setup and monitoring of the scheduled acceptance/auto-confirm/earnings-release jobs?
+- What policy and legal approvals are needed for payout holds, seller fees, chargebacks, delivery liability and saved-card consent?
+
