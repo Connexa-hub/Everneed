@@ -296,9 +296,10 @@ Deno.serve(async (req) => {
         p_offer: pr.offer ? { id: pr.offer.id, code: pr.offer.code || null, name: pr.offer.name, kind: pr.offer.kind, value: pr.offer.value } : null,
         p_fee: pr.fee, p_card_id: card_id,
       };
-      // Card checkout must create the immutable v1 quote and v2 financial allocation snapshot
-      // atomically; FIN-03 settlement refuses to journal an order without the v2 snapshot.
-      // Manual/WhatsApp/POD flows retain their existing path until separately migrated.
+      // Every payment method uses the same route-aware, approved fee calculation inside create_order.
+      // Card checkout additionally creates the immutable v1 quote and v2 financial allocation snapshot
+      // atomically; FIN-03 settlement refuses to journal a card order without that v2 snapshot.
+      // Non-card flows persist the immutable commercial fee quote from their exact order-item lines.
       const { data: order, error } = pm === "card"
         ? await db.rpc("create_order_with_financial_snapshot_v2", { ...createArgs, p_pricing_context: pr.pricingContext })
         : await db.rpc("create_order", createArgs);
