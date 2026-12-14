@@ -59,6 +59,8 @@ begin
   perform set_config('request.jwt.claim.sub',v_uid::text,true);
   perform set_config('request.jwt.claims',json_build_object('sub',v_uid,'role','authenticated')::text,true);
   perform public.accept_seller_fee_policy(v_store,v_commission_policy);
+  perform set_config('request.jwt.claim.role','service_role',true);
+  perform set_config('request.jwt.claims',json_build_object('sub',v_uid,'role','service_role')::text,true);
   insert into public.offers(id,name,kind,value,scope,active)
   values(v_offer,'FIN03 journal promotion','fixed',20,'all',true);
   insert into private.offer_campaign_budgets(offer_id,currency,approved_budget_minor,approved_by,approval_note)
