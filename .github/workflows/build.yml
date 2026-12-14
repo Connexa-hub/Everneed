@@ -68,6 +68,9 @@ jobs:
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/060_commercial_fee_policy_quote_checks.sql
       - name: Server-side commercial fee order checks (061)
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/061_server_side_commercial_fee_order_checks.sql
+
+      - name: Checkout delivery quote API checks
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/062_checkout_delivery_quote_checks.sql
       - name: Run Phase 2 checks
         shell: bash
         run: |
