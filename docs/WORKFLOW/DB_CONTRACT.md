@@ -367,3 +367,19 @@ The first three are prerequisites in the repository migration sequence and canno
 
 ### Staging migration source parity — 2 Dec 2026
 A read-only comparison reports 82 staging migration-ledger rows and 61 repository SQL files. Five repository migrations are pending in the order recorded above. Conversely, 26 already-applied staging versions have no same-version repository file. Their exact SQL remains recoverable from `supabase_migrations.schema_migrations.statements`; a read-only query confirmed a stored statement for each. Until the 26-version source mapping is reconciled (or exact files recovered and replay-tested), the repository cannot be described as a complete staging-equivalent migration history. Codex 1 owns source/history reconciliation; Codex 2 coordinates integration. No staging dispatch/apply is authorized.
+
+## Server-side commercial fee policy foundation — 14 Dec 2026
+
+Migration: `20261214050000_commercial_fee_policy_framework.sql`
+Regression test: `supabase/tests/060_commercial_fee_policy_quote_checks.sql`
+Branch: `codex2/server-side-commercial-quotes-20261214`
+Applied to staging: **NO**. Production: **NOT TOUCHED**.
+
+- Adds private, RLS-enabled, API-inaccessible `commercial_fee_policies` with separate commission and route-specific delivery records, explicit country/currency/exponent, version, effective window and owner approval identity/reference. No policy rows or rates are seeded.
+- A zero commission or zero delivery tariff is valid only when it is an explicit approved policy row. Missing, unapproved, expired, revoked or overlapping policies fail closed.
+- Approved policy rows and revocation records are append-only. Emergency revocation is a separate owner-controlled record; no API role can create, read or alter policy records directly.
+- Seller commission policy acceptance is tied to the exact policy ID, seller terms version and current store owner. The authenticated acceptance RPC rejects non-owners; acceptance evidence cannot be edited or deleted.
+- Internal quote primitives calculate percentage commission in integer minor units and resolve one delivery tariff for the selected `direct` or `hub` route. The caller must supply the already-resolved seller commission basis from the same validated checkout allocation; the helper does not reload product prices or trust browser amounts.
+- The quote helper is not yet wired into `create_order` or Paystack. That integration is the next implementation slice and must occur after the route is selected inside the atomic order-creation boundary. Existing checkout behaviour is unchanged by this foundation migration.
+- Test 060 runs against local CI replay only. It covers missing/unapproved policy fail-closed behavior, seller acceptance and owner checks, route-specific delivery (including explicit zero), commission rounding, immutable approvals/revocations and overlapping-policy rejection.
+- Commercial rates and delivery tariffs remain unset pending explicit owner/finance approval and seller terms publication. No staging migration, fee configuration, order, stock, payment, journal or payout writes were performed.
