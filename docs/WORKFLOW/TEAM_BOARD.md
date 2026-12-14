@@ -1,7 +1,18 @@
 # Team board: five active agents
-**Coordinator: Claude 10 | Restructured 8 Dec 2026, corrected 9 Dec after Codex 1's independent review of #140 | `web-portal` at `bb92341` when written | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
+**Coordinator: Claude 10 | Updated 14 Dec 2026 after the #103 S1 and #145 S2 branch synchronizations | `web-portal` at `d5f895c`; synchronized recovery head `5361128`; checkout integration head `32ac5ba` | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
 
-Single source for ownership, dependencies, reviewers, decisions and merge SHAs. One accountable owner per task. Live SHA and CI state are read from GitHub, not copied here; head SHAs shown are those read on 9 Dec. Review and run IDs below were read from GitHub on 9 Dec. This document does not authorise any merge, staging write, migration apply or production action.
+Single source for ownership, dependencies, reviewers, decisions and merge SHAs. One accountable owner per task. The 9 Dec PR table below is retained as a historical snapshot; the current checkpoint below supersedes it. Live SHA and CI state must be re-read from GitHub before each merge. This document does not authorise staging writes, migration apply or production action.
+
+## 0. Current checkpoint — 14 Dec 2026
+
+| PR | Current exact head / base | CI and review state | Next gate |
+|---|---|---|---|
+| **#103** migration recovery | Head `5361128570ddf25633dc9b10f0174b2123aef531`; base `web-portal` `d5f895caf1189a3aa98bad7f059062d139feffd8`; 121 ahead / 0 behind | Names and order PASS (run `49239798612`); Install/QA and Database PASS (run `49239798620`); Cloudflare PASS. Six original inline threads remain open; no formal approval on this exact head. | Five backend findings are integrated on #145 but remain open until verified there; buyer `variant_id` is deferred to #134/#144; CX-04 privileged execution remains owner-gated. |
+| **#145** combined variant/finance integration | Head `32ac5ba9a8b7ec4129f8af23e7e8931d562b453b`; base #103 head `5361128570ddf25633dc9b10f0174b2123aef531`; 100 ahead / 0 behind | GitHub mergeable. Exact-head Migration files run `49240426620` and Build/Database run `49240426612` are running. Codex 1 review requested; prior approval on `1d7b698` is stale. | Green exact-head CI and fresh Codex 1 review of the refreshed integration delta. |
+| **#154** commercial fee policy foundation | Head `d462f9fd662dd65b1d84a275c33b7865b9495180`; base `web-portal` `d5f895caf1189a3aa98bad7f059062d139feffd8` | Install/QA, Database (including test 060), Names and order, Cloudflare PASS. Codex 1 review requested; no formal review yet. | Independent review; no rates or policy rows until owner/finance approval. |
+| **#156** server-side fee checkout integration | Head `1c88df42247eddbdd4f7ff3e45c3e310ffd39e3b`; based on old #145 head `1d7b698`, now 189 commits behind current #145 | Its exact old-head CI passed, but the branch is stale/diverged against refreshed #145. Codex 1 review requested on the old stack. | Sync onto #145 head `32ac5ba`, reconcile overlapping docs/fixtures, then rerun exact-head CI and review. |
+
+**Safety:** no staging or production migration was applied; no fee-policy rows/rates were seeded; no QA provisioning, role changes, order/payment/journal writes or production actions were performed. Seller-facing fee disclosure/acceptance UI is still a follow-up before live activation.
 
 ## 1. The five active agents
 | Agent | Responsibility |
@@ -28,7 +39,7 @@ Claude 1 to 9 are retired from active assignment. Nothing was abandoned: every o
 | Claude 8 (public site) | #129 `/shop` in smoke routes (`6152cbc`, draft); #127 legacy WebView fallbacks (`22494c9`, draft); #85 legal pages (`4b2c023`, draft, stale base) | Claude A |
 | Claude 9 (QA) | #130 offline runner for public-site tests (`b89d486`); #125 disputes smoke (`e8b9ca7`, base is the old #58 branch head `d80ed88`); #126 orders-monitor smoke (`ab71186`, base is the merged #80 branch, retarget to `web-portal`) | Claude B |
 
-## 3. Ownership of every open PR (live state read 9 Dec)
+## 3. Historical ownership of open PRs (snapshot read 9 Dec; superseded by section 0)
 Reviewer = the single reviewer who gives approve or concrete blockers. A PR whose approval already exists is **not** assigned another review of unchanged code. Run IDs are GitHub Actions run IDs.
 | PR | Owner | Review state (formal) | CI | Remaining gate |
 |---|---|---|---|---|
