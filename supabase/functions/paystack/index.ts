@@ -78,7 +78,8 @@ function best(lines: { col: string; base: number }[], offers: any[]) {
   return { amount: Math.round(amount * 100) / 100, offer };
 }
 
-// The price is always computed here from product prices, offers, delivery settings and today's rate.
+// Product/offer and FX pricing is validated here. Delivery is deliberately excluded:
+ // the database resolves its fee only after it selects the direct or hub route.
 async function price(o: any, cur: string) {
   const items = Array.isArray(o.items) ? o.items : [];
   const ids = [...new Set(items.map((i: any) => String(i.id || "")).filter(Boolean))];
@@ -122,9 +123,9 @@ async function price(o: any, cur: string) {
     ? { value: 1, source: "NGN base currency", fetchedAt: new Date().toISOString() }
     : await rate(cur);
   const k = cur === "NGN" ? 1 : fx.value * (1 + markup / 100);
-  const net = (sub - amount) * k, fee = Number(s?.data?.fee || 0), free = Number(s?.data?.freeFrom || 0);
-  const applied = fee > 0 && !(free > 0 && net >= free) ? fee : 0;
-  const total = Math.round((net + applied) * 100) / 100;
+  const net = (sub - amount) * k;
+  const applied = 0;
+  const total = Math.round(net * 100) / 100;
   return {
     total, discount: Math.round(amount * k * 100) / 100, offer, k, base: amount, fee: applied,
     pricingContext: {
