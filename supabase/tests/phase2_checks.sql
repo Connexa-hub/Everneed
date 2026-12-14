@@ -16,7 +16,7 @@ declare
   ua uuid := gen_random_uuid(); uc uuid := gen_random_uuid(); uc2 uuid := gen_random_uuid(); um1 uuid := gen_random_uuid(); um2 uuid := gen_random_uuid();
   r text := ''; sA text; sB text; p1 text; p2 text; p3 text; p4 text; o1 jsonb; o2 jsonb; o3 jsonb; o4 jsonb; o5 jsonb; o6 jsonb; oid text; soA text; soB text; so3 text;
   cust jsonb := '{"name":"Ada Obi","phone":"08011112222","street":"1 Market Rd","city":"Ikeja","state":"Lagos","email":"ada@test.local"}';
-  code text; v bigint; t text; j jsonb; bal numeric;
+  code text; v bigint; t text; j jsonb; bal numeric; v_commission_policy uuid;
 begin
   insert into auth.users(id, email, aud, role) values (ua, 'admin@t.local', 'authenticated', 'authenticated'), (uc, 'c1@t.local', 'authenticated', 'authenticated'),
     (uc2, 'c2@t.local', 'authenticated', 'authenticated'), (um1, 'm1@t.local', 'authenticated', 'authenticated'), (um2, 'm2@t.local', 'authenticated', 'authenticated');
@@ -145,17 +145,18 @@ begin
     commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
   ) values
     ('commission','NG-COMMISSION-CI-2026-01','NG','NGN','any',2,10.00,'ci-v1',now()-interval '1 day',ua,now()-interval '1 minute','phase2-ci-approved-commission');
+  select id into v_commission_policy from private.commercial_fee_policies where policy_version='NG-COMMISSION-CI-2026-01';
 
   perform public.zz_as(um1);
   perform public.accept_seller_fee_policy(
     sA,
-    (select id from private.commercial_fee_policies where policy_kind='commission' and policy_version='NG-COMMISSION-CI-2026-01')
+    v_commission_policy
   );
   perform public.zz_back();
   perform public.zz_as(um2);
   perform public.accept_seller_fee_policy(
     sB,
-    (select id from private.commercial_fee_policies where policy_kind='commission' and policy_version='NG-COMMISSION-CI-2026-01')
+    v_commission_policy
   );
   perform public.zz_back();
 
