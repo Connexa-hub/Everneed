@@ -446,7 +446,7 @@ The `private.product_variant_guard()` trigger enforces `seller_plan_entitlements
 - Policy foundation migration: `20261214050000_commercial_fee_policy_framework.sql`.
 - Order integration migration: `20261214060000_server_side_commercial_fee_order_integration.sql`.
 - Regression tests: `supabase/tests/060_commercial_fee_policy_quote_checks.sql` and `supabase/tests/061_server_side_commercial_fee_order_checks.sql`.
-- Work branches: `codex2/server-side-commercial-quotes-20261214` (foundation PR #154) and `codex2/commercial-fee-checkout-integration-20261214` (stacked on #145; integration PR pending).
+- Work branches: `codex2/server-side-commercial-quotes-20261214` (foundation PR #154) and `codex2/commercial-fee-checkout-integration-20261214` (open PR #156, ready for independent review; exact head `b77bb63d133707be9b41c269691150768abd2369`, stacked on #145).
 - Target deadline: 22 Dec 2026. Neither migration has been applied to staging or production.
 
 The order integration resolves the delivery tariff only after the atomic order creator selects `direct` or `hub`; the caller must pass `p_fee = 0`. The Paystack Edge Function no longer calculates or supplies a country-level delivery fee. The order creator resolves an approved country/currency/route policy and writes the server-calculated delivery amount into the order total. The resolver also requires approval and seller-acceptance timestamps to be at or before quote time, preventing retroactive fee authorization.
