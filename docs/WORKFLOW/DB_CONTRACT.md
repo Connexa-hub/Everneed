@@ -457,3 +457,37 @@ A private immutable order commercial quote is persisted for non-card flows from 
 Test 061 exercises the server-only delivery fee gate, missing commission fail-closed rollback, accepted seller policy, selected hub tariff, legacy base-currency seller commission, immutable quote and hash. Existing card/snapshot/settlement fixtures (atomic wrapper, snapshot-builder integration and FIN-03) now seed explicit owner-approved fee policies and seller acceptance, and exercise the v2 snapshot quote-capture trigger. Phase 2, authenticated RPC, RLS and variant-checkout fixtures likewise seed explicit schedules rather than relying on legacy defaults. Exact-head CI remains the merge gate.
 
 No owner-approved commission schedule or delivery tariff exists yet. No rate is invented or activated. No staging/production writes, payment operations, journal postings, payout or role changes were performed.
+
+
+## DQ1–DQ5 checkout delivery quote contract — 14 Dec 2026
+
+Implementation branch: \`codex2/commercial-fee-checkout-integration-20261214\`, PR #156. Proposed migration: \`20261214070000_checkout_delivery_quote_api.sql\`; regression test: \`supabase/tests/062_checkout_delivery_quote_checks.sql\`.
+
+### DQ1 — authenticated shopper quote
+- \`public.quote_checkout_delivery(p_items jsonb,p_address jsonb)\` is callable by authenticated shoppers only. It does not accept a route or currency from the client.
+- It returns a shopper-safe quote ID, policy version, ten-minute expiry, currency/exponent, integer delivery minor units, server-selected route and status. It never returns commission, seller terms, policy ID, approval reference or other policy internals.
+- The RPC creates only a short-lived quote token. It does not reserve stock, create an order, redeem an offer, charge a payment or mutate product data. The quote record is private and not directly readable/writable by API roles.
+- \`public.get_checkout_delivery_quote(uuid)\` exposes only the same safe fields to the owning authenticated shopper.
+
+### DQ2 — route authority
+- The server derives route; the client cannot choose or override it.
+- Current rule is shared with the order contract: multi-seller cart => hub; one seller => direct only when the platform direct-delivery switch is enabled and the seller's configured delivery zones include the supplied state or city; otherwise hub.
+- Order insertion independently derives and compares the route before quote consumption. No fallback to a different route tariff occurs if the selected route has no approved tariff.
+
+### DQ3 — quote binding and order re-check
+- A quote is bound to authenticated shopper, canonical product/variant/size/quantity set, normalized country/street/city/state/postcode, currency, server route, exact approved delivery policy/version and delivery amount.
+- Quotes expire after ten minutes and can be consumed once. The order guard locks the quote row, checks owner/expiry/replay, recomputes cart/address fingerprints and route, then re-resolves the exact policy at order time. Expired, reused, mismatched or revoked/changed quotes fail with typed \`delivery_quote_*\` errors.
+- The order guard runs inside the same database transaction as stock reservation/order creation. A failed order rolls back quote consumption and stock changes. The order stores only a reference in \`orders.delivery_quote_id\`; the token is removed from the persisted customer address JSON.
+- Paystack \`action=quote\` returns the delivery quote plus the authoritative full checkout total in integer minor units, using server product/offer/FX pricing. \`action=create\` requires \`delivery_quote_id\` and \`expected_total_minor\`, recomputes the total and rejects a changed amount before order creation. The database trigger re-checks delivery policy and quote binding immediately before order insert.
+
+### DQ4 — address and serviceability
+- Required: supported ISO-3166-1 alpha-2 country, street, state/province and city. Postcode/ZIP is optional.
+- Route coverage currently uses state/city because that is the existing \`store_private.delivery_zones\` contract. Street and optional postcode are nevertheless included in the quote fingerprint, so changing the actual destination invalidates the quote.
+- Unsupported country or a cart with no serviceable products/route returns \`unserviceable\`. A valid route without exactly one approved effective tariff returns \`no_policy\`. The system never treats a missing tariff as free delivery or silently switches routes.
+
+### DQ5 — legacy UI until staging activation
+- Confirmed: until the DQ1 quote flow is deployed and enabled on staging, the existing shopper UI continues to show only the legacy \`settings.fee\` / \`freeFrom\` amount or threshold wording. Fee zero means no legacy fee is configured (no Delivery row), not free delivery.
+- No client-side route estimate and no invented Free label. The route-aware quote UI is a separate frontend task; no shopper UI is claimed complete by this backend migration.
+- The legacy Delivery amount matching the server fee does not guarantee that the full displayed total equals the charged total for non-NGN currencies, because the existing client and server FX caches can differ. The new Paystack quote action provides the authoritative full total; the shopper UI must display and confirm it before \`action=create\`.
+
+**Validation and safety:** test 062 covers authenticated access, route derivation, typed no-policy/unserviceable responses, no policy-data leakage, shopper isolation, no stock/order writes, and basket/address binding. Test 061 additionally covers one-time order binding/consumption. This is source/CI only: no staging or production migration was applied, no policy rows/rates were seeded, and no payment operation was performed. Exact-head CI and independent review remain required.
