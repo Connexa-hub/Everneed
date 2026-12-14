@@ -147,3 +147,12 @@ Single source for claims, reviewers, decisions and merge SHAs. Find your row, do
 - Keep one current checkpoint at the top of this board. Older snapshots must be explicitly dated/historical; never leave contradictory current claims in later sections.
 - PR/branch handoff must include exact head SHA and base SHA, changed files, tests actually run, exact-head CI result, formal review state + reviewer identity + reviewed SHA, unresolved threads, staging/production actions (or none), blocker, next owner and next action.
 - If an existing PR has a formal `CHANGES_REQUESTED` review, resolving inline threads alone does not clear the formal review state; obtain a fresh review on the corrected exact head.
+
+## Codex 2 — server-side commission and delivery calculation (14 Dec 2026)
+
+- **Owner:** Codex 2. **Deadline:** 22 Dec 2026. This work proceeds independently; coordinator handoff is not a prerequisite.
+- **Foundation:** draft PR #154, branch `codex2/server-side-commercial-quotes-20261214`. Adds approved versioned commission/delivery policy records, seller acceptance evidence, minor-unit quote primitives, immutable revocation and quote regression test 060.
+- **Order integration:** branch `codex2/commercial-fee-checkout-integration-20261214`, stacked on #145. Adds route-aware delivery and seller-accepted commission inside the variant-aware atomic `create_order`, removes Paystack country-fee calculation, captures card quote from the v2 financial snapshot after seller-funded discount allocation, persists immutable order quotes for non-card flows, and adds test 061.
+- **Commercial gate:** no commission schedule or delivery tariff is seeded or approved. Missing/unapproved/overlapping/revoked policy fails closed. The legacy 10% fallback, store override, category rate and plan discount are not used by this new order path.
+- **Integration dependency:** this order integration is stacked on #145's variant checkout + financial snapshot code and must be reconciled with #103/#145 before merge. Do not merge #154/#155 out of order; after #145 and the policy foundation are integrated, retarget/reconcile the integration branch to current `web-portal` and rerun exact-head CI.
+- **Safety:** no staging or production migration apply, live fee configuration, order/stock/payment/journal/payout mutation, or role change. Codex 1 is requested for independent review; Claude 10 can review the work on arrival.
