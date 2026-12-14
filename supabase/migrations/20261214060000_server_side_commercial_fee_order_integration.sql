@@ -56,7 +56,7 @@ begin
      or v_order.route is distinct from p_quote->>'route'
      or round(v_order.delivery_fee*100)::bigint is distinct from (p_quote->'delivery'->>'amount_minor')::bigint
      or round(v_order.delivery_fee*100)::bigint is distinct from (p_quote->'totals'->>'delivery_fee_minor')::bigint
-     or (p_quote->'totals'->>'commission_minor') !~ '^[0-9]+$'
+     or coalesce(p_quote->'totals'->>'commission_minor','') !~ '^[0-9]+$'
      or (p_quote->>'currency_exponent')::smallint is distinct from private.commercial_expected_currency_exponent(upper(v_order.currency)) then
     raise exception 'Commercial fee quote does not match the persisted order route, currency or delivery amount.';
   end if;
@@ -124,6 +124,15 @@ begin
   if (v_quote->'totals'->>'commission_minor')::bigint is distinct from v_snapshot_commission
      or (v_quote->'delivery'->>'amount_minor')::bigint is distinct from round(v_order.delivery_fee*100)::bigint then
     raise exception 'Commercial fee quote does not reconcile with the immutable financial snapshot.';
+  end if;
+
+  if exists(
+    select 1
+    from jsonb_to_recordset(new.payload->'items') as x(store_id text,commission_rate numeric)
+    join jsonb_array_elements(v_quote->'sellers') s on s->>'store_id'=x.store_id
+    where x.commission_rate is distinct from (s->>'commission_rate_pct')::numeric
+  ) then
+    raise exception 'Approved commission policy rate differs from the immutable financial snapshot.';
   end if;
   perform private.persist_commercial_fee_quote(new.order_id,v_quote);
   return new;
