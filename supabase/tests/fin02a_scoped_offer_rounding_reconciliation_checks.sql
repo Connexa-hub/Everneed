@@ -44,6 +44,11 @@ begin
   values(v_uid,'authenticated','authenticated','fin02a-scoped-'||v_uid::text||'@example.test','',
     '{}'::jsonb,'{}'::jsonb,now(),now());
 
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+  ) values('delivery','FIN02A-ROUNDING-NG-HUB','NG','NGN','hub',2,0,now()-interval '1 day',v_uid,now()-interval '1 minute','fin02a-rounding-zero-hub');
+
   insert into public.products(id,name,col,price,store_id,status,stock,track_stock)
   values
     (v_product_eligible,'Eligible collection item','eligible',100,v_store,'published',null,false),
@@ -72,12 +77,12 @@ begin
   insert into public.orders(
     id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,
     discount,offer,delivery_fee,financial_offer_id,checkout_snapshot_version,
-    checkout_snapshot,checkout_snapshot_hash
+    checkout_snapshot,checkout_snapshot_hash,route,route_reason
   ) values(
     v_order,v_uid,'[]'::jsonb,180,'NG','card','{}'::jsonb,
     'awaiting_payment','awaiting_payment',(extract(epoch from now())*1000)::bigint,'NGN',
     20,jsonb_build_object('name','Scoped collection fixture','kind','fixed','value',20),
-    0,v_offer,1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex')
+    0,v_offer,1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex'),'hub','CI rounding fixture'
   );
   insert into public.seller_orders(id,order_id,store_id,subtotal)
   values(v_so,v_order,v_store,200);
@@ -87,7 +92,7 @@ begin
     (v_item_eligible,v_order,v_so,v_product_eligible,v_store,'Eligible collection item',null,100,1,100),
     (v_item_other,v_order,v_so,v_product_other,v_store,'Outside collection item',null,100,1,100);
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount)
-  values(v_item_eligible,10,10),(v_item_other,10,10);
+  values(v_item_eligible,0,0),(v_item_other,0,0);
 
   v_snapshot:=private.build_order_financial_snapshot_v2(v_order);
   select (e->>'discount_minor')::bigint into v_eligible_discount
@@ -120,11 +125,11 @@ begin
   );
   insert into public.orders(
     id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,
-    discount,offer,delivery_fee,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash
+    discount,offer,delivery_fee,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash,route,route_reason
   ) values(
     v_round_order,v_uid,'[]'::jsonb,2.01,'NG','card','{}'::jsonb,
     'awaiting_payment','awaiting_payment',(extract(epoch from now())*1000)::bigint,'NGN',
-    0,null,0,1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex')
+    0,null,0,1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex'),'hub','CI rounding fixture'
   );
   insert into public.seller_orders(id,order_id,store_id,subtotal)
   values(v_round_so,v_round_order,v_store,2.012);
@@ -134,7 +139,7 @@ begin
     (v_round_item_a,v_round_order,v_round_so,v_round_product,v_store,'Fractional line A',null,1.006,1,1.006),
     (v_round_item_b,v_round_order,v_round_so,v_round_product,v_store,'Fractional line B',null,1.006,1,1.006);
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount)
-  values(v_round_item_a,10,0.10),(v_round_item_b,10,0.10);
+  values(v_round_item_a,0,0),(v_round_item_b,0,0);
   v_negative_snapshot:=private.build_order_financial_snapshot_v2(v_round_order);
   if (v_negative_snapshot->'amounts'->>'discount_minor')::bigint<>0
      or (v_negative_snapshot->'amounts'->>'rounding_adjustment_minor')::bigint<>-1
@@ -180,11 +185,11 @@ begin
   );
   insert into public.orders(
     id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,
-    discount,offer,delivery_fee,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash
+    discount,offer,delivery_fee,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash,route,route_reason
   ) values(
     v_positive_order,v_uid,'[]'::jsonb,2.01,'NG','card','{}'::jsonb,
     'awaiting_payment','awaiting_payment',(extract(epoch from now())*1000)::bigint,'NGN',
-    0,null,0,1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex')
+    0,null,0,1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex'),'hub','CI rounding fixture'
   );
   insert into public.seller_orders(id,order_id,store_id,subtotal)
   values(v_positive_so,v_positive_order,v_store,2.008);
@@ -194,7 +199,7 @@ begin
     (v_positive_item_a,v_positive_order,v_positive_so,v_round_product,v_store,'Fractional line C',null,1.004,1,1.004),
     (v_positive_item_b,v_positive_order,v_positive_so,v_round_product,v_store,'Fractional line D',null,1.004,1,1.004);
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount)
-  values(v_positive_item_a,10,0.10),(v_positive_item_b,10,0.10);
+  values(v_positive_item_a,0,0),(v_positive_item_b,0,0);
   v_positive_snapshot:=private.build_order_financial_snapshot_v2(v_positive_order);
   if (v_positive_snapshot->'amounts'->>'discount_minor')::bigint<>0
      or (v_positive_snapshot->'amounts'->>'rounding_adjustment_minor')::bigint<>1
