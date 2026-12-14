@@ -14,6 +14,10 @@ runs:
     - name: Offline seller, admin and shopper tests (QA-02)
       shell: bash
       run: node tools/qa/run-tests.mjs
+    - name: Legacy Android WebView guard (QA-04)
+      if: always()
+      shell: bash
+      run: mkdir -p tools/qa/out && node tools/qa/legacy-webview-guard.mjs 2>&1 | tee tools/qa/out/legacy.txt; exit ${PIPESTATUS[0]}
     - name: Bundle budget
       if: always()
       shell: bash

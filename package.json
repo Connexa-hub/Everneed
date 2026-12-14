@@ -19,9 +19,11 @@
     "test": "node tools/check.mjs",
     "tokens": "node tools/build-tokens.mjs && node tools/check-contrast.mjs",
     "qa:budget": "node tools/qa/bundle-budget.mjs --site web",
+    "qa:webview": "node tools/qa/legacy-webview-guard.mjs",
     "qa:smoke": "node tools/qa/smoke.mjs --site web"
   },
   "devDependencies": {
+    "acorn": "8.18.0",
     "axe-core": "4.10.2",
     "playwright-core": "1.49.1"
   }
