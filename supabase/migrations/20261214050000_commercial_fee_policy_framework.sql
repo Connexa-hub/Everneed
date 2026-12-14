@@ -74,6 +74,20 @@ create table if not exists private.seller_fee_policy_acceptances (
 comment on table private.seller_fee_policy_acceptances is
   'Immutable evidence that the current store owner accepted the exact commission policy and seller terms version.';
 
+create table if not exists private.commercial_fee_policy_revocations (
+  policy_id uuid primary key references private.commercial_fee_policies(id) on delete restrict,
+  revoked_by uuid not null,
+  revoked_at timestamptz not null default now(),
+  reason text not null check (length(trim(reason)) between 8 and 1000),
+  approval_reference text not null check (length(trim(approval_reference)) between 1 and 160)
+);
+
+comment on table private.commercial_fee_policy_revocations is
+  'Append-only owner-controlled emergency revocation records for an approved commercial fee policy.';
+
+alter table private.commercial_fee_policy_revocations enable row level security;
+revoke all on private.commercial_fee_policy_revocations from public, anon, authenticated, service_role;
+
 alter table private.commercial_fee_policies enable row level security;
 alter table private.seller_fee_policy_acceptances enable row level security;
 revoke all on private.commercial_fee_policies from public, anon, authenticated, service_role;
@@ -92,6 +106,33 @@ end
 $$;
 
 revoke all on function private.reject_seller_fee_acceptance_mutation() from public, anon, authenticated, service_role;
+
+create or replace function private.guard_commercial_fee_policy_immutability()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if tg_table_name = 'commercial_fee_policies' and old.approved_at is null then
+    if tg_op = 'DELETE' then return old; else return new; end if;
+  end if;
+  raise exception 'Approved commercial fee policies and revocation records are immutable; supersede or revoke by append-only record.'
+    using errcode = '55000';
+end
+$;
+
+revoke all on function private.guard_commercial_fee_policy_immutability() from public, anon, authenticated, service_role;
+
+drop trigger if exists commercial_fee_policy_immutable on private.commercial_fee_policies;
+create trigger commercial_fee_policy_immutable
+before update or delete on private.commercial_fee_policies
+for each row execute function private.guard_commercial_fee_policy_immutability();
+
+drop trigger if exists commercial_fee_policy_revocation_immutable on private.commercial_fee_policy_revocations;
+create trigger commercial_fee_policy_revocation_immutable
+before update or delete on private.commercial_fee_policy_revocations
+for each row execute function private.guard_commercial_fee_policy_immutability();
 
 drop trigger if exists seller_fee_policy_acceptance_immutable on private.seller_fee_policy_acceptances;
 create trigger seller_fee_policy_acceptance_immutable
@@ -132,7 +173,8 @@ begin
     and p.approved_by is not null
     and length(trim(coalesce(p.approval_reference,''))) > 0
     and p.effective_from <= now()
-    and (p.effective_until is null or p.effective_until > now());
+    and (p.effective_until is null or p.effective_until > now())
+    and not exists (select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
 
   if not found then
     raise exception 'The commission policy is not currently approved and effective.';
@@ -237,7 +279,8 @@ begin
     and p.approved_by is not null
     and length(trim(coalesce(p.approval_reference,''))) > 0
     and p.effective_from <= p_quoted_at
-    and (p.effective_until is null or p.effective_until > p_quoted_at);
+    and (p.effective_until is null or p.effective_until > p_quoted_at)
+    and not exists (select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
 
   if v_count <> 1 then
     raise exception 'No unique approved % fee policy for %/% route % at quote time.',
