@@ -84,7 +84,7 @@ begin
   begin
     perform private.build_commercial_fee_quote(
       'NG','NGN','hub',
-      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_minor',10001)),
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
       now()
     );
   exception when sqlstate 'P0001' then
@@ -104,7 +104,7 @@ begin
   begin
     perform private.build_commercial_fee_quote(
       'NG','NGN','hub',
-      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_minor',10001)),
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
       now()
     );
   exception when sqlstate 'P0001' then
@@ -125,7 +125,7 @@ begin
   begin
     perform private.build_commercial_fee_quote(
       'NG','NGN','hub',
-      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_minor',10001)),
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
       now()
     );
   exception when sqlstate 'P0001' then
@@ -147,7 +147,7 @@ begin
 
   v_quote := private.build_commercial_fee_quote(
     'NG','NGN','hub',
-    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_minor',10001)),
+    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
     now()
   );
   if (v_quote->'delivery'->>'amount_minor')::bigint <> 350
@@ -160,11 +160,21 @@ begin
 
   v_quote := private.build_commercial_fee_quote(
     'NG','NGN','direct',
-    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_minor',10001)),
+    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
     now()
   );
   if (v_quote->'delivery'->>'amount_minor')::bigint <> 0 then
     raise exception 'FAIL: explicitly approved zero-fee route was not preserved';
+  end if;
+
+  -- The quote and v2 allocator both round each item before seller aggregation.
+  v_quote := private.build_commercial_fee_quote(
+    'NG','NGN','direct',
+    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(5,5,5))),
+    now()
+  );
+  if (v_quote->'sellers'->0->>'commission_minor')::bigint <> 3 then
+    raise exception 'FAIL: commission quote did not preserve per-item minor-unit rounding';
   end if;
 
   -- Approved policy rows cannot be rewritten; revocation is a separate append-only record.
@@ -183,7 +193,7 @@ begin
   begin
     perform private.build_commercial_fee_quote(
       'NG','NGN','hub',
-      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_minor',10001)),
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
       now()
     );
   exception when sqlstate 'P0001' then
@@ -203,7 +213,7 @@ begin
   begin
     perform private.build_commercial_fee_quote(
       'NG','NGN','direct',
-      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_minor',10001)),
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
       now()
     );
   exception when sqlstate 'P0001' then
