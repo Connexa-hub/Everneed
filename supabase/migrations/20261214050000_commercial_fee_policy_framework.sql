@@ -290,8 +290,11 @@ declare
   v_delivery_policy jsonb;
   v_commission_policy jsonb;
   v_seller jsonb;
+  v_basis_item text;
+  v_basis_items jsonb;
   v_store_id text;
   v_basis_minor bigint;
+  v_item_basis_minor bigint;
   v_is_official boolean;
   v_rate numeric;
   v_commission_minor bigint;
@@ -327,29 +330,41 @@ begin
 
   for v_seller in select value from jsonb_array_elements(p_sellers) loop
     v_store_id:=nullif(trim(v_seller->>'store_id'),'');
-    if v_store_id is null or coalesce(v_seller->>'commission_basis_minor','') !~ '^[0-9]+$' then
-      raise exception 'Seller commission basis must be a non-negative integer minor-unit amount.';
+    v_basis_items:=v_seller->'commission_basis_items';
+    if v_store_id is null or jsonb_typeof(v_basis_items) is distinct from 'array'
+       or jsonb_array_length(v_basis_items) not between 1 and 50 then
+      raise exception 'Seller commission basis must contain 1 to 50 integer minor-unit item amounts.';
     end if;
-    v_basis_minor:=(v_seller->>'commission_basis_minor')::bigint;
 
+    v_basis_minor:=0;
+    v_commission_minor:=0;
     select s.is_official into v_is_official from public.stores s where s.id=v_store_id;
     if not found then raise exception 'Commercial quote references an unknown seller store.'; end if;
 
     if coalesce(v_is_official,false) then
-      v_rate:=0; v_commission_minor:=0; v_commission_policy:=null;
+      v_rate:=0;
+      v_commission_policy:=null;
     else
       v_commission_policy:=private.resolve_commercial_fee_policy('commission',p_country,p_currency,'any',v_store_id,p_quoted_at);
       if (v_commission_policy->>'currency_exponent')::smallint<>v_exponent then
         raise exception 'Commission policy currency exponent does not match the supported currency contract.';
       end if;
       v_rate:=(v_commission_policy->>'commission_rate_pct')::numeric;
-      v_commission_minor:=private.commercial_commission_minor(v_basis_minor,v_rate);
     end if;
+
+    for v_basis_item in select value #>> '{}' from jsonb_array_elements(v_basis_items) loop
+      if coalesce(v_basis_item,'') !~ '^[0-9]+$' then
+        raise exception 'Seller commission basis items must be non-negative integer minor-unit amounts.';
+      end if;
+      v_item_basis_minor:=v_basis_item::bigint;
+      v_basis_minor:=v_basis_minor+v_item_basis_minor;
+      v_commission_minor:=v_commission_minor+private.commercial_commission_minor(v_item_basis_minor,v_rate);
+    end loop;
 
     v_total_commission_minor:=v_total_commission_minor+v_commission_minor;
     v_seller_quotes:=v_seller_quotes||jsonb_build_array(jsonb_build_object(
-      'store_id',v_store_id,'commission_basis_minor',v_basis_minor,'commission_rate_pct',v_rate,
-      'commission_minor',v_commission_minor,
+      'store_id',v_store_id,'commission_basis_minor',v_basis_minor,
+      'commission_rate_pct',v_rate,'commission_minor',v_commission_minor,
       'commission_policy_id',case when v_commission_policy is null then null else v_commission_policy->'policy_id' end,
       'commission_policy_version',case when v_commission_policy is null then null else v_commission_policy->'policy_version' end,
       'seller_terms_version',case when v_commission_policy is null then null else v_commission_policy->'seller_terms_version' end
