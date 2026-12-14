@@ -5,6 +5,8 @@ select set_config('request.jwt.claim.role','service_role',true);
 do $$
 declare
   v_uid uuid:=gen_random_uuid();
+  v_admin uuid:=gen_random_uuid();
+  v_commission_policy uuid;
   v_store text:='fin03-store-'||gen_random_uuid()::text;
   v_offer text:=gen_random_uuid()::text;
   v_order_id text:=gen_random_uuid()::text;
@@ -32,11 +34,33 @@ declare
   v_v1_2 jsonb;
 begin
   insert into auth.users(id,aud,role,email,encrypted_password,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
-  values(v_uid,'authenticated','authenticated','fin03-settlement-'||v_uid::text||'@example.test','', '{}'::jsonb,'{}'::jsonb,now(),now());
+  values
+    (v_uid,'authenticated','authenticated','fin03-settlement-'||v_uid::text||'@example.test','', '{}'::jsonb,'{}'::jsonb,now(),now()),
+    (v_admin,'authenticated','authenticated','fin03-admin-'||v_admin::text||'@example.test','', '{}'::jsonb,'{}'::jsonb,now(),now());
+  update public.profiles set role='admin' where id=v_admin;
   insert into public.stores(id,owner_id,slug,name,country,status,is_official)
   values(v_store,v_uid,'fin03-'||substr(v_store,1,12),'FIN03 Test Store','NG','approved',false);
   insert into public.store_private(store_id,commission_override)
   values(v_store,10);
+
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+  ) values
+    ('delivery','FIN03-NG-HUB-CI','NG','NGN','hub',2,500,now()-interval '1 day',v_admin,now()-interval '1 minute','fin03-ci-hub-500'),
+    ('delivery','FIN03-NG-DIRECT-CI','NG','NGN','direct',2,0,now()-interval '1 day',v_admin,now()-interval '1 minute','fin03-ci-direct-zero');
+
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
+  ) values('commission','FIN03-NG-COMMISSION-CI','NG','NGN','any',2,10.00,'fin03-seller-v1',now()-interval '1 day',v_admin,now()-interval '1 minute','fin03-ci-commission')
+  returning id into v_commission_policy;
+
+  perform set_config('request.jwt.claim.sub',v_uid::text,true);
+  perform set_config('request.jwt.claims',json_build_object('sub',v_uid,'role','authenticated')::text,true);
+  perform public.accept_seller_fee_policy(v_store,v_commission_policy);
+  perform set_config('request.jwt.claim.role','service_role',true);
+  perform set_config('request.jwt.claims',json_build_object('sub',v_uid,'role','service_role')::text,true);
   insert into public.offers(id,name,kind,value,scope,active)
   values(v_offer,'FIN03 journal promotion','fixed',20,'all',true);
   insert into private.offer_campaign_budgets(offer_id,currency,approved_budget_minor,approved_by,approval_note)
@@ -52,12 +76,12 @@ begin
       'allocated_discount_minor',2000,'delivery_fee_minor',500,'total_minor',8500),
     'items',jsonb_build_array(jsonb_build_object('order_item_id',v_item,'gross_minor',10000,'net_refundable_minor',8000))
   );
-  insert into public.orders(id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,discount,offer,delivery_fee,financial_offer_id,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash)
+  insert into public.orders(id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,discount,offer,delivery_fee,financial_offer_id,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash,route,route_reason)
   values(v_order_id,v_uid,'[]'::jsonb,85,'NG','card',
     jsonb_build_object('name','Fixture Buyer','phone','0000000000','street','Test Road','city','Test City','state','Test State'),
     'awaiting_payment','awaiting_payment',(extract(epoch from now())*1000)::bigint,'NGN',20,
     jsonb_build_object('name','FIN03 journal promotion','kind','fixed','value',20),5,v_offer,
-    1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex'));
+    1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex'),'hub','FIN03 fixture');
   insert into public.seller_orders(id,order_id,store_id,subtotal)
   values(v_so,v_order_id,v_store,100);
   insert into public.order_items(id,order_id,seller_order_id,store_id,name,size,unit_price,qty,line_total)
@@ -139,9 +163,9 @@ begin
       'allocated_discount_minor',0,'delivery_fee_minor',0,'total_minor',10000),
     'items',jsonb_build_array()
   );
-  insert into public.orders(id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,discount,offer,delivery_fee,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash)
+  insert into public.orders(id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,discount,offer,delivery_fee,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash,route,route_reason)
   values(v_order2,v_uid,'[]'::jsonb,100,'NG','card','{}'::jsonb,'awaiting_payment','awaiting_payment',
-    (extract(epoch from now())*1000)::bigint,'NGN',0,null,0,1,v_v1_2,encode(extensions.digest(convert_to(v_v1_2::text,'UTF8'),'sha256'),'hex'));
+    (extract(epoch from now())*1000)::bigint,'NGN',0,null,0,1,v_v1_2,encode(extensions.digest(convert_to(v_v1_2::text,'UTF8'),'sha256'),'hex'),'direct','FIN03 mismatch fixture');
   v_attempt2:=public.create_payment_attempt(v_order2,v_uid,'fin03-mismatch-'||gen_random_uuid()::text);
   perform public.record_payment_attempt_initialization((v_attempt2->>'attempt_id')::uuid,true,'fixture initialization',null);
   v_result2:=public.settle_verified_payment_attempt(v_attempt2->>'reference',gen_random_uuid()::text,(v_attempt2->>'amount_minor')::bigint+1,'NGN');

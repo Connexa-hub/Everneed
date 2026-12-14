@@ -1,0 +1,274 @@
+-- Server-side commercial fee policy and quote regression checks.
+-- Every fixture, approval and acceptance is transaction-local and rolled back.
+begin;
+
+do $$
+declare
+  v_admin uuid := gen_random_uuid();
+  v_seller uuid := gen_random_uuid();
+  v_other uuid := gen_random_uuid();
+  v_store text := gen_random_uuid()::text;
+  v_commission_policy uuid := gen_random_uuid();
+  v_delivery_hub_policy uuid := gen_random_uuid();
+  v_delivery_direct_policy uuid := gen_random_uuid();
+  v_duplicate_policy uuid := gen_random_uuid();
+  v_quote jsonb;
+  v_policy_view jsonb;
+  v_failed boolean;
+  v_fn oid;
+  v_def text;
+begin
+  if to_regclass('private.commercial_fee_policies') is null
+     or to_regclass('private.commercial_fee_policy_revocations') is null
+     or to_regclass('private.seller_fee_policy_acceptances') is null then
+    raise exception 'FAIL: commercial fee policy tables are missing';
+  end if;
+
+  if not (select relrowsecurity from pg_class where oid='private.commercial_fee_policies'::regclass)
+     or not (select relrowsecurity from pg_class where oid='private.commercial_fee_policy_revocations'::regclass)
+     or not (select relrowsecurity from pg_class where oid='private.seller_fee_policy_acceptances'::regclass) then
+    raise exception 'FAIL: private commercial policy tables must have RLS enabled';
+  end if;
+
+  if has_table_privilege('anon','private.commercial_fee_policies','select')
+     or has_table_privilege('authenticated','private.commercial_fee_policies','insert')
+     or has_table_privilege('service_role','private.commercial_fee_policies','select')
+     or has_table_privilege('anon','private.commercial_fee_policy_revocations','insert')
+     or has_table_privilege('authenticated','private.seller_fee_policy_acceptances','insert')
+     or has_table_privilege('service_role','private.seller_fee_policy_acceptances','select') then
+    raise exception 'FAIL: API roles have direct access to private fee policy evidence';
+  end if;
+
+  v_fn := to_regprocedure('public.accept_seller_fee_policy(text,uuid)');
+  if v_fn is null
+     or not has_function_privilege('authenticated',v_fn,'execute')
+     or has_function_privilege('anon',v_fn,'execute')
+     or has_function_privilege('service_role',v_fn,'execute') then
+    raise exception 'FAIL: seller fee acceptance RPC ACL is not authenticated-only';
+  end if;
+
+  v_fn := to_regprocedure('public.get_current_seller_fee_policy(text,text,text)');
+  if v_fn is null
+     or not has_function_privilege('authenticated',v_fn,'execute')
+     or has_function_privilege('anon',v_fn,'execute')
+     or has_function_privilege('service_role',v_fn,'execute') then
+    raise exception 'FAIL: seller fee policy read RPC ACL is not authenticated-only';
+  end if;
+
+  foreach v_def in array array[
+    'private.commercial_expected_currency_exponent(text)',
+    'private.commercial_commission_minor(bigint,numeric)',
+    'private.resolve_commercial_fee_policy(text,text,text,text,text,timestamp with time zone)',
+    'private.build_commercial_fee_quote(text,text,text,jsonb,timestamp with time zone)'
+  ] loop
+    v_fn := to_regprocedure(v_def);
+    if v_fn is null
+       or has_function_privilege('anon',v_fn,'execute')
+       or has_function_privilege('authenticated',v_fn,'execute')
+       or has_function_privilege('service_role',v_fn,'execute')
+       or not exists(select 1 from pg_proc p where p.oid=v_fn and p.prosecdef and 'search_path=""'=any(p.proconfig)) then
+      raise exception 'FAIL: private quote helper ACL or SECURITY DEFINER search_path is unsafe: %',v_def;
+    end if;
+  end loop;
+
+  insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
+  values
+    (v_admin,'authenticated','authenticated','fee-ci-admin-'||v_admin||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+    (v_seller,'authenticated','authenticated','fee-ci-seller-'||v_seller||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+    (v_other,'authenticated','authenticated','fee-ci-other-'||v_other||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
+
+  insert into public.profiles(id,name,email,role)
+  values
+    (v_admin,'Fee CI Admin','fee-ci-admin-'||v_admin||'@example.test','admin'),
+    (v_seller,'Fee CI Seller','fee-ci-seller-'||v_seller||'@example.test','merchant'),
+    (v_other,'Fee CI Other','fee-ci-other-'||v_other||'@example.test','merchant')
+  on conflict(id) do update
+    set name=excluded.name,email=excluded.email,role=excluded.role;
+
+  insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
+  values(v_store,v_seller,'fee-ci-'||v_store,'Fee CI Store','approved','live','NG','Africa/Lagos');
+
+  -- No policy is not a free quote: the server helper must fail closed.
+  v_failed := false;
+  begin
+    perform private.build_commercial_fee_quote(
+      'NG','NGN','hub',
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
+      now()
+    );
+  exception when sqlstate 'P0001' then
+    v_failed := position('No unique approved delivery fee policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: missing delivery policy did not fail closed'; end if;
+
+  insert into private.commercial_fee_policies(
+    id,policy_kind,policy_version,country,currency,route,currency_exponent,
+    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+  ) values
+    (v_delivery_hub_policy,'delivery','NG-HUB-2026-01','NG','NGN','hub',2,350,now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-hub'),
+    (v_delivery_direct_policy,'delivery','NG-DIRECT-2026-01','NG','NGN','direct',2,0,now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-direct');
+
+  v_failed := false;
+  begin
+    perform private.resolve_commercial_fee_policy(
+      'delivery','NG','NGN','hub',null,now()-interval '36 hours'
+    );
+  exception when sqlstate 'P0001' then
+    v_failed := position('No unique approved delivery fee policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: policy approval was applied retroactively to a pre-approval quote'; end if;
+
+  -- A delivery tariff alone is insufficient; seller commission must also be approved.
+  v_failed := false;
+  begin
+    perform private.build_commercial_fee_quote(
+      'NG','NGN','hub',
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
+      now()
+    );
+  exception when sqlstate 'P0001' then
+    v_failed := position('No unique approved commission fee policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: missing commission policy did not fail closed'; end if;
+
+  insert into private.commercial_fee_policies(
+    id,policy_kind,policy_version,country,currency,route,currency_exponent,
+    commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
+  ) values(
+    v_commission_policy,'commission','NG-COMMISSION-2026-01','NG','NGN','any',2,
+    10.25,'seller-fees-v1',now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-commission'
+  );
+
+  perform set_config('request.jwt.claim.sub',v_seller::text,true);
+  v_policy_view:=public.get_current_seller_fee_policy(v_store,'NG','NGN');
+  if v_policy_view->>'policy_id'<>v_commission_policy::text
+     or (v_policy_view->>'commission_rate_pct')::numeric<>10.25
+     or v_policy_view->>'seller_terms_version'<>'seller-fees-v1' then
+    raise exception 'FAIL: current seller could not read the exact approved commission policy';
+  end if;
+
+  perform set_config('request.jwt.claim.sub',v_other::text,true);
+  v_failed:=false;
+  begin
+    perform public.get_current_seller_fee_policy(v_store,'NG','NGN');
+  exception when sqlstate 'P0001' then
+    v_failed:=position('Only the current store owner' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: non-owner could read the store commission policy'; end if;
+
+  -- A commission schedule is not chargeable until this exact store owner accepts it.
+  v_failed := false;
+  begin
+    perform private.build_commercial_fee_quote(
+      'NG','NGN','hub',
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
+      now()
+    );
+  exception when sqlstate 'P0001' then
+    v_failed := position('has not accepted' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: unaccepted seller commission policy was used'; end if;
+
+  perform set_config('request.jwt.claim.sub',v_other::text,true);
+  v_failed := false;
+  begin
+    perform public.accept_seller_fee_policy(v_store,v_commission_policy);
+  exception when sqlstate 'P0001' then
+    v_failed := position('Only the current store owner' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: a non-owner accepted the store commission policy'; end if;
+
+  perform set_config('request.jwt.claim.sub',v_seller::text,true);
+  perform public.accept_seller_fee_policy(v_store,v_commission_policy);
+
+  v_failed := false;
+  begin
+    perform private.resolve_commercial_fee_policy(
+      'commission','NG','NGN','any',v_store,now()-interval '1 hour'
+    );
+  exception when sqlstate 'P0001' then
+    v_failed := position('has not accepted' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: seller acceptance was applied retroactively to a pre-acceptance quote'; end if;
+
+  v_quote := private.build_commercial_fee_quote(
+    'NG','NGN','hub',
+    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
+    now()
+  );
+  if (v_quote->'delivery'->>'amount_minor')::bigint <> 350
+     or (v_quote->'sellers'->0->>'commission_minor')::bigint <> 1025
+     or v_quote->'sellers'->0->>'commission_policy_version' <> 'NG-COMMISSION-2026-01'
+     or (v_quote->'totals'->>'commission_minor')::bigint <> 1025
+     or v_quote->>'currency_exponent' <> '2' then
+    raise exception 'FAIL: approved route delivery and commission quote/rounding is incorrect: %',v_quote;
+  end if;
+
+  v_quote := private.build_commercial_fee_quote(
+    'NG','NGN','direct',
+    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
+    now()
+  );
+  if (v_quote->'delivery'->>'amount_minor')::bigint <> 0 then
+    raise exception 'FAIL: explicitly approved zero-fee route was not preserved';
+  end if;
+
+  -- The quote and v2 allocator both round each item before seller aggregation.
+  v_quote := private.build_commercial_fee_quote(
+    'NG','NGN','direct',
+    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(5,5,5))),
+    now()
+  );
+  if (v_quote->'sellers'->0->>'commission_minor')::bigint <> 3 then
+    raise exception 'FAIL: commission quote did not preserve per-item minor-unit rounding';
+  end if;
+
+  -- Approved policy rows cannot be rewritten; revocation is a separate append-only record.
+  v_failed := false;
+  begin
+    update private.commercial_fee_policies set commission_rate_pct=11 where id=v_commission_policy;
+  exception when sqlstate '55000' then
+    v_failed := true;
+  end;
+  if not v_failed then raise exception 'FAIL: approved commission policy was mutable'; end if;
+
+  insert into private.commercial_fee_policy_revocations(policy_id,revoked_by,reason,approval_reference)
+  values(v_delivery_hub_policy,v_admin,'Emergency test revocation','owner-revocation-fixture');
+
+  v_failed := false;
+  begin
+    perform private.build_commercial_fee_quote(
+      'NG','NGN','hub',
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
+      now()
+    );
+  exception when sqlstate 'P0001' then
+    v_failed := position('No unique approved delivery fee policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: revoked delivery policy remained quoteable'; end if;
+
+  insert into private.commercial_fee_policies(
+    id,policy_kind,policy_version,country,currency,route,currency_exponent,
+    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+  ) values(
+    v_duplicate_policy,'delivery','NG-DIRECT-2026-02','NG','NGN','direct',2,
+    25,now()-interval '1 day',v_admin,now(),'owner-approval-fixture-duplicate'
+  );
+
+  v_failed := false;
+  begin
+    perform private.build_commercial_fee_quote(
+      'NG','NGN','direct',
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
+      now()
+    );
+  exception when sqlstate 'P0001' then
+    v_failed := position('No unique approved delivery fee policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: overlapping active fee policies did not fail closed'; end if;
+
+  raise notice 'PASS: commercial fee policy approval, seller acceptance, route tariff, minor-unit commission, zero-fee and fail-closed controls';
+end
+$$;
+
+rollback;

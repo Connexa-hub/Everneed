@@ -38,6 +38,14 @@ begin
   insert into public.products(id,name,col,price,store_id,status,stock,track_stock)
   values(v_product,'FIN02A Atomic Test Product','other',100,'everneed-official','published',null,false);
 
+  -- Official-store checkout is commission-exempt but still requires an explicit route tariff.
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+  ) values
+    ('delivery','FIN02A-NG-HUB-CI','NG','NGN','hub',2,0,now()-interval '1 day',v_uid,now()-interval '1 minute','fin02a-ci-zero-hub'),
+    ('delivery','FIN02A-NG-DIRECT-CI','NG','NGN','direct',2,0,now()-interval '1 day',v_uid,now()-interval '1 minute','fin02a-ci-zero-direct');
+
   v_order := public.create_order_with_financial_snapshot_v2(
     v_uid,
     jsonb_build_array(jsonb_build_object('id',v_product,'size','','qty',1)),
