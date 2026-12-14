@@ -124,6 +124,68 @@ create trigger seller_fee_policy_acceptance_immutable
 before update or delete on private.seller_fee_policy_acceptances
 for each row execute function private.reject_seller_fee_acceptance_mutation();
 
+create or replace function public.get_current_seller_fee_policy(
+  p_store_id text,p_country text,p_currency text
+)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid:=auth.uid();
+  v_owner uuid;
+  v_count integer;
+  v_policy private.commercial_fee_policies%rowtype;
+begin
+  if v_actor is null then raise exception 'An authenticated seller account is required.'; end if;
+  if nullif(trim(p_store_id),'') is null
+     or p_country is null or upper(p_country) !~ '^[A-Z]{2}$'
+     or p_currency is null or upper(p_currency) !~ '^[A-Z]{3}$' then
+    raise exception 'Store, country and currency are required.';
+  end if;
+
+  select s.owner_id into v_owner from public.stores s where s.id=p_store_id;
+  if not found or v_owner is distinct from v_actor then
+    raise exception 'Only the current store owner can view its commission policy.';
+  end if;
+
+  select count(*) into v_count
+  from private.commercial_fee_policies p
+  where p.policy_kind='commission'
+    and p.country=upper(p_country) and p.currency=upper(p_currency) and p.route='any'
+    and p.approved_at is not null and p.approved_at<=now()
+    and p.approved_by is not null and length(trim(coalesce(p.approval_reference,'')))>0
+    and p.effective_from<=now() and (p.effective_until is null or p.effective_until>now())
+    and not exists(select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
+
+  if v_count<>1 then
+    raise exception 'No unique approved commission fee policy is available for this store market.';
+  end if;
+
+  select p.* into strict v_policy
+  from private.commercial_fee_policies p
+  where p.policy_kind='commission'
+    and p.country=upper(p_country) and p.currency=upper(p_currency) and p.route='any'
+    and p.approved_at is not null and p.approved_at<=now()
+    and p.approved_by is not null and length(trim(coalesce(p.approval_reference,'')))>0
+    and p.effective_from<=now() and (p.effective_until is null or p.effective_until>now())
+    and not exists(select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
+
+  return jsonb_build_object(
+    'policy_id',v_policy.id,'policy_kind',v_policy.policy_kind,
+    'policy_version',v_policy.policy_version,'country',v_policy.country,
+    'currency',v_policy.currency,'currency_exponent',v_policy.currency_exponent,
+    'commission_rate_pct',v_policy.commission_rate_pct,
+    'seller_terms_version',v_policy.seller_terms_version,
+    'effective_from',v_policy.effective_from,'effective_until',v_policy.effective_until
+  );
+end
+$$;
+revoke all on function public.get_current_seller_fee_policy(text,text,text) from public,anon,service_role;
+grant execute on function public.get_current_seller_fee_policy(text,text,text) to authenticated;
+
 create or replace function public.accept_seller_fee_policy(p_store_id text,p_policy_id uuid)
 returns jsonb
 language plpgsql
