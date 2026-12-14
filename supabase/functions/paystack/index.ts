@@ -252,7 +252,59 @@ Deno.serve(async (req) => {
     const tok = (req.headers.get("Authorization") || "").replace("Bearer ", "");
     const { data: u } = await db.auth.getUser(tok);
     if (!u?.user) return json({ error: "Please sign in again." }, 401);
+    const userDb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+      global: { headers: { Authorization: `Bearer ${tok}` } },
+    });
     const b = JSON.parse(raw || "{}");
+
+    if (b.action === "quote") {
+      if (!(await allowed(u.user.id, "delivery_quote", 20, 60))) return json({ error: "Too many quote attempts. Please wait a minute.", code: "rate_limited" }, 429);
+      let items: ReturnType<typeof normalizeCheckoutItems>;
+      try { items = normalizeCheckoutItems(b.items); }
+      catch (e) { return json({ error: (e as Error).message || "Your cart has an invalid product or quantity.", code: "invalid_cart" }, 400); }
+      if (!items.length) return json({ error: "Your cart is empty or has an invalid quantity.", code: "invalid_cart" }, 400);
+      const country = String(b.country || ""), cur = DISPLAY[country];
+      if (!cur) return json({ error: "We do not deliver to that country yet.", code: "unserviceable" }, 409);
+      const cust = b.cust || {};
+      if (!cust.street || !cust.city || !cust.state) return json({ error: "Please complete the delivery address.", code: "invalid_address" }, 400);
+      const draft = { country, items, coupon: String(b.coupon || "").trim().toUpperCase().slice(0, 40) };
+      if (draft.coupon && !(await allowed(u.user.id, "coupon", 10, 60))) return json({ error: "Too many attempts. Please wait a minute.", code: "rate_limited" }, 429);
+      const { data: delivery, error: deliveryError } = await userDb.rpc("quote_checkout_delivery", {
+        p_items: items,
+        p_address: { ...cust, country },
+      });
+      if (deliveryError) return json({ error: "Delivery could not be quoted for this address. Please try again.", code: "delivery_quote_unavailable" }, 409);
+      if (!delivery || delivery.status !== "quoted") {
+        const code = String(delivery?.code || delivery?.status || "no_policy");
+        const message = code === "unserviceable"
+          ? "We could not deliver to this address."
+          : "No approved delivery tariff is available for this address yet.";
+        return json({ error: message, code }, 409);
+      }
+      const pr = await price(draft, cur);
+      const exponent = Number(delivery.exponent);
+      const deliveryMinor = Number(delivery.delivery_minor);
+      if (!Number.isInteger(exponent) || exponent < 0 || exponent > 4 || !Number.isSafeInteger(deliveryMinor) || deliveryMinor < 0) {
+        return json({ error: "The delivery quote is invalid. Please try again.", code: "delivery_quote_invalid" }, 409);
+      }
+      const totalMinor = Math.round((pr.total + deliveryMinor / Math.pow(10, exponent)) * Math.pow(10, exponent));
+      return json({
+        quote: {
+          quote_id: delivery.quote_id,
+          version: delivery.version,
+          expires_at: delivery.expires_at,
+          currency: delivery.currency,
+          exponent,
+          delivery_minor: deliveryMinor,
+          route: delivery.route,
+          items_total_minor: Math.round((pr.total - pr.discount) * Math.pow(10, exponent)),
+          discount_minor: Math.round(pr.discount * Math.pow(10, exponent)),
+          total_minor: totalMinor,
+          total: totalMinor / Math.pow(10, exponent),
+          status: "quoted",
+        },
+      });
+    }
 
     if (b.action === "coupon") {
       if (!(await allowed(u.user.id, "coupon", 10, 60))) return json({ error: "Too many attempts. Please wait a minute." }, 429);
@@ -277,6 +329,24 @@ Deno.serve(async (req) => {
       if (!cur) return json({ error: "We do not deliver to that country yet." }, 400);
       const cust = b.cust || {};
       if (!cust.name || !cust.phone || !cust.street || !cust.city || !cust.state) return json({ error: "Please complete the delivery address." }, 400);
+      const deliveryQuoteId = String(b.delivery_quote_id || "").trim();
+      const expectedTotalMinor = Number(b.expected_total_minor);
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(deliveryQuoteId)) {
+        return json({ error: "Refresh the delivery quote before placing your order.", code: "delivery_quote_required" }, 409);
+      }
+      if (!Number.isSafeInteger(expectedTotalMinor) || expectedTotalMinor < 0) {
+        return json({ error: "Refresh the checkout total before placing your order.", code: "checkout_quote_required" }, 409);
+      }
+      const { data: deliveryQuote, error: deliveryQuoteError } = await userDb.rpc("get_checkout_delivery_quote", {
+        p_quote_id: deliveryQuoteId,
+      });
+      if (deliveryQuoteError || !deliveryQuote || deliveryQuote.status !== "quoted") {
+        const code = String(deliveryQuote?.status || "delivery_quote_not_found");
+        return json({ error: code === "expired" ? "Your delivery quote expired. Please review an updated quote." : "Your delivery quote is no longer valid. Please review an updated quote.", code }, 409);
+      }
+      if (deliveryQuote.currency !== cur) {
+        return json({ error: "Your delivery quote currency changed. Please review an updated quote.", code: "delivery_quote_mismatch" }, 409);
+      }
       const pm = String(b.pm || "");
       const status = ({ card: "awaiting_payment", bank: "awaiting_transfer", whatsapp: "sent", card_later: "awaiting_delivery" } as any)[pm];
       if (!status) return json({ error: "Choose a payment method." }, 400);
@@ -289,9 +359,15 @@ Deno.serve(async (req) => {
         card_id = c.id;
       }
       const pr = await price(draft, cur);
+      const deliveryExponent = Number(deliveryQuote.exponent);
+      const deliveryMinor = Number(deliveryQuote.delivery_minor);
+      const serverTotalMinor = Math.round((pr.total + deliveryMinor / Math.pow(10, deliveryExponent)) * Math.pow(10, deliveryExponent));
+      if (!Number.isSafeInteger(serverTotalMinor) || serverTotalMinor !== expectedTotalMinor) {
+        return json({ error: "Your checkout total changed. Review the updated total before paying.", code: "checkout_quote_changed" }, 409);
+      }
       const createArgs = {
         p_user: u.user.id, p_items: items, p_country: country, p_pm: pm,
-        p_cust: { ...cust, email: cust.email || u.user.email },
+        p_cust: { ...cust, email: cust.email || u.user.email, delivery_quote_id: deliveryQuoteId },
         p_k: pr.k, p_cur: cur, p_discount_base: pr.base,
         p_offer: pr.offer ? { id: pr.offer.id, code: pr.offer.code || null, name: pr.offer.name, kind: pr.offer.kind, value: pr.offer.value } : null,
         p_fee: pr.fee, p_card_id: card_id,
@@ -303,7 +379,11 @@ Deno.serve(async (req) => {
       const { data: order, error } = pm === "card"
         ? await db.rpc("create_order_with_financial_snapshot_v2", { ...createArgs, p_pricing_context: pr.pricingContext })
         : await db.rpc("create_order", createArgs);
-      if (error) return json({ error: error.message }, 400);
+      if (error) {
+        const message = String(error.message || "Order creation failed.");
+        const code = /^delivery_quote_/.test(message) ? message : "checkout_order_failed";
+        return json({ error: code.startsWith("delivery_quote_") ? "Your delivery quote is no longer valid. Review an updated quote and try again." : message, code }, code.startsWith("delivery_quote_") ? 409 : 400);
+      }
       return json({ order });
     }
 
