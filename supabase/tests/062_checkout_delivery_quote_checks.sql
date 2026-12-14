@@ -105,7 +105,7 @@ begin
      or (v_quote->>'exponent')::integer<>2
      or (v_quote->>'delivery_minor')::bigint<>250
      or v_quote->>'quote_id' is null
-     or v_quote->>'version'<>'NG-HUB-DQ-2026-01'
+     or v_quote->>'version'<>'NG-DIRECT-DQ-2026-01'
      or (v_quote->>'expires_at')::timestamptz<=now()
      or v_quote ? 'commission_rate_pct'
      or v_quote ? 'seller_terms_version'
