@@ -449,7 +449,7 @@ The `private.product_variant_guard()` trigger enforces `seller_plan_entitlements
 - Work branches: `codex2/server-side-commercial-quotes-20261214` (foundation PR #154) and `codex2/commercial-fee-checkout-integration-20261214` (stacked on #145; integration PR pending).
 - Target deadline: 22 Dec 2026. Neither migration has been applied to staging or production.
 
-The order integration resolves the delivery tariff only after the atomic order creator selects `direct` or `hub`; the caller must pass `p_fee = 0`. The Paystack Edge Function no longer calculates or supplies a country-level delivery fee. The order creator resolves an approved country/currency/route policy and writes the server-calculated delivery amount into the order total.
+The order integration resolves the delivery tariff only after the atomic order creator selects `direct` or `hub`; the caller must pass `p_fee = 0`. The Paystack Edge Function no longer calculates or supplies a country-level delivery fee. The order creator resolves an approved country/currency/route policy and writes the server-calculated delivery amount into the order total. The resolver also requires approval and seller-acceptance timestamps to be at or before quote time, preventing retroactive fee authorization.
 
 Non-official seller commission is sourced only from the approved versioned schedule and requires acceptance by the current store owner. Legacy store overrides, category rates, plan discounts and the seeded 10% fallback are not used by the new order path. No fee rows are seeded. A missing/unapproved policy fails the transaction, rolling back stock reservation and order creation. An explicit approved zero tariff is distinct from missing configuration.
 
