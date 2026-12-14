@@ -15,6 +15,7 @@ declare
   v_order jsonb;
   v_order_id text;
   v_quote jsonb;
+  v_delivery_checkout_quote jsonb;
   v_stock integer;
   v_failed boolean;
   v_definition text;
@@ -91,13 +92,24 @@ begin
     350,now()-interval '1 day',v_admin,now(),'owner-approval-order-fixture-delivery'
   );
 
+  perform set_config('request.jwt.claim.sub',v_buyer::text,true);
+  v_delivery_checkout_quote:=public.quote_checkout_delivery(
+    jsonb_build_array(jsonb_build_object('id',v_product,'size','','qty',1)),
+    jsonb_build_object('country','NG','street','1 Test Street','city','Abuja','state','Abuja','zip','900001')
+  );
+  if v_delivery_checkout_quote->>'status'<>'quoted'
+     or v_delivery_checkout_quote->>'route'<>'hub'
+     or (v_delivery_checkout_quote->>'delivery_minor')::bigint<>350 then
+    raise exception 'FAIL: shopper delivery quote did not return the approved hub tariff: %',v_delivery_checkout_quote;
+  end if;
+
   select stock into v_stock from public.products where id=v_product;
   v_failed:=false;
   begin
     perform public.create_order(
       v_buyer,
       jsonb_build_array(jsonb_build_object('id',v_product,'size','','qty',1)),
-      'NG','bank',jsonb_build_object('state','Abuja','city','Abuja'),
+      'NG','bank',jsonb_build_object('street','1 Test Street','city','Abuja','state','Abuja','zip','900001','delivery_quote_id',v_delivery_checkout_quote->>'quote_id'),
       1,'NGN',0,null,0,null
     );
   exception when sqlstate 'P0001' then
@@ -134,6 +146,12 @@ begin
     raise exception 'FAIL: order did not use the selected hub tariff: %',v_order;
   end if;
 
+  if (select delivery_quote_id from public.orders where id=v_order_id) is distinct from (v_delivery_checkout_quote->>'quote_id')::uuid
+     or (select consumed_order_id from private.checkout_delivery_quotes where id=(v_delivery_checkout_quote->>'quote_id')::uuid) is distinct from v_order_id
+     or (select consumed_at from private.checkout_delivery_quotes where id=(v_delivery_checkout_quote->>'quote_id')::uuid) is null then
+    raise exception 'FAIL: delivery quote was not bound and consumed atomically with the order';
+  end if;
+
   select quote into v_quote from private.order_commercial_fee_quotes where order_id=v_order_id;
   if v_quote is null
      or (v_quote->'delivery'->>'amount_minor')::bigint<>350
@@ -156,7 +174,7 @@ begin
   end;
   if not v_failed then raise exception 'FAIL: persisted order commercial quote was mutable'; end if;
 
-  raise notice 'PASS: route-selected delivery, caller-fee rejection, approved commission, seller acceptance, immutable quote and rollback on missing policy';
+  raise notice 'PASS: shopper quote, one-time order binding, route-selected delivery, caller-fee rejection, approved commission, seller acceptance, immutable quote and rollback on missing policy';
 end
 $$;
 
