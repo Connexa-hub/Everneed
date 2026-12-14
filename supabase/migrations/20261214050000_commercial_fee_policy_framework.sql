@@ -150,6 +150,7 @@ begin
   where p.id=p_policy_id
     and p.policy_kind='commission'
     and p.approved_at is not null
+    and p.approved_at<=now()
     and p.approved_by is not null
     and length(trim(coalesce(p.approval_reference,'')))>0
     and p.effective_from<=now()
@@ -237,7 +238,7 @@ begin
   select count(*) into v_count
   from private.commercial_fee_policies p
   where p.policy_kind=p_policy_kind and p.country=p_country and p.currency=p_currency and p.route=p_route
-    and p.approved_at is not null and p.approved_by is not null
+    and p.approved_at is not null and p.approved_at<=p_quoted_at and p.approved_by is not null
     and length(trim(coalesce(p.approval_reference,'')))>0
     and p.effective_from<=p_quoted_at and (p.effective_until is null or p.effective_until>p_quoted_at)
     and not exists(select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
@@ -249,7 +250,7 @@ begin
   select p.* into strict v_policy
   from private.commercial_fee_policies p
   where p.policy_kind=p_policy_kind and p.country=p_country and p.currency=p_currency and p.route=p_route
-    and p.approved_at is not null and p.approved_by is not null
+    and p.approved_at is not null and p.approved_at<=p_quoted_at and p.approved_by is not null
     and length(trim(coalesce(p.approval_reference,'')))>0
     and p.effective_from<=p_quoted_at and (p.effective_until is null or p.effective_until>p_quoted_at)
     and not exists(select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
@@ -260,6 +261,7 @@ begin
       select 1 from private.seller_fee_policy_acceptances a
       where a.store_id=p_store_id and a.policy_id=v_policy.id
         and a.accepted_by=v_owner and a.seller_terms_version=v_policy.seller_terms_version
+        and a.accepted_at<=p_quoted_at
     ) then
       raise exception 'The current seller has not accepted the approved commission policy.';
     end if;
