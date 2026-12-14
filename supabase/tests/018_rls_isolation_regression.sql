@@ -37,6 +37,7 @@ declare
   v_seller_a uuid := gen_random_uuid();
   v_seller_b uuid := gen_random_uuid();
   v_admin uuid := gen_random_uuid();
+  v_commission_policy uuid;
   v_store_a text;
   v_store_b text;
   v_product_a text;
@@ -182,11 +183,12 @@ begin
     policy_kind,policy_version,country,currency,route,currency_exponent,
     commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
   ) values('commission','Q01-NG-COMMISSION-CI','NG','NGN','any',2,10.00,'q01-ci-v1',now()-interval '1 day',v_admin,now()-interval '1 minute','q01-ci-approved-commission');
+  select id into v_commission_policy from private.commercial_fee_policies where policy_version='Q01-NG-COMMISSION-CI';
   perform public.zz_q01_as(v_seller_a);
-  perform public.accept_seller_fee_policy(v_store_a,(select id from private.commercial_fee_policies where policy_version='Q01-NG-COMMISSION-CI'));
+  perform public.accept_seller_fee_policy(v_store_a,v_commission_policy);
   perform public.zz_q01_back();
   perform public.zz_q01_as(v_seller_b);
-  perform public.accept_seller_fee_policy(v_store_b,(select id from private.commercial_fee_policies where policy_version='Q01-NG-COMMISSION-CI'));
+  perform public.accept_seller_fee_policy(v_store_b,v_commission_policy);
   perform public.zz_q01_back();
 
   -- Create one buyer-owned order per buyer through the server-side order path.
