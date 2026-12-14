@@ -440,3 +440,21 @@ The `private.product_variant_guard()` trigger enforces `seller_plan_entitlements
 - Snapshot persistence validates item allocations against the recorded discount, then reconciles the buyer's actual net amount using the separate signed rounding adjustment. FIN-03 settlement journals positive rounding to `revenue.checkout_rounding` and negative rounding to `expense.checkout_rounding`, preserving double-entry balance without changing offer funding or seller allocation.
 - Regression coverage: `fin02a_scoped_offer_rounding_reconciliation_checks.sql` verifies collection-only allocation with mixed eligible/ineligible products, no-offer negative rounding, positive rounding, and settlement journal account wiring. This is local Database CI coverage only until an owner-approved staging migration and staging test are performed.
 - This migration is additive; restored historical migration sources are unchanged. It is not applied to staging or production by this change.
+
+## Server-side commercial fee quote and order integration — 14 Dec 2026
+
+- Policy foundation migration: `20261214050000_commercial_fee_policy_framework.sql`.
+- Order integration migration: `20261214060000_server_side_commercial_fee_order_integration.sql`.
+- Regression tests: `supabase/tests/060_commercial_fee_policy_quote_checks.sql` and `supabase/tests/061_server_side_commercial_fee_order_checks.sql`.
+- Work branches: `codex2/server-side-commercial-quotes-20261214` (foundation PR #154) and `codex2/commercial-fee-checkout-integration-20261214` (stacked on #145; integration PR pending).
+- Target deadline: 22 Dec 2026. Neither migration has been applied to staging or production.
+
+The order integration resolves the delivery tariff only after the atomic order creator selects `direct` or `hub`; the caller must pass `p_fee = 0`. The Paystack Edge Function no longer calculates or supplies a country-level delivery fee. The order creator resolves an approved country/currency/route policy and writes the server-calculated delivery amount into the order total.
+
+Non-official seller commission is sourced only from the approved versioned schedule and requires acceptance by the current store owner. Legacy store overrides, category rates, plan discounts and the seeded 10% fallback are not used by the new order path. No fee rows are seeded. A missing/unapproved policy fails the transaction, rolling back stock reservation and order creation. An explicit approved zero tariff is distinct from missing configuration.
+
+A private immutable order commercial quote is persisted for non-card flows from the exact persisted buyer-currency item lines. Card flows persist it from the v2 financial snapshot insert trigger using the exact per-item `seller_consideration_minor` after seller-funded discount allocation. Commission is rounded per item in integer minor units, matching the v2 allocator; the trigger verifies policy rates and totals against the financial snapshot. The quote records policy IDs/versions and route tariff separately from payment settlement or payout.
+
+Test 061 exercises the server-only delivery fee gate, missing commission fail-closed rollback, accepted seller policy, selected hub tariff, legacy base-currency seller commission, immutable quote and hash. The v2 snapshot trigger is structurally checked here; full card-path replay remains a required exact-head CI gate.
+
+No owner-approved commission schedule or delivery tariff exists yet. No rate is invented or activated. No staging/production writes, payment operations, journal postings, payout or role changes were performed.
