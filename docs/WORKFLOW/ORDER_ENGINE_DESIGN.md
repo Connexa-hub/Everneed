@@ -302,3 +302,37 @@ No SQL transaction may remain open while waiting on Paystack, carrier APIs, emai
 - Who owns the operational setup and monitoring of the scheduled acceptance/auto-confirm/earnings-release jobs?
 - What policy and legal approvals are needed for payout holds, seller fees, chargebacks, delivery liability and saved-card consent?
 
+
+
+### 10.2 Exact legacy seller-package transition graph
+
+The current `private.so_step_ok(old_status, new_status, route)` permits the following edges (self-transition is accepted):
+
+| From | Allowed next states |
+|---|---|
+| `pending` | `accepted`, `rejected`, `cancelled` |
+| `accepted` | `preparing`, `cancelled`, `issue` |
+| `preparing` | `ready`, `cancelled`, `issue` |
+| `ready` | `cancelled`; direct route → `out_for_delivery`; hub route → `handover_pending`; also `issue` |
+| `handover_pending` | `at_hub`, `cancelled`, `issue` |
+| `at_hub` | `consolidated`, `issue` |
+| `consolidated` | `out_for_delivery`, `issue` |
+| `out_for_delivery` | `delivered` |
+| `issue` | `ready`, `at_hub`, `cancelled` |
+
+The seller-facing RPC further restricts these edges: sellers cannot set `delivered`, `at_hub` or `consolidated`; only the hub/admin operations can do those steps. A seller may reject only with a reason; a non-admin seller may cancel only while the package is still `pending`. A package must be `released` before seller transition.
+
+**Important implementation nuance:** the graph includes `handover_pending → issue`, but the legacy `hub_receive` path writes `issue` when any item is missing/damaged. Migration 017 hardens item-check shape and exact coverage. A later hub resolution path must explicitly map `issue → ready`, `issue → at_hub` or cancellation and preserve the original discrepancy evidence rather than overwriting it.
+
+### 10.3 Parent-order projection is derived, not an independent free-form workflow
+
+The current `private.sync_order(order_id)` loops over active seller packages and derives the parent status:
+- no active seller packages → parent cancelled (and payment status becomes refunded only if previously paid);
+- parent `paid` + all active packages accepted/preparing/ready/handover/at-hub/consolidated/out-for-delivery/delivered → parent `confirmed`;
+- parent `confirmed` + any active package in preparation/ready/handover/at-hub/consolidated → parent `preparing`;
+- parent `preparing` + all active packages ready/out-for-delivery/delivered on direct route, or consolidated/out-for-delivery/delivered on hub route → parent `ready_for_delivery`.
+
+It does not derive parent status from every conceivable partial fulfilment state. The current parent `private.deliver` marks all non-cancelled/non-rejected seller packages delivered when the parent delivery is confirmed. This is a whole-parent shipment model, not per-package POD.
+
+The target design should keep this projection backward-compatible while making parent state derivation deterministic and tested. If partial delivery or multiple consignments are introduced, define package/consignment-level delivery state first and derive parent state from all active packages; do not reuse the current all-packages-delivered helper for a partial shipment.
+
