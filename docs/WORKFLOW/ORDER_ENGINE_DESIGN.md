@@ -336,3 +336,30 @@ It does not derive parent status from every conceivable partial fulfilment state
 
 The target design should keep this projection backward-compatible while making parent state derivation deterministic and tested. If partial delivery or multiple consignments are introduced, define package/consignment-level delivery state first and derive parent state from all active packages; do not reuse the current all-packages-delivered helper for a partial shipment.
 
+
+
+## 15. Exact pricing and accounting arithmetic observed in migration 007
+
+The current source comments in migration 007 explicitly define NGN as the legacy base currency:
+- `seller_orders.subtotal`, `seller_orders.commission`, `seller_orders.earning` and `order_item_fees.commission_amount` are NGN/base-currency values.
+- `orders.total`, `orders.discount`, `orders.delivery_fee`, `order_items.unit_price` and `order_items.line_total` are buyer/order-currency major-unit values.
+
+For each cart line, the function loads `products.price` (base NGN), computes `line_base = price × qty`, and accumulates `sub_base`. It then calculates:
+- `disc = least(p_discount_base, sub_base)`;
+- `orders.total = round((sub_base - disc) × p_k + p_fee, 2)`;
+- `orders.discount = round(disc × p_k, 2)`;
+- display precision `dg = 0` for NGN/KES and `2` otherwise;
+- `order_items.unit_price = round((line_base / qty) × p_k, dg)`;
+- `order_items.line_total = round(line_base × p_k, 2)`;
+- `order_item_fees.commission_amount = round(line_base × commission_rate / 100, 2)` in NGN;
+- seller-order subtotal is the sum of the underlying `line_base` amounts in NGN; seller commission is the sum of NGN fee rows; seller earning is subtotal minus commission.
+
+Therefore:
+1. The zero-decimal NGN/KES issue affects the displayed/persisted item unit price, not the two-decimal item line total or parent total. It can make `unit_price × qty` differ from `line_total`.
+2. The delivery fee `p_fee` is added after conversion; callers must provide it in buyer/order currency. It must not be multiplied by `p_k` again.
+3. The parent discount and item line totals are buyer currency, while seller commission/earning are NGN. A naive refund formula that divides buyer-currency item totals and multiplies by NGN seller-order subtotal is a mixed-currency allocation risk.
+4. The legacy commission is calculated on undiscounted base line value; the v2 financial snapshot introduces a buyer-currency commission/payable view but must not silently rewrite the historic NGN ledger basis.
+5. The current schema does not store a currency column on each `order_item_fees` row or legacy `seller_orders` row. Their NGN meaning is a table-level contract, and all downstream readers must preserve it.
+
+The exact numeric rounding mode and database column scales must be covered by regression tests on the target schema; the formulas above describe the expressions in migration 007, not a new policy decision.
+
