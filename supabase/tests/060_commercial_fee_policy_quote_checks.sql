@@ -72,7 +72,9 @@ begin
   values
     (v_admin,'Fee CI Admin','fee-ci-admin-'||v_admin||'@example.test','admin'),
     (v_seller,'Fee CI Seller','fee-ci-seller-'||v_seller||'@example.test','merchant'),
-    (v_other,'Fee CI Other','fee-ci-other-'||v_other||'@example.test','merchant');
+    (v_other,'Fee CI Other','fee-ci-other-'||v_other||'@example.test','merchant')
+  on conflict(id) do update
+    set name=excluded.name,email=excluded.email,role=excluded.role;
 
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
   values(v_store,v_seller,'fee-ci-'||v_store,'Fee CI Store','approved','live','NG','Africa/Lagos');
