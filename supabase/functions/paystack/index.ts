@@ -297,7 +297,7 @@ Deno.serve(async (req) => {
           exponent,
           delivery_minor: deliveryMinor,
           route: delivery.route,
-          items_total_minor: Math.round((pr.total - pr.discount) * Math.pow(10, exponent)),
+          items_total_minor: Math.round((pr.total + pr.discount) * Math.pow(10, exponent)),
           discount_minor: Math.round(pr.discount * Math.pow(10, exponent)),
           total_minor: totalMinor,
           total: totalMinor / Math.pow(10, exponent),
