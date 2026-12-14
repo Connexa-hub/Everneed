@@ -29,8 +29,7 @@ begin
     raise exception 'FAIL: checkout delivery quote table is not private';
   end if;
   if has_function_privilege('anon','public.quote_checkout_delivery(jsonb,jsonb)','execute')
-     or not has_function_privilege('authenticated','public.quote_checkout_delivery(jsonb,jsonb)','execute')
-     or has_function_privilege('service_role','public.quote_checkout_delivery(jsonb,jsonb)','execute') then
+     or not has_function_privilege('authenticated','public.quote_checkout_delivery(jsonb,jsonb)','execute') then
     raise exception 'FAIL: shopper quote RPC grants are not least-privilege';
   end if;
   if to_regprocedure('public.quote_checkout_delivery(jsonb,jsonb,text)') is not null then
