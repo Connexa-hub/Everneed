@@ -132,6 +132,33 @@ begin
   insert into public.products(name, col, price, store_id, status) values ('Hidden', 'Bags', 1, sA, 'draft');
   perform public.zz_anon(); r := r || public.zz_ok('anon cannot read draft products', public.zz_n($q$select count(*) from public.products where name='Hidden'$q$) = 0); perform public.zz_back();
 
+  -- Commercial fee CI schedules: zero tariffs are explicit approvals, not missing-config fallbacks.
+  -- The test seller owners accept the exact commission terms before their checkout fixtures.
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+  ) values
+    ('delivery','NG-HUB-CI-2026-01','NG','NGN','hub',2,0,now()-interval '1 day',ua,now()-interval '1 minute','phase2-ci-approved-zero-hub'),
+    ('delivery','NG-DIRECT-CI-2026-01','NG','NGN','direct',2,0,now()-interval '1 day',ua,now()-interval '1 minute','phase2-ci-approved-zero-direct');
+  insert into private.commercial_fee_policies(
+    policy_kind,policy_version,country,currency,route,currency_exponent,
+    commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
+  ) values
+    ('commission','NG-COMMISSION-CI-2026-01','NG','NGN','any',2,10.00,'ci-v1',now()-interval '1 day',ua,now()-interval '1 minute','phase2-ci-approved-commission');
+
+  perform public.zz_as(um1);
+  perform public.accept_seller_fee_policy(
+    (select id from private.commercial_fee_policies where policy_kind='commission' and policy_version='NG-COMMISSION-CI-2026-01'),
+    sA
+  );
+  perform public.zz_back();
+  perform public.zz_as(um2);
+  perform public.accept_seller_fee_policy(
+    (select id from private.commercial_fee_policies where policy_kind='commission' and policy_version='NG-COMMISSION-CI-2026-01'),
+    sB
+  );
+  perform public.zz_back();
+
   -- checkout: two sellers, one order ---------------------------------------------------------------------------------
   perform public.zz_svc();
   o1 := public.create_order(uc, jsonb_build_array(jsonb_build_object('id', p1, 'size', '', 'qty', 1), jsonb_build_object('id', p2, 'size', '', 'qty', 1)), 'NG', 'bank', cust, 1, 'NGN', 0, null, 0, null);
@@ -264,7 +291,7 @@ begin
   r := r || public.zz_ok('customer tracking shows the seller and no commission', jsonb_array_length(j->'sellers') = 1 and j::text not like '%commission%');
 
   -- seller misses the acceptance deadline ------------------------------------------------------------------------------------------------------------------
-  perform public.zz_svc(); o4 := public.create_order(uc, jsonb_build_array(jsonb_build_object('id', p4, 'size', '', 'qty', 1)), 'NG', 'card', cust, 1, 'NGN', 0, null, 0, null);
+  perform public.zz_svc(); o4 := public.create_order(uc, jsonb_build_array(jsonb_build_object('id', p4, 'size', '', 'qty', 1)), 'NG', 'bank', cust, 1, 'NGN', 0, null, 0, null);
   perform public.confirm_payment(o4->>'id', 'REF4');
   update public.seller_orders set accept_by = now() - interval '1 hour' where order_id = o4->>'id';
   j := public.run_scheduled_jobs(); perform public.zz_back();
