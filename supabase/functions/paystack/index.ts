@@ -101,7 +101,7 @@ async function price(o: any, cur: string) {
 
   const by = new Map((rows || []).map((p: any) => [p.id, p]));
   const variantsById = new Map(variantRows.map((v: any) => [v.id, v]));
-  const lines: { col: string; base: number }[] = [];
+  const lines: { product_id: string; store_id: string; col: string; base: number }[] = [];
   let sub = 0;
   for (const i of items) {
     const p: any = by.get(i.id);
@@ -113,9 +113,26 @@ async function price(o: any, cur: string) {
     const unitPrice = effectiveUnitPrice(p, variant);
     const b = unitPrice * Number(i.qty);
     sub += b;
-    lines.push({ col: p.col, base: b });
+    lines.push({ product_id: String(p.id), store_id: String(p.store_id), col: String(p.col || ''), base: b });
   }
-  const { amount, offer } = best(lines, await offersFor(o.country, o.coupon || "", !!o.id));
+  const availableOffers = await offersFor(o.country, o.coupon || "", !!o.id);
+  const { amount, offer } = best(lines, availableOffers);
+  let sellerConsents: any[] = [];
+  if (offer) {
+    const { data: consentRows, error: consentError } = await db.rpc("get_offer_store_funding_quote_context", {
+      p_offer_id: String(offer.id),
+      p_store_ids: [...new Set(lines.map((line) => line.store_id))],
+    });
+    if (consentError) throw new Error("Seller discount consent could not be validated. Please try again.");
+    sellerConsents = Array.isArray(consentRows) ? consentRows : [];
+  }
+  const financialQuoteContext = {
+    schema_version: 1,
+    quoted_at: new Date().toISOString(),
+    offer: offer ? { id: String(offer.id), scope: String(offer.scope || ""), target: offer.target == null ? null : String(offer.target) } : null,
+    items: lines.map((line) => ({ product_id: line.product_id, store_id: line.store_id, category: line.col })),
+    seller_consents: sellerConsents,
+  };
   const { data: s } = await db.from("settings").select("data").eq("id", o.country).maybeSingle();
   const markup = cur === "NGN" ? 0 : Number(s?.data?.fxMarkup || 0);
   const fx = cur === "NGN"
@@ -129,7 +146,8 @@ async function price(o: any, cur: string) {
     total, discount: Math.round(amount * k * 100) / 100, offer, k, base: amount, fee: applied,
     pricingContext: {
       fx_rate: fx.value, fx_source: fx.source, fx_fetched_at: fx.fetchedAt,
-      markup_percent: markup, currency_exponent: 2, pricing_policy_version: "everneed-pricing-v1"
+      markup_percent: markup, currency_exponent: 2, pricing_policy_version: "everneed-pricing-v1",
+      financial_quote_context: financialQuoteContext
     }
   };
 }
