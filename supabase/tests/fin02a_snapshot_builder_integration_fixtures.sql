@@ -127,16 +127,18 @@ begin
             jsonb_build_object('product_id',v_product,'store_id',v_store,'category','collection-a'),
             jsonb_build_object('product_id',v_product_other,'store_id',v_store,'category','collection-b')),
           'seller_consents',jsonb_build_array(jsonb_build_object('store_id',v_store,'seller_funding_bps',10000,'consented_at',now(),'consented_by',v_uid)))),
-      'amounts',jsonb_build_object('gross_merchandise_minor',10000,'recorded_order_discount_minor',2000,'net_merchandise_minor',8000,'allocated_discount_minor',2000,
-        'delivery_fee_minor',0,'total_minor',8000),
-      'items',jsonb_build_array(jsonb_build_object('order_item_id',v_item,'gross_minor',10000,'net_refundable_minor',8000)));
+      'amounts',jsonb_build_object('gross_merchandise_minor',20000,'recorded_order_discount_minor',2000,'net_merchandise_minor',18000,'allocated_discount_minor',2000,
+        'delivery_fee_minor',0,'total_minor',18000),
+      'items',jsonb_build_array(
+        jsonb_build_object('order_item_id',v_item,'gross_minor',10000,'net_refundable_minor',8000),
+        jsonb_build_object('order_item_id',v_item_other,'gross_minor',10000,'net_refundable_minor',10000)));
   insert into public.orders(id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,discount,offer,delivery_fee,financial_offer_id,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash)
-  values(v_order,v_uid,'[]'::jsonb,80,'NG','card','{}'::jsonb,'awaiting_payment','awaiting_payment',
+  values(v_order,v_uid,'[]'::jsonb,180,'NG','card','{}'::jsonb,'awaiting_payment','awaiting_payment',
     (extract(epoch from now())*1000)::bigint,'NGN',20,jsonb_build_object('name','Snapshot test promotion','kind','fixed','value',20),0,v_offer,
     1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex'));
   insert into private.order_financial_quote_context(order_id,quote_context)
   values(v_order,v_v1->'pricing'->'financial_quote_context');
-  insert into public.seller_orders(id,order_id,store_id,subtotal) values(v_so,v_order,v_store,100);
+  insert into public.seller_orders(id,order_id,store_id,subtotal) values(v_so,v_order,v_store,200);
   insert into public.order_items(id,order_id,seller_order_id,product_id,store_id,name,size,unit_price,qty,line_total)
   values(v_item,v_order,v_so,v_product,v_store,'Quote-time scoped item',null,100,1,100);
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount) values(v_item,10,10);
