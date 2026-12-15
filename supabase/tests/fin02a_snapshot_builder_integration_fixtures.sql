@@ -8,6 +8,7 @@ declare
   v_uid uuid;
   v_store text := 'everneed-official';
   v_offer text := gen_random_uuid()::text;
+  v_product text := gen_random_uuid()::text;
   v_order text;
   v_item text;
   v_so text;
@@ -100,6 +101,8 @@ begin
     raise exception 'Seller-funded discount unexpectedly reserved platform campaign budget.';
   end if;
   -- Scenario C: scope, target, category and consent are frozen at quote time.
+  insert into public.products(id,name,col,price,store_id,status,stock,track_stock)
+  values(v_product,'Quote-time scoped test product','collection-a',100,v_store,'published',null,false);
   update public.offers set scope='collection',target='collection-a' where id=v_offer;
   update private.offer_store_funding_consent
      set seller_funding_bps=10000,consented_at=now(),consented_by=v_uid,revoked_at=null,revocation_reason=null
@@ -111,7 +114,7 @@ begin
       'pricing',jsonb_build_object('fx_rate',1,'fx_source','test','fx_fetched_at',now(),'markup_percent',0,'effective_rate',1,'pricing_policy_version','test-pricing-v1',
         'financial_quote_context',jsonb_build_object('schema_version',1,'quoted_at',now(),
           'offer',jsonb_build_object('id',v_offer,'scope','collection','target','collection-a'),
-          'items',jsonb_build_array(jsonb_build_object('product_id',null,'store_id',v_store,'category','collection-a')),
+          'items',jsonb_build_array(jsonb_build_object('product_id',v_product,'store_id',v_store,'category','collection-a')),
           'seller_consents',jsonb_build_array(jsonb_build_object('store_id',v_store,'seller_funding_bps',10000,'consented_at',now(),'consented_by',v_uid)))),
       'amounts',jsonb_build_object('gross_merchandise_minor',10000,'recorded_order_discount_minor',2000,'net_merchandise_minor',8000,'allocated_discount_minor',2000,
         'delivery_fee_minor',0,'total_minor',8000),
@@ -123,12 +126,13 @@ begin
   insert into private.order_financial_quote_context(order_id,quote_context)
   values(v_order,v_v1->'pricing'->'financial_quote_context');
   insert into public.seller_orders(id,order_id,store_id,subtotal) values(v_so,v_order,v_store,100);
-  insert into public.order_items(id,order_id,seller_order_id,store_id,name,size,unit_price,qty,line_total)
-  values(v_item,v_order,v_so,v_store,'Quote-time scoped item',null,100,1,100);
+  insert into public.order_items(id,order_id,seller_order_id,product_id,store_id,name,size,unit_price,qty,line_total)
+  values(v_item,v_order,v_so,v_product,v_store,'Quote-time scoped item',null,100,1,100);
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount) values(v_item,10,10);
 
   -- Mutate all three live inputs after the immutable quote is persisted.
   update public.offers set scope='all',target='changed-after-quote' where id=v_offer;
+  update public.products set col='changed-after-quote' where id=v_product;
   update private.offer_store_funding_consent set revoked_at=now(),revocation_reason='revoked after quote'
    where offer_id=v_offer and store_id=v_store;
 
