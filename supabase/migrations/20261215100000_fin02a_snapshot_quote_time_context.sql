@@ -68,6 +68,9 @@ begin
   if coalesce(auth.role(),'')<>'service_role' then
     raise exception 'Service role required.';
   end if;
+  if p_pm is distinct from 'card' then
+    raise exception 'Financial snapshot v2 is restricted to card checkout.';
+  end if;
 
   v_quote_context:=p_pricing_context->'financial_quote_context';
   if jsonb_typeof(v_quote_context) is distinct from 'object'
