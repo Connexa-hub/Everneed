@@ -35,3 +35,6 @@
 20261128060205
 20261128060320
 20261128060724
+
+# PR #145: the new quote-time context migration was corrected before merge; it has never been applied to staging or production.
+modify:20261215100000_fin02a_snapshot_quote_time_context.sql
