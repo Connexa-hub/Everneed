@@ -64,6 +64,11 @@ begin
   values(v_item,v_order_id,v_so,v_store,'FIN03 settlement fixture',null,100,1,100);
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount)
   values(v_item,10,10);
+  insert into private.order_financial_quote_context(order_id,quote_context)
+  values(v_order_id,jsonb_build_object('schema_version',1,'quoted_at',now(),
+    'offer',jsonb_build_object('id',v_offer,'scope','all','target',null),
+    'items',jsonb_build_array(jsonb_build_object('product_id',null,'store_id',v_store,'category','other')),
+    'seller_consents','[]'::jsonb));
   v_snapshot:=private.build_order_financial_snapshot_v2(v_order_id);
   if (v_snapshot->'amounts'->>'platform_funded_discount_minor')::bigint<>2000
      or (v_snapshot->'amounts'->>'seller_payable_minor')::bigint<>9000
