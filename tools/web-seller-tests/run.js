@@ -7,7 +7,7 @@ const assert=require('assert');let pass=0;const t=async(n,f)=>{try{await f();pas
  await t('plan cards show backend price/limit and nothing invented',async()=>{const p=await Plans.load();const html=Plans.html({plans:p,chosen:'',focus:''});
    assert(html.includes('Free')&&html.includes('₦3,000')&&html.includes('₦8,000')&&html.includes('₦20,000'));
    assert(html.includes('<b>5</b><span>products')&&html.includes('<b>25</b>')&&html.includes('<b>200</b>')&&html.includes('Unlimited'));
-   assert(!/verification/i.test(html),'verification wording must not appear without backend data');
+   assert(html.includes('Verification included')&&html.includes('Verification optional'),'verification wording must match backend catalogue fields');
    assert(html.includes('2 points lower commission')&&html.includes('4 points lower commission'));
    assert(!html.includes('Up to 25 products'),'limit line is not repeated in the feature list');
    assert(html.includes('aria-roledescription="carousel"')&&html.includes('Previous plan')&&html.includes('aria-live="polite"'))});
