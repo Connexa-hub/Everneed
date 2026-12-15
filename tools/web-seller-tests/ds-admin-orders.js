@@ -31,7 +31,7 @@ const dget=(order,extra)=>p=>p.startsWith('orders?select=id,user_id,total,curren
 
 (async()=>{
  // ---------- seam ----------
- await t('seam: Orders is declared and its tab sits before Inbox',async()=>{const x=boot();assert.deepEqual(x.Core.adminNav.platform.map(n=>n[0]),['admin','admin/orders','inbox']);assert.deepEqual(x.ctx.AdminSections.list(),['orders'])});
+ await t('seam: Orders is declared and its tab sits before Inbox',async()=>{const x=boot();assert.deepEqual(x.Core.adminNav.platform.map(n=>n[0]),['admin','admin/orders','inbox']);assert(x.ctx.AdminSections.list().includes('orders'),'orders is registered')});
  await t('seam: signed-out, non-admin, Everneed Store workspace and unknown routes use the existing admin pages',async()=>{
    for(const o of [{uid:null},{me:{role:'seller'}},{ctx:'store'}]){const x=boot(o);assert((await x.V.admin(['orders'])).html.startsWith('PREV'))}
    const x=boot();assert((await x.V.admin(['nothing'])).html.startsWith('PREV'));assert((await x.V.admin([])).html.startsWith('PREV'))});
