@@ -59,6 +59,7 @@ begin
   values(v_item,v_order,v_so,v_store,'Test allocation item',null,100,1,100);
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount) values(v_item,10,10);
 
+  perform set_config('app.fin02a_debug','on',true);
   v_snapshot := private.build_order_financial_snapshot_v2(v_order);
   if (v_snapshot->'amounts'->>'platform_funded_discount_minor')::bigint<>2000
      or (v_snapshot->'amounts'->>'seller_funded_discount_minor')::bigint<>0

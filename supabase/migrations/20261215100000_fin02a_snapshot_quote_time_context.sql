@@ -311,6 +311,9 @@ begin
     'store_allocations',v_store_allocations,
     'budget_reservation_ids',to_jsonb(v_reservations)
   );
+  if current_setting('app.fin02a_debug',true)='on' then
+    raise notice 'FIN02A DEBUG amounts=% items=%',v_payload->'amounts',v_payload->'items';
+  end if;
   perform public.persist_order_financial_snapshot_v2(p_order_id,v_payload,v_reservations);
   return v_payload;
 end
