@@ -38,9 +38,9 @@ const sget=(extra)=>p=>p.startsWith('stores?select=id,name')?STORES:extra(p);
 const go=(x,p)=>x.V.admin(['finance'].concat(p||[]));
 
 (async()=>{
- await t('seam: finance is declared in SECTIONS without a tab, and orders keeps its tab',async()=>{const x=boot();
+ await t('seam: finance is declared in SECTIONS and sits in the More sheet with Orders, Hub and Disputes',async()=>{const x=boot();
    assert(x.ctx.AdminSections.list().includes('finance')&&x.ctx.AdminSections.list().includes('orders'));
-   assert.deepEqual(x.Core.adminNav.platform.map(n=>n[0]),['admin','admin/orders','inbox'],'no Finance tab (nav:false)')});
+   assert.deepEqual(x.Core.adminNav.platform.map(n=>n[0]),['admin','admin/orders','admin/hub','admin/disputes','admin/finance','inbox'],'Finance is a More entry before Inbox')});
  await t('seam: signed-out, non-admin and Everneed Store workspace use the existing admin pages',async()=>{
    for(const o of [{uid:null},{me:{role:'seller'}},{ctx:'store'}]){const x=boot(o);assert((await go(x)).html.startsWith('PREV'))}});
  await t('seam: the page file loads once, on first visit; an unknown sub-page redirects to the Balances tab',async()=>{

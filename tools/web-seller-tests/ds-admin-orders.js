@@ -37,7 +37,7 @@ const dget=(order,extra)=>p=>p.startsWith('orders?select=id,user_id,total,curren
    const x=boot();assert((await x.V.admin(['nothing'])).html.startsWith('PREV'));assert((await x.V.admin([])).html.startsWith('PREV'))});
  await t('seam: routes owned by admin.js or ds-admin.js and bad keys cannot be registered',async()=>{const x=boot(),R=x.ctx.AdminSections.register;
    for(const k of ['sellers','review','store','waitlist','Bad Key','','9x'])assert.strictEqual(R({key:k,render:()=>1}),false,k);
-   assert.strictEqual(R({key:'hub-board',render:()=>({layout:'admin',html:'HUB'}),nav:false}),true);assert.equal((await x.V.admin(['hub-board'])).html,'HUB');assert.equal(x.Core.adminNav.platform.length,5)});
+   assert.strictEqual(R({key:'hub-board',render:()=>({layout:'admin',html:'HUB'}),nav:false}),true);assert.equal((await x.V.admin(['hub-board'])).html,'HUB');assert.equal(x.Core.adminNav.platform.length,6)});
  await t('seam: the page file loads once, on first visit',async()=>{const x=boot({get:()=>[]});assert.equal(x.loads.length,0);await x.V.admin(['orders']);await x.V.admin(['orders']);assert.deepEqual(x.loads,['/assets/js/ds-admin-orders.js'])});
  await t('seam: a file that will not load shows Try again for that section, not another page',async()=>{const x=boot({loadFail:true});const r=await x.V.admin(['orders']);
    assert.equal(r.active,'admin/orders');assert(r.html.includes('This page could not load')&&r.html.includes('ds-sec-reload')&&!r.html.startsWith('PREV'));x.A['ds-sec-reload']();assert(x.calls.includes('EVENT hashchange'))});
