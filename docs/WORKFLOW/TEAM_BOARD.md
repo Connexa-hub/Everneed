@@ -125,5 +125,9 @@ Authorise the exact staging operations (B1/B1.5, V1, fixtures, #112 execution) w
 Every accountable owner updates this board and the affected canonical docs at each transition (claim, checkpoint, review, CI result, blocker, handoff, merge, staging verification). Handoffs state exact head and base SHA, files, tests actually run, exact-head CI, formal review state with reviewer and reviewed SHA, unresolved threads, staging and production actions (or none), blocker, next owner and next action. A formal `CHANGES_REQUESTED` review stays until a fresh review on the corrected exact head clears it.
 
 
-## Commercial fee policy workstream — 15 Dec 2026
-**Codex 2 — active parallel assignment (14 Dec 2026):** server-side commission and delivery calculation, target 22 Dec. Implementation branch `codex2/server-side-commercial-quotes-20261214`, open PR #154 (ready for independent review; current exact head is recorded on the PR). The policy foundation adds owner-approved versioned fee policies, seller acceptance evidence, route-specific delivery quote resolution, minor-unit commission arithmetic, fail-closed missing/overlap/revocation handling, and CI test 060. Route-aware `create_order`/Paystack integration and immutable quote capture are implemented separately in stacked PR #156. No rates seeded; no staging/production writes.
+## Commercial fee policy foundation — 15 Dec 2026
+
+- PR #154 is synchronized to current web-portal base 0cc0a458348f504bbfa822b0b32ce1212c9f6831; server-side commercial fee policy foundation and test 060 are included.
+- Owner-approved commission and route tariffs remain unseeded. Missing/unapproved policy fails closed; zero means an explicit approved zero policy, never a default free fee.
+- PR #156 contains the stacked Paystack order/quote integration and remains gated on shopper quote UI, Codex 1 review and owner-approved tariffs.
+- No staging/production migration application, policy seeding or shopper-facing deployment.
