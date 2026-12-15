@@ -38,6 +38,15 @@ for (const m of html.matchAll(/<script[^>]+src="([^"]+)"/g)) {
   }
 }
 
+// 3b. Public pricing must use the allow-listed anonymous RPC, never direct anon table reads.
+const publicPlansSource = readFileSync('web/assets/js/plans.js', 'utf8');
+const publicPlansLoader = publicPlansSource.slice(publicPlansSource.indexOf('Plans.load=function(){'), publicPlansSource.indexOf('Plans.price=function'));
+if (/Supa\.get\(["']store_plans/.test(publicPlansLoader)) fail('public pricing must not query public.store_plans directly as anon');
+if (!/Supa\.rpc\(["']seller_plan_catalog/.test(publicPlansLoader)) fail('public pricing must load plans through seller_plan_catalog RPC');
+for (const required of ['x.plan_id', 'x.billing_period', 'active_products_unlimited', 'daily_new_product_limit']) {
+  if (!publicPlansLoader.includes(required)) fail('public plan catalogue mapping is missing ' + required);
+}
+
 // 4. Edge functions must exist and not be empty.
 for (const fn of readdirSync('supabase/functions')) {
   const p = join('supabase/functions', fn, 'index.ts');
