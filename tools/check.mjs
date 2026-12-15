@@ -43,8 +43,11 @@ const publicPlansSource = readFileSync('web/assets/js/plans.js', 'utf8');
 const publicPlansLoader = publicPlansSource.slice(publicPlansSource.indexOf('Plans.load=function(){'), publicPlansSource.indexOf('Plans.price=function'));
 if (/Supa\.get\(["']store_plans/.test(publicPlansLoader)) fail('public pricing must not query public.store_plans directly as anon');
 if (!/Supa\.rpc\(["']seller_plan_catalog/.test(publicPlansLoader)) fail('public pricing must load plans through seller_plan_catalog RPC');
-for (const required of ['x.plan_id', 'x.billing_period', 'active_products_unlimited', 'daily_new_product_limit']) {
+for (const required of ['x.plan_id', 'x.billing_period', 'ent:x']) {
   if (!publicPlansLoader.includes(required)) fail('public plan catalogue mapping is missing ' + required);
+}
+for (const required of ['active_products_unlimited', 'daily_new_product_limit']) {
+  if (!publicPlansSource.includes(required)) fail('public plan cards are missing entitlement field ' + required);
 }
 
 // 4. Edge functions must exist and not be empty.
