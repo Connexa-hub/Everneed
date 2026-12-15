@@ -9,11 +9,15 @@
   var LIMIT_LINE=/^(up to \d+ (active )?products?|unlimited products)$/i;
 
   Plans.load=function(){
-    return Supa.get("store_plans?select=id,name,price,period,product_limit,commission_discount,features&active=eq.true&order=price.asc").then(function(rows){
-      return Supa.rpc("seller_plan_catalog",{}).then(function(r){return r&&r.data!==undefined?r.data:r},function(){return null}).then(function(cat){
-        var by={};(Array.isArray(cat)?cat:[]).forEach(function(x){by[x.plan_id||x.id]=x});
-        return(rows||[]).map(function(p){return Object.assign({},p,{ent:by[p.id]||null})});
-      });
+    return Supa.rpc("seller_plan_catalog",{}).then(function(r){
+      var rows=r&&r.data!==undefined?r.data:r;
+      if(!Array.isArray(rows))throw new Error("The public plan catalogue is unavailable.");
+      return rows.map(function(x){return Object.assign({},x,{
+        id:x.plan_id,
+        period:x.billing_period,
+        product_limit:x.active_product_limit,
+        ent:x
+      })});
     });
   };
   Plans.price=function(p){return Number(p.price)>0?C.money(p.price):"Free"};
