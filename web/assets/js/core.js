@@ -110,6 +110,6 @@ window.Core=(function(){
   A.menu=function(){document.body.classList.toggle("dr")};
   /* popstate (back and forward) and hashchange (old code, and the "re-render this page" event some screens dispatch) can both fire for one action, so they are merged. */
   function soon(){clearTimeout(rt);rt=setTimeout(route,16)}
-  return{V:V,A:A,F:F,esc:esc,$:$,money:money,when:when,ago:ago,toast:toast,ask:ask,empty:empty,appearance:appearance,me:function(){return me},reset:function(){me=null},go:go,path:curPath,
+  return{V:V,A:A,fixLinks:fixLinks,F:F,esc:esc,$:$,money:money,when:when,ago:ago,toast:toast,ask:ask,empty:empty,appearance:appearance,me:function(){return me},reset:function(){me=null},go:go,path:curPath,
     start:function(){addEventListener("hashchange",soon);addEventListener("popstate",soon);route()}};
 })();

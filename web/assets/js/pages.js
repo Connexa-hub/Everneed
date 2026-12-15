@@ -24,15 +24,23 @@
       +ticks([["shield","Delivery codes stay private","Four-digit codes are hidden the moment someone types them."],["alert","Off-app payments flagged","Both sides are warned and Everneed is told."],["users","Everneed steps in automatically","Refund, fraud and abuse topics bring in a person."],["box","Instant order answers","Where is my order? Answered from live order status."]])+"</div>"+demo()+"</div></div></section>"
       +band("Ready to sell?","Create your seller account and start your application today.",'<a class="btn" href="#/login/new">Open your store'+ic("arrow",18,2)+"</a>"),"sell","Sell")};
   /* ---------- Pricing ---------- */
-  V.pricing=function(){var failed=false;return Promise.all([Supa.get("store_plans?select=*&active=eq.true&order=price.asc").catch(function(){failed=true;return[]}),Supa.rpcAnon("support_sla_public").catch(function(){return{}})]).then(function(a){
-    var P=a[0]||[],sla=a[1]||{},mid=-1;P.forEach(function(p,i){if(String(p.name).toLowerCase()==="growth")mid=i});if(mid<0&&P.length===3)mid=1;
-    var cards=P.length?P.map(function(p,i){var k=String(p.name).toLowerCase(),f=Array.isArray(p.features)?p.features:[],m=fmt(sla[k]);
-      return'<div class="card plan rv'+(i===mid?" pop":"")+'">'+(i===mid?'<span class="tagp">Most popular</span>':"")+"<h3>"+esc(p.name)+'</h3><div class="amt">'+C.money(p.price)+" <small>/ "+esc(p.period==="monthly"?"month":p.period||"month")+"</small></div>"
+  function planCards(P,sla,failed){
+    var mid=-1;P.forEach(function(p,i){if(String(p.name).toLowerCase()==="growth")mid=i});if(mid<0&&P.length===3)mid=1;
+    return P.length?P.map(function(p,i){var k=String(p.name).toLowerCase(),f=Array.isArray(p.features)?p.features:[],m=fmt(sla[k]);
+      return'<div class="card plan'+(i===mid?" pop":"")+'">'+(i===mid?'<span class="tagp">Most popular</span>':"")+"<h3>"+esc(p.name)+'</h3><div class="amt">'+C.money(p.price)+" <small>/ "+esc(p.period==="monthly"?"month":p.period||"month")+"</small></div>"
         +'<ul>'+f.map(function(x){return"<li>"+ic("check",18)+esc(x)+"</li>"}).join("")+(m?"<li>"+ic("check",18)+"Support replies within "+m+"</li>":"")+"<li>"+ic("check",18)+"Everneed Shield on every chat</li></ul>"+(m?'<div class="sla">'+ic("clock",18)+"Reply target: "+m+"</div>":"")+'<a class="btn'+(i===mid?"":" o")+'" href="#/login/new">Open your store</a></div>'}).join("")
-      :(failed?'<div class="empty" style="grid-column:1/-1" role="alert"><b>We could not load the plans</b><p>Check your connection and try again.</p><button type="button" class="btn o" onclick="location.reload()">Try again</button></div>'
-        :'<div class="empty" style="grid-column:1/-1"><b>Plans are being finalised</b><p>Join early access and we will tell you first.</p></div>');
-    return pub(hero("Plans","Simple plans for every seller.","A monthly store plan plus commission on each sale. Higher plans lower your commission and get faster support.")+'<section class="sx" style="padding-top:0"><div class="w"><div class="plans" style="margin-top:-24px;position:relative">'+cards+'</div><div class="note rv" style="margin-top:32px"><span>'+ic("info",20)+' <b>Prices are in Naira.</b>Plans are set by the Everneed team and update here automatically. Commission applies only when you sell.</span></div></div></section>'
-      +band("Not sure which plan?","Ask us. A real person will help you choose.",'<button class="btn" data-act="chat">'+ic("chat",18)+"Chat with us</button>"),"pricing","Plans")})};
+      :(failed?'<div class="empty" style="grid-column:1/-1" role="alert"><b>We could not load the plans</b><p>Check your connection and try again.</p><button type="button" class="btn o" data-act="plansretry">Try again</button></div>'
+        :'<div class="empty" style="grid-column:1/-1"><b>Plans are being finalised</b><p>Join early access and we will tell you first.</p></div>')}
+  /* The page draws at once with a placeholder; plans fill in when the read answers, so a slow network never leaves a blank screen. */
+  function loadPlans(){var box=document.getElementById("plans-grid");if(!box)return;var failed=false;
+    box.setAttribute("aria-busy","true");
+    Promise.all([Supa.get("store_plans?select=*&active=eq.true&order=price.asc").catch(function(){failed=true;return[]}),Supa.rpcAnon("support_sla_public").catch(function(){return{}})]).then(function(a){
+      var g=document.getElementById("plans-grid");if(!g)return;g.innerHTML=planCards(a[0]||[],a[1]||{},failed);g.removeAttribute("aria-busy");C.fixLinks(g)})}
+  A.plansretry=function(){var g=document.getElementById("plans-grid");if(g)g.innerHTML=SK;loadPlans()};
+  var SK='<div class="card plan" aria-hidden="true" style="min-height:240px;opacity:.6"></div><div class="card plan" aria-hidden="true" style="min-height:240px;opacity:.6"></div><div class="card plan" aria-hidden="true" style="min-height:240px;opacity:.6"></div>';
+  V.pricing=function(){
+    return pub(hero("Plans","Simple plans for every seller.","A monthly store plan plus commission on each sale. Higher plans lower your commission and get faster support.")+'<section class="sx" style="padding-top:0"><div class="w"><div class="plans" id="plans-grid" role="region" aria-label="Plans" style="margin-top:-24px;position:relative">'+SK+'</div><div class="note rv" style="margin-top:32px"><span>'+ic("info",20)+' <b>Prices are in Naira.</b>Plans are set by the Everneed team and update here automatically. Commission applies only when you sell.</span></div></div></section>'
+      +band("Not sure which plan?","Ask us. A real person will help you choose.",'<button class="btn" data-act="chat">'+ic("chat",18)+"Chat with us</button>"),"pricing","Plans",loadPlans)};
   /* ---------- Legal pages: placeholder identity until the owner supplies the registered details ---------- */
   var PH={name:"[Registered company name: to be supplied by the owner]",reg:"[CAC registration number: to be supplied by the owner]",addr:"[Registered office address: to be supplied by the owner]",mail:"[Support email: to be supplied by the owner]",phone:"[Support phone: to be supplied by the owner]"};
   function legal(key,title,lead,secs){
