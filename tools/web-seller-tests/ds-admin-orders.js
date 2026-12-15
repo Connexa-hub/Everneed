@@ -31,7 +31,7 @@ const dget=(order,extra)=>p=>p.startsWith('orders?select=id,user_id,total,curren
 
 (async()=>{
  // ---------- seam ----------
- await t('seam: Orders, Hub and Disputes are declared, flagged for the More sheet, and sit before Inbox',async()=>{const x=boot();assert.deepEqual(x.Core.adminNav.platform.map(n=>n[0]),['admin','admin/orders','admin/hub','admin/disputes','inbox']);assert.deepEqual(x.ctx.AdminSections.list(),['orders','hub','disputes']);assert.deepEqual(x.Core.adminNav.platform.map(n=>n[5]||0),[0,1,1,1,0])});
+ await t('seam: Orders, Hub, Disputes and Finance are declared, flagged for the More sheet, and sit before Inbox',async()=>{const x=boot();assert.deepEqual(x.Core.adminNav.platform.map(n=>n[0]),['admin','admin/orders','admin/hub','admin/disputes','admin/finance','inbox']);assert.deepEqual(x.ctx.AdminSections.list(),['orders','hub','disputes','finance']);assert.deepEqual(x.Core.adminNav.platform.map(n=>n[5]||0),[0,1,1,1,1,0])});
  await t('seam: signed-out, non-admin, Everneed Store workspace and unknown routes use the existing admin pages',async()=>{
    for(const o of [{uid:null},{me:{role:'seller'}},{ctx:'store'}]){const x=boot(o);assert((await x.V.admin(['orders'])).html.startsWith('PREV'))}
    const x=boot();assert((await x.V.admin(['nothing'])).html.startsWith('PREV'));assert((await x.V.admin([])).html.startsWith('PREV'))});
