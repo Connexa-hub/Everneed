@@ -13,7 +13,7 @@ const ENTS=[{plan_id:'plan-free',active_product_limit:5,active_products_unlimite
 {plan_id:'plan-pro',active_product_limit:null,active_products_unlimited:true,daily_new_product_limit:null,daily_new_products_unlimited:true,verification_included:true,verification_required_to_activate:true}];
 const PLAN_CATALOG=PLANS.map(p=>{const e=ENTS.find(x=>x.plan_id===p.id)||{};return{
   plan_id:p.id,name:p.name,price:p.price,billing_period:p.period,
-  active_product_limit:e.active_product_limit,active_products_unlimited:e.active_products_unlimited,
+  active_product_limit:p.product_limit,active_products_unlimited:e.active_products_unlimited,
   daily_new_product_limit:e.daily_new_product_limit,daily_new_products_unlimited:e.daily_new_products_unlimited,
   commission_discount:p.commission_discount,features:p.features,
   verification_included:e.verification_included,verification_required_to_activate:e.verification_required_to_activate
