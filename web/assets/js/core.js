@@ -39,7 +39,7 @@ window.Core=(function(){
     return'<header class="top"><div class="w nav">'+logo()+'<nav aria-label="Main">'+nav+'</nav><span class="sp"></span>'+(me&&window.AX?AX.bell():"")+acct
       +'<button class="ib menu-b" data-act="menu" aria-label="Menu">'+ic("menu",20,1.8)+'</button></div><div class="drawer">'+dr+"</div></header><main>"+inner+'</main>'
       +'<footer class="foot"><div class="w"><div class="fg"><div>'+logo()+'<p class="m" style="margin-top:12px;max-width:30ch">One marketplace for shoppers and independent sellers. Shopping happens in the Everneed app.</p></div>'
-      +'<div><h4>Explore</h4><a href="/shop">Shop in the app</a><a href="/how-it-works">How it works</a><a href="/sell">For sellers</a><a href="/pricing">Plans</a></div><div><h4>Company</h4><a href="/about">About</a><a href="/help">Help</a><a href="/early-access">Early access</a></div><div><h4>Account</h4>'+acctCol+'</div></div><div class="cp sm">© 2026 Everneed</div></div></footer>'}
+      +'<div><h4>Explore</h4><a href="/shop">Shop in the app</a><a href="/how-it-works">How it works</a><a href="/sell">For sellers</a><a href="/pricing">Plans</a></div><div><h4>Company</h4><a href="/about">About</a><a href="/help">Help</a><a href="/early-access">Early access</a><a href="/terms">Terms of use</a><a href="/privacy">Privacy policy</a></div><div><h4>Account</h4>'+acctCol+'</div></div><div class="cp sm">© 2026 Everneed</div></div></footer>'}
   /* Pages written before sign-in state was known still contain fixed "Create account" buttons. For a signed-in person they are rewritten here to lead somewhere useful, so no page can ever invite an existing member to create an account. */
   function adapt(root){
     if(!signedIn()||!root)return;

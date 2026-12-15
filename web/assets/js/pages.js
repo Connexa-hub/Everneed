@@ -24,14 +24,32 @@
       +ticks([["shield","Delivery codes stay private","Four-digit codes are hidden the moment someone types them."],["alert","Off-app payments flagged","Both sides are warned and Everneed is told."],["users","Everneed steps in automatically","Refund, fraud and abuse topics bring in a person."],["box","Instant order answers","Where is my order? Answered from live order status."]])+"</div>"+demo()+"</div></div></section>"
       +band("Ready to sell?","Create your seller account and start your application today.",'<a class="btn" href="#/login/new">Open your store'+ic("arrow",18,2)+"</a>"),"sell","Sell")};
   /* ---------- Pricing ---------- */
-  V.pricing=function(){return Promise.all([Supa.get("store_plans?select=*&active=eq.true&order=price.asc").catch(function(){return[]}),Supa.rpcAnon("support_sla_public").catch(function(){return{}})]).then(function(a){
-    var P=a[0]||[],sla=a[1]||{},mid=P.length===3?1:-1;
+  V.pricing=function(){var failed=false;return Promise.all([Supa.get("store_plans?select=*&active=eq.true&order=price.asc").catch(function(){failed=true;return[]}),Supa.rpcAnon("support_sla_public").catch(function(){return{}})]).then(function(a){
+    var P=a[0]||[],sla=a[1]||{},mid=-1;P.forEach(function(p,i){if(String(p.name).toLowerCase()==="growth")mid=i});if(mid<0&&P.length===3)mid=1;
     var cards=P.length?P.map(function(p,i){var k=String(p.name).toLowerCase(),f=Array.isArray(p.features)?p.features:[],m=fmt(sla[k]);
       return'<div class="card plan rv'+(i===mid?" pop":"")+'">'+(i===mid?'<span class="tagp">Most popular</span>':"")+"<h3>"+esc(p.name)+'</h3><div class="amt">'+C.money(p.price)+" <small>/ "+esc(p.period==="monthly"?"month":p.period||"month")+"</small></div>"
         +'<ul>'+f.map(function(x){return"<li>"+ic("check",18)+esc(x)+"</li>"}).join("")+(m?"<li>"+ic("check",18)+"Support replies within "+m+"</li>":"")+"<li>"+ic("check",18)+"Everneed Shield on every chat</li></ul>"+(m?'<div class="sla">'+ic("clock",18)+"Reply target: "+m+"</div>":"")+'<a class="btn'+(i===mid?"":" o")+'" href="#/login/new">Open your store</a></div>'}).join("")
-      :'<div class="empty" style="grid-column:1/-1"><b>Plans are being finalised</b><p>Join early access and we will tell you first.</p></div>';
+      :(failed?'<div class="empty" style="grid-column:1/-1" role="alert"><b>We could not load the plans</b><p>Check your connection and try again.</p><button type="button" class="btn o" onclick="location.reload()">Try again</button></div>'
+        :'<div class="empty" style="grid-column:1/-1"><b>Plans are being finalised</b><p>Join early access and we will tell you first.</p></div>');
     return pub(hero("Plans","Simple plans for every seller.","A monthly store plan plus commission on each sale. Higher plans lower your commission and get faster support.")+'<section class="sx" style="padding-top:0"><div class="w"><div class="plans" style="margin-top:-24px;position:relative">'+cards+'</div><div class="note rv" style="margin-top:32px"><span>'+ic("info",20)+' <b>Prices are in Naira.</b>Plans are set by the Everneed team and update here automatically. Commission applies only when you sell.</span></div></div></section>'
       +band("Not sure which plan?","Ask us. A real person will help you choose.",'<button class="btn" data-act="chat">'+ic("chat",18)+"Chat with us</button>"),"pricing","Plans")})};
+  /* ---------- Legal pages: placeholder identity until the owner supplies the registered details ---------- */
+  var PH={name:"[Registered company name: to be supplied by the owner]",reg:"[CAC registration number: to be supplied by the owner]",addr:"[Registered office address: to be supplied by the owner]",mail:"[Support email: to be supplied by the owner]",phone:"[Support phone: to be supplied by the owner]"};
+  function legal(key,title,lead,secs){
+    var body=secs.map(function(x){return"<h2 style=\"margin:28px 0 8px;font-size:1.25rem;font-weight:600\">"+esc(x[0])+"</h2><p>"+esc(x[1])+"</p>"}).join("");
+    var who="<h2 style=\"margin:28px 0 8px;font-size:1.25rem;font-weight:600\">Who we are</h2><p>Everneed is operated by "+esc(PH.name)+", "+esc(PH.reg)+". Registered office: "+esc(PH.addr)+". Contact: "+esc(PH.mail)+", "+esc(PH.phone)+".</p>";
+    return pub(hero("Legal",title,lead)+'<section class="sx" style="padding-top:24px"><div class="w" style="max-width:760px"><div class="note" role="note"><span>'+ic("info",20)+' <b>Draft for staging.</b>The bracketed details are placeholders. This text has not been reviewed by a lawyer and is not final until the owner supplies the company details and approves it.</span></div>'+who+body+'<p class="m" style="margin-top:32px">Last updated: draft, not yet in force.</p></div></section>',key,title)}
+  V.terms=function(){return legal("terms","Terms of use","The rules for using Everneed as a shopper or a seller.",[
+    ["Using Everneed","Everneed is a marketplace where independent sellers list products and shoppers order them in the Everneed app. You must give accurate details and keep your sign-in secure."],
+    ["Orders and payment","Payments are taken through our payment provider. An order is confirmed only after payment succeeds. Delivery charges, where they apply, are shown before you pay."],
+    ["Sellers","Sellers are responsible for their listings, stock, prices and fulfilment. Plan fees and commission are shown on the Plans page and on your seller account."],
+    ["Refunds and disputes","If something goes wrong with an order, you can raise a dispute in the app. [Refund and dispute rules: to be confirmed by the owner.]"],
+    ["Changes","We may update these terms. [Notice period and governing law: to be confirmed by the owner.]"]])};
+  V.privacy=function(){return legal("privacy","Privacy policy","What we collect, why we collect it and the choices you have.",[
+    ["What we collect","Account details you give us, such as your name and sign-in email, your orders, delivery addresses and chat messages with sellers and support."],
+    ["How we use it","To run your account, process orders and payments, deliver your purchases, keep chats safe and give support."],
+    ["Who we share it with","Sellers see what they need to fulfil an order. Our payment and hosting providers process data for us. [Full list of providers: to be confirmed by the owner.]"],
+    ["Your choices","You can ask to see, correct or delete your data. [Contact route and retention periods: to be confirmed by the owner.]"]])};
   /* ---------- Support center ---------- */
   var CATI={"Getting started":"home","Selling":"store","Delivery and orders":"truck","Payouts and plans":"cash","Safety":"shield","Account":"me"};
   function arts(cat,q){var l=q?KBSearch(q,12):KB.filter(function(a){return!cat||a[0]===cat});return l.length?l.map(function(a){return"<details><summary>"+esc(a[1])+"</summary><p>"+esc(a[2])+"</p></details>"}).join(""):'<div class="empty"><b>No articles found</b><p>Start a chat and a person will help.</p></div>'}
