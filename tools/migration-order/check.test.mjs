@@ -59,6 +59,22 @@ test("against a base: a deleted or renamed migration is reported (this replaces 
   has(check({ head: [...OK.filter((f) => f !== "20261129070000_h.sql"), "20261129070000_renamed.sql"], base: OK }), /Existing migration 20261129070000_h\.sql is missing/);
 });
 
+test("a byte-identical migration restamp is allowed only with an explicit mapping", () => {
+  const oldFile = "20261129090000_old_cx04.sql";
+  const newFile = "20261129150000_new_cx04.sql";
+  const base = [...OK, oldFile];
+  const head = [...OK, newFile];
+  const baseBlobs = new Map(OK.map((f, i) => [f, String(i + 1).padStart(40, "a")]));
+  baseBlobs.set(oldFile, "f".repeat(40));
+  const headBlobs = new Map(OK.map((f, i) => [f, String(i + 1).padStart(40, "a")]));
+  headBlobs.set(newFile, "f".repeat(40));
+  assert.deepEqual(check({ head, base, exceptions: [`restamp:${oldFile}=${newFile}`], headBlobs, baseBlobs }), []);
+  has(check({ head, base, headBlobs, baseBlobs }), /Existing migration .* is missing/);
+  const changed = new Map(headBlobs);
+  changed.set(newFile, "e".repeat(40));
+  has(check({ head, base, exceptions: [`restamp:${oldFile}=${newFile}`], headBlobs: changed, baseBlobs }), /must preserve the exact Git blob/);
+});
+
 test("against a base: a new version that sorts before the latest existing one needs re-stamping", () => {
   const r = check({ head: [...OK, "20261117000000_inserted.sql"], base: OK });
   has(r, /sorts before the latest existing migration 20261129070000/);
