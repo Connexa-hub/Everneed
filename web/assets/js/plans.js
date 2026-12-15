@@ -1,7 +1,6 @@
-/* Plan carousel. Plans, prices and limits come from the backend, never from this file.
-   store_plans (public read) gives price, period, product limit, commission benefit and feature text.
-   If the backend also offers a seller-readable catalogue (rpc seller_plan_catalog, same fields as seller_plan_entitlements),
-   daily quota and verification inclusion are shown too. Nothing is guessed when it is absent.
+/* Plan carousel. The public catalogue RPC is the only anonymous plan read.
+   The underlying store_plans and seller_plan_entitlements tables remain protected.
+   The RPC returns an allow-listed set of active, seller-safe plan and entitlement fields.
    Depth is plain CSS transforms driven by scroll position; it is switched off for reduced motion and the cards stay readable. */
 (function(){
   var C=Core,esc=C.esc,Plans={};
@@ -9,11 +8,15 @@
   var LIMIT_LINE=/^(up to \d+ (active )?products?|unlimited products)$/i;
 
   Plans.load=function(){
-    return Supa.get("store_plans?select=id,name,price,period,product_limit,commission_discount,features&active=eq.true&order=price.asc").then(function(rows){
-      return Supa.rpc("seller_plan_catalog",{}).then(function(r){return r&&r.data!==undefined?r.data:r},function(){return null}).then(function(cat){
-        var by={};(Array.isArray(cat)?cat:[]).forEach(function(x){by[x.plan_id||x.id]=x});
-        return(rows||[]).map(function(p){return Object.assign({},p,{ent:by[p.id]||null})});
-      });
+    return Supa.rpc("seller_plan_catalog",{}).then(function(r){
+      var rows=r&&r.data!==undefined?r.data:r;
+      if(!Array.isArray(rows))throw new Error("The public plan catalogue is unavailable.");
+      return rows.map(function(x){return Object.assign({},x,{
+        id:x.plan_id,
+        period:x.billing_period,
+        product_limit:x.active_product_limit,
+        ent:x
+      })});
     });
   };
   Plans.price=function(p){return Number(p.price)>0?C.money(p.price):"Free"};
