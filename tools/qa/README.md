@@ -33,3 +33,10 @@ Do not raise `budget.json` first. Code used by one screen belongs behind `ds-laz
 
 ## Not covered yet
 The root shopper app (`index.html` at the repo root), staging E2E (WEB-Q02, needs test accounts), real-device checks (APP-10).
+
+## Blank-input E2E (`blank-input.mjs`)
+Opens every reachable form in Chromium at 360 px, then submits it **empty** and then **whitespace only**, for each submit-like button, with every Supabase call stubbed and recorded. Fails (exit 1) when a blank submit sends a write, an auth request (`/auth/v1/token`, `/signup`, `/otp`, `/user`) or a function call; on an uncaught page error; on a blank screen; or on any request to the production ref. A blank submit that gives no visible feedback (no message, no invalid field, no scroll, no disabled button) is listed as SILENT and fails only with `--strict`. Multi-step flows (sign-in, create account) are walked step by step with plausible values and each step is tested blank. Screenshots of every silent or failing attempt land in `tools/qa/out/`.
+```
+node tools/qa/blank-input.mjs --site web [--only sign-in,create-account] [--strict] [--list]
+```
+Not covered: the shopper app screens in the Android app (root `js/`, e.g. checkout address, profile, recovery code step), and any seller or admin form that only appears with real data. Needs a staging run for those.

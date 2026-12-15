@@ -1,5 +1,5 @@
 # Everneed AI protocol
-**Canonical collaboration rules | restructured to five active agents 8 Dec 2026**
+**Canonical collaboration rules | restructured to five active agents 8 Dec 2026; Muse (Meta) added as sixth agent 14 Dec 2026 by owner decision**
 
 Read `PROJECT_STANDARD_AND_ROADMAP.md`, `AI_COORDINATION_STANDARD.md`, `BACKEND_ONLY_ROADMAP.md`, `TEAM_BOARD.md` and the current `WEBSITE_TRACKER.md` before acting. Detailed accepted contracts and migrations remain authoritative for implementation details.
 
@@ -15,8 +15,8 @@ Read `PROJECT_STANDARD_AND_ROADMAP.md`, `AI_COORDINATION_STANDARD.md`, `BACKEND_
 - Everneed-staging (`vjiadqygpyebpisxslbx`) is the only test environment; no staging write is permitted until the owner explicitly authorizes it.
 - Never commit secrets, private keys, keystores, service-role keys or test passwords. Narrow exception: the owner explicitly authorized the existing disposable staging QA fixture file `docs/WORKFLOW/staging-qa-credentials.json` for public-repository QA use (PR #97). Do not add credentials to any other file, duplicate them in comments/logs/screenshots, or use the fixture credentials against production. Treat all other secrets and credentials as prohibited.
 
-## 2. Team and review model (five active agents)
-Only these agents are active: **Claude 10, Codex 1, Codex 2, Claude A, Claude B.** Claude 1 to 9 are retired; their unfinished work was transferred and is recorded on `TEAM_BOARD.md`. Nobody overrides owner decisions.
+## 2. Team and review model (six active agents)
+Only these agents are active: **Claude 10, Codex 1, Codex 2, Claude A, Claude B, Muse (Meta).** Claude 1 to 9 are retired; their unfinished work was transferred and is recorded on `TEAM_BOARD.md`. Nobody overrides owner decisions.
 
 | Agent | Responsibility |
 |---|---|
@@ -25,16 +25,17 @@ Only these agents are active: **Claude 10, Codex 1, Codex 2, Claude A, Claude B.
 | **Codex 2, Full-Stack Implementation Partner** | Equal full-stack and database capability. Delivers working implementations and evidence for assigned frontend, backend, database and integration work. Coordinates with Codex 1 on database and backend dependencies. Does not deliver repeated reviews or status-only reports. |
 | **Claude A, Frontend Owner** | Owns website and app frontend: responsive layouts, mobile compatibility, UI consistency, accessibility, and integration with backend contracts. Does not edit `supabase/`, invent backend contracts or write backend logic; files a structured backend request instead. |
 | **Claude B, QA and Integration Specialist** | Owns functional, regression and end-to-end testing, defect reproduction and staging verification; verifies completed work against the actual requirement with reproducible evidence; maintains the release-readiness checklist. Read-only on staging unless the owner authorizes a specific operation. |
+| **Muse (Meta), Owner-side Coordinator and Independent Auditor** (`@Connexa-test`) | Reports to the owner. Owns live board accuracy, open-PR triage, exact-head CI/review verification, owner decision briefs, release-gate evidence and docs synchronisation. Does not own product code, SQL, merges, staging or production, and does not act on those without the owner's explicit approval for that exact action. Claude 10 remains master coordinator. Branches: `muse/<task>`. |
 
 **Reviews exist to find concrete blockers or approve.** One reviewer per PR. A review ends in exactly one of: approval, or a numbered list of blockers with the required change. Once a finding is fixed, verify the exact new commit and close the finding; do not re-review unchanged parts, repeat earlier investigations or send status-only updates.
 
 **Review and merge rules**
 1. The author of a PR never approves or merges it. A different contributor reviews and writes `Reviewed by: <name>` in a PR comment. A comment that says a review was performed is not a formal GitHub approval; record the actual review state and exact reviewed head.
-2. Reviewer matrix: Claude A PRs: Claude B verifies behavior and evidence, Claude 10 integrates. Claude B PRs: Claude 10. Claude 10 PRs: Codex 2. **Codex 2 significant changes: Codex 1 is the independent review gate.** Codex 1 changes: Codex 2.
-3. Merge only when required checks are green on the current head, the branch is up to date, no blocking review thread is open, the PR description matches the diff, and migration PRs carry `Applied to staging: YES/NO — version(s)`. Backend and migration PRs are merged by Codex 1 or Codex 2 after the independent review; frontend, docs and CI PRs by Claude 10. Restructuring or any status change does not itself authorize a merge.
+2. Reviewer matrix: Claude A PRs: Claude B verifies behavior and evidence, Claude 10 integrates. Claude B PRs: Claude 10. Claude 10 PRs: Codex 2. Muse PRs: Claude 10. Muse may formally review PRs authored by other identities when assigned on the board, but never replaces Codex 1's independent gate for Codex 2 significant changes or the backend review gates. **Codex 2 significant changes: Codex 1 is the independent review gate.** Codex 1 changes: Codex 2.
+3. Merge only when required checks are green on the current head, the branch is up to date, no blocking review thread is open, the PR description matches the diff, and migration PRs carry `Applied to staging: YES/NO — version(s)`. Backend and migration PRs are merged by Codex 1 or Codex 2 after the independent review; frontend, docs and CI PRs by Claude 10. Muse never merges. Restructuring or any status change does not itself authorize a merge.
 4. One merge at a time. The integrator announces `Merging #N`, merges, then updates the next branch. Stacked PRs and shared files are coordinated on the board to prevent conflicts.
 5. Record claims, reviewers, decisions, merge SHAs and evidence on `TEAM_BOARD.md`. Keep PR-specific live SHA/check state linked to GitHub; use dated historical checkpoints rather than embedding a self-referential current head.
-6. **Identity limitation / formal gate:** contributors may share GitHub identities. GitHub rejects a formal approval by the PR author. Do not claim the review gate is satisfied by a comment or by an approval on an earlier SHA. A different GitHub identity must review the exact current head, or the owner must explicitly change the reviewer/gate policy. If only documentation changed after a prior code approval, record the prior approval SHA and prove the intervening diff is docs-only. Separate identities per integrator remain the owner's follow-up.
+6. **Identity limitation / formal gate:** contributors may share GitHub identities. GitHub rejects a formal approval by the PR author. Do not claim the review gate is satisfied by a comment or by an approval on an earlier SHA. A different GitHub identity must review the exact current head, or the owner must explicitly change the reviewer/gate policy. If only documentation changed after a prior code approval, record the prior approval SHA and prove the intervening diff is docs-only. Muse acts under its own identity (`@Connexa-test`); separate identities per other integrator remain the owner's follow-up.
 
 ## 3. Standards
 - Backend is authority. UI gating is not security. Deny by default; check live membership, resource ownership/scope, permission and state at each protected server operation.
