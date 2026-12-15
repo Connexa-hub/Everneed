@@ -79,6 +79,13 @@ begin
     20,jsonb_build_object('name','Scoped collection fixture','kind','fixed','value',20),
     0,v_offer,1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex')
   );
+  insert into private.order_financial_quote_context(order_id,quote_context)
+  values(v_order,jsonb_build_object('schema_version',1,'quoted_at',now(),
+    'offer',jsonb_build_object('id',v_offer,'scope','collection','target','eligible'),
+    'items',jsonb_build_array(
+      jsonb_build_object('product_id',v_product_eligible,'store_id',v_store,'category','eligible'),
+      jsonb_build_object('product_id',v_product_other,'store_id',v_store,'category','other')
+    ),'seller_consents','[]'::jsonb));
   insert into public.seller_orders(id,order_id,store_id,subtotal)
   values(v_so,v_order,v_store,200);
   insert into public.order_items(
@@ -126,6 +133,12 @@ begin
     'awaiting_payment','awaiting_payment',(extract(epoch from now())*1000)::bigint,'NGN',
     0,null,0,1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex')
   );
+  insert into private.order_financial_quote_context(order_id,quote_context)
+  values(v_round_order,jsonb_build_object('schema_version',1,'quoted_at',now(),'offer',null,
+    'items',jsonb_build_array(
+      jsonb_build_object('product_id',v_round_product,'store_id',v_store,'category','other'),
+      jsonb_build_object('product_id',v_round_product,'store_id',v_store,'category','other')
+    ),'seller_consents','[]'::jsonb));
   insert into public.seller_orders(id,order_id,store_id,subtotal)
   values(v_round_so,v_round_order,v_store,2.012);
   insert into public.order_items(
@@ -186,6 +199,12 @@ begin
     'awaiting_payment','awaiting_payment',(extract(epoch from now())*1000)::bigint,'NGN',
     0,null,0,1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex')
   );
+  insert into private.order_financial_quote_context(order_id,quote_context)
+  values(v_positive_order,jsonb_build_object('schema_version',1,'quoted_at',now(),'offer',null,
+    'items',jsonb_build_array(
+      jsonb_build_object('product_id',v_round_product,'store_id',v_store,'category','other'),
+      jsonb_build_object('product_id',v_round_product,'store_id',v_store,'category','other')
+    ),'seller_consents','[]'::jsonb));
   insert into public.seller_orders(id,order_id,store_id,subtotal)
   values(v_positive_so,v_positive_order,v_store,2.008);
   insert into public.order_items(

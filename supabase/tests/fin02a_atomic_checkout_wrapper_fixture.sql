@@ -46,7 +46,11 @@ begin
     1,'NGN',20,
     jsonb_build_object('id',v_offer,'code',null,'name','Atomic wrapper fixture','kind','fixed','value',20),
     0,null,
-    jsonb_build_object('fx_rate',1,'fx_source','test fixture','fx_fetched_at',now(),'markup_percent',0,'currency_exponent',2,'pricing_policy_version','test-pricing-v1')
+    jsonb_build_object('fx_rate',1,'fx_source','test fixture','fx_fetched_at',now(),'markup_percent',0,'currency_exponent',2,'pricing_policy_version','test-pricing-v1',
+      'financial_quote_context',jsonb_build_object('schema_version',1,'quoted_at',now(),
+        'offer',jsonb_build_object('id',v_offer,'scope','all','target',null),
+        'items',jsonb_build_array(jsonb_build_object('product_id',v_product,'store_id','everneed-official','category','other')),
+        'seller_consents','[]'::jsonb))
   );
   v_order_id:=v_order->>'id';
   v_snapshot:=v_order->'financial_snapshot_v2';

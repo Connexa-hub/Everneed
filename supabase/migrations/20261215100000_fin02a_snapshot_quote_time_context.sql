@@ -1,37 +1,49 @@
--- 20261215100000: freeze offer scope, product categories and seller funding consent at checkout quote time.
--- The v2 snapshot builder must never re-read mutable commercial inputs after order creation.
+-- 20261215100000: freeze scoped-offer eligibility and seller funding consent at quote time.
+-- Sensitive quote context stays in a private immutable table, never the shopper-readable orders row.
 begin;
+create table private.order_financial_quote_context (
+  order_id text primary key references public.orders(id) on delete restrict,
+  quote_context jsonb not null check (jsonb_typeof(quote_context)='object'),
+  created_at timestamptz not null default now()
+);
+alter table private.order_financial_quote_context enable row level security;
+revoke all on private.order_financial_quote_context from public,anon,authenticated,service_role;
+comment on table private.order_financial_quote_context is
+  'Private immutable quote-time product category, promotion scope/target and seller funding consent evidence used only by the v2 snapshot builder.';
+
+create or replace function private.reject_order_financial_quote_context_mutation()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+  raise exception 'Checkout financial quote context is immutable.' using errcode='55000';
+end
+$$;
+revoke all on function private.reject_order_financial_quote_context_mutation() from public,anon,authenticated,service_role;
+create trigger order_financial_quote_context_immutable
+before update or delete on private.order_financial_quote_context
+for each row execute function private.reject_order_financial_quote_context_mutation();
+
 
 create or replace function public.get_offer_store_funding_quote_context(
   p_offer_id text,p_store_ids text[]
 ) returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = ''
+language plpgsql stable security definer set search_path=''
 as $$
-declare
-  v_rows jsonb;
+declare v_rows jsonb;
 begin
-  if coalesce(auth.role(),'')<>'service_role' then
-    raise exception 'Service role required.';
-  end if;
+  if coalesce(auth.role(),'')<>'service_role' then raise exception 'Service role required.'; end if;
   if p_offer_id is null or length(trim(p_offer_id)) not between 1 and 128
      or p_store_ids is null or cardinality(p_store_ids) not between 1 and 50
-     or exists(select 1 from unnest(p_store_ids) s where nullif(trim(s),'') is null) then
+     or exists(select 1 from unnest(p_store_ids) as u(store_id) where nullif(trim(u.store_id),'') is null) then
     raise exception 'Invalid quote-time funding context request.';
   end if;
   select coalesce(jsonb_agg(jsonb_build_object(
-    'store_id',c.store_id,
-    'seller_funding_bps',c.seller_funding_bps,
-    'consented_at',c.consented_at,
-    'consented_by',c.consented_by
+    'store_id',c.store_id,'seller_funding_bps',c.seller_funding_bps,
+    'consented_at',c.consented_at,'consented_by',c.consented_by
   ) order by c.store_id),'[]'::jsonb)
   into v_rows
   from private.offer_store_funding_consent c
-  where c.offer_id=p_offer_id
-    and c.store_id=any(p_store_ids)
-    and c.revoked_at is null;
+  where c.offer_id=p_offer_id and c.store_id=any(p_store_ids) and c.revoked_at is null;
   return v_rows;
 end
 $$;
@@ -39,238 +51,49 @@ revoke all on function public.get_offer_store_funding_quote_context(text,text[])
 grant execute on function public.get_offer_store_funding_quote_context(text,text[]) to service_role;
 
 
-create or replace function public.create_order_with_snapshot(
-  p_user uuid,
-  p_items jsonb,
-  p_country text,
-  p_pm text,
-  p_cust jsonb,
-  p_k numeric,
-  p_cur text,
-  p_discount_base numeric,
-  p_offer jsonb,
-  p_fee numeric,
-  p_card_id text,
-  p_pricing_context jsonb
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
+create or replace function public.create_order_with_financial_snapshot_v2(
+  p_user uuid,p_items jsonb,p_country text,p_pm text,p_cust jsonb,
+  p_k numeric,p_cur text,p_discount_base numeric,p_offer jsonb,p_fee numeric,
+  p_card_id text,p_pricing_context jsonb
+) returns jsonb
+language plpgsql security definer set search_path=''
 as $$
 declare
-  v_order_json jsonb;
-  v_order public.orders%rowtype;
-  v_fx_rate numeric;
-  v_markup numeric;
-  v_fx_source text;
-  v_fx_fetched_at timestamptz;
-  v_policy_version text;
-  v_exponent smallint;
-  v_gross_minor bigint;
-  v_net_merch_minor bigint;
-  v_item_count integer;
-  v_discount_minor bigint;
+  v_order jsonb;
+  v_order_id text;
+  v_offer_id text;
   v_snapshot jsonb;
-  v_hash text;
+  v_quote_context jsonb;
 begin
-  if p_user is null then
-    raise exception 'A customer account is required.';
-  end if;
-  if jsonb_typeof(p_pricing_context) <> 'object' then
-    raise exception 'Pricing provenance is required.';
+  if coalesce(auth.role(),'')<>'service_role' then
+    raise exception 'Service role required.';
   end if;
 
-  if jsonb_typeof(p_pricing_context->'financial_quote_context') is distinct from 'object'
-     or p_pricing_context->'financial_quote_context'->>'schema_version' is distinct from '1'
-     or jsonb_typeof(p_pricing_context->'financial_quote_context'->'items') is distinct from 'array'
-     or jsonb_typeof(p_pricing_context->'financial_quote_context'->'seller_consents') is distinct from 'array' then
+  v_quote_context:=p_pricing_context->'financial_quote_context';
+  if jsonb_typeof(v_quote_context) is distinct from 'object'
+     or v_quote_context->>'schema_version' is distinct from '1'
+     or jsonb_typeof(v_quote_context->'items') is distinct from 'array'
+     or jsonb_typeof(v_quote_context->'seller_consents') is distinct from 'array' then
     raise exception 'Immutable financial quote context is missing or invalid.';
   end if;
-
-  v_fx_rate := nullif(p_pricing_context->>'fx_rate', '')::numeric;
-  v_markup := nullif(p_pricing_context->>'markup_percent', '')::numeric;
-  v_fx_source := nullif(left(trim(p_pricing_context->>'fx_source'), 120), '');
-  v_fx_fetched_at := nullif(p_pricing_context->>'fx_fetched_at', '')::timestamptz;
-  v_policy_version := nullif(left(trim(p_pricing_context->>'pricing_policy_version'), 80), '');
-
-  if coalesce(v_fx_rate, 0) <= 0
-     or coalesce(v_markup, -1) < 0
-     or v_markup > 100
-     or v_fx_source is null
-     or v_fx_fetched_at is null
-     or v_policy_version is null then
-    raise exception 'Pricing provenance is incomplete or invalid.';
-  end if;
-
-  v_exponent := case upper(p_cur)
-    when 'NGN' then 2
-    when 'GHS' then 2
-    when 'KES' then 2
-    when 'ZAR' then 2
-    when 'GBP' then 2
-    when 'USD' then 2
-    else null
-  end;
-  if v_exponent is null
-     or nullif(p_pricing_context->>'currency_exponent', '')::smallint is distinct from v_exponent then
-    raise exception 'Unsupported currency or currency exponent.';
-  end if;
-
-  if abs(p_k - (v_fx_rate * (1 + v_markup / 100))) > 0.00000001 then
-    raise exception 'The effective checkout rate does not match its FX provenance.';
-  end if;
-
-  -- Nested function execution is part of this transaction. If snapshot creation
-  -- or validation fails, order rows, stock reservations and offer redemption roll back.
-  v_order_json := public.create_order(
-    p_user, p_items, p_country, p_pm, p_cust, p_k, p_cur,
-    p_discount_base, p_offer, p_fee, p_card_id
+  v_order := public.create_order_with_snapshot(
+    p_user,p_items,p_country,p_pm,p_cust,p_k,p_cur,p_discount_base,p_offer,p_fee,p_card_id,p_pricing_context
   );
-
-  select *
-    into strict v_order
-    from public.orders
-   where id = v_order_json->>'id'
-   for update;
-
-  if v_order.checkout_snapshot is not null then
-    raise exception 'This order already has a checkout snapshot.';
+  v_order_id := v_order->>'id';
+  v_offer_id := nullif(p_offer->>'id','');
+  if v_offer_id is not null and not exists(select 1 from public.offers where id=v_offer_id) then
+    raise exception 'Promotion identity does not match a persisted offer.';
   end if;
-  if v_order.currency is distinct from upper(p_cur) then
-    raise exception 'Persisted order currency does not match checkout currency.';
-  end if;
-
-  select coalesce(sum(round(i.line_total * 100)::bigint), 0), count(*)::integer
-    into v_gross_minor, v_item_count
-    from public.order_items i
-   where i.order_id = v_order.id;
-
-  v_discount_minor := round(coalesce(v_order.discount, 0) * 100)::bigint;
-  v_net_merch_minor := round((v_order.total - coalesce(v_order.delivery_fee, 0)) * 100)::bigint;
-
-  if v_gross_minor <= 0
-     or v_net_merch_minor < 0
-     or v_net_merch_minor > v_gross_minor + v_item_count
-     or v_discount_minor < 0 then
-    raise exception 'Persisted order totals cannot form a safe checkout allocation.';
-  end if;
-
-  -- Allocate the exact merchandise amount payable across items in proportion
-  -- to persisted gross line values. Floors are used for all but the final item;
-  -- the final item receives the deterministic remainder so allocations sum exactly.
-  with base as (
-    select
-      i.id,
-      i.product_id,
-      i.store_id,
-      i.name,
-      i.size,
-      i.variant_id,
-      i.variant_sku,
-      i.variant_options,
-      i.inventory_reserved,
-      i.unit_price,
-      i.qty,
-      round(i.line_total * 100)::bigint as gross_minor,
-      row_number() over (order by i.id) as rn,
-      count(*) over () as item_count
-    from public.order_items i
-    where i.order_id = v_order.id
-  ),
-  floors as (
-    select *,
-      floor((v_net_merch_minor::numeric * gross_minor::numeric) / v_gross_minor)::bigint as net_floor_minor
-    from base
-  ),
-  allocated as (
-    select *,
-      net_floor_minor
-      + case when rn = item_count
-          then v_net_merch_minor - sum(net_floor_minor) over ()
-          else 0
-        end as net_refundable_minor
-    from floors
-  )
-  select jsonb_agg(
-    jsonb_build_object(
-      'order_item_id', id,
-      'product_id', product_id,
-      'store_id', store_id,
-      'name', name,
-      'size', coalesce(size, ''),
-      'variant_id', variant_id,
-      'variant_sku', coalesce(variant_sku, ''),
-      'variant_options', coalesce(variant_options, '{}'::jsonb),
-      'inventory_reserved', inventory_reserved,
-      'quantity', qty,
-      'unit_price', unit_price,
-      'gross_minor', gross_minor,
-      'net_refundable_minor', net_refundable_minor,
-      'discount_allocation_minor', greatest(gross_minor - net_refundable_minor, 0),
-      'rounding_adjustment_minor', greatest(net_refundable_minor - gross_minor, 0)
-    ) order by id
-  )
-  into v_snapshot
-  from allocated;
-
-  v_snapshot := jsonb_build_object(
-    'schema_version', 1,
-    'order_id', v_order.id,
-    'user_id', v_order.user_id,
-    'country', v_order.country,
-    'currency', v_order.currency,
-    'currency_exponent', v_exponent,
-    'payment_method', v_order.pm,
-    'quoted_at', now(),
-    'pricing', jsonb_build_object(
-      'fx_rate', v_fx_rate,
-      'fx_source', v_fx_source,
-      'fx_fetched_at', v_fx_fetched_at,
-      'markup_percent', v_markup,
-      'effective_rate', p_k,
-      'pricing_policy_version', v_policy_version,
-      'financial_quote_context', p_pricing_context->'financial_quote_context'
-    ),
-    'amounts', jsonb_build_object(
-      'gross_merchandise_minor', v_gross_minor,
-      'recorded_order_discount_minor', v_discount_minor,
-      'allocated_discount_minor', greatest(v_gross_minor - v_net_merch_minor, 0),
-      'rounding_adjustment_minor', greatest(v_net_merch_minor - v_gross_minor, 0),
-      'net_merchandise_minor', v_net_merch_minor,
-      'delivery_fee_minor', round(coalesce(v_order.delivery_fee, 0) * 100)::bigint,
-      'total_minor', round(v_order.total * 100)::bigint
-    ),
-    'delivery_fee_refund_policy', 'admin_review_required',
-    'items', coalesce(v_snapshot, '[]'::jsonb)
-  );
-
-  v_hash := encode(
-    extensions.digest(convert_to(v_snapshot::text, 'UTF8'), 'sha256'),
-    'hex'
-  );
-
-  update public.orders
-     set checkout_snapshot_version = 1,
-         checkout_snapshot = v_snapshot,
-         checkout_snapshot_hash = v_hash
-   where id = v_order.id
-     and checkout_snapshot is null
-     and checkout_snapshot_version is null
-     and checkout_snapshot_hash is null;
-
-  if not found then
-    raise exception 'Could not attach the immutable checkout snapshot.';
-  end if;
-
-  select to_jsonb(o) into v_order_json
-    from public.orders o
-   where o.id = v_order.id;
-
-  return v_order_json;
+  update public.orders set financial_offer_id=v_offer_id where id=v_order_id;
+  insert into private.order_financial_quote_context(order_id,quote_context)
+  values(v_order_id,v_quote_context);
+  v_snapshot := private.build_order_financial_snapshot_v2(v_order_id);
+  select to_jsonb(o) into v_order from public.orders o where o.id=v_order_id;
+  return v_order || jsonb_build_object('financial_snapshot_v2',v_snapshot);
 end
 $$;
-
+revoke all on function public.create_order_with_financial_snapshot_v2(uuid,jsonb,text,text,jsonb,numeric,text,numeric,jsonb,numeric,text,jsonb) from public,anon,authenticated;
+grant execute on function public.create_order_with_financial_snapshot_v2(uuid,jsonb,text,text,jsonb,numeric,text,numeric,jsonb,numeric,text,jsonb) to service_role;
 revoke all on function private.build_order_financial_snapshot_v2(text) from public,anon,authenticated,service_role;
 create or replace function private.build_order_financial_snapshot_v2(p_order_id text)
 returns jsonb
@@ -315,7 +138,8 @@ begin
     raise exception 'Order is not eligible for financial snapshot v2.';
   end if;
   v_v1:=v_order.checkout_snapshot;
-  v_financial_quote_context:=v_v1->'pricing'->'financial_quote_context';
+  select quote_context into strict v_financial_quote_context
+  from private.order_financial_quote_context where order_id=p_order_id;
   if jsonb_typeof(v_financial_quote_context) is distinct from 'object'
      or v_financial_quote_context->>'schema_version' is distinct from '1'
      or jsonb_typeof(v_financial_quote_context->'items') is distinct from 'array'
@@ -488,5 +312,4 @@ begin
   return v_payload;
 end
 $$;
-
 commit;

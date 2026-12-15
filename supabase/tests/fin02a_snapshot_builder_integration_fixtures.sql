@@ -43,6 +43,8 @@ begin
   values(v_order,v_uid,'[]'::jsonb,80,'NG','card','{}'::jsonb,'awaiting_payment','awaiting_payment',
     (extract(epoch from now())*1000)::bigint,'NGN',20,jsonb_build_object('name','Snapshot test promotion','kind','fixed','value',20),0,v_offer,
     1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex'));
+  insert into private.order_financial_quote_context(order_id,quote_context)
+  values(v_order,v_v1->'pricing'->'financial_quote_context');
   insert into public.seller_orders(id,order_id,store_id,subtotal)
   values(v_so,v_order,v_store,100);
   insert into public.order_items(id,order_id,seller_order_id,store_id,name,size,unit_price,qty,line_total)
@@ -77,6 +79,8 @@ begin
   values(v_order,v_uid,'[]'::jsonb,80,'NG','card','{}'::jsonb,'awaiting_payment','awaiting_payment',
     (extract(epoch from now())*1000)::bigint,'NGN',20,jsonb_build_object('name','Snapshot test promotion','kind','fixed','value',20),0,v_offer,
     1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex'));
+  insert into private.order_financial_quote_context(order_id,quote_context)
+  values(v_order,v_v1->'pricing'->'financial_quote_context');
   insert into public.seller_orders(id,order_id,store_id,subtotal) values(v_so,v_order,v_store,100);
   insert into public.order_items(id,order_id,seller_order_id,store_id,name,size,unit_price,qty,line_total)
   values(v_item,v_order,v_so,v_store,'Test allocation item',null,100,1,100);
@@ -112,6 +116,8 @@ begin
   values(v_order,v_uid,'[]'::jsonb,80,'NG','card','{}'::jsonb,'awaiting_payment','awaiting_payment',
     (extract(epoch from now())*1000)::bigint,'NGN',20,jsonb_build_object('name','Snapshot test promotion','kind','fixed','value',20),0,v_offer,
     1,v_v1,encode(extensions.digest(convert_to(v_v1::text,'UTF8'),'sha256'),'hex'));
+  insert into private.order_financial_quote_context(order_id,quote_context)
+  values(v_order,v_v1->'pricing'->'financial_quote_context');
   insert into public.seller_orders(id,order_id,store_id,subtotal) values(v_so,v_order,v_store,100);
   insert into public.order_items(id,order_id,seller_order_id,store_id,name,size,unit_price,qty,line_total)
   values(v_item,v_order,v_so,v_store,'Quote-time scoped item',null,100,1,100);
