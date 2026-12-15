@@ -1,9 +1,9 @@
-# Team board: five active agents
-**Coordinator: Claude 10 | Restructured 8 Dec 2026, corrected 9 Dec after Codex 1's independent review of #140 | `web-portal` at `bb92341` when written | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
+# Team board: six active agents
+**Coordinator: Claude 10 | Restructured 8 Dec 2026, corrected 9 Dec after Codex 1's independent review of #140; Muse (Meta) added 14 Dec 2026 by owner decision | `web-portal` at `bb92341` when written | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
 
 Single source for ownership, dependencies, reviewers, decisions and merge SHAs. One accountable owner per task. Live SHA and CI state are read from GitHub, not copied here; head SHAs shown are those read on 9 Dec. Review and run IDs below were read from GitHub on 9 Dec. This document does not authorise any merge, staging write, migration apply or production action.
 
-## 1. The five active agents
+## 1. The six active agents
 | Agent | Responsibility |
 |---|---|
 | **Claude 10, Master Coordinator** | Assigns tasks and priorities, resolves ownership conflicts, tracks progress, sequences work so independent tasks run in parallel, owns the merge queue for frontend, docs and CI PRs, and the production-readiness decisions that go to the owner. Does not write SQL. |
@@ -11,11 +11,12 @@ Single source for ownership, dependencies, reviewers, decisions and merge SHAs. 
 | **Codex 2, Full-Stack Implementation Partner** | Equal full-stack and database capability. Delivers working implementations with evidence for assigned frontend, backend, database and integration work. Coordinates with Codex 1 on database dependencies. No repeated reviews and no status-only reports. |
 | **Claude A, Frontend Owner** | Owns website and app frontend: responsive layouts, mobile compatibility, UI consistency, accessibility, and integration with backend contracts. Absorbs the former Claude 1 to 8 lanes. |
 | **Claude B, QA and Integration Specialist** | Owns functional, regression and end-to-end testing, defect reproduction and staging verification. Verifies completed work against the real requirement and reports reproducible evidence. Maintains the release-readiness checklist. Absorbs the former Claude 9 lane. |
+| **Muse (Meta), Owner-side Coordinator and Independent Auditor** (`@Connexa-test`) | Reports to the owner. Owns live board accuracy, open-PR triage, exact-head CI/review verification, owner decision briefs, release-gate evidence and docs synchronisation. Does not own product code, SQL, merges, staging or production, and does not act on those without the owner's explicit approval for that exact action. Claude 10 remains master coordinator. Branches: `muse/<task>`. |
 
-**File and area ownership:** `web/`, root `js/`, `shared/`, `android/` = Claude A. `tools/qa/`, `tools/*-tests/`, E2E and release docs = Claude B. `supabase/`, backend CI = Codex 1 and Codex 2 (one named owner per PR). `docs/WORKFLOW/*` coordination docs = Claude 10.
+**File and area ownership:** `web/`, root `js/`, `shared/`, `android/` = Claude A. `tools/qa/`, `tools/*-tests/`, E2E and release docs = Claude B. `supabase/`, backend CI = Codex 1 and Codex 2 (one named owner per PR). `docs/WORKFLOW/*` coordination docs = Claude 10; Muse audits board/docs consistency and proposes synchronisation PRs, reviewed by Claude 10.
 
 ## 2. Retired agents and transfer record
-Claude 1 to 9 are retired from active assignment. Nothing was abandoned: every open PR and every outstanding finding has one accountable owner. Existing branches keep their names (no rename, no force-push); ownership is recorded here. New branches use `claude/agent-a/<task>` and `claude/agent-b/<task>`.
+Claude 1 to 9 are retired from active assignment. Nothing was abandoned: every open PR and every outstanding finding has one accountable owner. Existing branches keep their names (no rename, no force-push); ownership is recorded here. New branches use `claude/agent-a/<task>`, `claude/agent-b/<task>` and `muse/<task>`.
 | Retired | Unfinished work (PR / branch, head seen 9 Dec) | New owner |
 |---|---|---|
 | Claude 1 (seller) | #120 seller gates follow-up (`2d1e12e`); #133 seller variant manager (`5ad6346`, stacked on #106, approved on code by Claude 10); **follow-up to merged #101** (see section 3); backend requests V1 to V4 and the `anon` privilege finding on `product_variants` | Claude A; V1 to V4 go to Codex 1 and Codex 2 |
@@ -62,6 +63,7 @@ Checked and clean: #105, #109, #74, #57 (no blocking formal review). I did not c
 **Codex 2:** (1) combined integration validation of #110, #107 and #106 in the #103 stack (not another review of #110); (2) V2 unique index and V3 plan/cap enforcement as migration PRs (Codex 1 reviews); (3) #137 implementation to green exact-head CI; (4) re-review #132 on its corrected head; (5) integration test that `variant_id` flows from the buyer payload through #106 to the order item. Evidence: working code and tests.
 **Claude A:** (1) #58 then #120, #138, #121, #108 after verifying each exact new commit; (2) **hub resilience**: make the `ds-hub.js` select fall back to a query without `variant_options` when the column is missing (and keep the full select when present), with a test, so `/admin/hub` loads on staging today; (3) **#101 follow-up**: committed Settings-gate regression test (no answer, allowed, denied; access loaded before render; Save disabled with reason only for denied) and correct the stale #89 sentence in `SELLER_E2E_CHECKLIST.md`; (4) buyer variants #134 and seller variants #133; (5) More-tab navigation after #58; (6) #136, #55, #79, #128, #127, #129; (7) tracker owner columns (section 8). Evidence: exact-head CI, 360 px and desktop screenshots, eager bundle at or under 225 KB.
 **Claude B:** (1) publish the exact-head CI and formal-review table for every open PR (the "not re-read" cells above); (2) retarget #126, run #125 after #58, land #130; (3) verify #137's behaviour; (4) `docs/WORKFLOW/RELEASE_READINESS_CHECKLIST.md`; (5) E2E scripts marked PENDING; (6) Hot 70 checks of #74, #83, #105, #138 with the owner. No staging writes.
+**Muse:** (1) refresh the release-readiness table and stale-PR disposition list from live GitHub state; (2) keep the board's open-PR, owner-decision and blocker records synchronised with exact-head evidence; (3) prepare owner decision briefs for the CX-04 residual and staging authorisations. No merges, staging writes or production actions without the owner's explicit approval.
 
 ## 5. Blockers and dependencies
 | Blocker | Blocks | Owner of the unblock |
@@ -79,10 +81,10 @@ Checked and clean: #105, #109, #74, #57 (no blocking formal review). I did not c
 
 ## 6. Review and merge rules (simplified)
 1. **One accountable owner and one reviewer per PR.** The author never approves or merges their own PR.
-2. **Reviewer matrix:** Claude A PRs: Claude B verifies, Claude 10 integrates. Claude B PRs: Claude 10. Claude 10 PRs: Codex 2. **Codex 2 significant changes: Codex 1 is the independent gate.** Codex 1 changes: Codex 2.
+2. **Reviewer matrix:** Claude A PRs: Claude B verifies, Claude 10 integrates. Claude B PRs: Claude 10. Claude 10 PRs: Codex 2. Muse PRs: Claude 10. Muse may formally review PRs authored by other identities when assigned on this board, but never replaces Codex 1's independent gate for Codex 2 significant changes or the backend review gates. **Codex 2 significant changes: Codex 1 is the independent gate.** Codex 1 changes: Codex 2.
 3. **A review ends in exactly one of:** approve, or a numbered list of concrete blockers with the required change. Once a finding is fixed, verify the exact new commit and close the finding. An approval that already exists on the exact head is never re-requested.
 4. **Merge gates:** required checks green on the current head, branch up to date with `web-portal`, **the full formal review list of the exact head read and every CHANGES_REQUESTED cleared by a review on the corrected head**, no blocking thread, PR description matches the diff, migration PRs carry `Applied to staging: YES/NO`. The integrator announces `Merging #N`, merges, then updates the next branch.
-5. **Identity limit:** shared GitHub identities cannot give a formal approval to a PR they authored. Do not claim the gate is met by a comment or by an approval on an earlier SHA. Owner follow-up: separate identities for the integrators.
+5. **Identity limit:** shared GitHub identities cannot give a formal approval to a PR they authored. Do not claim the gate is met by a comment or by an approval on an earlier SHA. Muse acts under its own identity (`@Connexa-test`); owner follow-up remains separate identities for the other integrators.
 6. **Staging and production:** no migration apply, privileged database operation, provisioning, role grant, fixture or workflow dispatch without explicit owner authorisation for that exact operation. No production action. No force-push, no secrets in commits.
 
 ## 7. Roadmap to production readiness (targets, owner confirms dates)
