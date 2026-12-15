@@ -1,20 +1,9 @@
-# Team board: five active agents
-**Coordinator: Claude 10 | Updated 14 Dec 2026 after the #103 S1 and #145 S2 branch synchronizations | `web-portal` at `d5f895c`; synchronized recovery head `5361128`; checkout integration branch head recorded on PR #145 | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
+# Team board: six active agents
+**Coordinator: Claude 10 | Restructured 8 Dec 2026, corrected 9 Dec after Codex 1's independent review of #140; Muse (Meta) added 14 Dec 2026 by owner decision | `web-portal` at `bb92341` when written | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
 
-Single source for ownership, dependencies, reviewers, decisions and merge SHAs. One accountable owner per task. The 9 Dec PR table below is retained as a historical snapshot; the current checkpoint below supersedes it. Live SHA and CI state must be re-read from GitHub before each merge. This document does not authorise staging writes, migration apply or production action.
+Single source for ownership, dependencies, reviewers, decisions and merge SHAs. One accountable owner per task. Live SHA and CI state are read from GitHub, not copied here; head SHAs shown are those read on 9 Dec. Review and run IDs below were read from GitHub on 9 Dec. This document does not authorise any merge, staging write, migration apply or production action.
 
-## 0. Current checkpoint — 14 Dec 2026
-
-| PR | Current exact head / base | CI and review state | Next gate |
-|---|---|---|---|
-| **#103** migration recovery | Head `5361128570ddf25633dc9b10f0174b2123aef531`; base `web-portal` `d5f895caf1189a3aa98bad7f059062d139feffd8`; 121 ahead / 0 behind | Names and order PASS (run `49239798612`); Install/QA and Database PASS (run `49239798620`); Cloudflare PASS. Six original inline threads remain open; no formal approval on this exact head. | Five backend findings are integrated on #145 but remain open until verified there; buyer `variant_id` is deferred to #134/#144; CX-04 privileged execution remains owner-gated. |
-| **#145** combined variant/finance integration | Current head is recorded on PR #145; base #103 head `5361128570ddf25633dc9b10f0174b2123aef531`; branch was 100 ahead / 0 behind immediately after the two-parent refresh | GitHub mergeable. Board/tracker documentation has since been synchronized; fresh exact-head CI is triggered by the latest docs commit. Codex 1 review requested; prior approval on `1d7b698` is stale. | Green exact-head CI and fresh Codex 1 review of the refreshed integration delta. |
-| **#154** commercial fee policy foundation | Head `d462f9fd662dd65b1d84a275c33b7865b9495180`; base `web-portal` `d5f895caf1189a3aa98bad7f059062d139feffd8` | Install/QA, Database (including test 060), Names and order, Cloudflare PASS. Codex 1 review requested; no formal review yet. | Independent review; no rates or policy rows until owner/finance approval. |
-| **#156** server-side fee checkout integration | Head `1c88df42247eddbdd4f7ff3e45c3e310ffd39e3b`; based on old #145 head `1d7b698`, now 189 commits behind current #145 | Its exact old-head CI passed, but the branch is stale/diverged against refreshed #145. Codex 1 review requested on the old stack. | Sync onto #145 head `32ac5ba`, reconcile overlapping docs/fixtures, then rerun exact-head CI and review. |
-
-**Safety:** no staging or production migration was applied; no fee-policy rows/rates were seeded; no QA provisioning, role changes, order/payment/journal writes or production actions were performed. Seller-facing fee disclosure/acceptance UI is still a follow-up before live activation.
-
-## 1. The five active agents
+## 1. The six active agents
 | Agent | Responsibility |
 |---|---|
 | **Claude 10, Master Coordinator** | Assigns tasks and priorities, resolves ownership conflicts, tracks progress, sequences work so independent tasks run in parallel, owns the merge queue for frontend, docs and CI PRs, and the production-readiness decisions that go to the owner. Does not write SQL. |
@@ -22,11 +11,12 @@ Single source for ownership, dependencies, reviewers, decisions and merge SHAs. 
 | **Codex 2, Full-Stack Implementation Partner** | Equal full-stack and database capability. Delivers working implementations with evidence for assigned frontend, backend, database and integration work. Coordinates with Codex 1 on database dependencies. No repeated reviews and no status-only reports. |
 | **Claude A, Frontend Owner** | Owns website and app frontend: responsive layouts, mobile compatibility, UI consistency, accessibility, and integration with backend contracts. Absorbs the former Claude 1 to 8 lanes. |
 | **Claude B, QA and Integration Specialist** | Owns functional, regression and end-to-end testing, defect reproduction and staging verification. Verifies completed work against the real requirement and reports reproducible evidence. Maintains the release-readiness checklist. Absorbs the former Claude 9 lane. |
+| **Muse (Meta), Owner-side Coordinator and Independent Auditor** (`@Connexa-test`) | Reports to the owner. Owns live board accuracy, open-PR triage, exact-head CI/review verification, owner decision briefs, release-gate evidence and docs synchronisation. Does not own product code, SQL, merges, staging or production, and does not act on those without the owner's explicit approval for that exact action. Claude 10 remains master coordinator. Branches: `muse/<task>`. |
 
-**File and area ownership:** `web/`, root `js/`, `shared/`, `android/` = Claude A. `tools/qa/`, `tools/*-tests/`, E2E and release docs = Claude B. `supabase/`, backend CI = Codex 1 and Codex 2 (one named owner per PR). `docs/WORKFLOW/*` coordination docs = Claude 10.
+**File and area ownership:** `web/`, root `js/`, `shared/`, `android/` = Claude A. `tools/qa/`, `tools/*-tests/`, E2E and release docs = Claude B. `supabase/`, backend CI = Codex 1 and Codex 2 (one named owner per PR). `docs/WORKFLOW/*` coordination docs = Claude 10; Muse audits board/docs consistency and proposes synchronisation PRs, reviewed by Claude 10.
 
 ## 2. Retired agents and transfer record
-Claude 1 to 9 are retired from active assignment. Nothing was abandoned: every open PR and every outstanding finding has one accountable owner. Existing branches keep their names (no rename, no force-push); ownership is recorded here. New branches use `claude/agent-a/<task>` and `claude/agent-b/<task>`.
+Claude 1 to 9 are retired from active assignment. Nothing was abandoned: every open PR and every outstanding finding has one accountable owner. Existing branches keep their names (no rename, no force-push); ownership is recorded here. New branches use `claude/agent-a/<task>`, `claude/agent-b/<task>` and `muse/<task>`.
 | Retired | Unfinished work (PR / branch, head seen 9 Dec) | New owner |
 |---|---|---|
 | Claude 1 (seller) | #120 seller gates follow-up (`2d1e12e`); #133 seller variant manager (`5ad6346`, stacked on #106, approved on code by Claude 10); **follow-up to merged #101** (see section 3); backend requests V1 to V4 and the `anon` privilege finding on `product_variants` | Claude A; V1 to V4 go to Codex 1 and Codex 2 |
@@ -39,7 +29,7 @@ Claude 1 to 9 are retired from active assignment. Nothing was abandoned: every o
 | Claude 8 (public site) | #129 `/shop` in smoke routes (`6152cbc`, draft); #127 legacy WebView fallbacks (`22494c9`, draft); #85 legal pages (`4b2c023`, draft, stale base) | Claude A |
 | Claude 9 (QA) | #130 offline runner for public-site tests (`b89d486`); #125 disputes smoke (`e8b9ca7`, base is the old #58 branch head `d80ed88`); #126 orders-monitor smoke (`ab71186`, base is the merged #80 branch, retarget to `web-portal`) | Claude B |
 
-## 3. Historical ownership of open PRs (snapshot read 9 Dec; superseded by section 0)
+## 3. Ownership of every open PR (live state read 9 Dec)
 Reviewer = the single reviewer who gives approve or concrete blockers. A PR whose approval already exists is **not** assigned another review of unchanged code. Run IDs are GitHub Actions run IDs.
 | PR | Owner | Review state (formal) | CI | Remaining gate |
 |---|---|---|---|---|
@@ -73,6 +63,7 @@ Checked and clean: #105, #109, #74, #57 (no blocking formal review). I did not c
 **Codex 2:** (1) combined integration validation of #110, #107 and #106 in the #103 stack (not another review of #110); (2) V2 unique index and V3 plan/cap enforcement as migration PRs (Codex 1 reviews); (3) #137 implementation to green exact-head CI; (4) re-review #132 on its corrected head; (5) integration test that `variant_id` flows from the buyer payload through #106 to the order item. Evidence: working code and tests.
 **Claude A:** (1) #58 then #120, #138, #121, #108 after verifying each exact new commit; (2) **hub resilience**: make the `ds-hub.js` select fall back to a query without `variant_options` when the column is missing (and keep the full select when present), with a test, so `/admin/hub` loads on staging today; (3) **#101 follow-up**: committed Settings-gate regression test (no answer, allowed, denied; access loaded before render; Save disabled with reason only for denied) and correct the stale #89 sentence in `SELLER_E2E_CHECKLIST.md`; (4) buyer variants #134 and seller variants #133; (5) More-tab navigation after #58; (6) #136, #55, #79, #128, #127, #129; (7) tracker owner columns (section 8). Evidence: exact-head CI, 360 px and desktop screenshots, eager bundle at or under 225 KB.
 **Claude B:** (1) publish the exact-head CI and formal-review table for every open PR (the "not re-read" cells above); (2) retarget #126, run #125 after #58, land #130; (3) verify #137's behaviour; (4) `docs/WORKFLOW/RELEASE_READINESS_CHECKLIST.md`; (5) E2E scripts marked PENDING; (6) Hot 70 checks of #74, #83, #105, #138 with the owner. No staging writes.
+**Muse:** (1) refresh the release-readiness table and stale-PR disposition list from live GitHub state; (2) keep the board's open-PR, owner-decision and blocker records synchronised with exact-head evidence; (3) prepare owner decision briefs for the CX-04 residual and staging authorisations. No merges, staging writes or production actions without the owner's explicit approval.
 
 ## 5. Blockers and dependencies
 | Blocker | Blocks | Owner of the unblock |
@@ -90,10 +81,10 @@ Checked and clean: #105, #109, #74, #57 (no blocking formal review). I did not c
 
 ## 6. Review and merge rules (simplified)
 1. **One accountable owner and one reviewer per PR.** The author never approves or merges their own PR.
-2. **Reviewer matrix:** Claude A PRs: Claude B verifies, Claude 10 integrates. Claude B PRs: Claude 10. Claude 10 PRs: Codex 2. **Codex 2 significant changes: Codex 1 is the independent gate.** Codex 1 changes: Codex 2.
+2. **Reviewer matrix:** Claude A PRs: Claude B verifies, Claude 10 integrates. Claude B PRs: Claude 10. Claude 10 PRs: Codex 2. Muse PRs: Claude 10. Muse may formally review PRs authored by other identities when assigned on this board, but never replaces Codex 1's independent gate for Codex 2 significant changes or the backend review gates. **Codex 2 significant changes: Codex 1 is the independent gate.** Codex 1 changes: Codex 2.
 3. **A review ends in exactly one of:** approve, or a numbered list of concrete blockers with the required change. Once a finding is fixed, verify the exact new commit and close the finding. An approval that already exists on the exact head is never re-requested.
 4. **Merge gates:** required checks green on the current head, branch up to date with `web-portal`, **the full formal review list of the exact head read and every CHANGES_REQUESTED cleared by a review on the corrected head**, no blocking thread, PR description matches the diff, migration PRs carry `Applied to staging: YES/NO`. The integrator announces `Merging #N`, merges, then updates the next branch.
-5. **Identity limit:** shared GitHub identities cannot give a formal approval to a PR they authored. Do not claim the gate is met by a comment or by an approval on an earlier SHA. Owner follow-up: separate identities for the integrators.
+5. **Identity limit:** shared GitHub identities cannot give a formal approval to a PR they authored. Do not claim the gate is met by a comment or by an approval on an earlier SHA. Muse acts under its own identity (`@Connexa-test`); owner follow-up remains separate identities for the other integrators.
 6. **Staging and production:** no migration apply, privileged database operation, provisioning, role grant, fixture or workflow dispatch without explicit owner authorisation for that exact operation. No production action. No force-push, no secrets in commits.
 
 ## 7. Roadmap to production readiness (targets, owner confirms dates)
@@ -132,3 +123,12 @@ Authorise the exact staging operations (B1/B1.5, V1, fixtures, #112 execution) w
 
 ## 13. Documentation synchronisation rule
 Every accountable owner updates this board and the affected canonical docs at each transition (claim, checkpoint, review, CI result, blocker, handoff, merge, staging verification). Handoffs state exact head and base SHA, files, tests actually run, exact-head CI, formal review state with reviewer and reviewed SHA, unresolved threads, staging and production actions (or none), blocker, next owner and next action. A formal `CHANGES_REQUESTED` review stays until a fresh review on the corrected exact head clears it.
+
+
+## Codex 2 checkout integration update — 15 Dec 2026
+
+- PR #145 is synchronized to current #103 base b40cd15126bc531fd94396f84ee2c431fa6c0845; latest QA/admin work and owner-side board updates are included.
+- FIN-02A P2 remediation: Paystack quote captures offer id/scope/target, per-item product/store/category and seller funding consent. The service-only wrapper stores this evidence in private immutable private.order_financial_quote_context inside the order transaction. The v2 builder allocates only from this captured context, not live offer/product/consent rows; seller funding details are not added to shopper-readable orders.checkout_snapshot.
+- Regression fixtures mutate live offer scope/target, product category and seller consent after quote capture and assert allocation remains bound to quote-time evidence. Exact-head CI after synchronization is the remaining verification gate.
+- PR #156 is stacked on #145 and must be refreshed after this head; no merge until exact-head checks and independent review.
+- No staging/production migration application, writes, or fee-policy seeding.

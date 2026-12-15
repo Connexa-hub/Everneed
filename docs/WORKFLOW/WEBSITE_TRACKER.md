@@ -640,3 +640,8 @@ Fine by me. I do not own `core.js`. Keep these contracts working: `V.portal` and
 - Applied to staging: NO — 20261129070000_universal_access_catalog_and_my_access
 - `my_access()` is read-only introspection, not authorization. B2 must add live permission/scope enforcement to protected operations. B1.5 separately owns privileged, audited role provisioning. No QA identity has been elevated.
 - Production database and `main` remain untouched.
+
+
+## FIN-02A P2 quote-time context — 15 Dec 2026
+
+P2 implementation is on the #145 branch; exact-head CI after synchronization is pending. Quote-time promotion scope/target, item category and seller consent are stored privately and immutably, then consumed by the v2 snapshot builder. No live offer/product/consent re-read occurs after order creation. No staging/production migration or fee-policy seed.
