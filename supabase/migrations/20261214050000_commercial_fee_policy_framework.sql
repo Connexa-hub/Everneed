@@ -427,7 +427,12 @@ declare
   v_is_official boolean;
   v_rate numeric;
   v_commission_minor bigint;
+  v_commission_percentage_minor bigint;
+  v_minimum_commission_minor bigint;
   v_delivery_minor bigint;
+  v_minimum_delivery_basket_minor bigint;
+  v_small_order_fee_minor bigint;
+  v_basket_minor bigint:=0;
   v_total_commission_minor bigint:=0;
   v_exponent smallint;
   v_seller_quotes jsonb:='[]'::jsonb;
@@ -456,6 +461,8 @@ begin
     raise exception 'Delivery policy currency exponent does not match the supported currency contract.';
   end if;
   v_delivery_minor:=(v_delivery_policy->>'delivery_fee_minor')::bigint;
+  v_minimum_delivery_basket_minor:=(v_delivery_policy->>'minimum_delivery_basket_minor')::bigint;
+  v_small_order_fee_minor:=(v_delivery_policy->>'small_order_fee_minor')::bigint;
 
   for v_seller in select value from jsonb_array_elements(p_sellers) loop
     v_store_id:=nullif(trim(v_seller->>'store_id'),'');
@@ -467,11 +474,13 @@ begin
 
     v_basis_minor:=0;
     v_commission_minor:=0;
+    v_commission_percentage_minor:=0;
     select s.is_official into v_is_official from public.stores s where s.id=v_store_id;
     if not found then raise exception 'Commercial quote references an unknown seller store.'; end if;
 
     if coalesce(v_is_official,false) then
       v_rate:=0;
+      v_minimum_commission_minor:=0;
       v_commission_policy:=null;
     else
       v_commission_policy:=private.resolve_commercial_fee_policy('commission',p_country,p_currency,'any',v_store_id,p_quoted_at);
@@ -479,6 +488,7 @@ begin
         raise exception 'Commission policy currency exponent does not match the supported currency contract.';
       end if;
       v_rate:=(v_commission_policy->>'commission_rate_pct')::numeric;
+      v_minimum_commission_minor:=(v_commission_policy->>'minimum_commission_minor')::bigint;
     end if;
 
     for v_basis_item in select value #>> '{}' from jsonb_array_elements(v_basis_items) loop
@@ -487,24 +497,36 @@ begin
       end if;
       v_item_basis_minor:=v_basis_item::bigint;
       v_basis_minor:=v_basis_minor+v_item_basis_minor;
+      v_basket_minor:=v_basket_minor+v_item_basis_minor;
       v_commission_minor:=v_commission_minor+private.commercial_commission_minor(v_item_basis_minor,v_rate);
     end loop;
 
+    v_commission_percentage_minor:=v_commission_minor;
+    v_commission_minor:=greatest(v_commission_minor,coalesce(v_minimum_commission_minor,0));
     v_total_commission_minor:=v_total_commission_minor+v_commission_minor;
     v_seller_quotes:=v_seller_quotes||jsonb_build_array(jsonb_build_object(
-      'store_id',v_store_id,'commission_basis_minor',v_basis_minor,
-      'commission_rate_pct',v_rate,'commission_minor',v_commission_minor,
+      'store_id',v_store_id,'seller_plan_id',case when v_commission_policy is null then null else v_commission_policy->'seller_plan_id' end,
+      'commission_basis_minor',v_basis_minor,
+      'commission_rate_pct',v_rate,'commission_percentage_minor',v_commission_percentage_minor,
+      'minimum_commission_minor',coalesce(v_minimum_commission_minor,0),'commission_minor',v_commission_minor,
       'commission_policy_id',case when v_commission_policy is null then null else v_commission_policy->'policy_id' end,
       'commission_policy_version',case when v_commission_policy is null then null else v_commission_policy->'policy_version' end,
       'seller_terms_version',case when v_commission_policy is null then null else v_commission_policy->'seller_terms_version' end
     ));
   end loop;
 
+  if v_basket_minor < v_minimum_delivery_basket_minor then
+    v_delivery_minor:=v_delivery_minor+v_small_order_fee_minor;
+  end if;
+
   return jsonb_build_object(
     'schema_version',1,'quoted_at',p_quoted_at,'country',p_country,'currency',p_currency,
     'currency_exponent',v_exponent,'route',p_route,
     'delivery',jsonb_build_object(
       'policy_id',v_delivery_policy->'policy_id','policy_version',v_delivery_policy->'policy_version',
+      'base_amount_minor',(v_delivery_policy->>'delivery_fee_minor')::bigint,
+      'basket_minor',v_basket_minor,'minimum_basket_minor',v_minimum_delivery_basket_minor,
+      'small_order_fee_minor',case when v_basket_minor < v_minimum_delivery_basket_minor then v_small_order_fee_minor else 0 end,
       'amount_minor',v_delivery_minor,'currency_exponent',v_exponent
     ),
     'sellers',v_seller_quotes,
