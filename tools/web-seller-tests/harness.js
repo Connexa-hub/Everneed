@@ -11,6 +11,13 @@ const ENTS=[{plan_id:'plan-free',active_product_limit:5,active_products_unlimite
 {plan_id:'plan-starter',active_product_limit:25,active_products_unlimited:false,daily_new_product_limit:null,daily_new_products_unlimited:true,verification_included:false,verification_required_to_activate:false},
 {plan_id:'plan-growth',active_product_limit:200,active_products_unlimited:false,daily_new_product_limit:null,daily_new_products_unlimited:true,verification_included:true,verification_required_to_activate:true},
 {plan_id:'plan-pro',active_product_limit:null,active_products_unlimited:true,daily_new_product_limit:null,daily_new_products_unlimited:true,verification_included:true,verification_required_to_activate:true}];
+const PLAN_CATALOG=PLANS.map(p=>{const e=ENTS.find(x=>x.plan_id===p.id)||{};return{
+  plan_id:p.id,name:p.name,price:p.price,billing_period:p.period,
+  active_product_limit:p.product_limit,active_products_unlimited:e.active_products_unlimited,
+  daily_new_product_limit:e.daily_new_product_limit,daily_new_products_unlimited:e.daily_new_products_unlimited,
+  commission_discount:p.commission_discount,features:p.features,
+  verification_included:e.verification_included,verification_required_to_activate:e.verification_required_to_activate
+}});
 const RULES=['business_address','face_liveness','identity','phone'].map(c=>({check_type:c,country:'NG',required:true,requirement_scope:'commercial',enabled:true,help_text:null}));
 function make(over){
   const calls=[];
@@ -26,7 +33,7 @@ function make(over){
       if(p.startsWith('notifications'))return Promise.resolve([]);
       return Promise.resolve([]);},
     rpc(f,a){calls.push('RPC '+f+' '+JSON.stringify(a));
-      if(f==='seller_plan_catalog')return Promise.reject(new Error('Could not find the function'));
+      if(f==='seller_plan_catalog')return Promise.resolve(over.planCatalog===undefined?PLAN_CATALOG:over.planCatalog);
       if(f==='my_store_entitlements')return over.entFn?over.entFn():Promise.resolve(over.ent);
       if(f==='my_seller_orders')return Promise.resolve(over.orders||[]);
       if(f==='choose_plan'){over.chosen=a.p_plan;return Promise.resolve(null)}
@@ -38,4 +45,4 @@ function make(over){
   const ctx={window:null,Core,Supa,CFG:{countries:{NG:'Nigeria'}},matchMedia:()=>({matches:false}),document:{body:{contains:()=>true},getElementById:()=>null,querySelector:()=>null,addEventListener(){}},location:{pathname:'/portal'},Intl,Promise,console,setTimeout,requestAnimationFrame:f=>0,addEventListener(){},Math,Object,Array,String,Number,JSON,Date,Error};
   ctx.window=ctx;vm.createContext(ctx);return{ctx,calls,A,F,V,Supa};
 }
-module.exports={make,J,PLANS,ENTS,RULES,vm};
+module.exports={make,J,PLANS,ENTS,PLAN_CATALOG,RULES,vm};

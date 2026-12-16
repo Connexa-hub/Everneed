@@ -3,16 +3,16 @@ const assert=require('assert');let pass=0;const t=async(n,f)=>{try{await f();pas
 (async()=>{
  // ---- plans.js
  let h=make({});vm.runInContext(J('plans.js'),h.ctx);const Plans=h.ctx.Plans;
- await t('plans load from backend (4 plans, rpc catalogue absent is tolerated)',async()=>{const p=await Plans.load();assert.equal(p.length,4);assert.equal(p[0].ent,null)});
+ await t('plans load from public seller_plan_catalog RPC (4 plans)',async()=>{const p=await Plans.load();assert.equal(p.length,4);assert.equal(p[0].id,'plan-free');assert.equal(p[0].ent.plan_id,'plan-free');assert(h.calls.some(c=>c.startsWith('RPC seller_plan_catalog')));assert(!h.calls.some(c=>c.startsWith('GET store_plans')))});
  await t('plan cards show backend price/limit and nothing invented',async()=>{const p=await Plans.load();const html=Plans.html({plans:p,chosen:'',focus:''});
    assert(html.includes('Free')&&html.includes('₦3,000')&&html.includes('₦8,000')&&html.includes('₦20,000'));
    assert(html.includes('<b>5</b><span>products')&&html.includes('<b>25</b>')&&html.includes('<b>200</b>')&&html.includes('Unlimited'));
-   assert(!/verification/i.test(html),'verification wording must not appear without backend data');
+   assert(html.includes('Verification included')&&html.includes('Verification optional'),'verification wording must match backend catalogue fields');
    assert(html.includes('2 points lower commission')&&html.includes('4 points lower commission'));
    assert(!html.includes('Up to 25 products'),'limit line is not repeated in the feature list');
    assert(html.includes('aria-roledescription="carousel"')&&html.includes('Previous plan')&&html.includes('aria-live="polite"'))});
- await t('with a backend catalogue, daily quota and verification are shown',async()=>{const {ENTS}=require('./harness');let h2=make({});vm.runInContext(J('plans.js'),h2.ctx);
-   h2.ctx.Supa.rpc=(f)=>f==='seller_plan_catalog'?Promise.resolve(ENTS):Promise.reject(new Error('x'));const p=await h2.ctx.Plans.load();const html=h2.ctx.Plans.html({plans:p,chosen:'plan-starter'});
+ await t('with a backend catalogue, daily quota and verification are shown',async()=>{const {PLAN_CATALOG}=require('./harness');let h2=make({});vm.runInContext(J('plans.js'),h2.ctx);
+   h2.ctx.Supa.rpc=(f)=>f==='seller_plan_catalog'?Promise.resolve(PLAN_CATALOG):Promise.reject(new Error('x'));const p=await h2.ctx.Plans.load();const html=h2.ctx.Plans.html({plans:p,chosen:'plan-starter'});
    assert(html.includes('2 new listings a day')&&html.includes('Verification included')&&html.includes('Verification optional')&&html.includes('Your choice'))});
  // ---- seller-flow.js
  const store=(o)=>Object.assign({id:'s1',name:'Ada Store',slug:'ada',status:'approved',activation_status:'verification_required',country:'NG'},o||{});

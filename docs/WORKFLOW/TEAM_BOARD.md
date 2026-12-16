@@ -1,5 +1,5 @@
 # Team board: six active agents
-**Coordinator: Claude 10 | Restructured 8 Dec 2026, corrected 9 Dec after Codex 1's independent review of #140; Muse (Meta) added 14 Dec 2026 by owner decision | `web-portal` at `bb92341` when written | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
+**Coordinator: Claude 10 | Restructured 8 Dec 2026, corrected 9 Dec after Codex 1's independent review of #140; Muse (Meta) added 14 Dec 2026 by owner decision | `web-portal` at `6242265` after the 16 Dec #112 merge | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
 
 Single source for ownership, dependencies, reviewers, decisions and merge SHAs. One accountable owner per task. Live SHA and CI state are read from GitHub, not copied here; head SHAs shown are those read on 9 Dec. Review and run IDs below were read from GitHub on 9 Dec. This document does not authorise any merge, staging write, migration apply or production action.
 
@@ -124,10 +124,10 @@ Authorise the exact staging operations (B1/B1.5, V1, fixtures, #112 execution) w
 ## 13. Documentation synchronisation rule
 Every accountable owner updates this board and the affected canonical docs at each transition (claim, checkpoint, review, CI result, blocker, handoff, merge, staging verification). Handoffs state exact head and base SHA, files, tests actually run, exact-head CI, formal review state with reviewer and reviewed SHA, unresolved threads, staging and production actions (or none), blocker, next owner and next action. A formal `CHANGES_REQUESTED` review stays until a fresh review on the corrected exact head clears it.
 
-
 ## Commercial fee policy foundation — 15 Dec 2026
 
-- PR #154 is synchronized to current web-portal base 0cc0a458348f504bbfa822b0b32ce1212c9f6831; server-side commercial fee policy foundation and test 060 are included.
-- Owner-approved commission and route tariffs remain unseeded. Missing/unapproved policy fails closed; zero means an explicit approved zero policy, never a default free fee.
+- PR #154 is synchronized to current web-portal base 62422650e3d78a2191d7681bf859541b4c0423e7; server-side commercial fee policy foundation and test 060 are included.
+- Commission is plan-specific; the NGN contract represents ₦300 minimum commission, ₦3,000 minimum delivery basket and ₦300 small-order fee. These are policy values, not seeded defaults. Owner-approved rates and route tariffs remain unseeded; missing/unapproved policy fails closed, and zero is valid only as an explicit approved zero policy.
+- Codex 2 owns discount and delivery-subsidy cap enforcement in the quote/allocation path by 17 Dec 12:00 WAT. Cap values are intentionally unset; do not invent or seed them.
 - PR #156 contains the stacked Paystack order/quote integration and remains gated on shopper quote UI, Codex 1 review and owner-approved tariffs.
 - No staging/production migration application, policy seeding or shopper-facing deployment.
