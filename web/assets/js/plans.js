@@ -1,7 +1,6 @@
 /* Plan carousel. Plans, prices and limits come from the backend, never from this file.
-   store_plans (public read) gives price, period, product limit, commission benefit and feature text.
-   If the backend also offers a seller-readable catalogue (rpc seller_plan_catalog, same fields as seller_plan_entitlements),
-   daily quota and verification inclusion are shown too. Nothing is guessed when it is absent.
+   Public pricing uses only the allow-listed seller_plan_catalog() RPC. Do not query public.store_plans
+   or seller_plan_entitlements directly. Missing catalogue data is surfaced as an error, never guessed.
    Depth is plain CSS transforms driven by scroll position; it is switched off for reduced motion and the cards stay readable. */
 (function(){
   var C=Core,esc=C.esc,Plans={};
