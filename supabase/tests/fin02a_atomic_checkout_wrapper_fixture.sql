@@ -48,6 +48,9 @@ begin
   );
   v_order_id:=v_order->>'id';
   v_snapshot:=v_order->'financial_snapshot_v2';
+  if v_order_id is not null then
+    select payload into v_snapshot from private.order_financial_snapshots_v2 where order_id=v_order_id;
+  end if;
   if v_order_id is null or v_snapshot->>'schema_version'<>'2' then
     raise exception 'Atomic wrapper did not return the v2 snapshot.';
   end if;
@@ -65,6 +68,10 @@ begin
   if not exists(select 1 from private.order_financial_snapshots_v2 where order_id=v_order_id)
      or not exists(select 1 from public.orders where id=v_order_id and financial_offer_id=v_offer and checkout_snapshot_version=1) then
     raise exception 'Order quote, promotion identity or immutable v2 snapshot not persisted.';
+  end if;
+  if v_snapshot->'policy'->'offer_campaign_caps'->>'policy_version'<>'CI-CAPS-01'
+     or (v_snapshot->'policy'->'offer_campaign_caps'->>'discount_minor')::bigint<>2000 then
+    raise exception 'Atomic checkout snapshot did not retain immutable offer cap approval evidence.';
   end if;
   select amount_minor into v_reservation from private.offer_budget_reservations where order_id=v_order_id;
   if v_reservation<>2000 then raise exception 'Platform campaign budget hold is not exact.'; end if;
