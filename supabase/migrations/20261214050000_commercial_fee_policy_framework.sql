@@ -52,7 +52,7 @@ create table private.commercial_fee_policies (
         and small_order_fee_minor is not null and small_order_fee_minor >= 0
         and seller_terms_version is null
       )
-    ),
+    )
 );
 
 comment on table private.commercial_fee_policies is
