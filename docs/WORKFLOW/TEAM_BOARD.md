@@ -123,11 +123,3 @@ Authorise the exact staging operations (B1/B1.5, V1, fixtures, #112 execution) w
 
 ## 13. Documentation synchronisation rule
 Every accountable owner updates this board and the affected canonical docs at each transition (claim, checkpoint, review, CI result, blocker, handoff, merge, staging verification). Handoffs state exact head and base SHA, files, tests actually run, exact-head CI, formal review state with reviewer and reviewed SHA, unresolved threads, staging and production actions (or none), blocker, next owner and next action. A formal `CHANGES_REQUESTED` review stays until a fresh review on the corrected exact head clears it.
-
-
-## Codex 2 FIN-02A P2 integration checkpoint — 15 Dec 2026
-
-- Board refreshed from current web-portal state at 0cc0a458; the six-agent structure and the exact Muse (Meta), Owner-side Coordinator and Independent Auditor role are preserved.
-- PR #145 carries the quote-time financial context fix: immutable private quote record, card-only checkout wrapper, and regression coverage for offer scope/target, category changes in both directions (eligible becomes ineligible and ineligible becomes eligible), and seller-consent revocation after quote.
-- Exact-head CI and Codex 1 review are required before merge. PR #156 remains stacked and must be synchronized to the approved #145 head.
-- No staging/production migration application, policy seeding, or deployment.
