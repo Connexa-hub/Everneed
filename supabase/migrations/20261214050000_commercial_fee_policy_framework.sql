@@ -158,6 +158,7 @@ as $$
 declare
   v_actor uuid:=auth.uid();
   v_owner uuid;
+  v_plan_id text;
   v_count integer;
   v_policy private.commercial_fee_policies%rowtype;
 begin
@@ -173,10 +174,20 @@ begin
     raise exception 'Only the current store owner can view its commission policy.';
   end if;
 
+  select ss.plan_id into v_plan_id
+  from public.store_subscriptions ss
+  where ss.store_id=p_store_id
+    and ss.status in ('trialing','active')
+    and ss.current_period_start<=now() and ss.current_period_end>now();
+  if not found or v_plan_id is null then
+    raise exception 'The current seller subscription has no active plan for commercial pricing.';
+  end if;
+
   select count(*) into v_count
   from private.commercial_fee_policies p
   where p.policy_kind='commission'
     and p.country=upper(p_country) and p.currency=upper(p_currency) and p.route='any'
+    and p.seller_plan_id=v_plan_id
     and p.approved_at is not null and p.approved_at<=now()
     and p.approved_by is not null and length(trim(coalesce(p.approval_reference,'')))>0
     and p.effective_from<=now() and (p.effective_until is null or p.effective_until>now())
@@ -190,6 +201,7 @@ begin
   from private.commercial_fee_policies p
   where p.policy_kind='commission'
     and p.country=upper(p_country) and p.currency=upper(p_currency) and p.route='any'
+    and p.seller_plan_id=v_plan_id
     and p.approved_at is not null and p.approved_at<=now()
     and p.approved_by is not null and length(trim(coalesce(p.approval_reference,'')))>0
     and p.effective_from<=now() and (p.effective_until is null or p.effective_until>now())
@@ -199,7 +211,9 @@ begin
     'policy_id',v_policy.id,'policy_kind',v_policy.policy_kind,
     'policy_version',v_policy.policy_version,'country',v_policy.country,
     'currency',v_policy.currency,'currency_exponent',v_policy.currency_exponent,
+    'seller_plan_id',v_policy.seller_plan_id,
     'commission_rate_pct',v_policy.commission_rate_pct,
+    'minimum_commission_minor',v_policy.minimum_commission_minor,
     'seller_terms_version',v_policy.seller_terms_version,
     'effective_from',v_policy.effective_from,'effective_until',v_policy.effective_until
   );
@@ -217,6 +231,7 @@ as $$
 declare
   v_actor uuid := auth.uid();
   v_owner uuid;
+  v_plan_id text;
   v_policy private.commercial_fee_policies%rowtype;
 begin
   if v_actor is null then raise exception 'An authenticated seller account is required.'; end if;
@@ -229,10 +244,20 @@ begin
     raise exception 'Only the current store owner can accept its fee policy.';
   end if;
 
+  select ss.plan_id into v_plan_id
+  from public.store_subscriptions ss
+  where ss.store_id=p_store_id
+    and ss.status in ('trialing','active')
+    and ss.current_period_start<=now() and ss.current_period_end>now();
+  if not found or v_plan_id is null then
+    raise exception 'The current seller subscription has no active plan for commercial pricing.';
+  end if;
+
   select p.* into v_policy
   from private.commercial_fee_policies p
   where p.id=p_policy_id
     and p.policy_kind='commission'
+    and p.seller_plan_id=v_plan_id
     and p.approved_at is not null
     and p.approved_at<=now()
     and p.approved_by is not null
@@ -243,12 +268,12 @@ begin
 
   if not found then raise exception 'The commission policy is not currently approved and effective.'; end if;
 
-  insert into private.seller_fee_policy_acceptances(store_id,policy_id,accepted_by,seller_terms_version)
-  values(p_store_id,p_policy_id,v_actor,v_policy.seller_terms_version)
-  on conflict(store_id,policy_id,accepted_by) do nothing;
+  insert into private.seller_fee_policy_acceptances(store_id,policy_id,seller_plan_id,accepted_by,seller_terms_version)
+  values(p_store_id,p_policy_id,v_plan_id,v_actor,v_policy.seller_terms_version)
+  on conflict(store_id,policy_id,accepted_by,seller_plan_id) do nothing;
 
   return jsonb_build_object(
-    'accepted',true,'store_id',p_store_id,'policy_id',p_policy_id,
+    'accepted',true,'store_id',p_store_id,'policy_id',p_policy_id,'seller_plan_id',v_plan_id,
     'policy_version',v_policy.policy_version,'seller_terms_version',v_policy.seller_terms_version
   );
 end
@@ -306,6 +331,7 @@ declare
   v_count integer;
   v_policy private.commercial_fee_policies%rowtype;
   v_owner uuid;
+  v_plan_id text;
 begin
   if p_policy_kind is null or p_policy_kind not in ('commission','delivery')
      or p_country is null or p_country !~ '^[A-Z]{2}$'
@@ -319,9 +345,22 @@ begin
     raise exception 'Commercial fee policy scope does not match the fee type.';
   end if;
 
+  if p_policy_kind='commission' then
+    select s.owner_id,ss.plan_id into v_owner,v_plan_id
+    from public.stores s
+    join public.store_subscriptions ss on ss.store_id=s.id
+    where s.id=p_store_id
+      and ss.status in ('trialing','active')
+      and ss.current_period_start<=p_quoted_at and ss.current_period_end>p_quoted_at;
+    if not found or v_owner is null or v_plan_id is null then
+      raise exception 'The current seller subscription has no active plan for commercial pricing.';
+    end if;
+  end if;
+
   select count(*) into v_count
   from private.commercial_fee_policies p
   where p.policy_kind=p_policy_kind and p.country=p_country and p.currency=p_currency and p.route=p_route
+    and p.seller_plan_id is not distinct from v_plan_id
     and p.approved_at is not null and p.approved_at<=p_quoted_at and p.approved_by is not null
     and length(trim(coalesce(p.approval_reference,'')))>0
     and p.effective_from<=p_quoted_at and (p.effective_until is null or p.effective_until>p_quoted_at)
@@ -334,28 +373,32 @@ begin
   select p.* into strict v_policy
   from private.commercial_fee_policies p
   where p.policy_kind=p_policy_kind and p.country=p_country and p.currency=p_currency and p.route=p_route
+    and p.seller_plan_id is not distinct from v_plan_id
     and p.approved_at is not null and p.approved_at<=p_quoted_at and p.approved_by is not null
     and length(trim(coalesce(p.approval_reference,'')))>0
     and p.effective_from<=p_quoted_at and (p.effective_until is null or p.effective_until>p_quoted_at)
     and not exists(select 1 from private.commercial_fee_policy_revocations r where r.policy_id=p.id);
 
   if p_policy_kind='commission' then
-    select s.owner_id into v_owner from public.stores s where s.id=p_store_id;
-    if not found or v_owner is null or not exists(
+    if not exists(
       select 1 from private.seller_fee_policy_acceptances a
       where a.store_id=p_store_id and a.policy_id=v_policy.id
-        and a.accepted_by=v_owner and a.seller_terms_version=v_policy.seller_terms_version
+        and a.seller_plan_id=v_plan_id and a.accepted_by=v_owner
+        and a.seller_terms_version=v_policy.seller_terms_version
         and a.accepted_at<=p_quoted_at
     ) then
-      raise exception 'The current seller has not accepted the approved commission policy.';
+      raise exception 'The current seller has not accepted the approved commission policy for its current plan.';
     end if;
   end if;
 
   return jsonb_build_object(
     'policy_id',v_policy.id,'policy_kind',v_policy.policy_kind,'policy_version',v_policy.policy_version,
     'country',v_policy.country,'currency',v_policy.currency,'route',v_policy.route,
-    'currency_exponent',v_policy.currency_exponent,'commission_rate_pct',v_policy.commission_rate_pct,
-    'delivery_fee_minor',v_policy.delivery_fee_minor,'seller_terms_version',v_policy.seller_terms_version,
+    'currency_exponent',v_policy.currency_exponent,'seller_plan_id',v_policy.seller_plan_id,
+    'commission_rate_pct',v_policy.commission_rate_pct,'minimum_commission_minor',v_policy.minimum_commission_minor,
+    'delivery_fee_minor',v_policy.delivery_fee_minor,
+    'minimum_delivery_basket_minor',v_policy.minimum_delivery_basket_minor,
+    'small_order_fee_minor',v_policy.small_order_fee_minor,'seller_terms_version',v_policy.seller_terms_version,
     'effective_from',v_policy.effective_from,'effective_until',v_policy.effective_until,
     'approved_at',v_policy.approved_at,'approval_reference',v_policy.approval_reference
   );
