@@ -20,7 +20,7 @@ node tools/qa/smoke.mjs --site web        # screenshots and report.json land in 
 ```
 
 ## Viewport matrix (QA-04) and per-route fixtures
-Every route runs at 360, 412, 768 and 1280 px (`--widths 360,768` narrows it). Touch-target and axe baselines apply at 360 px only; the other widths fail on overflow, page errors, console errors, the boot overlay, a missing shell and blank or error screens, and appear as `<route>@<width>` in `report.json`. A route may carry `stub: { <table>: [rows] }`, answered for GET `/rest/v1/<table>` only (never writes). `report.json` keeps `touchDetail` (exact small elements) for the 360 px run; see `docs/WORKFLOW/QA_TOUCH_TARGET_REPORT.md`.
+Every route runs at 360, 412, 768 and 1280 px (`--widths 360,768` narrows it). Touch-target and axe baselines apply at 360 px only; the other widths fail on overflow, page errors, console errors, the boot overlay, a missing shell and blank or error screens, and appear as `<route>@<width>` in `report.json`. A route may carry `stub: { <table>: [rows] }`, answered for GET `/rest/v1/<table>` only (never writes). A route may also set `hang: [table]` (never answered: loading state), `fail: [table]` (answered with a 500: error state) and `expect: 'text'` (must be on screen, so a state that was not reached fails). Any write attempt (non-GET REST call, or an RPC that sounds like a write such as `admin_confirm_payment` or `cancel_order`) fails the run and is answered 403, so the smoke can never change data. `--only a,b` runs just those routes locally. `report.json` keeps `touchDetail` (exact small elements) for the 360 px run; see `docs/WORKFLOW/QA_TOUCH_TARGET_REPORT.md`.
 
 ## Legacy Android WebView guard (QA-04)
 `node tools/qa/legacy-webview-guard.mjs` parses web and app JS as ES2017 and counts JS APIs and CSS features newer than Chrome 60 (Capacitor 6, minSdk 22). `--list` shows everything, `--update-baseline` locks in fixes; only new findings fail. Needs `acorn` (devDependency).
@@ -33,3 +33,10 @@ Do not raise `budget.json` first. Code used by one screen belongs behind `ds-laz
 
 ## Not covered yet
 The root shopper app (`index.html` at the repo root), staging E2E (WEB-Q02, needs test accounts), real-device checks (APP-10).
+
+## Blank-input E2E (`blank-input.mjs`)
+Opens every reachable form in Chromium at 360 px, then submits it **empty** and then **whitespace only**, for each submit-like button, with every Supabase call stubbed and recorded. Fails (exit 1) when a blank submit sends a write, an auth request (`/auth/v1/token`, `/signup`, `/otp`, `/user`) or a function call; on an uncaught page error; on a blank screen; or on any request to the production ref. A blank submit that gives no visible feedback (no message, no invalid field, no scroll, no disabled button) is listed as SILENT and fails only with `--strict`. Multi-step flows (sign-in, create account) are walked step by step with plausible values and each step is tested blank. Screenshots of every silent or failing attempt land in `tools/qa/out/`.
+```
+node tools/qa/blank-input.mjs --site web [--only sign-in,create-account] [--strict] [--list]
+```
+Not covered: the shopper app screens in the Android app (root `js/`, e.g. checkout address, profile, recovery code step), and any seller or admin form that only appears with real data. Needs a staging run for those.
