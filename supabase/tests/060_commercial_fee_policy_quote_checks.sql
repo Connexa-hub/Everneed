@@ -8,6 +8,7 @@ declare
   v_seller uuid := gen_random_uuid();
   v_other uuid := gen_random_uuid();
   v_store text := gen_random_uuid()::text;
+  v_plan_id text := 'plan-starter';
   v_commission_policy uuid := gen_random_uuid();
   v_delivery_hub_policy uuid := gen_random_uuid();
   v_delivery_direct_policy uuid := gen_random_uuid();
@@ -88,6 +89,9 @@ begin
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
   values(v_store,v_seller,'fee-ci-'||v_store,'Fee CI Store','approved','live','NG','Africa/Lagos');
 
+  insert into public.store_subscriptions(store_id,plan_id,status,current_period_start,current_period_end)
+  values(v_store,v_plan_id,'active',now()-interval '1 day',now()+interval '30 days');
+
   -- No policy is not a free quote: the server helper must fail closed.
   v_failed := false;
   begin
@@ -103,10 +107,10 @@ begin
 
   insert into private.commercial_fee_policies(
     id,policy_kind,policy_version,country,currency,route,currency_exponent,
-    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+    delivery_fee_minor,minimum_delivery_basket_minor,small_order_fee_minor,effective_from,approved_by,approved_at,approval_reference
   ) values
-    (v_delivery_hub_policy,'delivery','NG-HUB-2026-01','NG','NGN','hub',2,350,now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-hub'),
-    (v_delivery_direct_policy,'delivery','NG-DIRECT-2026-01','NG','NGN','direct',2,0,now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-direct');
+    (v_delivery_hub_policy,'delivery','NG-HUB-2026-01','NG','NGN','hub',2,350,300000,30000,now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-hub'),
+    (v_delivery_direct_policy,'delivery','NG-DIRECT-2026-01','NG','NGN','direct',2,0,300000,30000,now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-direct');
 
   v_failed := false;
   begin
@@ -133,16 +137,18 @@ begin
 
   insert into private.commercial_fee_policies(
     id,policy_kind,policy_version,country,currency,route,currency_exponent,
-    commission_rate_pct,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
+    seller_plan_id,commission_rate_pct,minimum_commission_minor,seller_terms_version,effective_from,approved_by,approved_at,approval_reference
   ) values(
     v_commission_policy,'commission','NG-COMMISSION-2026-01','NG','NGN','any',2,
-    10.25,'seller-fees-v1',now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-commission'
+    v_plan_id,10.25,30000,'seller-fees-v1',now()-interval '2 days',v_admin,now()-interval '1 day','owner-approval-fixture-commission'
   );
 
   perform set_config('request.jwt.claim.sub',v_seller::text,true);
   v_policy_view:=public.get_current_seller_fee_policy(v_store,'NG','NGN');
   if v_policy_view->>'policy_id'<>v_commission_policy::text
+     or v_policy_view->>'seller_plan_id'<>v_plan_id
      or (v_policy_view->>'commission_rate_pct')::numeric<>10.25
+     or (v_policy_view->>'minimum_commission_minor')::bigint<>30000
      or v_policy_view->>'seller_terms_version'<>'seller-fees-v1' then
     raise exception 'FAIL: current seller could not read the exact approved commission policy';
   end if;
@@ -181,6 +187,21 @@ begin
   perform set_config('request.jwt.claim.sub',v_seller::text,true);
   perform public.accept_seller_fee_policy(v_store,v_commission_policy);
 
+  -- A seller plan change must not keep charging the previously accepted plan policy.
+  update public.store_subscriptions set plan_id='plan-growth' where store_id=v_store;
+  v_failed:=false;
+  begin
+    perform private.build_commercial_fee_quote(
+      'NG','NGN','hub',
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
+      now()
+    );
+  exception when sqlstate 'P0001' then
+    v_failed:=position('No unique approved commission fee policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: commission quote did not resolve against the seller current plan'; end if;
+  update public.store_subscriptions set plan_id=v_plan_id where store_id=v_store;
+
   v_failed := false;
   begin
     perform private.resolve_commercial_fee_policy(
@@ -196,8 +217,10 @@ begin
     jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
     now()
   );
-  if (v_quote->'delivery'->>'amount_minor')::bigint <> 350
-     or (v_quote->'sellers'->0->>'commission_minor')::bigint <> 1025
+  if (v_quote->'delivery'->>'amount_minor')::bigint <> 30350
+     or (v_quote->'delivery'->>'small_order_fee_minor')::bigint <> 30000
+     or (v_quote->'sellers'->0->>'commission_minor')::bigint <> 30000
+     or v_quote->'sellers'->0->>'seller_plan_id' <> v_plan_id
      or v_quote->'sellers'->0->>'commission_policy_version' <> 'NG-COMMISSION-2026-01'
      or (v_quote->'totals'->>'commission_minor')::bigint <> 1025
      or v_quote->>'currency_exponent' <> '2' then
@@ -206,11 +229,12 @@ begin
 
   v_quote := private.build_commercial_fee_quote(
     'NG','NGN','direct',
-    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
+    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(300000))),
     now()
   );
-  if (v_quote->'delivery'->>'amount_minor')::bigint <> 0 then
-    raise exception 'FAIL: explicitly approved zero-fee route was not preserved';
+  if (v_quote->'delivery'->>'amount_minor')::bigint <> 0
+     or (v_quote->'delivery'->>'small_order_fee_minor')::bigint <> 0 then
+    raise exception 'FAIL: explicitly approved zero-fee route was not preserved at the minimum basket boundary';
   end if;
 
   -- The quote and v2 allocator both round each item before seller aggregation.
@@ -219,8 +243,9 @@ begin
     jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(5,5,5))),
     now()
   );
-  if (v_quote->'sellers'->0->>'commission_minor')::bigint <> 3 then
-    raise exception 'FAIL: commission quote did not preserve per-item minor-unit rounding';
+  if (v_quote->'sellers'->0->>'commission_percentage_minor')::bigint <> 3
+     or (v_quote->'sellers'->0->>'commission_minor')::bigint <> 30000 then
+    raise exception 'FAIL: per-item rounding or the currency-specific minimum commission was not preserved';
   end if;
 
   -- Approved policy rows cannot be rewritten; revocation is a separate append-only record.
@@ -249,10 +274,10 @@ begin
 
   insert into private.commercial_fee_policies(
     id,policy_kind,policy_version,country,currency,route,currency_exponent,
-    delivery_fee_minor,effective_from,approved_by,approved_at,approval_reference
+    delivery_fee_minor,minimum_delivery_basket_minor,small_order_fee_minor,effective_from,approved_by,approved_at,approval_reference
   ) values(
     v_duplicate_policy,'delivery','NG-DIRECT-2026-02','NG','NGN','direct',2,
-    25,now()-interval '1 day',v_admin,now(),'owner-approval-fixture-duplicate'
+    25,300000,30000,now()-interval '1 day',v_admin,now(),'owner-approval-fixture-duplicate'
   );
 
   v_failed := false;
