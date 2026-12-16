@@ -394,6 +394,13 @@ begin
   end;
   if not v_failed then raise exception 'FAIL: revoked cap policy remained quoteable.'; end if;
 
+  select pg_get_functiondef('private.guard_snapshot_v2_store_totals()'::regprocedure) into v_def;
+  if v_def is null or v_def not like '%assert_offer_campaign_caps%'
+     or v_def not like '%delivery_subsidy_minor%'
+     or v_def not like '%extend_offer_campaign_reservation_for_subsidy%' then
+    raise exception 'FAIL: immutable snapshot insert guard does not enforce and retain approved offer cap evidence.';
+  end if;
+
   raise notice 'PASS: commercial fee policy and per-offer discount/delivery-subsidy cap approval, boundaries, immutability and fail-closed controls';
 end
 $$;
