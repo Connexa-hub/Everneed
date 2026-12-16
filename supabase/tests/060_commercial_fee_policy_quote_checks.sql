@@ -222,7 +222,7 @@ begin
      or (v_quote->'sellers'->0->>'commission_minor')::bigint <> 30000
      or v_quote->'sellers'->0->>'seller_plan_id' <> v_plan_id
      or v_quote->'sellers'->0->>'commission_policy_version' <> 'NG-COMMISSION-2026-01'
-     or (v_quote->'totals'->>'commission_minor')::bigint <> 1025
+     or (v_quote->'totals'->>'commission_minor')::bigint <> 30000
      or v_quote->>'currency_exponent' <> '2' then
     raise exception 'FAIL: approved route delivery and commission quote/rounding is incorrect: %',v_quote;
   end if;
@@ -235,6 +235,16 @@ begin
   if (v_quote->'delivery'->>'amount_minor')::bigint <> 0
      or (v_quote->'delivery'->>'small_order_fee_minor')::bigint <> 0 then
     raise exception 'FAIL: explicitly approved zero-fee route was not preserved at the minimum basket boundary';
+  end if;
+
+  v_quote := private.build_commercial_fee_quote(
+    'NG','NGN','hub',
+    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(300000))),
+    now()
+  );
+  if (v_quote->'delivery'->>'amount_minor')::bigint <> 350
+     or (v_quote->'delivery'->>'small_order_fee_minor')::bigint <> 0 then
+    raise exception 'FAIL: hub small-order fee remained applied at the minimum basket boundary';
   end if;
 
   -- The quote and v2 allocator both round each item before seller aggregation.
