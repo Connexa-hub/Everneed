@@ -50,6 +50,13 @@ for (const required of ['active_products_unlimited', 'daily_new_product_limit'])
   if (!publicPlansSource.includes(required)) fail('public plan cards are missing entitlement field ' + required);
 }
 
+// 3c. The actual marketing /pricing route is defined in pages.js and must use the anonymous catalogue RPC.
+const marketingPagesSource = readFileSync('web/assets/js/pages.js', 'utf8');
+const marketingPlansLoader = marketingPagesSource.slice(marketingPagesSource.indexOf('function loadPlans(){'), marketingPagesSource.indexOf('A.plansretry=function'));
+if (!marketingPlansLoader.includes('Supa.rpcAnon("seller_plan_catalog"')) fail('marketing /pricing must load plans through seller_plan_catalog RPC');
+if (/Supa\.get\(["']store_plans/.test(marketingPlansLoader)) fail('marketing /pricing must not query public.store_plans directly as anon');
+if (!marketingPlansLoader.includes('period:p.billing_period')) fail('marketing /pricing must map the catalogue billing period');
+
 // 4. Edge functions must exist and not be empty.
 for (const fn of readdirSync('supabase/functions')) {
   const p = join('supabase/functions', fn, 'index.ts');
