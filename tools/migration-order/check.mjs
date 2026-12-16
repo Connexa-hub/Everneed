@@ -4,11 +4,11 @@
 // (so 0020 sorts before 003 and every 14-digit timestamp sorts after the short legacy versions). This script:
 //   * derives that replay order from the directory,
 //   * rejects malformed names, duplicate versions, invalid versions and a replay that does not start at 000_baseline.sql,
-//   * when given a base revision, rejects deleted or renamed migrations and CHANGED CONTENT of an existing migration
+//   * when given a base revision, rejects deleted migrations (unless an explicit byte-identical restamp is approved) and CHANGED CONTENT of an existing migration
 //     (applied migrations are append-only and immutable: the Git blob ID at the base must equal the file's blob ID),
 //     new legacy-style versions, and new versions that sort before the latest existing migration
 //     (re-stamp them, or list the version in supabase/migration-order-exceptions.txt for a reviewed history restoration;
-//     a reviewed edit of a migration that is not applied anywhere is listed there as `modify:<filename>`).
+//     a reviewed edit of a migration that is not applied anywhere is listed there as `modify:<filename>`, and a byte-identical version rename is listed as `restamp:<old>=<new>`).
 //
 // CLI: node tools/migration-order/check.mjs [--dir supabase/migrations] [--base <git revision>] [--exceptions <file>]
 import { readdirSync, readFileSync, existsSync } from "node:fs";
@@ -81,8 +81,36 @@ export function check({ head, base = null, exceptions = [], headBlobs = null, ba
   if (base) {
     const headSet = new Set(head);
     const baseSet = new Set(base);
+    const restamps = new Map();
+    for (const entry of exceptions.filter((x) => x.startsWith("restamp:"))) {
+      const pair = entry.slice(8).split("=");
+      if (pair.length === 2 && pair[0] && pair[1]) restamps.set(pair[0], pair[1]);
+    }
     for (const f of base) {
-      if (!headSet.has(f)) err(`Existing migration ${f} is missing from this change (deleted or renamed). Applied migrations are append-only.`, f);
+      if (headSet.has(f)) continue;
+      const replacement = restamps.get(f);
+      if (!replacement) {
+        err(`Existing migration ${f} is missing from this change (deleted or renamed). Applied migrations are append-only.`, f);
+        continue;
+      }
+      if (!headSet.has(replacement) || baseSet.has(replacement)) {
+        err(`Restamp replacement ${replacement} for ${f} must be a new file in this change.`, f);
+        continue;
+      }
+      if (!baseBlobs || !headBlobs) {
+        err(`Cannot verify byte-identical restamp from ${f} to ${replacement} without Git blob IDs.`, f);
+        continue;
+      }
+      const oldBlob = baseBlobs.get(f);
+      const newBlob = headBlobs.get(replacement);
+      if (!oldBlob || !newBlob || oldBlob !== newBlob) {
+        err(`Restamp from ${f} to ${replacement} must preserve the exact Git blob; content changes are not allowed.`, f);
+        continue;
+      }
+      const oldVersion = versionOf(f), newVersion = versionOf(replacement);
+      if (!oldVersion || !newVersion || isLegacy(newVersion) || cmp(newVersion, oldVersion) <= 0) {
+        err(`Restamp replacement ${replacement} must use a later 14-digit timestamp than ${f}.`, f);
+      }
     }
     if (headBlobs && baseBlobs) {
       const modifyAllowed = new Set(exceptions.filter((x) => x.startsWith("modify:")).map((x) => x.slice(7)));
@@ -153,7 +181,7 @@ function main(argv) {
     try {
       baseBlobs = listBase(baseRev, dir);
       base = [...baseBlobs.keys()];
-      headBlobs = hashHead(dir, head.filter((n) => baseBlobs.has(n)));
+      headBlobs = hashHead(dir, head);
     } catch (e) {
       console.log(`::error::Could not read ${dir} at base revision ${baseRev}: ${e.message}`);
       return 1;

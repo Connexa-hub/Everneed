@@ -38,3 +38,6 @@
 
 # PR #145: the new quote-time context migration was corrected before merge; it has never been applied to staging or production.
 modify:20261215100000_fin02a_snapshot_quote_time_context.sql
+
+# PR #112: exact-byte CX-04 migration restamp onto the current #103 base; SQL body is unchanged.
+restamp:20261129090000_cx04_public_table_default_privilege_hardening.sql=20261129150000_cx04_public_table_default_privilege_hardening.sql
