@@ -383,7 +383,9 @@ begin
   if not v_failed then raise exception 'FAIL: approved offer campaign cap policy was mutable.'; end if;
 
   insert into private.offer_campaign_cap_revocations(policy_id,revoked_by,reason,approval_reference)
-  values(v_cap_policy,v_admin,'Test cap policy revocation','owner-cap-revocation-fixture');
+  values
+    (v_cap_policy,v_admin,'Test cap policy revocation','owner-cap-revocation-fixture'),
+    (v_cap_overlap,v_admin,'Test overlapping cap policy revocation','owner-cap-overlap-revocation-fixture');
   v_failed:=false;
   begin
     perform private.assert_offer_campaign_caps(v_offer,'NGN',10000,2500,1000,500,now());
