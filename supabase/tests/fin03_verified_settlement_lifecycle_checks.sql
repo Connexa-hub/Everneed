@@ -39,6 +39,13 @@ begin
   values(v_store,10);
   insert into public.offers(id,name,kind,value,scope,active)
   values(v_offer,'FIN03 journal promotion','fixed',20,'all',true);
+  insert into private.offer_campaign_cap_policies(
+    offer_id,currency,policy_version,max_discount_minor,max_discount_bps,
+    max_delivery_subsidy_minor,max_delivery_subsidy_bps,effective_from,approved_by,approved_at,approval_reference
+  ) values(
+    v_offer,'NGN','CI-CAPS-01',1000000,10000,1000000,10000,
+    now()-interval '1 day',v_uid,now(),'rollback-only approved cap fixture'
+  );
   insert into private.offer_campaign_budgets(offer_id,currency,approved_budget_minor,approved_by,approval_note)
   values(v_offer,'NGN',5000,v_uid,'Rollback-only FIN03 test budget');
 
