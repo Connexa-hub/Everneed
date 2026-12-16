@@ -55,6 +55,7 @@ begin
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount) values(v_item,10,10);
 
   v_snapshot := private.build_order_financial_snapshot_v2(v_order);
+  select payload into v_snapshot from private.order_financial_snapshots_v2 where order_id=v_order;
   if (v_snapshot->'amounts'->>'platform_funded_discount_minor')::bigint<>2000
      or (v_snapshot->'amounts'->>'seller_funded_discount_minor')::bigint<>0
      or (v_snapshot->'amounts'->>'seller_payable_minor')::bigint<>9000
@@ -93,6 +94,7 @@ begin
   values(v_item,v_order,v_so,v_store,'Test allocation item',null,100,1,100);
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount) values(v_item,10,10);
   v_snapshot := private.build_order_financial_snapshot_v2(v_order);
+  select payload into v_snapshot from private.order_financial_snapshots_v2 where order_id=v_order;
   if (v_snapshot->'amounts'->>'seller_funded_discount_minor')::bigint<>2000
      or (v_snapshot->'amounts'->>'platform_funded_discount_minor')::bigint<>0
      or (v_snapshot->'amounts'->>'seller_payable_minor')::bigint<>7200
