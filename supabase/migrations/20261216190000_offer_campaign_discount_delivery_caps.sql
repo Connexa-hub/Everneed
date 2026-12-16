@@ -246,6 +246,36 @@ end
 $$;
 revoke all on function private.extend_offer_campaign_reservation_for_subsidy(uuid,bigint) from public,anon,authenticated,service_role;
 
+-- Record amount-only campaign reservation extensions as append-only audit events too.
+create or replace function private.audit_offer_budget_reservation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if tg_op='INSERT' then
+    insert into private.offer_budget_reservation_events(
+      reservation_id,order_id,offer_id,currency,amount_minor,from_status,to_status,actor_id
+    ) values(new.id,new.order_id,new.offer_id,new.currency,new.amount_minor,null,new.status,auth.uid());
+    return new;
+  end if;
+  if old.status is distinct from new.status or old.amount_minor is distinct from new.amount_minor then
+    insert into private.offer_budget_reservation_events(
+      reservation_id,order_id,offer_id,currency,amount_minor,from_status,to_status,actor_id,reason
+    ) values(
+      new.id,new.order_id,new.offer_id,new.currency,new.amount_minor,old.status,new.status,
+      auth.uid(),
+      case when old.amount_minor is distinct from new.amount_minor
+        then 'Delivery subsidy cap reservation extension'
+        else coalesce(new.release_reason,'') end
+    );
+  end if;
+  return new;
+end
+$;
+revoke all on function private.audit_offer_budget_reservation() from public,anon,authenticated,service_role;
+
 -- The existing BEFORE INSERT snapshot guard is the authoritative cap boundary.
 -- It reads subsidy only from the server-created v1 checkout snapshot, applies the
 -- cap policy, extends the existing atomic campaign hold, and hashes the evidence.
