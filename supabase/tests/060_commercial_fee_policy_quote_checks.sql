@@ -13,6 +13,11 @@ declare
   v_delivery_hub_policy uuid := gen_random_uuid();
   v_delivery_direct_policy uuid := gen_random_uuid();
   v_duplicate_policy uuid := gen_random_uuid();
+  v_offer text := gen_random_uuid()::text;
+  v_unconfigured_offer text := gen_random_uuid()::text;
+  v_cap_policy uuid := gen_random_uuid();
+  v_cap_overlap uuid := gen_random_uuid();
+  v_cap_evidence jsonb;
   v_quote jsonb;
   v_policy_view jsonb;
   v_failed boolean;
@@ -21,13 +26,17 @@ declare
 begin
   if to_regclass('private.commercial_fee_policies') is null
      or to_regclass('private.commercial_fee_policy_revocations') is null
-     or to_regclass('private.seller_fee_policy_acceptances') is null then
+     or to_regclass('private.seller_fee_policy_acceptances') is null
+     or to_regclass('private.offer_campaign_cap_policies') is null
+     or to_regclass('private.offer_campaign_cap_revocations') is null then
     raise exception 'FAIL: commercial fee policy tables are missing';
   end if;
 
   if not (select relrowsecurity from pg_class where oid='private.commercial_fee_policies'::regclass)
      or not (select relrowsecurity from pg_class where oid='private.commercial_fee_policy_revocations'::regclass)
-     or not (select relrowsecurity from pg_class where oid='private.seller_fee_policy_acceptances'::regclass) then
+     or not (select relrowsecurity from pg_class where oid='private.seller_fee_policy_acceptances'::regclass)
+     or not (select relrowsecurity from pg_class where oid='private.offer_campaign_cap_policies'::regclass)
+     or not (select relrowsecurity from pg_class where oid='private.offer_campaign_cap_revocations'::regclass) then
     raise exception 'FAIL: private commercial policy tables must have RLS enabled';
   end if;
 
@@ -36,7 +45,10 @@ begin
      or has_table_privilege('service_role','private.commercial_fee_policies','select')
      or has_table_privilege('anon','private.commercial_fee_policy_revocations','insert')
      or has_table_privilege('authenticated','private.seller_fee_policy_acceptances','insert')
-     or has_table_privilege('service_role','private.seller_fee_policy_acceptances','select') then
+     or has_table_privilege('service_role','private.seller_fee_policy_acceptances','select')
+     or has_table_privilege('anon','private.offer_campaign_cap_policies','select')
+     or has_table_privilege('authenticated','private.offer_campaign_cap_policies','insert')
+     or has_table_privilege('service_role','private.offer_campaign_cap_revocations','select') then
     raise exception 'FAIL: API roles have direct access to private fee policy evidence';
   end if;
 
@@ -60,7 +72,10 @@ begin
     'private.commercial_expected_currency_exponent(text)',
     'private.commercial_commission_minor(bigint,numeric)',
     'private.resolve_commercial_fee_policy(text,text,text,text,text,timestamp with time zone)',
-    'private.build_commercial_fee_quote(text,text,text,jsonb,timestamp with time zone)'
+    'private.build_commercial_fee_quote(text,text,text,jsonb,timestamp with time zone)',
+    'private.resolve_offer_campaign_cap_policy(text,text,timestamp with time zone)',
+    'private.assert_offer_campaign_caps(text,text,bigint,bigint,bigint,bigint,timestamp with time zone)',
+    'private.extend_offer_campaign_reservation_for_subsidy(uuid,bigint)'
   ] loop
     v_fn := to_regprocedure(v_def);
     if v_fn is null
@@ -88,6 +103,17 @@ begin
 
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
   values(v_store,v_seller,'fee-ci-'||v_store,'Fee CI Store','approved','live','NG','Africa/Lagos');
+
+  insert into public.offers(id,name,kind,value,scope,active)
+  values(v_offer,'Commercial cap fixture','fixed',1,'all',true),
+        (v_unconfigured_offer,'Unconfigured cap fixture','fixed',1,'all',true);
+  insert into private.offer_campaign_cap_policies(
+    id,offer_id,currency,policy_version,max_discount_minor,max_discount_bps,
+    max_delivery_subsidy_minor,max_delivery_subsidy_bps,effective_from,approved_by,approved_at,approval_reference
+  ) values(
+    v_cap_policy,v_offer,'NGN','CAP-TEST-01',2500,2500,500,5000,
+    now()-interval '1 day',v_admin,now()-interval '1 hour','owner-approved-test-fixture'
+  );
 
   insert into public.store_subscriptions(store_id,plan_id,status,current_period_start,current_period_end)
   values(v_store,v_plan_id,'active',now()-interval '1 day',now()+interval '30 days');
@@ -302,7 +328,71 @@ begin
   end;
   if not v_failed then raise exception 'FAIL: overlapping active fee policies did not fail closed'; end if;
 
-  raise notice 'PASS: commercial fee policy approval, seller acceptance, route tariff, minor-unit commission, zero-fee and fail-closed controls';
+  -- Cap boundaries: both amount and percentage ceilings apply, with no invented production defaults.
+  v_cap_evidence:=private.assert_offer_campaign_caps(v_offer,'NGN',10000,2500,1000,500,now());
+  if v_cap_evidence->>'policy_id'<>v_cap_policy::text
+     or (v_cap_evidence->>'discount_minor')::bigint<>2500
+     or (v_cap_evidence->>'delivery_subsidy_minor')::bigint<>500 then
+    raise exception 'FAIL: exact discount and delivery-subsidy cap boundaries were not evidenced.';
+  end if;
+
+  v_failed:=false;
+  begin
+    perform private.assert_offer_campaign_caps(v_offer,'NGN',10000,2501,1000,0,now());
+  exception when sqlstate 'P0001' then
+    v_failed:=position('amount cap' in sqlerrm)>0 or position('percentage cap' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: discount amount/percentage cap overrun was accepted.'; end if;
+
+  v_failed:=false;
+  begin
+    perform private.assert_offer_campaign_caps(v_offer,'NGN',10000,0,1000,501,now());
+  exception when sqlstate 'P0001' then
+    v_failed:=position('amount cap' in sqlerrm)>0 or position('percentage cap' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: delivery-subsidy amount/percentage cap overrun was accepted.'; end if;
+
+  v_failed:=false;
+  begin
+    perform private.assert_offer_campaign_caps(v_unconfigured_offer,'NGN',10000,1,1000,0,now());
+  exception when sqlstate 'P0001' then
+    v_failed:=position('No unique approved offer campaign cap policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: a positive discount without an approved cap policy did not fail closed.'; end if;
+
+  insert into private.offer_campaign_cap_policies(
+    id,offer_id,currency,policy_version,max_delivery_subsidy_minor,max_delivery_subsidy_bps,
+    effective_from,approved_by,approved_at,approval_reference
+  ) values(
+    v_cap_overlap,v_offer,'NGN','CAP-TEST-02',500,5000,
+    now()-interval '1 day',v_admin,now(),'owner-approved-overlap-fixture'
+  );
+  v_failed:=false;
+  begin
+    perform private.assert_offer_campaign_caps(v_offer,'NGN',10000,2500,1000,500,now());
+  exception when sqlstate 'P0001' then
+    v_failed:=position('No unique approved offer campaign cap policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: overlapping approved cap policies did not fail closed.'; end if;
+
+  v_failed:=false;
+  begin
+    update private.offer_campaign_cap_policies set max_discount_minor=999999 where id=v_cap_policy;
+  exception when sqlstate '55000' then v_failed:=true;
+  end;
+  if not v_failed then raise exception 'FAIL: approved offer campaign cap policy was mutable.'; end if;
+
+  insert into private.offer_campaign_cap_revocations(policy_id,revoked_by,reason,approval_reference)
+  values(v_cap_policy,v_admin,'Test cap policy revocation','owner-cap-revocation-fixture');
+  v_failed:=false;
+  begin
+    perform private.assert_offer_campaign_caps(v_offer,'NGN',10000,2500,1000,500,now());
+  exception when sqlstate 'P0001' then
+    v_failed:=position('No unique approved offer campaign cap policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: revoked cap policy remained quoteable.'; end if;
+
+  raise notice 'PASS: commercial fee policy and per-offer discount/delivery-subsidy cap approval, boundaries, immutability and fail-closed controls';
 end
 $$;
 
