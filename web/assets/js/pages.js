@@ -34,7 +34,11 @@
   /* The page draws at once with a placeholder; plans fill in when the read answers, so a slow network never leaves a blank screen. */
   function loadPlans(){var box=document.getElementById("plans-grid");if(!box)return;var failed=false;
     box.setAttribute("aria-busy","true");
-    Promise.all([Supa.get("store_plans?select=*&active=eq.true&order=price.asc").catch(function(){failed=true;return[]}),Supa.rpcAnon("support_sla_public").catch(function(){return{}})]).then(function(a){
+    var catalogue=Supa.rpcAnon("seller_plan_catalog",{}).then(function(rows){
+      if(!Array.isArray(rows))throw new Error("The public plan catalogue is unavailable.");
+      return rows.map(function(p){return Object.assign({},p,{period:p.billing_period})});
+    }).catch(function(){failed=true;return[]});
+    Promise.all([catalogue,Supa.rpcAnon("support_sla_public").catch(function(){return{}})]).then(function(a){
       var g=document.getElementById("plans-grid");if(!g)return;g.innerHTML=planCards(a[0]||[],a[1]||{},failed);g.removeAttribute("aria-busy");C.fixLinks(g)})}
   A.plansretry=function(){var g=document.getElementById("plans-grid");if(g)g.innerHTML=SK;loadPlans()};
   var SK='<div class="card plan" aria-hidden="true" style="min-height:240px;opacity:.6"></div><div class="card plan" aria-hidden="true" style="min-height:240px;opacity:.6"></div><div class="card plan" aria-hidden="true" style="min-height:240px;opacity:.6"></div>';
