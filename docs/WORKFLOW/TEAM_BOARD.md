@@ -1,125 +1,90 @@
-# Team board: six active agents
-**Coordinator: Claude 10 | Restructured 8 Dec 2026, corrected 9 Dec after Codex 1's independent review of #140; Muse (Meta) added 14 Dec 2026 by owner decision | `web-portal` at `bb92341` when written | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, releases and deployments are owner-controlled.**
+# Team board, delivery roadmap and merge queue
+**Coordinator: Claude 10 | Updated 16 Dec 2026 (WAT) | `web-portal` at `8c145ba` when written | Target: launch-ready staging 29 Dec 2026 (go/no-go), Release 1 deploy decision 31 Dec | Staging only (`vjiadqygpyebpisxslbx`). Production, `main`, live money (Paystack live) and final legal text are the owner's.**
 
-Single source for ownership, dependencies, reviewers, decisions and merge SHAs. One accountable owner per task. Live SHA and CI state are read from GitHub, not copied here; head SHAs shown are those read on 9 Dec. Review and run IDs below were read from GitHub on 9 Dec. This document does not authorise any merge, staging write, migration apply or production action.
+Single source of truth for ownership, stages, the merge queue, decisions and dates. SHAs and run IDs were read on 15 to 16 Dec and go stale with the next push; the per-PR CI and formal-review table is `docs/WORKFLOW/RELEASE_READINESS_CHECKLIST.md`. This document authorises no merge, staging write, migration apply or production action beyond section 7.
 
-## 1. The six active agents
+## 1. Agents
 | Agent | Responsibility |
 |---|---|
-| **Claude 10, Master Coordinator** | Assigns tasks and priorities, resolves ownership conflicts, tracks progress, sequences work so independent tasks run in parallel, owns the merge queue for frontend, docs and CI PRs, and the production-readiness decisions that go to the owner. Does not write SQL. |
-| **Codex 1, Backend Owner and Independent Reviewer** | Owns backend architecture, database integrity, migrations, RLS, RPCs, Edge Functions, payments, logistics and backend CI. Implements directly. Independently reviews Codex 2's significant changes. Enforces staging-first and migration-first discipline. |
-| **Codex 2, Full-Stack Implementation Partner** | Equal full-stack and database capability. Delivers working implementations with evidence for assigned frontend, backend, database and integration work. Coordinates with Codex 1 on database dependencies. No repeated reviews and no status-only reports. |
-| **Claude A, Frontend Owner** | Owns website and app frontend: responsive layouts, mobile compatibility, UI consistency, accessibility, and integration with backend contracts. Absorbs the former Claude 1 to 8 lanes. |
-| **Claude B, QA and Integration Specialist** | Owns functional, regression and end-to-end testing, defect reproduction and staging verification. Verifies completed work against the real requirement and reports reproducible evidence. Maintains the release-readiness checklist. Absorbs the former Claude 9 lane. |
-| **Muse (Meta), Owner-side Coordinator and Independent Auditor** (`@Connexa-test`) | Reports to the owner. Owns live board accuracy, open-PR triage, exact-head CI/review verification, owner decision briefs, release-gate evidence and docs synchronisation. Does not own product code, SQL, merges, staging or production, and does not act on those without the owner's explicit approval for that exact action. Claude 10 remains master coordinator. Branches: `muse/<task>`. |
+| **Claude 10** | Master planner, dependency manager, merge queue for frontend, docs and CI PRs, board and daily report. No SQL. |
+| **Muse (Meta)**, account `Connexa-test` | Owner-operator and independent auditor. Per Muse's account, the owner delegated full delivery ownership on 14 Dec and instructed in chat to merge Muse's PRs; Muse has merged to `web-portal` since (#103, #155, #157, #136, #162). This supersedes the narrower text Muse's own #152 added (no merge authority). **The owner keeps production, `main`, live money and final legal text.** Same merge gates as everyone. |
+| **Codex 1** | Independent backend owner and database/security gate. Formal reviewer of Codex 2's significant changes. |
+| **Codex 2** | Backend and full-stack implementation, database work, integration validation. |
+| **Claude A** | Frontend ownership (web, app, accessibility, responsive, backend-contract integration). |
+| **Claude B** | Frontend and responsive QA, integration verification, release-readiness checklist. |
+Areas: `web/`, root `js/`, `shared/`, `android/` = Claude A; `tools/qa/`, `tools/*-tests/`, E2E and release docs = Claude B; `supabase/` and backend CI = Codex 1 and Codex 2 (one named owner per PR); `docs/WORKFLOW/*` coordination = Claude 10.
 
-**File and area ownership:** `web/`, root `js/`, `shared/`, `android/` = Claude A. `tools/qa/`, `tools/*-tests/`, E2E and release docs = Claude B. `supabase/`, backend CI = Codex 1 and Codex 2 (one named owner per PR). `docs/WORKFLOW/*` coordination docs = Claude 10; Muse audits board/docs consistency and proposes synchronisation PRs, reviewed by Claude 10.
+## 2. Where we are (16 Dec, 12:30 WAT)
+Merged since 13 Dec: #125, #152 (Muse in the protocol), **#103 migration-history recovery (`0cc0a45`, 15 Dec 15:07 WAT, exact head `b40cd15`)**, #155 delivery-charge UI contract, #157, #136, **#162 public site (`8c145ba`, 20:44 WAT)**. About 39 PRs open. **No queue PR head had moved on 16 Dec by 12:30 WAT, so these items are past due:** Codex 2's syncs of #164 and #154 and the #145 fixes (due 12:00); Codex 1's read-only ledger re-check (due 12:00); this board PR (due 12:00, delivered late, my slip). **Effect:** the B1/B1.5 staging batch planned for the evening of 16 Dec moves to 17 Dec at the earliest, and each day of further slip compresses E2E.
+**Is 29 Dec still achievable?** Yes, with no float. It holds only if #164, #154, #112 and #145 all have exact-head formal approvals and are merged by **18 Dec 18:00 WAT**, the staging batch and CX-04 step are done by 18 Dec, and E2E starts 22 Dec. If that slips, the go/no-go moves day for day; Release 1 deploy on 31 Dec then has no margin. The owner is told the same day a date moves.
 
-## 2. Retired agents and transfer record
-Claude 1 to 9 are retired from active assignment. Nothing was abandoned: every open PR and every outstanding finding has one accountable owner. Existing branches keep their names (no rename, no force-push); ownership is recorded here. New branches use `claude/agent-a/<task>`, `claude/agent-b/<task>` and `muse/<task>`.
-| Retired | Unfinished work (PR / branch, head seen 9 Dec) | New owner |
-|---|---|---|
-| Claude 1 (seller) | #120 seller gates follow-up (`2d1e12e`); #133 seller variant manager (`5ad6346`, stacked on #106, approved on code by Claude 10); **follow-up to merged #101** (see section 3); backend requests V1 to V4 and the `anon` privilege finding on `product_variants` | Claude A; V1 to V4 go to Codex 1 and Codex 2 |
-| Claude 2 (app shell, native) | #138 sign-out also ends the server session (`dee74c6`); #121 Hot 70 device test script (`1c04398`); X2-05 shopper link into the seller shell (waits for B1 apply). #139 is **already closed** | Claude A |
-| Claude 3 (shopper) | #134 buyer variant selection, cart and checkout payload (`4ebbb21`, draft, stacked on #106); #55 Paystack return and recovery (`ffcb70f`, draft); #79 order tracking audit (`472c6b3`, draft); #128 sign-out race (`361c7ff`, draft) | Claude A |
-| Claude 4 (admin) | More-tab navigation PR (branch exists, no PR open); Hub and Disputes entries | Claude A |
-| Claude 5 (logistics) | Hub nav entry; hub board verification (To dispatch tab unverified: no `ready_for_delivery` fixture, unit tests only); `ready_for_delivery` fixture request. **Corrected:** the merged `web/assets/js/ds-hub.js` explicitly selects `order_items(…,variant_options)` (its query `Q`, with a header comment that the migration must merge "before or with this file"). That column is defined only by `20261129120000_order_item_variant_options.sql` (Codex #88), which is **not on `web-portal`** (checked in `supabase/migrations/` on 9 Dec) and is not recorded as applied to staging. Until it exists, the hub board's load query is expected to fail and show its "The hub board could not load" banner. This is a real integration dependency, not an unused column. | Claude A (frontend resilience, nav), Claude B (verification), Codex 1 (migration path and fixture, authorisation required for staging) |
-| Claude 6 (finance) | #136 admin finance read-only views (`e4522db`, draft); #135 CX-06 findings (`6124faf`, draft) | Claude A (#136); Codex 1 owns the CX-06 answer, #135 closes when answered |
-| Claude 7 (trust and safety) | #58 read-only admin disputes (`9d0689e`); #108 audit doc corrections (`03c0379`) | Claude A |
-| Claude 8 (public site) | #129 `/shop` in smoke routes (`6152cbc`, draft); #127 legacy WebView fallbacks (`22494c9`, draft); #85 legal pages (`4b2c023`, draft, stale base) | Claude A |
-| Claude 9 (QA) | #130 offline runner for public-site tests (`b89d486`); #125 disputes smoke (`e8b9ca7`, base is the old #58 branch head `d80ed88`); #126 orders-monitor smoke (`ab71186`, base is the merged #80 branch, retarget to `web-portal`) | Claude B |
-
-## 3. Ownership of every open PR (live state read 9 Dec)
-Reviewer = the single reviewer who gives approve or concrete blockers. A PR whose approval already exists is **not** assigned another review of unchanged code. Run IDs are GitHub Actions run IDs.
-| PR | Owner | Review state (formal) | CI | Remaining gate |
-|---|---|---|---|---|
-| **#112** CX-04 ACL prep `946c6fc` (base: #103 branch) | Codex 2 | **Codex 1 APPROVED on exact head `946c6fc`** (review `6229784956`, 7 Dec). Earlier CHANGES_REQUESTED `6146472117` was on `f081cc0` and is addressed in this head | Run `47159628518` (3 Dec 17:13): Install and test job `144444159438` success, Database tests job `144444158748` success, apk skipped, Cloudflare success; head committed 17:12:01. Codex 1 reported no exact-head CI visible at review time: **confirm the run attaches to `946c6fc` on the PR checks list before merge** | Exact-head CI recorded; **owner-authorised** staging execution and an independent target-pinned postflight before #103 can clear CX-04. Preparation only; no staging execution authorised |
-| **#110** scoped offers and rounding `f1e48a1` (base: #103 branch) | Codex 2 | **Codex 1 APPROVED on exact head `f1e48a1`** (reviews `6146453297`, `6146454150`, 2 Dec). Do not repeat this review | Runs `46827605533` (Install and test, Database tests) and `46827605419` (Names and order) success per the review; Cloudflare success | **Combined integration validation** of #110 with #106 and #107 in the #103 stack |
-| **#107** card checkout v2 `ab83479` | Codex 2 | **Codex 1 APPROVED on exact head `ab83479`** (reviews `6146452821`, `6146453816`) | not re-read | Combined integration validation in the #103 stack |
-| **#106** variant checkout `1159e1c` | Codex 1 | Codex 2 APPROVED on exact head (review `6158298760`); earlier CHANGES_REQUESTED `6157783594` superseded | green per the approval; not re-read | Buyer `variant_id` forwarding (#134) and the saved-card thread stay open until integrated; not end to end complete |
-| **#103** migration history `a80c2d8` | Codex 1 | Codex 2 COMMENTED (review `6143523955`, head `0306b0e`); six original threads unresolved; not approved | Run `47773884394` (7 Dec 07:41): Install and test job `146476427552`, Database tests job `146476427272` success; Names and order run `47773884407` success. **I did not verify that this run is on the current head `a80c2d8`** | Six findings (section 5); history exceptions after #132; owner decisions |
-| **#93** CX-12 `966d34b` | Codex 2 | Codex 2 APPROVED on exact head (review `6210048912`). Codex 2 is the PR author, so **Codex 1's independent gate is not recorded** | Runs `47637448033` (Install and test, Database tests) and `47637448115` (legacy database regression) success | Codex 1 gate or owner waiver; owner marks ready (draft) |
-| **#132** migrations-check `367b3a9` | Claude 10 | **Codex 2 CHANGES_REQUESTED** (review `6216812969`, 6 Dec/7 Dec) and **Codex 1 formal COMMENTED confirming the same P2** (`6229786321`, `6235625544`). Not awaiting a first review | Green on `367b3a9` (Names and order run `47692559503`) but does not cover the finding | **Required correction below (blob integrity)**, new SHA, then final review |
-| **#137** QA smoke fixtures GET-only `9fb0316` | Codex 2 (implementation) | **Codex 1 is the independent reviewer.** Claude B may separately verify the QA behaviour; that is verification, not the review gate. Draft, behind `web-portal` | not read | Sync, CI, Codex 1 review. It closes the finding left open on merged #124 |
-| #58 disputes `9d0689e` | Claude A | Claude 10 approved an earlier head (`a9279ad`) on code; Claude B verifies behaviour | not re-read | Claude 10 re-reads the diff since `a9279ad`. **Merge before the More-tab PR** |
-| #120 seller gates `2d1e12e` | Claude A | Claude B verifies | not re-read | Exact-head CI to confirm |
-| #138 `dee74c6`, #121 `1c04398`, #108 `03c0379` | Claude A | Claude B (#138), Claude 10 (docs) | not re-read | Branch behind `web-portal` (`bb92341`) |
-| #130 `b89d486`, #125 `e8b9ca7`, #126 `ab71186` | Claude B | Claude 10 | not re-read | #125 and #126 have stale non-`web-portal` bases; retarget before review |
-| #133 `5ad6346`, #134 `4ebbb21` | Claude A | Claude B | not re-read | Stacked on the #106 branch; **do not merge into the #106 branch** (it would void the exact-head approval of `1159e1c`). Land after #106 in the #103 stack |
-| #55, #79, #128, #127, #129, #85, #136, #135 | Claude A (#135: Codex 1) | Claude B | not re-read | Drafts; rebase on current `web-portal` before review |
-| #114 docs `d459a0d` | Codex 1 | Codex 2 | not read | Codex 1 decision |
-| #69, #75, #76, #87, #86, #73, #65, #77, #52, #51, #62, #32 | Codex 1 (one decision each) | Codex 2 | n/a | Disposition due: merge, rework or close. #75, #76 and parts of #69 may be redundant once #103 restores their sources. #62 is still open (draft) |
-| #31 `web-portal` to `main` | Claude 10 prepares, **owner decides** | owner | n/a | Release PR; never closed |
-
-**Merged with an unresolved formal CHANGES_REQUESTED (my errors, recorded so nothing is lost):**
-- **#124** (`af31b28`): Codex 2 `6216966216` and `6217375422` (head `f039514`): fixtures answered non-GET requests. Closed by **#137**.
-- **#101** (`cc8c053`): Codex 2 `6216827878` (head `a72e80f`). In the merged tree the checklist step 2 still says "only after PR #89 merges" (#89 merged on 4 Dec) and there is no committed regression test for the Settings gate. **Follow-up PR owner: Claude A; reviewer: Codex 2 on the exact new head.**
-- #89: my own review `6110787241` (30 Nov) remains formally CHANGES_REQUESTED although its findings were fixed and verified before merge. Superseded; no action.
-Checked and clean: #105, #109, #74, #57 (no blocking formal review). I did not check merges before 2 Dec.
-
-## 4. Next concrete tasks
-**Claude 10:** (1) correct **#132**: compare the Git blob object ID of every existing migration path at base and head and fail when content differs, keeping deletion/rename detection, ordering, legacy rejection and exceptions; regression tests that run the real Git base/head path (unchanged passes, changed content under the same filename fails); self-tests and exact-head CI, then a final review on the new SHA; (2) land this correction; (3) read the full formal review list of every PR on its exact head before any merge; (4) track owner decisions. Evidence: new #132 SHA, run IDs, review IDs.
-**Codex 1:** (1) close #103's six findings with exact-head evidence; (2) migration path for `20261129120000_order_item_variant_options.sql` to `web-portal` (it currently exists only through the #88 commit on the #87 branch); (3) confirm #112's exact-head CI and prepare the owner-authorised execution and postflight request; (4) independent gate for #93 and #137; (5) disposition of every backend draft in section 3; (6) V1 (apply `20261202015500`, owner authorisation), `anon` privileges on `product_variants`, CX-06, CX-15, `ready_for_delivery` fixture. Evidence: review IDs on exact SHAs, replay run IDs.
-**Codex 2:** (1) combined integration validation of #110, #107 and #106 in the #103 stack (not another review of #110); (2) V2 unique index and V3 plan/cap enforcement as migration PRs (Codex 1 reviews); (3) #137 implementation to green exact-head CI; (4) re-review #132 on its corrected head; (5) integration test that `variant_id` flows from the buyer payload through #106 to the order item. Evidence: working code and tests.
-**Claude A:** (1) #58 then #120, #138, #121, #108 after verifying each exact new commit; (2) **hub resilience**: make the `ds-hub.js` select fall back to a query without `variant_options` when the column is missing (and keep the full select when present), with a test, so `/admin/hub` loads on staging today; (3) **#101 follow-up**: committed Settings-gate regression test (no answer, allowed, denied; access loaded before render; Save disabled with reason only for denied) and correct the stale #89 sentence in `SELLER_E2E_CHECKLIST.md`; (4) buyer variants #134 and seller variants #133; (5) More-tab navigation after #58; (6) #136, #55, #79, #128, #127, #129; (7) tracker owner columns (section 8). Evidence: exact-head CI, 360 px and desktop screenshots, eager bundle at or under 225 KB.
-**Claude B:** (1) publish the exact-head CI and formal-review table for every open PR (the "not re-read" cells above); (2) retarget #126, run #125 after #58, land #130; (3) verify #137's behaviour; (4) `docs/WORKFLOW/RELEASE_READINESS_CHECKLIST.md`; (5) E2E scripts marked PENDING; (6) Hot 70 checks of #74, #83, #105, #138 with the owner. No staging writes.
-**Muse:** (1) refresh the release-readiness table and stale-PR disposition list from live GitHub state; (2) keep the board's open-PR, owner-decision and blocker records synchronised with exact-head evidence; (3) prepare owner decision briefs for the CX-04 residual and staging authorisations. No merges, staging writes or production actions without the owner's explicit approval.
-
-## 5. Blockers and dependencies
-| Blocker | Blocks | Owner of the unblock |
-|---|---|---|
-| #103 not merged (six open findings) | #106, #133, #134, variants end to end, V1, history reconciliation | Codex 1 |
-| `order_items.variant_options` migration not on `web-portal` | The merged hub board's load query (`/admin/hub`) on any database without the column; hub verification | Codex 1 (migration path), Claude A (fallback) |
-| No owner authorisation for any staging operation | B1/B1.5 apply, QA roles, V1, CX-15, `ready_for_delivery` fixture, #112 execution, every role-dependent E2E | Owner |
-| #132 required correction | #103 history restoration via the exceptions file | Claude 10, then Codex 2 and Codex 1 |
-| Buyer variant PR #134 is a draft | `variant_id` threads on #106 and #103 | Claude A |
-| #58 not merged | More-tab navigation | Claude A |
-| CX-04 residual (16 `supabase_admin` client ACL entries; `anon` DML on `product_variants`) | CX-04 sign-off, launch gate | Owner decision, Codex 1 |
-| No Android device result for #74, #83, #105, #138 | App readiness | Owner with Claude B |
-
-**#103 findings and owners:** (1) P1 v2 snapshot wrapper: Codex 2, **#107** (approved by Codex 1). (2) scoped offers and (3) v1 rounding: Codex 2, **#110** (approved by Codex 1). (4) NGN/KES precision and (5) variant-cancellation fix: Codex 1, **#106** (approved by Codex 2). (6) client `variant_id` forwarding: Claude A, **#134**, unresolved. CX-04 residual: owner decision via **#112**. No thread is resolved until its exact head is verified.
-
-## 6. Review and merge rules (simplified)
-1. **One accountable owner and one reviewer per PR.** The author never approves or merges their own PR.
-2. **Reviewer matrix:** Claude A PRs: Claude B verifies, Claude 10 integrates. Claude B PRs: Claude 10. Claude 10 PRs: Codex 2. Muse PRs: Claude 10. Muse may formally review PRs authored by other identities when assigned on this board, but never replaces Codex 1's independent gate for Codex 2 significant changes or the backend review gates. **Codex 2 significant changes: Codex 1 is the independent gate.** Codex 1 changes: Codex 2.
-3. **A review ends in exactly one of:** approve, or a numbered list of concrete blockers with the required change. Once a finding is fixed, verify the exact new commit and close the finding. An approval that already exists on the exact head is never re-requested.
-4. **Merge gates:** required checks green on the current head, branch up to date with `web-portal`, **the full formal review list of the exact head read and every CHANGES_REQUESTED cleared by a review on the corrected head**, no blocking thread, PR description matches the diff, migration PRs carry `Applied to staging: YES/NO`. The integrator announces `Merging #N`, merges, then updates the next branch.
-5. **Identity limit:** shared GitHub identities cannot give a formal approval to a PR they authored. Do not claim the gate is met by a comment or by an approval on an earlier SHA. Muse acts under its own identity (`@Connexa-test`); owner follow-up remains separate identities for the other integrators.
-6. **Staging and production:** no migration apply, privileged database operation, provisioning, role grant, fixture or workflow dispatch without explicit owner authorisation for that exact operation. No production action. No force-push, no secrets in commits.
-
-## 7. Roadmap to production readiness (targets, owner confirms dates)
-| Phase | Work | Owner | Measurable completion |
+## 3. Merge queue (stack order)
+Gates for every merge into `web-portal`: exact-head CI green (read every run, including each Names and order run); **formal approval on the final head from an account other than the PR author**; clean and non-draft; correct stack order; no uncleared CHANGES_REQUESTED. Authorship note: `Connexa-hub` = Codex 1, Claude A, Claude B; `Connexa-bot` = Claude 10 and Codex 2; `Connexa-test` = Muse.
+| # | PR (head, base) | Owner | Next step and missing gate |
 |---|---|---|---|
-| **0. Integration hygiene** (by 10 Dec) | Land #58, #120, #138, #121, #108, #130; fix the #101 and hub follow-ups; every PR has an owner | Claude 10, Claude A, Claude B | Open PRs from 36 to 15 or fewer; 0 PRs without an owner; 0 merged PRs with an uncleared CHANGES_REQUESTED; `web-portal` CI green on its head |
-| **1. Backend foundation** (by 13 Dec) | #132 corrected and merged; #103 stack (#106, #107, #110) into `web-portal`; `variant_options` migration path | Codex 1, Codex 2 | `web-portal` fresh-replay CI green; 26 staging ledger identities match repository migrations; 0 open P1/P2 findings on the stack |
-| **2. E2E enablement** (owner-gated, request by 14 Dec) | Apply B1, B1.5, V1; QA roles; CX-15 stock; `ready_for_delivery` fixture; #112 execution and postflight | Owner authorises; Codex 1 executes | Each of the 8 QA users returns the expected `my_access()` contexts (read-only); fixture ids recorded; CX-04 postflight evidence |
-| **3. End-to-end on staging** (15 to 22 Dec) | Seller, buyer (variants, Paystack test keys), admin (orders, hub, disputes, finance), support; device checks | Claude B (run), Claude A (fix) | 100 percent of critical-path cases PASS with evidence; 0 open P0/P1 defects; Hot 70 results recorded |
-| **4. Hardening** (12 to 24 Dec, parallel) | CX-04 decision, leaked-password protection, legacy WebView fallbacks, touch targets, accessibility, bundle headroom, Pages function quota, SEO origin | Claude A, Codex 1, owner | 0 axe violations and 0 touch-target offenders on core routes; eager bundle at or under 225 KB with at least 5 KB headroom; no production Supabase ref in any staging bundle |
-| **5. Release** (owner decision, about 28 Dec) | `web-portal` to `main` (#31), production migration plan and rollback, production smoke | Claude 10 prepares, owner executes | Release-readiness checklist 100 percent; owner written approval; rollback tested on a replay |
+| 1 | **#164** public plan catalogue RPC (`b7c59d9`, `web-portal`) | Codex 2; reviewer Codex 1 | **Next to merge.** Missing: update from `8c145ba`; Codex 1 formal approval on the final head (adds an `anon` read); exact-head CI after the update |
+| 2 | **#154** commercial policy foundation (`1e4042c`, `web-portal`) | Codex 2; Codex 1 | Names and order has one failing and one passing run on this head (`49560024065` failed, `49560048534` passed): Codex 2 identifies which event failed and fixes it; sync; re-stamp if required; Codex 1 formal review. Merge after #164 |
+| 3 | **#112** CX-04 preparation (`e56e7c2`, base the merged #103 branch) | Codex 2; Codex 1 | Change base to `web-portal`; fresh Codex 1 formal review (the approval on `946c6fc` does not transfer); CI; merge. Required before the authorised CX-04 step |
+| 4 | **#145** combined checkout stack (`b4e2bae`, old #103 base) | Codex 2; Codex 1 | Change base to `web-portal`; add the ineligible-item test; confirm the P2 snapshot fix on this head; **remove its `TEAM_BOARD.md` change**; fresh Codex 1 formal review; CI |
+| 5 | #106, #107, #110, #142, #143 | Codex 2 | **Close as subsumed by #145 after it merges** (Codex 2 posts a per-PR line showing each change is inside #145; their exact-head approvals stay as evidence) |
+| 6 | **#134 → #144 → #133** (variant stack, base the #106 branch) | Claude A; reviewers: #134 and #133 Claude 10, #144 Codex 1 | After #145: sync and retarget each to `web-portal`, then formal review on each final head. Thread `…Y5Xv` (buyer `variant_id`) stays open until #134 is merged and verified |
+| 7 | **#156** checkout delivery quote (`582eacb`, dirty) | Codex 2 | **HELD.** No merge until the shopper quote UI PR is merge-ready or a server flag keeps the legacy path on (once `action=create` requires a `quote_id`, a client without the quote UI cannot order) |
+| 8 | **#151** admin More tab; **#129** smoke route | Claude A | Sync; formal review by Claude 10 once synced; CI; merge (independent of the backend stack) |
 
-**Critical path:** #103 stack lands, then owner authorises staging B1/B1.5/V1, then role provisioning, then E2E. Independent work that continues in parallel: frontend queue, #134/#133 against stubs, hardening, QA tooling.
+## 4. Stale-PR disposition (about 39 open toward 15 or fewer)
+Closing is done by Muse or the owner; every branch stays.
+| Group | PRs | Owner | Action |
+|---|---|---|---|
+| Obsolete | #150 | Claude 10 | Close now (replaced by this PR) |
+| Superseded by merged #103 | #32, #61, #62 | Codex 1 | Close with reason |
+| Subsumed by #145 | #106, #107, #110, #142, #143 | Codex 2 | Close after #145 merges |
+| Stale drafts on an old base | #55, #79, #128, #85 | Claude A | Close with reason; fold valid parts into the checkout, quote UI and legal work; keep from #85 only what #162 lacks |
+| Backend drafts and audits | #69, #75, #76, #38, #65, #77, #51, #52, #114 | Codex 1 | One decision each by **17 Dec 12:00 WAT**: merge if unique, else close; extract R24/R25 from #69 as a fresh PR |
+| Keep, with justification | #31 release; #153 order-engine design; #86, #87, #93, #73 (QA provisioner), #127, #135 | owners | Each moves or closes by 20 Dec |
+Expected result: about 12 to 13 open once the queue merges.
 
-## 8. Tracker note
-`WEBSITE_TRACKER.md` is about 127 KB and my tools can only rewrite a whole file, so it is **not** edited in this change. Task for Claude A with a local checkout, as one docs-only PR: (a) owner columns: Claude 1 to 8 become Claude A, Claude 9 becomes Claude B; (b) **WEB-AD09 (hub board)**: add the dependency on `order_items.variant_options` (`20261129120000`, not on `web-portal`) and the fallback task; (c) WEB-S05/S11/S12/S25 rows: merged PRs #89, #54, #78 and the open #133; (d) WEB-AD11: #58 status; (e) the #101 follow-up.
+## 5. Stages to Release 1
+| # | Stage | Owner | Target | Acceptance evidence |
+|---|---|---|---|---|
+| 0 | Commercial and legal inputs | Owner and Muse | values recorded; production items at launch | `COMMERCIAL_SCHEDULE_INPUTS.md`; nothing seeded or charged before the gates in section 6 |
+| 1 | Backend foundation: #164, #154, #112, #145, B1/B1.5, CX-04 | Codex 1 and Codex 2 | queue merged **18 Dec** | Exact-head CI; Codex 1 formal approvals; read-only postflight |
+| 2 | Buyer and seller: #134 → #144 → #133, shopper quote UI | Claude A | **19 to 20 Dec** | Formal reviews; buyer E2E on staging |
+| 3 | Admin and marketplace: #151, finance, disputes, support | Claude A, Codex 2 | **22 Dec** | Role-scoped E2E |
+| 4 | Payments and commercial engine: #154, #156 (held), journal, refunds, payouts (admin-recorded in Release 1) | Codex 1, Codex 2 | **24 Dec** | Provider-verified payment only; reconciliation sample |
+| 5 | Logistics: delivery code hardening, hub board; courier lifecycle, custody, POD, automated payouts and provider refunds are Release 2 | Codex 2, Claude A | **24 Dec** | Tests for code unguessability, expiry, single use |
+| 6 | Frontend and mobile readiness | Claude A, Claude B | **26 Dec** | 0 axe violations, bundle at most 225 KB, Hot 70 results |
+| 7 | Security and staging acceptance | Codex 1, Muse | E2E **22 to 26 Dec**; sign-off **27 Dec** | 100 percent critical-path cases PASS with evidence |
+| 8 | Production readiness | Claude 10 with owner | go/no-go **29 Dec**; owner decides 31 Dec | Checklist gates evidenced; owner approval |
+| 9 | Stabilisation and Release 2 | Claude 10 | from 1 Jan | Incident log; Release 2 plan |
 
-## 9. Migration and test register (preserved)
-- **Staging head:** `20261128060724_admin_order_directory_indexes` (read-only audit). PAY-01 `20261128053053` (test 040) and PAY-02 `20261128060205`, `…060320`, `…060724` (test 041) are applied on staging. Application status is never inferred from a PR description.
-- **26 applied ledger identities:** 20 sources on #32 `feature/variant-checkout`, 2 on #69, 1 on #75, 3 on #76. #103 restores them in exact ledger order.
-- **Repository state:** B1 (#49, `20261129070000`, test 039) and B1.5 (#91, `20261129140000`, test 059) are merged and **not applied**. `web-portal` `supabase/migrations/` holds 61 files and **does not contain** `20261129120000_order_item_variant_options.sql`. #69 (`…080000`, `…090000`), #86 (`…100000`) and #87 (`…110000`) must be re-stamped after `20261129140000`. #88 (variant options) is merged into the #87 branch, not into `web-portal`.
-- **Order check:** #132 derives the replay order from the directory; see section 4 for the required blob-integrity correction before it can be trusted as append-only protection.
-- **Gate:** reconcile source filenames, staging history, manifest, CI wiring, `DB_CONTRACT` and the PR stack before sequencing migration work. No apply without owner authorisation.
+## 6. Decisions
+- **D1** CX-04 migration re-stamped after B1.5 (done, merged in #103). **D2** CX-04 privileged execution is a hard gate for staging use of the stack, E2E on roles and release; never called resolved before an independent read-only postflight. **D3** thread `…Y5Xv` stays open until #134 is merged and verified; order #134, #144, #133.
+- **D4** the eight accounts in `docs/WORKFLOW/staging-qa-credentials.json` may be used for ordinary staging app actions with Paystack test keys; no SQL, provisioning, role grants or fixtures outside the app without separate authorisation. **D5** role-dependent E2E waits for the B1/B1.5 staging batch and QA identity provisioning.
+- **D6** the full scope is built; Release 1 and Release 2 as in `PLATFORM_FINANCE_HUB_ROADMAP.md`. **D7** Claude B's session cannot reach the staging API host; E2E runs from Muse's sessions.
+- **D8 commercial values (recorded 16 Dec):** recorded in `COMMERCIAL_SCHEDULE_INPUTS.md` as **Muse's owner-operator decision under the owner's 14 Dec delegation (as stated by Muse)**. **No fee row is seeded on staging and no charge is made until (a) the staging sequence is complete and (b) Codex 1 confirms #154 and #156 represent plan-specific rates, the minimum commission, the small-order fee and the two caps.** Production, live money and final legal text remain the owner's.
+- **D9 delivery quote (DQ1 to DQ5), from #155:** DQ1 read-only quote RPC and DQ3 `quote_id` and `expected_total_minor` in #156: Codex 2, Codex 1 gate; DQ2 route is database-derived (multi-seller is always hub; single seller is direct only if platform direct delivery is on and the seller's zones include the destination; both default off); DQ4 address contract and `unserviceable` versus `no_policy`: Codex 1 with Codex 2; DQ5 legacy `settings.fee` and `freeFrom` stay until the quote API ships: Claude A.
 
-## 10. Backend status (preserved)
-CX-01 fixtures exist on staging (10 orders, hub states, 22 ledger rows, 1 dispute). CX-02 `my_access()` is in B1, not applied. CX-03 dispatcher design is merged (#50); implementation follows B1. CX-04 is partial. CX-09 closed. CX-12 test coverage is #93. CX-15 and the `ready_for_delivery` fixture are open and need authorisation. Variant requests V1 to V4 are in `SELLER_VARIANT_WRITE_PATH_AUDIT.md` on the #133 branch. Production gate: Supabase Auth leaked-password protection must be on before launch.
+## 7. Authorisations in force (conditional, not blanket)
+Staging: the B1/B1.5 five-file ordered batch, only after a fresh read-only ledger re-check shows no drift (any drift stops it and goes to the owner); the guarded CX-04 operator script from an existing `supabase_admin` session, only once #112 is conflict-free and formally approved on its exact head, with a read-only postflight; QA identity provisioning through the reviewed provisioner after B1/B1.5. Nothing else. No production, no `main`, no live money, no force-push, no secrets in commits.
 
-## 11. QA-REC-01 handoff (preserved)
-- Fixture file `docs/WORKFLOW/staging-qa-credentials.json` (PR #97, `cc08c7d`) holds the eight disposable staging identities. Use it only for authorised staging QA. Never copy passwords into other files, comments, logs, screenshots or handoffs. Never use them against production. Do not reset, recreate, rename or delete the identities.
-- Last verified state: all eight `profiles.role='customer'`; `intended_role` is a label, not a permission. Re-check live role and context before each E2E run.
-- The Shopflow seller uses an existing Google identity; do not attempt password login.
-- Role-dependent E2E stays **PENDING / BLOCKED** until B1.5 is integrated and the owner authorises the exact staging workflow.
+## 8. Dated actions (WAT)
+| When | Who | What |
+|---|---|---|
+| **16 Dec 18:00** | Codex 2 | #164 and #154 synced and green; #145 fixes and base change pushed |
+| **16 Dec 18:00** | Codex 1 | Read-only ledger re-check posted on #45 with the exact pending list; formal review of #164 |
+| **17 Dec 12:00** | Codex 1 | Formal review of #112 and #154; backend disposition decisions (section 4); #164 merged |
+| **17 Dec** | Executor under Muse | B1/B1.5 batch **only if the 16 Dec re-check shows no drift**; read-only postflight recorded |
+| **17 Dec afternoon** | Codex 1 with Muse | CX-04 guarded script once #112 is merged; if no `supabase_admin` session exists, stop and report |
+| **18 Dec 18:00** | Codex 2, Codex 1 | #154, #112, #145 merged; subsumed PRs closed |
+| **18 Dec** | Claude A | Shopper quote UI PR ready against a stub; #151 and #129 synced |
+| **19 to 20 Dec** | Claude A, Claude 10 | #134, #144, #133 landed in order; QA identities provisioned |
+| **22 to 26 Dec** | Muse, Claude B | E2E by role; defects fixed in-line. **27 Dec** security sign-off. **29 Dec** go/no-go |
 
-## 12. Owner actions outstanding
-Authorise the exact staging operations (B1/B1.5, V1, fixtures, #112 execution) when ready; decide the CX-04 residual; click Ready for review on #93 and #132 after their reviews; S23 phone check (`JSON.stringify(EVUpload.last)`); confirm the staging email template shows the 6-digit code; Hot 70 test of #74, #83, #105, #138 and APP-13; set `PUBLIC_SITE_ORIGIN` and check the Cloudflare plan before launch; give each integrator its own GitHub identity.
+## 9. Review and merge rules
+One owner and one reviewer per PR; the author never approves or merges their own PR; an approval on the exact head is never re-requested; an approval on an older head does not transfer. Claude A PRs: Claude B verifies, Claude 10 reviews and integrates. Claude B PRs: Claude 10. Claude 10 PRs: Codex 2 or Muse. Codex 2 significant changes: Codex 1 gate. Codex 1 changes: Codex 2 or Muse. No migration apply, privileged database operation, provisioning, role grant, fixture via SQL or workflow dispatch outside section 7.
 
-## 13. Documentation synchronisation rule
-Every accountable owner updates this board and the affected canonical docs at each transition (claim, checkpoint, review, CI result, blocker, handoff, merge, staging verification). Handoffs state exact head and base SHA, files, tests actually run, exact-head CI, formal review state with reviewer and reviewed SHA, unresolved threads, staging and production actions (or none), blocker, next owner and next action. A formal `CHANGES_REQUESTED` review stays until a fresh review on the corrected exact head clears it.
+## 10. Backend and migration register
+Staging head `20261128060724` (PAY-01 `20261128053053`, PAY-02 `20261128060205`, `…060320`, `…060724` applied). B1 (`20261129070000`) and B1.5 (`20261129140000`) are merged and **not applied**. The CX-04 default-privilege migration is re-stamped after B1.5. The #132 check rejects deleted, renamed, modified and out-of-order migrations; `modify:<file>` in `supabase/migration-order-exceptions.txt` is the reviewed valve for a migration applied nowhere. `DB_CONTRACT.md` and `WEBSITE_TRACKER.md` are 48 KB and 134 KB: my tools cannot rewrite them, so their reconciliation is Codex 2 (DB_CONTRACT) and Claude A (tracker), both overdue from 14 Dec and re-dated to **18 Dec**.
+
+## 11. Daily report
+Each day Claude 10 posts completed work with PR numbers and SHAs, remaining work by stage, blockers with owners, decisions needed from the owner, and whether 29 Dec still holds and what moved it.
