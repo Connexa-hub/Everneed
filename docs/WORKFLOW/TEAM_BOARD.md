@@ -131,3 +131,9 @@ Every accountable owner updates this board and the affected canonical docs at ea
 - Codex 2 owns discount and delivery-subsidy cap enforcement in the quote/allocation path by 17 Dec 12:00 WAT. Cap values are intentionally unset; do not invent or seed them.
 - PR #156 contains the stacked Paystack order/quote integration and remains gated on shopper quote UI, Codex 1 review and owner-approved tariffs.
 - No staging/production migration application, policy seeding or shopper-facing deployment.
+
+## 16 Dec 2026 — Codex 2 #154 cap implementation
+
+- PR #154 refreshed by Codex 1 to `e7229787388e597917336be2a4b27f419be75b34` on `web-portal` `62422650e3d78a2191d7681bf859541b4c0423e7` (36 ahead / 0 behind).
+- Codex 2 is implementing per-offer/per-currency discount and delivery-subsidy amount/percentage caps, fail-closed approval resolution, immutable v2 snapshot evidence and atomic campaign reservation extension. Cap values remain unseeded; no production defaults are permitted.
+- Exact-head CI and Codex 1 independent review are required on the final implementation SHA. No staging/production migration or policy operation is authorized.
