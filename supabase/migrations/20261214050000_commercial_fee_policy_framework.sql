@@ -10,8 +10,12 @@ create table private.commercial_fee_policies (
   currency text not null check (currency ~ '^[A-Z]{3}$'),
   route text not null check (route in ('any','direct','hub')),
   currency_exponent smallint not null check (currency_exponent between 0 and 4),
+  seller_plan_id text references public.store_plans(id) on delete restrict,
   commission_rate_pct numeric(7,4),
+  minimum_commission_minor bigint,
   delivery_fee_minor bigint,
+  minimum_delivery_basket_minor bigint,
+  small_order_fee_minor bigint,
   seller_terms_version text,
   effective_from timestamptz not null,
   effective_until timestamptz,
@@ -31,38 +35,56 @@ create table private.commercial_fee_policies (
     check (
       (
         policy_kind='commission' and route='any'
+        and seller_plan_id is not null
         and commission_rate_pct is not null and commission_rate_pct between 0 and 100
+        and minimum_commission_minor is not null and minimum_commission_minor >= 0
         and delivery_fee_minor is null
+        and minimum_delivery_basket_minor is null and small_order_fee_minor is null
         and length(trim(coalesce(seller_terms_version,''))) > 0
       )
       or
       (
         policy_kind='delivery' and route in ('direct','hub')
-        and commission_rate_pct is null
+        and seller_plan_id is null
+        and commission_rate_pct is null and minimum_commission_minor is null
         and delivery_fee_minor is not null and delivery_fee_minor >= 0
+        and minimum_delivery_basket_minor is not null and minimum_delivery_basket_minor >= 0
+        and small_order_fee_minor is not null and small_order_fee_minor >= 0
         and seller_terms_version is null
       )
     ),
-  constraint commercial_fee_policy_version_unique
-    unique (policy_kind,country,currency,route,policy_version)
 );
 
 comment on table private.commercial_fee_policies is
   'Owner-approved commercial fee schedules. No seed/default rows; zero is valid only as an explicit approved policy.';
+create unique index commercial_fee_policy_commission_version_unique
+  on private.commercial_fee_policies(country,currency,seller_plan_id,policy_version)
+  where policy_kind='commission';
+create unique index commercial_fee_policy_delivery_version_unique
+  on private.commercial_fee_policies(country,currency,route,policy_version)
+  where policy_kind='delivery';
+
+comment on column private.commercial_fee_policies.seller_plan_id is
+  'Commission policy scope resolved from the seller current store_subscriptions.plan_id; null only for delivery policies.';
+comment on column private.commercial_fee_policies.minimum_commission_minor is
+  'Currency-specific minimum commission per seller order, in minor units; no currency conversion or implicit default.';
 comment on column private.commercial_fee_policies.delivery_fee_minor is
   'Flat route-specific delivery amount in currency minor units; no distance or carrier formula is implied.';
-comment on column private.commercial_fee_policies.commission_rate_pct is
-  'Approved percentage applied to the immutable seller commission basis in minor units.';
+comment on column private.commercial_fee_policies.minimum_delivery_basket_minor is
+  'Currency-specific minimum merchandise basket threshold for the route, in minor units.';
+comment on column private.commercial_fee_policies.small_order_fee_minor is
+  'Currency-specific surcharge added when the basket is below minimum_delivery_basket_minor.';
 comment on column private.commercial_fee_policies.approval_reference is
   'Reference to explicit owner/finance approval; blank or absent means unapproved.';
 
 create table private.seller_fee_policy_acceptances (
   store_id text not null references public.stores(id) on delete restrict,
   policy_id uuid not null references private.commercial_fee_policies(id) on delete restrict,
+  seller_plan_id text not null references public.store_plans(id) on delete restrict,
   accepted_by uuid not null,
   accepted_at timestamptz not null default now(),
   seller_terms_version text not null,
-  primary key (store_id,policy_id,accepted_by)
+  primary key (store_id,policy_id,accepted_by,seller_plan_id)
 );
 comment on table private.seller_fee_policy_acceptances is
   'Immutable evidence that the current store owner accepted the exact commission policy and seller terms version.';
