@@ -252,7 +252,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if tg_op='INSERT' then
     insert into private.offer_budget_reservation_events(
@@ -273,7 +273,7 @@ begin
   end if;
   return new;
 end
-$;
+$$;
 revoke all on function private.audit_offer_budget_reservation() from public,anon,authenticated,service_role;
 
 -- The existing BEFORE INSERT snapshot guard is the authoritative cap boundary.
