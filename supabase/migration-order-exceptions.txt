@@ -36,5 +36,9 @@
 20261128060320
 20261128060724
 
+# PR #154: reviewed delimiter correction before any environment applied the migration.
+# The migration is still unapplied; this pre-application correction preserves its version and policy semantics.
+modify:20261216190000_offer_campaign_discount_delivery_caps.sql
+
 # PR #112: exact-byte CX-04 migration restamp onto the current #103 base; SQL body is unchanged.
 restamp:20261129090000_cx04_public_table_default_privilege_hardening.sql=20261129150000_cx04_public_table_default_privilege_hardening.sql
