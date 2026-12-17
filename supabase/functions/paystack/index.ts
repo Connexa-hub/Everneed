@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { effectiveUnitPrice, normalizeCheckoutItems, storedChargeAmount } from "./checkout-pricing.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -79,19 +80,59 @@ function best(lines: { col: string; base: number }[], offers: any[]) {
 
 // The price is always computed here from product prices, offers, delivery settings and today's rate.
 async function price(o: any, cur: string) {
-  const ids = (o.items || []).map((i: any) => i.id);
-  const { data: rows } = await db.from("products").select("id,price,col").in("id", ids);
+  const items = Array.isArray(o.items) ? o.items : [];
+  const ids = [...new Set(items.map((i: any) => String(i.id || "")).filter(Boolean))];
+  const { data: rows, error: productError } = await db
+    .from("products")
+    .select("id,price,col,store_id")
+    .in("id", ids);
+  if (productError) throw new Error("Product prices could not be validated. Please try again.");
+
+  const variantIds = [...new Set(items.map((i: any) => String(i.variant_id || "").trim()).filter(Boolean))];
+  let variantRows: any[] = [];
+  if (variantIds.length) {
+    const { data, error } = await db
+      .from("product_variants")
+      .select("id,product_id,store_id,price,sale_price,sale_starts_at,sale_ends_at,active")
+      .in("id", variantIds);
+    if (error) throw new Error("Product options could not be validated. Please try again.");
+    variantRows = data || [];
+  }
+
   const by = new Map((rows || []).map((p: any) => [p.id, p]));
-  const lines: { col: string; base: number }[] = [];
+  const variantsById = new Map(variantRows.map((v: any) => [v.id, v]));
+  const lines: { product_id: string; store_id: string; col: string; base: number }[] = [];
   let sub = 0;
-  for (const i of o.items || []) {
+  for (const i of items) {
     const p: any = by.get(i.id);
     if (!p) throw new Error("A product in this order is no longer available.");
-    const b = Number(p.price) * Number(i.qty);
+    const variant: any = i.variant_id ? variantsById.get(String(i.variant_id)) : undefined;
+    if (i.variant_id && !variant) {
+      throw new Error("The selected product option is no longer available.");
+    }
+    const unitPrice = effectiveUnitPrice(p, variant);
+    const b = unitPrice * Number(i.qty);
     sub += b;
-    lines.push({ col: p.col, base: b });
+    lines.push({ product_id: String(p.id), store_id: String(p.store_id), col: String(p.col || ''), base: b });
   }
-  const { amount, offer } = best(lines, await offersFor(o.country, o.coupon || "", !!o.id));
+  const availableOffers = await offersFor(o.country, o.coupon || "", !!o.id);
+  const { amount, offer } = best(lines, availableOffers);
+  let sellerConsents: any[] = [];
+  if (offer) {
+    const { data: consentRows, error: consentError } = await db.rpc("get_offer_store_funding_quote_context", {
+      p_offer_id: String(offer.id),
+      p_store_ids: [...new Set(lines.map((line) => line.store_id))],
+    });
+    if (consentError) throw new Error("Seller discount consent could not be validated. Please try again.");
+    sellerConsents = Array.isArray(consentRows) ? consentRows : [];
+  }
+  const financialQuoteContext = {
+    schema_version: 1,
+    quoted_at: new Date().toISOString(),
+    offer: offer ? { id: String(offer.id), scope: String(offer.scope || ""), target: offer.target == null ? null : String(offer.target) } : null,
+    items: lines.map((line) => ({ product_id: line.product_id, store_id: line.store_id, category: line.col })),
+    seller_consents: sellerConsents,
+  };
   const { data: s } = await db.from("settings").select("data").eq("id", o.country).maybeSingle();
   const markup = cur === "NGN" ? 0 : Number(s?.data?.fxMarkup || 0);
   const fx = cur === "NGN"
@@ -105,7 +146,8 @@ async function price(o: any, cur: string) {
     total, discount: Math.round(amount * k * 100) / 100, offer, k, base: amount, fee: applied,
     pricingContext: {
       fx_rate: fx.value, fx_source: fx.source, fx_fetched_at: fx.fetchedAt,
-      markup_percent: markup, currency_exponent: 2, pricing_policy_version: "everneed-pricing-v1"
+      markup_percent: markup, currency_exponent: 2, pricing_policy_version: "everneed-pricing-v1",
+      financial_quote_context: financialQuoteContext
     }
   };
 }
@@ -157,8 +199,9 @@ async function chargeSaved(o: any) {
   if (!SK) throw new Error("Card payments are not set up yet.");
   const { data: c } = await db.from("cards").select("*").eq("id", o.card_id).eq("user_id", o.user_id).maybeSingle();
   if (!c) throw new Error("The saved card was not found.");
-  const cur = curOf(o.country), pr = await price(o, cur), amt = Math.round(pr.total * 100);
-  await db.from("orders").update({ total: amt / 100, currency: cur, discount: pr.discount }).eq("id", o.id);
+  // The order total/currency are frozen at checkout. Do not reprice a delayed
+  // pay-on-delivery charge against a variant that may since have been deactivated.
+  const { currency: cur, amountMinor: amt } = storedChargeAmount(o, curOf(o.country));
   const { data: au } = await db.auth.admin.getUserById(o.user_id);
   const r = await ps("/transaction/charge_authorization", {
     email: au?.user?.email, amount: amt, currency: cur, authorization_code: c.code,
@@ -240,8 +283,13 @@ Deno.serve(async (req) => {
 
     if (b.action === "create") {
       // Orders are created here so prices, offers, stock and totals come from the server, not the app.
-      const items = (b.items || []).map((i: any) => ({ id: String(i.id), size: String(i.size || ""), qty: Math.floor(Number(i.qty)) }));
-      if (!items.length || items.some((i: any) => !(i.qty > 0 && i.qty <= 50))) return json({ error: "Your cart is empty or has an invalid quantity." }, 400);
+      let items: ReturnType<typeof normalizeCheckoutItems>;
+      try {
+        items = normalizeCheckoutItems(b.items);
+      } catch (e) {
+        return json({ error: (e as Error).message || "Your cart has an invalid product or quantity." }, 400);
+      }
+      if (!items.length) return json({ error: "Your cart is empty or has an invalid quantity." }, 400);
       const country = String(b.country || ""), cur = DISPLAY[country];
       if (!cur) return json({ error: "We do not deliver to that country yet." }, 400);
       const cust = b.cust || {};
@@ -265,10 +313,11 @@ Deno.serve(async (req) => {
         p_offer: pr.offer ? { id: pr.offer.id, code: pr.offer.code || null, name: pr.offer.name, kind: pr.offer.kind, value: pr.offer.value } : null,
         p_fee: pr.fee, p_card_id: card_id,
       };
-      // Card checkout uses the snapshot wrapper. Manual/WhatsApp/POD flows retain
-      // their existing path until their separate payment lifecycle is implemented.
+      // Card checkout must create the immutable v1 quote and v2 financial allocation snapshot
+      // atomically; FIN-03 settlement refuses to journal an order without the v2 snapshot.
+      // Manual/WhatsApp/POD flows retain their existing path until separately migrated.
       const { data: order, error } = pm === "card"
-        ? await db.rpc("create_order_with_snapshot", { ...createArgs, p_pricing_context: pr.pricingContext })
+        ? await db.rpc("create_order_with_financial_snapshot_v2", { ...createArgs, p_pricing_context: pr.pricingContext })
         : await db.rpc("create_order", createArgs);
       if (error) return json({ error: error.message }, 400);
       return json({ order });

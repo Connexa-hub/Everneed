@@ -48,7 +48,7 @@ begin
     'schema_version',1,'order_id',v_order_id,'user_id',v_uid,'currency','NGN','currency_exponent',2,
     'pricing',jsonb_build_object('fx_rate',1,'fx_source','fixture','fx_fetched_at',now(),
       'markup_percent',0,'effective_rate',1,'pricing_policy_version','fixture-v1'),
-    'amounts',jsonb_build_object('gross_merchandise_minor',10000,'net_merchandise_minor',8000,
+    'amounts',jsonb_build_object('gross_merchandise_minor',10000,'recorded_order_discount_minor',2000,'net_merchandise_minor',8000,
       'allocated_discount_minor',2000,'delivery_fee_minor',500,'total_minor',8500),
     'items',jsonb_build_array(jsonb_build_object('order_item_id',v_item,'gross_minor',10000,'net_refundable_minor',8000))
   );
@@ -64,6 +64,11 @@ begin
   values(v_item,v_order_id,v_so,v_store,'FIN03 settlement fixture',null,100,1,100);
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount)
   values(v_item,10,10);
+  insert into private.order_financial_quote_context(order_id,quote_context)
+  values(v_order_id,jsonb_build_object('schema_version',1,'quoted_at',now(),
+    'offer',jsonb_build_object('id',v_offer,'scope','all','target',null),
+    'items',jsonb_build_array(jsonb_build_object('product_id',null,'store_id',v_store,'category','other')),
+    'seller_consents','[]'::jsonb));
   v_snapshot:=private.build_order_financial_snapshot_v2(v_order_id);
   if (v_snapshot->'amounts'->>'platform_funded_discount_minor')::bigint<>2000
      or (v_snapshot->'amounts'->>'seller_payable_minor')::bigint<>9000
@@ -135,7 +140,7 @@ begin
     'schema_version',1,'order_id',v_order2,'user_id',v_uid,'currency','NGN','currency_exponent',2,
     'pricing',jsonb_build_object('fx_rate',1,'fx_source','fixture','fx_fetched_at',now(),
       'markup_percent',0,'effective_rate',1,'pricing_policy_version','fixture-v1'),
-    'amounts',jsonb_build_object('gross_merchandise_minor',10000,'net_merchandise_minor',10000,
+    'amounts',jsonb_build_object('gross_merchandise_minor',10000,'recorded_order_discount_minor',0,'net_merchandise_minor',10000,
       'allocated_discount_minor',0,'delivery_fee_minor',0,'total_minor',10000),
     'items',jsonb_build_array()
   );
