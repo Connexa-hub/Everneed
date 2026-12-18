@@ -45,17 +45,23 @@
   C.adminNav=NAVT;
   function tabKey(active){var a=String(active||"");if(CTX==="store")return a.indexOf("admin/store")===0?a:"";
     if(a.indexOf("admin/store")===0)return"admin/store";if(a==="admin"||a==="inbox"||a==="admin/review"||a.indexOf("admin/sellers")===0)return a.indexOf("admin/sellers")===0?"admin/sellers":a;return NAVT.platform.some(function(n){return n[0]===a})?a:""}
-  var baseShell=window.AX&&AX.shell;
+  var baseShell=window.AX&&AX.shell,ACTIVE="";
   if(baseShell)AX.shell=function(kind,active,inner,me){
     if(kind!=="admin"||!me||me.role!=="admin")return baseShell.apply(this,arguments);
-    var items=NAVT[CTX],cur=tabKey(active),initial=(String(me.name||me.email||"E").trim().charAt(0)||"E").toUpperCase();
+    ACTIVE=active;var items=NAVT[CTX],cur=tabKey(active),bar=items.filter(function(n){return!n[5]}),more=items.filter(function(n){return n[5]}),moreOn=more.some(function(n){return n[0]===cur}),initial=(String(me.name||me.email||"E").trim().charAt(0)||"E").toUpperCase();
     function link(n,sz){return'<a href="'+n[3]+'"'+(n[0]===cur?' class="on" aria-current="page"':"")+">"+D.icon(n[2],sz)+"<span>"+n[1]+"</span>"+(n[4]?'<span class="nbd" hidden>0</span>':"")+"</a>"}
     return'<div class="ax" data-kind="admin" data-ctx="'+CTX+'"><header class="ax-top">'+'<a class="ax-brand" href="'+(CTX==="store"?"/admin/store":"/admin")+'"><img src="/favicon.svg" alt="" width="28" height="28"><span>Everneed</span></a>'+'<span class="ax-ctx">'+(CTX==="store"?"Everneed Store":"Platform")+'</span><span class="ax-sp"></span>'+AX.bell()
       +'<a class="ax-me" href="/me" aria-label="Me">'+esc(initial)+"</a></header>"
       +'<aside class="ax-rail"><nav aria-label="Sections">'+items.map(function(n){return link(n,22)}).join("")+"</nav></aside>"
       +'<section class="main" id="main">'+inner+"</section>"
-      +'<nav class="ax-tabs" style="--n:'+items.length+'" aria-label="Sections">'+items.map(function(n){return link(n,24)}).join("")+"</nav></div>";
+      +'<nav class="ax-tabs" style="--n:'+(bar.length+(more.length?1:0))+'" aria-label="Sections">'+bar.map(function(n){return link(n,24)}).join("")+(more.length?'<a data-act="ds-more" role="button" tabindex="0" aria-haspopup="dialog"'+(moreOn?' class="on" aria-current="page"':"")+">"+D.icon("layers",24)+"<span>More</span></a>":"")+"</nav></div>";
   };
+  /* Phone: tabs marked "more" (nav:"more" in ds-admin-sections.js) open in this sheet so the bar keeps at most six tabs. The More tab has NO href on purpose: core.js turns any internal href into a page change before data-act handlers run, and ds.js starts its navigation progress bar and skeleton for any .ax-tabs a[href] click. It is still styled by .ax-tabs a, and the keydown handler below makes Enter and Space work. */
+  A["ds-more"]=function(){
+    var cur=tabKey(ACTIVE);
+    D.actions({title:"More",items:NAVT[CTX].filter(function(n){return n[5]}).map(function(n){return{label:n[1],icon:n[0]===cur?"check":n[2],run:function(){C.go(n[3])}}})});
+  };
+  document.addEventListener("keydown",function(e){var t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.getAttribute&&t.getAttribute("data-act")==="ds-more"){e.preventDefault();A["ds-more"]()}});
   var oldInbox=V.inbox;
   if(oldInbox)V.inbox=function(p){var me=C.me();if(me&&me.role==="admin"&&CTX==="store")return{redirect:"/admin/store/messages"};return oldInbox(p)};
 
