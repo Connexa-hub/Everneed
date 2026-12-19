@@ -328,6 +328,26 @@ begin
   end;
   if not v_failed then raise exception 'FAIL: overlapping active fee policies did not fail closed'; end if;
 
+  -- Keep the overlap regression above, then append-only revoke the duplicate fixture
+  -- so later quote-cap assertions exercise cap enforcement rather than ambiguity.
+  insert into private.commercial_fee_policy_revocations(
+    policy_id,revoked_by,reason,approval_reference
+  ) values(
+    v_duplicate_policy,v_admin,
+    'Remove duplicate fixture after overlap fail-closed assertion',
+    'test-060-duplicate-policy-cleanup'
+  );
+
+  -- Confirm the fixture cleanup restored exactly one active DIRECT delivery policy.
+  v_quote:=private.build_commercial_fee_quote(
+    'NG','NGN','direct',
+    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10001))),
+    now()
+  );
+  if v_quote->'delivery'->>'policy_version'<>'NG-DIRECT-2026-01' then
+    raise exception 'FAIL: duplicate policy fixture revocation did not restore the original direct policy.';
+  end if;
+
   -- Cap boundaries: both amount and percentage ceilings apply, with no invented production defaults.
   v_cap_evidence:=private.assert_offer_campaign_caps(v_offer,'NGN',10000,2500,1000,500,now());
   if v_cap_evidence->>'policy_id'<>v_cap_policy::text
