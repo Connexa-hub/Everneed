@@ -70,6 +70,8 @@ begin
   if (v_snapshot->'amounts'->>'delivery_subsidy_minor')::bigint<>100
      or (v_snapshot->'amounts'->>'delivery_charge_before_subsidy_minor')::bigint<>100
      or v_snapshot->'policy'->'offer_campaign_caps'->>'policy_version'<>'CI-CAPS-01'
+     or v_snapshot->'policy'->'offer_campaign_caps'->>'approved_by'<>v_uid::text
+     or v_snapshot->'policy'->'offer_campaign_caps'->>'approval_reference'<>'rollback-only approved cap fixture'
      or (v_snapshot->'policy'->'offer_campaign_caps'->>'delivery_subsidy_minor')::bigint<>100 then
     raise exception 'Immutable snapshot did not retain the approved discount/delivery-subsidy cap evidence.';
   end if;
