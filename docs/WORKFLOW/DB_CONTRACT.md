@@ -455,3 +455,12 @@ Applied to staging: **NO**. Production: **NOT TOUCHED**.
 - The immutable FIN-02A snapshot insert guard reads `delivery_subsidy_minor` only from the server-created v1 checkout snapshot, enforces both caps, and records policy/version/approval and applied amount/basis evidence inside the hashed v2 snapshot payload. It also extends the existing atomic offer/campaign budget reservation so the hold covers platform-funded discount plus delivery subsidy; reservation extension is audited and remains subject to the campaign's approved aggregate budget.
 - Discount percentage basis is gross merchandise minor units. Delivery-subsidy percentage basis is the full pre-subsidy delivery charge (shopper-paid delivery plus subsidy). A positive subsidy without an identifiable offer, approved cap, active campaign budget, or reservation capacity fails closed.
 - CI fixtures may create explicit rollback-only cap approvals. This does not authorize production cap values, staging policy seeding, migration application, or shopper-facing rollout.
+
+
+## Cap quote evidence correction — 19 Dec 2026
+
+- The cap resolver returns `approved_by` together with policy ID/version, approval timestamp/reference and effective window. Snapshot v2 continues to persist this evidence in its hashed immutable payload.
+- `private.build_commercial_fee_quote` accepts the authoritative offer ID, gross merchandise minor units, discount minor units, pre-subsidy delivery basis and delivery subsidy minor units as optional trailing arguments. Existing five-argument calls remain valid when no positive discount/subsidy is present; any positive discount or subsidy requires the campaign identity and gross basis and is checked against exactly one approved, effective, unrevoked per-offer/currency cap policy before a quote result is returned.
+- The v2 snapshot insert guard remains the final atomic backstop and repeats the same cap assertion while extending the campaign budget reservation.
+- The shopper-facing Paystack quote path in stacked PR #156 must pass the same server-calculated offer/allocation amounts into this extended quote helper before returning a shopper quote. PR #156 remains held; its quote endpoint has not yet been wired to these cap inputs in this change. No rollout or staging/production application is authorized.
+- Test 060 covers quote-time cap boundaries, missing policy fail-closed behaviour and approver evidence. FIN-02A snapshot integration asserts the exact approver and approval reference survive into the immutable v2 payload.
