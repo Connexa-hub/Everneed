@@ -137,8 +137,12 @@ jobs:
           DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
           for test_file in \
             supabase/tests/variant_checkout_contract_checks.sql \
+            supabase/tests/variant_checkout_corrective_checks.sql \
+            supabase/tests/variant_active_option_uniqueness_checks.sql \
+            supabase/tests/variant_plan_cap_enforcement_checks.sql \
             supabase/tests/fin01_journal_input_hardening_checks.sql \
             supabase/tests/fin02a_allocation_math_checks.sql \
+            supabase/tests/fin02a_scoped_offer_rounding_reconciliation_checks.sql \
             supabase/tests/fin02a_offer_funding_controls_checks.sql \
             supabase/tests/fin02a_snapshot_v2_storage_checks.sql \
             supabase/tests/fin02a_store_totals_validation_checks.sql \
