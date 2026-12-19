@@ -72,7 +72,7 @@ begin
     'private.commercial_expected_currency_exponent(text)',
     'private.commercial_commission_minor(bigint,numeric)',
     'private.resolve_commercial_fee_policy(text,text,text,text,text,timestamp with time zone)',
-    'private.build_commercial_fee_quote(text,text,text,jsonb,timestamp with time zone)',
+    'private.build_commercial_fee_quote(text,text,text,jsonb,timestamp with time zone,text,bigint,bigint,bigint,bigint)',
     'private.resolve_offer_campaign_cap_policy(text,text,timestamp with time zone)',
     'private.assert_offer_campaign_caps(text,text,bigint,bigint,bigint,bigint,timestamp with time zone)',
     'private.extend_offer_campaign_reservation_for_subsidy(uuid,bigint)'
@@ -335,6 +335,47 @@ begin
      or (v_cap_evidence->>'delivery_subsidy_minor')::bigint<>500 then
     raise exception 'FAIL: exact discount and delivery-subsidy cap boundaries were not evidenced.';
   end if;
+
+  if v_cap_evidence->>'approved_by'<>v_admin::text
+     or v_cap_evidence->>'approval_reference'<>'owner-approved-test-fixture' then
+    raise exception 'FAIL: resolved cap evidence omitted the exact approver identity or approval reference.';
+  end if;
+
+  -- The quote builder enforces the same caps before a shopper quote can be returned.
+  v_quote:=private.build_commercial_fee_quote(
+    'NG','NGN','direct',
+    jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10000))),
+    now(),v_offer,10000,2500,1000,500
+  );
+  if v_quote->'offer_campaign_caps'->>'approved_by'<>v_admin::text
+     or (v_quote->'offer_campaign_caps'->>'discount_minor')::bigint<>2500
+     or (v_quote->'offer_campaign_caps'->>'delivery_subsidy_minor')::bigint<>500 then
+    raise exception 'FAIL: quote builder did not return immutable cap evidence with the exact approver.';
+  end if;
+
+  v_failed:=false;
+  begin
+    perform private.build_commercial_fee_quote(
+      'NG','NGN','direct',
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10000))),
+      now(),v_offer,10000,2501,1000,0
+    );
+  exception when sqlstate 'P0001' then
+    v_failed:=position('cap' in lower(sqlerrm))>0;
+  end;
+  if not v_failed then raise exception 'FAIL: quote builder returned a discount above the approved campaign cap.'; end if;
+
+  v_failed:=false;
+  begin
+    perform private.build_commercial_fee_quote(
+      'NG','NGN','direct',
+      jsonb_build_array(jsonb_build_object('store_id',v_store,'commission_basis_items',jsonb_build_array(10000))),
+      now(),v_unconfigured_offer,10000,1,1000,0
+    );
+  exception when sqlstate 'P0001' then
+    v_failed:=position('No unique approved offer campaign cap policy' in sqlerrm)>0;
+  end;
+  if not v_failed then raise exception 'FAIL: quote builder allowed a positive discount without an approved cap policy.'; end if;
 
   v_failed:=false;
   begin
