@@ -23,6 +23,13 @@ begin
 
   insert into public.offers(id,name,kind,value,scope,active)
   values(v_offer,'Atomic wrapper fixture','fixed',20,'all',true);
+  insert into private.offer_campaign_cap_policies(
+    offer_id,currency,policy_version,max_discount_minor,max_discount_bps,
+    max_delivery_subsidy_minor,max_delivery_subsidy_bps,effective_from,approved_by,approved_at,approval_reference
+  ) values(
+    v_offer,'NGN','CI-CAPS-01',1000000,10000,1000000,10000,
+    now()-interval '1 day',gen_random_uuid(),now(),'rollback-only approved cap fixture'
+  );
   insert into private.offer_campaign_budgets(offer_id,currency,approved_budget_minor,approved_by,approval_note)
   values(v_offer,'NGN',3000,gen_random_uuid(),'Approved rollback fixture budget');
 
@@ -41,6 +48,9 @@ begin
   );
   v_order_id:=v_order->>'id';
   v_snapshot:=v_order->'financial_snapshot_v2';
+  if v_order_id is not null then
+    select payload into v_snapshot from private.order_financial_snapshots_v2 where order_id=v_order_id;
+  end if;
   if v_order_id is null or v_snapshot->>'schema_version'<>'2' then
     raise exception 'Atomic wrapper did not return the v2 snapshot.';
   end if;
@@ -58,6 +68,10 @@ begin
   if not exists(select 1 from private.order_financial_snapshots_v2 where order_id=v_order_id)
      or not exists(select 1 from public.orders where id=v_order_id and financial_offer_id=v_offer and checkout_snapshot_version=1) then
     raise exception 'Order quote, promotion identity or immutable v2 snapshot not persisted.';
+  end if;
+  if v_snapshot->'policy'->'offer_campaign_caps'->>'policy_version'<>'CI-CAPS-01'
+     or (v_snapshot->'policy'->'offer_campaign_caps'->>'discount_minor')::bigint<>2000 then
+    raise exception 'Atomic checkout snapshot did not retain immutable offer cap approval evidence.';
   end if;
   select amount_minor into v_reservation from private.offer_budget_reservations where order_id=v_order_id;
   if v_reservation<>2000 then raise exception 'Platform campaign budget hold is not exact.'; end if;

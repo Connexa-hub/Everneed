@@ -39,3 +39,30 @@ if [ "$(cat "$TMP/state")" != "600:1" ]; then
   exit 1
 fi
 echo "PASS: concurrent reservations serialized; exactly one hold (600 minor units) accepted."
+
+RESERVATION_ID="$(psql "$DB_URL" -v ON_ERROR_STOP=1 -Atc "select id from private.offer_budget_reservations where offer_id='$OFFER_ID' and status='reserved';")"
+extend() {
+  local output="$1"
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -Atc "select private.extend_offer_campaign_reservation_for_subsidy('$RESERVATION_ID',300);" >"$output" 2>&1
+}
+set +e
+extend "$TMP/ext-a" &
+PID_A=$!
+extend "$TMP/ext-b" &
+PID_B=$!
+wait "$PID_A"; EXT_RC_A=$?
+wait "$PID_B"; EXT_RC_B=$?
+set -e
+EXT_SUCCESSES=$(( (EXT_RC_A==0) + (EXT_RC_B==0) ))
+if [ "$EXT_SUCCESSES" -ne 1 ]; then
+  echo "Expected exactly one concurrent 300-minor-unit subsidy extension to fit the remaining 400 budget."
+  cat "$TMP/ext-a" "$TMP/ext-b"
+  exit 1
+fi
+psql "$DB_URL" -v ON_ERROR_STOP=1 -Atc "select b.reserved_minor || ':' || r.amount_minor from private.offer_campaign_budgets b join private.offer_budget_reservations r using(offer_id,currency) where b.offer_id='$OFFER_ID' and b.currency='NGN' and r.id='$RESERVATION_ID';" >"$TMP/extended-state"
+if [ "$(cat "$TMP/extended-state")" != "900:900" ]; then
+  echo "Concurrent delivery-subsidy extension invariant failed: expected 900:900, got $(cat "$TMP/extended-state")"
+  cat "$TMP/ext-a" "$TMP/ext-b"
+  exit 1
+fi
+echo "PASS: concurrent delivery-subsidy cap reservations serialized; one extension accepted and campaign hold remained 900:900."

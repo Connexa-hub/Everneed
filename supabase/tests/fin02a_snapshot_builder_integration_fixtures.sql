@@ -24,6 +24,14 @@ begin
   insert into public.offers(id,name,kind,value,scope,code,active)
   values(v_offer,'Snapshot test promotion','fixed',20,'all','FIN02A_TEST_'||substr(v_offer,1,8),true);
 
+  insert into private.offer_campaign_cap_policies(
+    offer_id,currency,policy_version,max_discount_minor,max_discount_bps,
+    max_delivery_subsidy_minor,max_delivery_subsidy_bps,effective_from,approved_by,approved_at,approval_reference
+  ) values(
+    v_offer,'NGN','CI-CAPS-01',1000000,10000,1000000,10000,
+    now()-interval '1 day',v_uid,now(),'rollback-only approved cap fixture'
+  );
+
   insert into private.offer_campaign_budgets(offer_id,currency,approved_budget_minor,reserved_minor,consumed_minor,approved_by,approval_note)
   values(v_offer,'NGN',5000,0,0,v_uid,'Test fixture approved budget');
 
@@ -34,7 +42,7 @@ begin
   v_v1 := jsonb_build_object('schema_version',1,'order_id',v_order,'currency','NGN','currency_exponent',2,
       'pricing',jsonb_build_object('fx_rate',1,'fx_source','test','fx_fetched_at',now(),'markup_percent',0,'effective_rate',1,'pricing_policy_version','test-pricing-v1'),
       'amounts',jsonb_build_object('gross_merchandise_minor',10000,'net_merchandise_minor',8000,'allocated_discount_minor',2000,
-        'delivery_fee_minor',0,'total_minor',8000),
+        'delivery_fee_minor',0,'delivery_subsidy_minor',100,'total_minor',8000),
       'items',jsonb_build_array(jsonb_build_object('order_item_id',v_item,'gross_minor',10000,'net_refundable_minor',8000)));
   insert into public.orders(id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,discount,offer,delivery_fee,financial_offer_id,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash)
   values(v_order,v_uid,'[]'::jsonb,80,'NG','card','{}'::jsonb,'awaiting_payment','awaiting_payment',
@@ -47,6 +55,7 @@ begin
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount) values(v_item,10,10);
 
   v_snapshot := private.build_order_financial_snapshot_v2(v_order);
+  select payload into v_snapshot from private.order_financial_snapshots_v2 where order_id=v_order;
   if (v_snapshot->'amounts'->>'platform_funded_discount_minor')::bigint<>2000
      or (v_snapshot->'amounts'->>'seller_funded_discount_minor')::bigint<>0
      or (v_snapshot->'amounts'->>'seller_payable_minor')::bigint<>9000
@@ -54,9 +63,17 @@ begin
     raise exception 'Platform-funded scenario failed allocation reconciliation.';
   end if;
   select id,amount_minor into v_res,v_amount from private.offer_budget_reservations where order_id=v_order;
-  if v_res is null or v_amount<>2000 then raise exception 'Campaign budget reservation was not created at the exact subsidy amount.'; end if;
+  if v_res is null or v_amount<>2100 then raise exception 'Campaign budget reservation did not include the exact platform discount plus delivery subsidy.'; end if;
   if not exists(select 1 from private.order_financial_snapshots_v2 where order_id=v_order) then
     raise exception 'Immutable v2 snapshot was not persisted.';
+  end if;
+  if (v_snapshot->'amounts'->>'delivery_subsidy_minor')::bigint<>100
+     or (v_snapshot->'amounts'->>'delivery_charge_before_subsidy_minor')::bigint<>100
+     or v_snapshot->'policy'->'offer_campaign_caps'->>'policy_version'<>'CI-CAPS-01'
+     or v_snapshot->'policy'->'offer_campaign_caps'->>'approved_by'<>v_uid::text
+     or v_snapshot->'policy'->'offer_campaign_caps'->>'approval_reference'<>'rollback-only approved cap fixture'
+     or (v_snapshot->'policy'->'offer_campaign_caps'->>'delivery_subsidy_minor')::bigint<>100 then
+    raise exception 'Immutable snapshot did not retain the approved discount/delivery-subsidy cap evidence.';
   end if;
 
   -- Scenario B: explicit 100% seller consent => no platform budget reservation.
@@ -79,6 +96,7 @@ begin
   values(v_item,v_order,v_so,v_store,'Test allocation item',null,100,1,100);
   insert into public.order_item_fees(order_item_id,commission_rate,commission_amount) values(v_item,10,10);
   v_snapshot := private.build_order_financial_snapshot_v2(v_order);
+  select payload into v_snapshot from private.order_financial_snapshots_v2 where order_id=v_order;
   if (v_snapshot->'amounts'->>'seller_funded_discount_minor')::bigint<>2000
      or (v_snapshot->'amounts'->>'platform_funded_discount_minor')::bigint<>0
      or (v_snapshot->'amounts'->>'seller_payable_minor')::bigint<>7200
