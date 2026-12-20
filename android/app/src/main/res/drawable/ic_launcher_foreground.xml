@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Everneed mark: white e arc (300deg, gap lower-right), bar, gold dot.
+         Mirrors assets/logo.svg; glyph inside adaptive-icon safe zone. -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF"
+        android:strokeWidth="8.75"
+        android:pathData="M70.39,72.21 A24.5,24.5 0 1 1 77.96,48.91"/>
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M29.5,49.63 h53.38 v8.75 H29.5 Z"/>
+    <path android:fillColor="#F5A524"
+        android:pathData="M69.23,66.25 a5.95,5.95 0 1 0 11.9,0 a5.95,5.95 0 1 0 -11.9,0"/>
+</vector>

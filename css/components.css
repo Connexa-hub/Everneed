@@ -84,3 +84,79 @@ nav{background:var(--glass)}
 .queue{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-card);padding:14px;margin:10px 0;box-shadow:var(--shadow-1)}
 .queue h3{margin:0 0 4px}.queue dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0;font-size:13px}.queue dt{color:var(--text-2)}.queue dd{margin:0;word-break:break-word}
 .queue .acts{display:flex;gap:8px;flex-wrap:wrap}.queue .pimg{width:72px;height:90px;border-radius:var(--r-input);object-fit:cover;background:var(--surface-3);float:left;margin:0 12px 6px 0}
+
+/* ===== Public-marketplace polish (preview feedback, 20 Dec) =====
+   M3 Expressive direction: dark green + gold on cream, expressive shapes,
+   clear hierarchy. Tokens only so palettes/dark mode keep working. */
+body{font-size:15.5px;line-height:1.5}
+main{padding-left:18px;padding-right:18px}
+.hd{padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:12px}
+.logo{letter-spacing:-.04em}.logo svg{width:32px;height:32px;border-radius:9px;box-shadow:var(--shadow-1)}
+.hs{width:46px;height:46px}
+.btn{min-height:52px;padding:14px 24px;font-weight:700;border-radius:16px}
+.btn.w{border-radius:16px}
+.btn.o{border-width:1.5px}
+.btn:active{transform:scale(.98)}
+input,textarea,select,.pick,.filebtn{min-height:54px;padding:14px 16px;border-radius:14px;font-size:16px}
+input:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft);outline:0}
+.lb{font-size:13px;font-weight:600;color:var(--text-1);margin:14px 0 2px;text-align:left}
+.chip{min-height:46px;padding:10px 18px;font-weight:600;border-radius:999px}
+.card b{font-size:14.5px;line-height:1.3;margin-top:10px}
+.card small{font-size:12.5px}
+.ph{border-radius:20px}
+.tag{font-size:13.5px;padding:7px 12px 5px 14px;border-radius:14px 0 0 0}
+.add{width:46px;height:46px;font-size:22px;box-shadow:var(--glow)}
+.grid{gap:20px 14px}
+.sec h3{font-size:20px;letter-spacing:-.02em}
+nav{padding:6px;gap:4px}nav a{padding:8px 18px;border-radius:999px}
+nav a.on{background:var(--brand);color:var(--text-on-brand)}
+/* Onboarding + auth */
+.onb2{min-height:100dvh;justify-content:flex-start;padding:calc(env(safe-area-inset-top,0px) + 18px) 4px calc(28px + env(safe-area-inset-bottom,0px));gap:10px}
+.obtop{width:100%;max-width:440px;display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.obskip{border:0;background:none;color:var(--brand-ink);font:700 15px inherit;font-family:inherit;cursor:pointer;text-decoration:none;padding:12px 6px;min-height:46px}
+.obstage{width:min(440px,100%);border-radius:36px 36px 36px 12px;background:linear-gradient(150deg,var(--brand-soft),var(--surface-1) 62%,var(--warning-soft));border:1px solid var(--border);box-shadow:var(--shadow-2);padding:26px 12px 10px;overflow:hidden;position:relative}
+.obstage:before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:var(--star);opacity:.16;right:-90px;top:-110px}
+.obstage .mo{width:min(280px,78vw)}
+.onb2 h1{font-size:clamp(30px,8.5vw,38px);line-height:1.06;max-width:12em;margin-top:6px}
+.onb2 .m{font-size:16px;line-height:1.55;max-width:25em}
+.obkicker{margin:10px 0 0;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-ink)}
+.obkicker.light{color:var(--star)}
+.dots{margin:16px 0 2px}.dots i{width:8px;height:8px}.dots i.on{width:30px;background:var(--brand)}
+.trust{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px 0 2px;padding:0}
+.trust li{font-size:12.5px;font-weight:700;color:var(--brand-ink);background:var(--brand-soft);border:1px solid var(--border);padding:7px 12px;border-radius:999px}
+.trust li:before{content:"✓ ";color:var(--brand)}
+.obnote{font-size:13.5px;color:var(--text-2);margin:10px 0 0}
+.obcta{font-size:16.5px;box-shadow:var(--glow)}
+.authcard{width:min(440px,100%);background:var(--surface-1);border:1px solid var(--border);border-radius:28px;box-shadow:var(--shadow-2);padding:26px 22px 22px;text-align:left}
+.authcard h1{text-align:center}.authcard .m{text-align:center}
+.authic{width:84px;height:84px;margin:0 auto 14px;background:var(--brand-soft);color:var(--brand-ink)}
+.authcard .act,.authcard form{width:100%;max-width:none}
+.authcard .or{max-width:none}
+.authcard .lnk{display:block;margin:12px auto 0;min-height:44px;padding:8px}
+.otp{font-size:30px;min-height:64px}
+/* Home hero + empty catalogue that still feels like a marketplace */
+.hero{margin:6px 0 8px;padding:26px 22px;border-radius:32px 32px 32px 12px;background:linear-gradient(150deg,var(--brand-hover),var(--brand) 68%);color:var(--on-image);box-shadow:var(--shadow-2);position:relative;overflow:hidden}
+.hero:before{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:var(--star);opacity:.22;right:-100px;top:-130px}
+.hero h1{font-size:clamp(28px,8vw,36px);line-height:1.08;max-width:11em;position:relative}
+.hero p{opacity:.92;max-width:26em;position:relative}
+.heroacts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;position:relative}
+.btn.gold{background:var(--star);color:var(--on-image);box-shadow:none}
+.btn.ghost{background:transparent;color:var(--on-image);border:1.5px solid var(--on-image-line);box-shadow:none}
+.catgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.catcard{display:flex;flex-direction:column;gap:4px;padding:18px;border-radius:22px;background:var(--surface-1);border:1px solid var(--border);box-shadow:var(--shadow-1);text-decoration:none;min-height:104px}
+.catcard span{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-ink)}
+.catcard b{font-size:16px}.catcard small{color:var(--text-2)}
+.assure{display:grid;gap:10px;margin:22px 0}
+.assure div{background:var(--surface-1);border:1px solid var(--border);border-radius:18px;padding:16px}
+.assure b{display:block;font-size:15.5px}.assure small{color:var(--text-2)}
+.stgnote{font-size:13.5px;line-height:1.5;color:var(--text-2);background:var(--warning-soft);border:1px solid var(--border);border-radius:16px;padding:14px 16px}
+/* Product / cart / checkout clarity */
+.pd h1{font-size:29px;line-height:1.12}.pr{font-size:26px}
+.gal{border-radius:28px}
+.rw{min-height:56px}
+.tt{padding:7px 0;font-size:15.5px}
+.mode{padding:5px;border-radius:999px;box-shadow:var(--shadow-1)}
+.mode button{min-height:50px;font-size:15.5px;border-radius:999px}
+.emp{padding:56px 8px}.emp h3{font-size:22px}
+@media(min-width:700px){.catgrid{grid-template-columns:repeat(4,1fr)}.assure{grid-template-columns:repeat(3,1fr)}}
+@media(prefers-reduced-motion:reduce){.btn:active{transform:none}}

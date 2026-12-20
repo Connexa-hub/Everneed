@@ -92,3 +92,15 @@
 @keyframes mo-squash{0%,55%,100%{transform:scale(1)}62%{transform:scale(1.04,.94)}70%{transform:scale(.99,1.02)}}
 @keyframes mo-look{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-14px,-6px) rotate(-8deg)}50%{transform:translate(12px,8px) rotate(6deg)}75%{transform:translate(8px,-8px) rotate(-3deg)}}
 @keyframes mo-wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+
+/* Expressive entrance: stage settles, copy rises in sequence, CTA last. */
+.onb2 .obstage{animation:ob-stage .65s cubic-bezier(.2,.9,.25,1.15) both}
+.onb2 h1{animation:mo-rise .55s .12s var(--ease) both}
+.onb2 .m{animation:mo-rise .55s .2s var(--ease) both}
+.onb2 .trust,.onb2 .obnote{animation:mo-rise .55s .28s var(--ease) both}
+.onb2 .act{animation:mo-rise .55s .36s var(--ease) both}
+.hero{animation:ob-stage .6s cubic-bezier(.2,.9,.25,1.1) both}
+.catcard{animation:mo-rise .5s var(--ease) both}.catcard:nth-child(2){animation-delay:.06s}.catcard:nth-child(3){animation-delay:.12s}.catcard:nth-child(4){animation-delay:.18s}
+@keyframes ob-stage{from{opacity:0;transform:translateY(22px) scale(.97)}}
+@media(prefers-reduced-motion:reduce){.onb2 .obstage,.onb2 h1,.onb2 .m,.onb2 .trust,.onb2 .act,.hero,.catcard{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.mo.is-ok .mo-b,.mo.is-no .mo-b{opacity:1}}
