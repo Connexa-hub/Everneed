@@ -79,14 +79,14 @@ function permsOpen(){permPending().then(function(p){pend=p;if(!p.length){notify(
 function obObjects(){
 /* Approved preview, exactly: real product photography (phone, Glow jar, lamp,
    sneaker, watch, headphones) with Lagos / 4.8 / Quality picks cards. */
-return '<div class="ob-stage"><img class="ob-photo" src="data/onboarding-products.webp" alt="A phone, shea body butter, lamp, sneaker, watch and headphones from stores on Everneed"></div>'}
+return '<div class="ob-stage"><img class="ob-photo ob-light" src="data/onboarding-seamless-light.webp" alt="A phone, shea body butter, lamp, sneaker, watch and headphones from stores on Everneed"><img class="ob-photo ob-dark" src="data/onboarding-seamless-dark.webp" alt="" aria-hidden="true"></div>'}
 function welcome(){var L=steps(),o=L[Math.min(ob,L.length-1)],base=ob>=INTRO.length?INTRO.length:0,intro=o.k==="intro",only=intro&&L.length===INTRO.length&&ob===INTRO.length-1;
 if(intro&&ob===0&&!permMode){
-return '<div class="onb onb-hero"><div class="ob-top"><span class="ob-brand">'+LOGO+esc(CFG.name.toLowerCase())+'</span><button type="button" class="ob-skip" data-act="obstart">Skip</button></div>'
+return '<div class="onb onb-hero"><div class="ob-top"><button type="button" class="ob-skip" data-act="obstart">Skip</button></div>'
 +obObjects()
 +'<div class="dots" aria-hidden="true">'+INTRO.map(function(x,i){return"<i"+(i===0?' class="on"':"")+"></i>"}).join("")+'</div>'
 +'<h1>One marketplace.<br>Countless stores.</h1><p class="m">Discover trusted Nigerian sellers, from fashion to everyday essentials.</p>'
-+'<div class="act"><button class="btn w ob-cta" data-act="obstart"><span>Start shopping</span><i class="ob-arrow" aria-hidden="true">→</i></button>'
++'<div class="act"><button class="btn w ob-cta" data-act="obstart"><span>Start shopping</span><i class="ob-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i></button>'
 +'<button type="button" class="ob-sell" data-act="obsell">Sell on <b>Everneed</b></button></div></div>'}
 return'<div class="onb"><div class="dots">'+L.slice(base).map(function(x,i){return"<i"+(i===ob-base?' class="on"':"")+"></i>"}).join("")+'</div>'+(window.Motion?Motion.scene(intro?["deliver","country","checkout"][ob%3]:o.k):'<div class="eb big">'+ico(o.ic,52)+"</div>")+"<h1>"+o.t+'</h1><p class="m">'+o.d+'</p><div class="act"><button class="btn w" data-act="obnext">'+(intro?(only?"Get started":"Continue"):o.b)+"</button>"+(intro?"":'<button class="btn o w" data-act="obskip">Not now</button>')+"</div></div>"}
 function hello(){return'<div class="onb">'+(window.Motion?Motion.scene("guest"):'<div class="eb big">'+ico("me",52)+"</div>")+'<h1>You are signed out</h1><p class="m">Sign in to see your orders and check out faster, or keep browsing.</p><div class="act"><a class="btn w" href="#/login">Sign in</a><a class="btn o w" href="#/">Continue browsing</a></div></div>'}

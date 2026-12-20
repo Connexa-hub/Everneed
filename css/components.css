@@ -219,3 +219,30 @@ h1,h2,h3,.logo{font-family:var(--font-display)}
 .hot-grid .cname{font-size:13px;font-weight:500}
 .hot-grid .cprice{color:var(--deep);font-weight:700}
 @media(max-height:720px){.onb-hero h1{font-size:32px}.ob-stage{width:88%}}
+
+/* ===== Seamless onboarding (approved 2026-12-20): one background, light + dark ===== */
+.onb-hero{--ob-bg:var(--ob-bg-light);--ob-ink:var(--ob-ink-light);--ob-soft:var(--ob-soft-light);background:var(--ob-bg);color:var(--ob-ink);margin:0 -16px;max-width:none;padding:calc(env(safe-area-inset-top,0px) + 6px) 22px 20px;min-height:calc(100dvh - 40px)}
+[data-mode=dark] .onb-hero,[data-mode=amoled] .onb-hero{--ob-bg:var(--ob-bg-dark);--ob-ink:var(--ob-ink-dark);--ob-soft:var(--ob-soft-dark)}
+.ob-stage{width:calc(100% + 44px);margin:0 -22px;max-width:none}
+.ob-photo{width:100%;display:block;border:0;border-radius:0;box-shadow:none;animation:none}
+.ob-dark{display:none}
+[data-mode=dark] .ob-light,[data-mode=amoled] .ob-light{display:none}
+[data-mode=dark] .ob-dark,[data-mode=amoled] .ob-dark{display:block}
+.ob-skip{color:var(--ob-ink)}
+.onb-hero h1{color:var(--ob-ink)}
+.onb-hero .m{color:var(--ob-soft)}
+.onb-hero .dots i{background:var(--dot-idle)}
+[data-mode=dark] .onb-hero .dots i,[data-mode=amoled] .onb-hero .dots i{background:var(--ob-dot-dark)}
+.onb-hero .dots i.on{background:var(--gold)}
+.ob-cta{background:var(--deep);color:var(--on-deep)}
+[data-mode=dark] .ob-cta,[data-mode=amoled] .ob-cta{background:linear-gradient(115deg,var(--deep-2),var(--deep));border:1px solid var(--ob-cta-line)}
+.ob-arrow{background:var(--gold);color:var(--gold-ink);border:0}
+.ob-sell{color:var(--ob-soft)}
+.ob-sell b{color:var(--ob-ink);text-decoration-color:var(--accent)}
+/* Accepted icons: animate on touch, app-wide */
+#tabs a svg,.hs svg,.bk svg,.tl svg,.chip svg,.add,.db-cta,.btn svg{transition:transform .28s cubic-bezier(.3,1.6,.4,1)}
+#tabs a:active svg,.hs:active svg,.bk:active svg,.tl:active svg{transform:scale(1.22) rotate(-6deg)}
+.chip:active svg,.btn:active svg{transform:scale(1.15)}
+.add:active{transform:scale(.88) rotate(90deg)}
+#tabs a.on svg{color:var(--accent)}
+@media(prefers-reduced-motion:reduce){#tabs a svg,.hs svg,.bk svg,.tl svg,.chip svg,.add,.btn svg{transition:none!important}}
