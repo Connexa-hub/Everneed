@@ -31,13 +31,20 @@ window.Auth=(function(){
       if(nativeGoogleCancelled(e)){notify("Google sign-in cancelled.");return}
       var code=nativeGoogleErrorCode(e),message=nativeGoogleMessage(e);
       console.warn("Everneed native Google sign-in failed",{code:code,message:message.slice(0,180)});
-      if(nativeGoogleAccountReauthFailure(e))notify("Google could not re-authenticate this account. Try choosing the account again, or use email sign-in.","err");
-      else notify("Google sign-in failed"+(code?" ["+code+"]":"")+". Please try again or use email sign-in.","err");
+      /* Native Credential Manager only works when this APK's signing SHA-1 is
+         registered on the Google Android OAuth client (preview/debug builds
+         differ from the CI staging key). Fall back to the browser OAuth PKCE
+         flow, which returns via com.everneed.store://auth/callback and does
+         not depend on the signing key. */
+      notify("Opening Google sign-in in your browser…");
+      googleBrowser("android");
     }).then(function(){nativeGoogleBusy=false},function(){nativeGoogleBusy=false});
   }
   function google(){if(A.oauthReset)A.oauthReset();if(!Supa.on()){notify("Sign-in is unavailable while offline.","err");return}
     var platform=window.Capacitor&&Capacitor.getPlatform?Capacitor.getPlatform():"web";
     if(platform==="android"){googleNativeAndroid();return}
+    googleBrowser(platform)}
+  function googleBrowser(platform){
     if(!window.crypto||!crypto.subtle||!crypto.getRandomValues||!window.TextEncoder){notify("Secure Google sign-in isn't supported by this browser. Update your browser and try again.","err");return}
     var native=platform!=="web",redirect=native?"com.everneed.store://auth/callback":location.origin+location.pathname;
     var bytes=new Uint8Array(32);crypto.getRandomValues(bytes);var verifier=b64url(bytes);

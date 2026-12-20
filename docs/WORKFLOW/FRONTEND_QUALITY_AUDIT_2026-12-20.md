@@ -75,3 +75,25 @@ standard, not a patch. Muse lane; backend stays Codex 1/2.
   testing data shows; quote path (#154/#156) for checkout depth.
 - S1 seller-in-app packaging still pending; Sell switch may not open a
   seller workspace in preview.
+
+## Google sign-in (owner report 20 Dec 03:42)
+
+Android uses native Credential Manager (`@capgo/capacitor-social-login`)
+with the Web client ID in `js/config.js`; that only works when the APK
+signing SHA-1 is registered on the Google Android OAuth client for
+`com.everneed.store`. Registered/working staging APK SHA-1 is
+`B8:44:54:C7:27:E7:B9:5E:5F:59:8D:E4:83:35:FC:81:66:06:69:AF`
+(WEBSITE_TRACKER WEB-F08); the local preview APK is signed with a different
+debug key (`62:24:B7:3C:…:62:24:38`), so native Google rejects it. Staging
+Supabase reports Google provider enabled (checked `/auth/v1/settings`
+20 Dec); live Google is disabled, correctly.
+
+Frontend fix: on native failure (not user cancel), fall back to browser
+OAuth PKCE returning via `com.everneed.store://auth/callback` (deep-link
+receiver already in AndroidManifest + `oauthComplete`), which does not
+depend on signing key. Backend/config needed (Codex/owner lane): confirm
+staging Supabase Auth redirect allow-list contains exactly
+`com.everneed.store://auth/callback`; keep CI signing stable via
+`ANDROID_DEBUG_KEYSTORE_BASE64` secret so native sign-in works in CI APKs;
+register release/Play SHA-1 separately before production. Do not register
+throwaway preview debug keys as a long-term fix.
