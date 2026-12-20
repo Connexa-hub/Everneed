@@ -31,13 +31,10 @@ window.Auth=(function(){
       if(nativeGoogleCancelled(e)){notify("Google sign-in cancelled.");return}
       var code=nativeGoogleErrorCode(e),message=nativeGoogleMessage(e);
       console.warn("Everneed native Google sign-in failed",{code:code,message:message.slice(0,180)});
-      /* Native Credential Manager only works when this APK's signing SHA-1 is
-         registered on the Google Android OAuth client (preview/debug builds
-         differ from the CI staging key). Fall back to the browser OAuth PKCE
-         flow, which returns via com.everneed.store://auth/callback and does
-         not depend on the signing key. */
-      notify("Opening Google sign-in in your browser…");
-      googleBrowser("android");
+      /* Native only, exactly like the working pre-preview APK: no browser
+         fallback (it loops in the browser). Failure means this build's
+         signing SHA-1 is not the registered one; say so plainly. */
+      notify("Google sign-in could not finish in this build. Please use email, or update Everneed.","err");
     }).then(function(){nativeGoogleBusy=false},function(){nativeGoogleBusy=false});
   }
   function google(){if(A.oauthReset)A.oauthReset();if(!Supa.on()){notify("Sign-in is unavailable while offline.","err");return}
