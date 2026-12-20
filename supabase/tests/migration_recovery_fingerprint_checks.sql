@@ -23,7 +23,7 @@ begin
       ('20261119141124','20261119130500_revoke_anonymous_category_schema_rpc'),
       ('20261119145018','finance_journal_input_hardening'),
       ('20261119152038','fin02a_allocation_math'),
-      ('20261119195940','fin02a_offer_funding_controls'),
+      ('20261120195940','fin02a_offer_funding_controls'),
       ('20261120200044','fin02a_funding_audit_events'),
       ('20261120200326','fin02a_snapshot_v2_storage'),
       ('20261120200436','fin02a_store_totals_validation'),
