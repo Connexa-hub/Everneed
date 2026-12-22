@@ -22,6 +22,21 @@ Codex 1 and Codex 2 are equal full-stack contributors/integrators. This file tra
 | CX-13 | P2 | **Review the CI assertion design (R-C2-03)** in PR #44: a non-`main` bundle must contain no live project ref. | Claude 2 | n/a | Comment on #44 |
 | CX-14 | if needed | **Storage `media` policy** (`stores/<store_id>/...`) only if the owner's `JSON.stringify(EVUpload.last)` shows `denied` (403). Do not change policy before that evidence. | Claude 1 (S23) | n/a | Evidence reviewed |
 
+### CX-06 findings from Claude 6 (6 Dec 2026, staging only, read-only)
+Evidence: rolled-back transactions as the `authenticated` role on `vjiadqygpyebpisxslbx`, plus `pg_get_functiondef('public.store_balance(text)')`. Seller earnings (#57, merged) and the admin finance views (WEB-AD12/AD16, next PR) show what the server returns and compute nothing. These open points need an answer before the legacy label can go.
+
+| # | Finding | Question for Codex |
+|---|---|---|
+| 1 | `store_balance(Shopflow)` returns **-870.97** while 5 sales (150,000) are `pending`. Only `available` rows count, and the two `available` rows are refund rows (-967.74 and +96.77). | Is a negative available balance before sales are released intended? What should `in_progress` and `available` mean when a refund lands before release? |
+| 2 | **Sign is not fixed by kind.** Ledger row 65 is `kind=refund`, `amount=+96.77`, note "Commission returned for refund ...". Row 64 is `kind=refund`, `-967.74`. | Should a commission return be its own kind, or is there a documented sign rule per kind? The UI shows the stored sign and does not infer. |
+| 3 | `store_balance` returns a bare number with **no currency** and sums across currencies. | Return `currency` (CX-06 shape) and refuse or split when rows mix currencies. Until then both UIs hide the balance if any row is not NGN. |
+| 4 | `store_balance` counts `payout` rows regardless of status and excludes `rental`. | Confirm both are intentional (as already asked above). |
+| 5 | **Admin projection.** The admin finance page calls `store_balance` once per store (at most 25) and shows entry counts only. | Add an admin read: per store `{available, in_progress, paid_out, currency}`, either `my_store_balance(p_store)` that admins may call or `admin_store_balances()`. |
+| 6 | `payouts` has 0 rows and the ledger has no `payout` rows on staging, so the payouts list and the paid-out path are untested on real data. | Extend CX-01(c): record 2 or 3 payouts through the authenticated `record_payout` path, and say whether it writes the `payouts` row and a ledger row together. |
+| 7 | `private.finance_*` (the verified journal) is not readable by any client role, so the admin screens can only show the legacy ledger. | When FIN-03 is ready, give admins a read-only journal view or RPC so the legacy label can be dropped. |
+
+Related: CX-04 (default-privilege audit) also covers `ledger_entries`, `payouts`, `refunds` and `store_payments`. Earlier audits found `anon` holding TRUNCATE on many public tables on the live project; please include `anon` in that revoke list.
+
 ## B. Next task for each agent (what to do, what it waits on)
 
 | Agent | Now | Next (not blocked) | Waits on Codex |
