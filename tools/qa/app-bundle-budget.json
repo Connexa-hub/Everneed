@@ -1,0 +1,5 @@
+{
+  "note": "Gzip level 9, eager files of root index.html (the Android app). Measured on #170 head b1d19d1: JS 81385 B, CSS 17022 B (web-portal 1c187fd: JS 77506 B, CSS 14342 B). Budget = measured + about 10 percent for JS and 17 percent for CSS, to leave room for the planned seller dashboard and S1 packaging. Raise only with a reviewed reason in the PR.",
+  "jsGzip": 90000,
+  "cssGzip": 20000
+}

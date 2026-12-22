@@ -2,6 +2,7 @@
 //   node tools/qa/app-viewport.mjs [--out <dir>] [--widths 360,390,412]
 // Supabase is stubbed read-only (fixture rows for the populated Home, [] for the
 // empty Home); no real project is contacted and any write attempt fails the run.
+// Runs each screen in light and dark (--scheme light|dark|both, default both).
 // Fails on: page/console errors, document horizontal overflow
 // (scrollWidth > clientWidth), or the tab bar not being fixed and fully inside
 // the viewport on Home. Rails (.store-rail/.chips/.bn) may scroll internally.
@@ -17,6 +18,10 @@ const opt = (n, d) => { const i = argv.indexOf(n); return i > -1 ? argv[i + 1] :
 const ROOT = resolve(opt('--root', join(here, '..', '..')));
 const OUT = resolve(opt('--out', join(here, 'out', 'app-viewport')));
 const HEIGHTS = { 360: 780, 390: 844, 412: 915 };
+const SCHEME = opt('--scheme', 'both');
+if (!['light', 'dark', 'both'].includes(SCHEME)) { console.error('--scheme must be light, dark or both'); process.exit(2); }
+const SCHEMES = SCHEME === 'both' ? ['light', 'dark'] : [SCHEME];
+const UPDATE_BASELINE = argv.includes('--update-baseline');
 const WIDTHS = opt('--widths', '360,390,412').split(',').map(Number);
 for (const w of WIDTHS) if (!HEIGHTS[w]) { console.error('unknown width ' + w + '; use ' + Object.keys(HEIGHTS).join(',')); process.exit(2); }
 const require = createRequire(import.meta.url);
@@ -70,9 +75,15 @@ const SCREENS = [
 ];
 const results = [];
 let failures = 0;
+// Touch targets under 44 px, per screen and width, light scheme only (the scheme does not change sizes). Fails when the count goes UP past the
+// committed baseline (tools/qa/app-touch-baseline.json); lower is fine. --update-baseline rewrites it after a reviewed change.
+const BASELINE_FILE = join(here, 'app-touch-baseline.json');
+const baseline = existsSync(BASELINE_FILE) ? JSON.parse(readFileSync(BASELINE_FILE, 'utf8')) : {};
+const touchNow = {};
 for (const screen of SCREENS) {
-  for (const w of WIDTHS) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: HEIGHTS[w] }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  for (const scheme of SCHEMES) for (const w of WIDTHS) {
+    const dark = scheme === 'dark';
+    const ctx = await browser.newContext({ viewport: { width: w, height: HEIGHTS[w] }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme });
     await ctx.addInitScript((onb) => { try { localStorage.setItem('en_cty', JSON.stringify('NG')); if (onb) localStorage.setItem('en_onb', '1'); } catch (e) {} }, screen.onb);
     const page = await ctx.newPage();
     const problems = [];
@@ -100,6 +111,12 @@ for (const screen of SCREENS) {
         clientW: document.documentElement.clientWidth,
         scrollW: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
         innerW: window.innerWidth, innerH: window.innerHeight,
+        small: [...document.querySelectorAll('a[href], button, [role=button], [data-act], input:not([type=hidden]), select, textarea')].filter((e) => {
+          if (e.closest('#env-ribbon')) return false;
+          const r = e.getBoundingClientRect(), st = getComputedStyle(e);
+          return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && Math.min(r.width, r.height) < 44;
+        }).map((e) => (e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/)[0] : '') + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))),
+        ribbon: (() => { const r = document.getElementById('env-ribbon'); if (!r) return null; const b = r.getBoundingClientRect(); const hit = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return { blocksTaps: hit === r || r.contains(hit), pe: getComputedStyle(r).pointerEvents }; })(),
         tabs: tr ? { x: tr.x, y: tr.y, w: tr.width, h: tr.height, right: tr.right, bottom: tr.bottom, pos: ts.position, display: ts.display, labels: tabs.innerText.replace(/\s+/g, ' ').trim() } : null,
       };
     });
@@ -122,20 +139,29 @@ for (const screen of SCREENS) {
         if (m.tabs.bottom > m.innerH + 1 || m.tabs.y < 0) problems.push(`tab bar outside viewport vertically: ${m.tabs.y}..${m.tabs.bottom} of ${m.innerH}`);
       }
     }
-    const shot = join(OUT, `${screen.name}-${w}.png`);
+    if (m.ribbon && m.ribbon.blocksTaps && screen.tabs) problems.push('staging ribbon intercepts taps (pointer-events ' + m.ribbon.pe + '): it sits over the content under it');
+    if (!dark) {
+      const key = screen.name + '@' + w; touchNow[key] = m.small.length;
+      const base = baseline[key];
+      if (!UPDATE_BASELINE && base !== undefined && m.small.length > base) problems.push(`touch targets under 44 px went up: ${base} -> ${m.small.length} (e.g. ${[...new Set(m.small)].slice(0, 6).join(', ')})`);
+      if (base === undefined && !UPDATE_BASELINE) console.log(`     note: no touch baseline for ${key} (${m.small.length} under 44 px); run with --update-baseline`);
+    }
+    const suffix = dark ? '-dark' : '';
+    const shot = join(OUT, `${screen.name}-${w}${suffix}.png`);
     await page.screenshot({ path: shot });
-    await page.screenshot({ path: join(OUT, `${screen.name}-${w}-full.png`), fullPage: true });
+    await page.screenshot({ path: join(OUT, `${screen.name}-${w}${suffix}-full.png`), fullPage: true });
     await ctx.close();
     if (problems.length) failures += problems.length;
     if (problems.length) console.log('     text: ' + m.text.replace(/\s+/g, ' ').slice(0, 500));
-    results.push({ screen: screen.name, width: w, height: HEIGHTS[w], clientW: m.clientW, scrollW: m.scrollW, tabs: m.tabs, screenshot: shot, problems });
-    console.log(`${problems.length ? 'FAIL' : 'ok  '} ${screen.name} @${w}x${HEIGHTS[w]} scrollW=${m.scrollW} clientW=${m.clientW}` +
+    results.push({ screen: screen.name, scheme, small: dark ? undefined : m.small.length, width: w, height: HEIGHTS[w], clientW: m.clientW, scrollW: m.scrollW, tabs: m.tabs, screenshot: shot, problems });
+    console.log(`${problems.length ? 'FAIL' : 'ok  '} ${screen.name} ${scheme} @${w}x${HEIGHTS[w]} scrollW=${m.scrollW} clientW=${m.clientW}` +
       (m.tabs ? ` tabs=${Math.round(m.tabs.x)},${Math.round(m.tabs.y)} ${Math.round(m.tabs.w)}x${Math.round(m.tabs.h)} ${m.tabs.pos}` : '') +
       (problems.length ? '\n     ' + problems.join('\n     ') : ''));
   }
 }
 await browser.close();
 server.close();
+if (UPDATE_BASELINE) { writeFileSync(BASELINE_FILE, JSON.stringify(touchNow, null, 2) + '\n'); console.log('touch baseline written: ' + BASELINE_FILE); }
 writeFileSync(join(OUT, 'report.json'), JSON.stringify({ widths: WIDTHS, results }, null, 2) + '\n');
 console.log(failures ? failures + ' viewport problem(s)' : 'All viewport checks passed');
 process.exit(failures ? 1 : 0);
