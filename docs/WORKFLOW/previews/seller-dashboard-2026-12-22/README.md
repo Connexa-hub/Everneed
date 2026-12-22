@@ -17,3 +17,11 @@ Material 3 Expressive on the owner's concept (dark green and gold on cream): Fra
 - Motion is shown as stills. Springs (damping 0.7, stiffness 380) and sheet snaps (25, 60, 95 percent) are the proposed values; reduced motion turns springs off.
 - Order status names and action labels will be matched to the existing hub statuses at build time. The tab bar matches what exists: Overview, Orders, Products, Inbox, More (Hub, Disputes, Finance, Earnings, Settings).
 - Existing features kept: counters, plan limits, earnings, order flow, product statuses, variants. Added layers only: earnings card, attention sheet, selection actions.
+
+## v3 (22 Dec, PREVIEWS ONLY, not built)
+- `PARITY_CHECKLIST.md`: web seller inventory (verified from code on web-portal 2b1ef7b) mapped to preview screens.
+- `v3-sheets/`: six contact sheets (rows: light sample, dark sample, light empty, dark empty).
+- `v3/`: 114 full-size 360x780 @2x images, `v3-<screen>-<light|dark>-<sample|empty>.png`. Overview variants ov-a/b/c; navigation variants nav-1/2/3; `x-*` are PROPOSED EXTRAS, not in the web portal.
+- `v3-generator.html`: static mockup source (`?s=&v=&m=&e=`). Sample figures and images are marked PREVIEW SAMPLE / SAMPLE IMAGE.
+- Limits: icons are hand-drawn stand-ins for Material Symbols Rounded (official SVGs unavailable); product images are illustrated samples, not photos; Fraunces 600 only; motion is shown as stills.
+- No dashboard code, no S1 packaging, no merge until Lenient approves.

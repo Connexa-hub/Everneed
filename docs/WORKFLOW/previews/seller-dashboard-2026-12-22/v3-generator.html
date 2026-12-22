@@ -1,0 +1,220 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=360">
+<style>
+@font-face{font-family:Fraunces;font-weight:600;src:url(fraunces-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:400;src:url(figtree-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:500;src:url(figtree-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:600 800;src:url(figtree-latin-600-normal.woff2) format("woff2")}
+:root{--bg:#FAF5E9;--s1:#FFFDF7;--s2:#F3ECDA;--s3:#EBE1C8;--tx:#14231C;--tx2:#5B665E;--br:#0F5C42;--brx:#FFF8E6;--brs:#D6EBDD;--gd:#C99A2E;--gds:#F6E7BE;--gdx:#2a1d00;--gdt:#6B4B00;--ol:#E3D9BF;--dg:#B3261E;--dgs:#F9DEDA;--hero:#0F5C42;--herotx:#FFF8E6;--sh:0 6px 18px rgba(30,45,30,.14)}
+[data-m=dark]{--bg:#0B1410;--s1:#13201A;--s2:#1B2B23;--s3:#263A30;--tx:#F3ECD9;--tx2:#A8B2A6;--br:#86D8AD;--brx:#06281A;--brs:#1E4533;--gd:#E3B546;--gds:#3A2F10;--gdx:#2a1d00;--gdt:#F3D27A;--ol:#2B3E34;--dg:#FFB4AB;--dgs:#4A2220;--hero:#123F2F;--herotx:#F7EFD6;--sh:0 8px 22px rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0}
+html,body{width:360px;background:var(--bg);color:var(--tx);font-family:Figtree,system-ui;-webkit-font-smoothing:antialiased}
+.rb{height:26px;background:#F5B400;color:#1a1300;font:800 9.5px/26px Figtree;text-align:center;letter-spacing:.03em}
+.app{width:360px;height:754px;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.fr{font-family:Fraunces,serif;font-weight:600;letter-spacing:-.01em}
+svg{display:block}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 16px 8px}
+.av{width:48px;height:48px;display:grid;place-items:center;background:var(--gds);color:var(--gdt);border-radius:62% 38% 54% 46%/46% 56% 44% 54%;font:600 20px Fraunces}
+.bar .t{flex:1}.bar .t small{display:block;color:var(--tx2);font-size:12px}.bar .t b{font:600 20px Fraunces}
+.ib{position:relative;width:48px;height:48px;border-radius:18px;background:var(--s2);display:grid;place-items:center;color:var(--tx)}
+.bd{position:absolute;top:7px;right:7px;min-width:18px;height:18px;border-radius:9px;background:var(--dg);color:var(--bg);font:800 10px/18px Figtree;text-align:center;padding:0 4px}
+.bd:before,.bd:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1.5px solid var(--dg);opacity:.45}.bd:after{inset:-9px;opacity:.2}
+.sc{flex:1;overflow:hidden;padding:6px 16px 0;display:flex;flex-direction:column;gap:14px}
+h1{font:600 32px/1.05 Fraunces;letter-spacing:-.02em}
+.sub{color:var(--tx2);font-size:13px}
+.row{display:flex;align-items:center;gap:10px}.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 13px;font:700 12px Figtree;background:var(--brs);color:var(--br);white-space:nowrap}
+.pill.g{background:var(--gds);color:var(--gdt)}.pill.w{background:var(--dgs);color:var(--dg)}.pill.n{background:var(--s3);color:var(--tx2)}
+.hero{position:relative;overflow:hidden;border-radius:34px 34px 34px 12px;background:var(--hero);color:var(--herotx);padding:18px 18px 16px;display:flex;flex-direction:column;gap:8px;min-height:176px}
+.hero:before{content:"";position:absolute;right:-36px;top:-40px;width:150px;height:150px;background:var(--gd);opacity:.9;border-radius:58% 42% 60% 40%/44% 58% 42% 56%}
+.hero:after{content:"";position:absolute;right:48px;top:78px;width:70px;height:70px;background:#fff;opacity:.08;border-radius:46% 54% 40% 60%/58% 42% 58% 42%}
+.hero>*{position:relative;z-index:1}.hero small{opacity:.85;font-size:12px}.hero .amt{font:600 38px/1 Fraunces;letter-spacing:-.02em}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;font:800 14px Figtree;background:var(--br);color:var(--brx)}
+.btn.o{background:transparent;color:var(--tx);box-shadow:inset 0 0 0 1.5px var(--ol)}.btn.g{background:var(--gd);color:var(--gdx)}
+.hero .btn{background:var(--herotx);color:var(--hero);align-self:flex-start;height:44px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{padding:10px 16px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ol)}
+.tile:nth-child(1){border-radius:30px 10px 30px 10px}.tile:nth-child(2){border-radius:10px 30px 10px 30px}.tile:nth-child(3){border-radius:10px 30px 10px 30px}.tile:nth-child(4){border-radius:30px 10px 30px 10px}
+.tile b{display:block;font:600 26px Fraunces}.tile span{color:var(--tx2);font-size:13px}
+.card{background:var(--s1);box-shadow:inset 0 0 0 1px var(--ol);border-radius:28px;padding:14px}
+.chips{display:flex;gap:4px}.chip{white-space:nowrap;border-radius:999px;padding:0 10px;height:40px;display:inline-flex;align-items:center;font:700 12px Figtree;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ol);color:var(--tx2)}
+.chip.on{background:var(--br);color:var(--brx);box-shadow:none}
+/* bottom nav: M3E pill indicator, filled active icon */
+.nav{position:absolute;left:0;right:0;bottom:0;height:80px;background:var(--s1);box-shadow:0 -1px 0 var(--ol);display:flex;padding:8px 6px 12px}
+.nt{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font:700 11px Figtree;color:var(--tx2)}
+.nt i{width:64px;height:32px;border-radius:16px;display:grid;place-items:center}
+.nt.on{color:var(--tx)}.nt.on i{background:var(--brs);color:var(--br)}
+/* pull-up sheet */
+.sheet{position:absolute;left:0;right:0;border-radius:32px 32px 0 0;background:var(--s1);box-shadow:0 -10px 30px rgba(20,35,28,.18),inset 0 0 0 1px var(--ol);padding:8px 16px 0}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--tx2);opacity:.55;margin:0 auto 10px;position:relative}
+.grab:after{content:"";position:absolute;left:-14px;right:-14px;top:-14px;bottom:-14px}
+.hint{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--tx2);font:700 11px Figtree;margin-bottom:6px}
+.li{display:flex;align-items:center;gap:12px;padding:10px 0;min-height:56px}.li+.li{box-shadow:0 -1px 0 var(--ol)}
+.li b{display:block;font-size:14px}.li small{font-size:12px;color:var(--tx2)}
+.ico{width:44px;height:44px;border-radius:16px;background:var(--brs);color:var(--br);display:grid;place-items:center;flex:none}.ico.w{background:var(--dgs);color:var(--dg)}.ico.g{background:var(--gds);color:var(--gdt)}
+.smp{display:inline-block;font:800 8.5px Figtree;letter-spacing:.06em;border-radius:5px;padding:2px 5px;background:#F5B400;color:#1a1300;vertical-align:middle;margin-left:5px}
+.img{position:relative;overflow:hidden;flex:none}.img svg{width:100%;height:100%}.img em{position:absolute;left:5px;bottom:5px;font:800 7px Figtree;letter-spacing:.05em;background:rgba(0,0,0,.55);color:#fff;border-radius:4px;padding:1px 4px;font-style:normal}
+.scrim{position:absolute;inset:0;background:rgba(10,20,15,.32)}
+.press{transform:scale(.97);box-shadow:inset 0 0 0 2px var(--br),0 2px 6px rgba(0,0,0,.12)!important;position:relative}
+.press:after{content:"";position:absolute;left:30%;top:42%;width:90px;height:90px;border-radius:50%;background:var(--br);opacity:.12;transform:translate(-50%,-50%)}
+.tag{position:absolute;z-index:5;font:800 9px Figtree;letter-spacing:.05em;background:var(--tx);color:var(--bg);border-radius:6px;padding:3px 6px}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:0 24px 190px}
+.empty p{color:var(--tx2);font-size:14px;line-height:1.4}.empty b{font:600 24px Fraunces}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pc{background:var(--s1);box-shadow:inset 0 0 0 1px var(--ol);border-radius:26px;overflow:hidden;position:relative}
+.pc .img{width:100%;height:118px}.pc .in{padding:10px 12px 12px}.pc .in b{display:block;font-size:13px}.pc .in .pr{font:600 17px Fraunces;margin-top:2px}
+.pc.sel{border-radius:34px 34px 14px 34px;box-shadow:inset 0 0 0 3px var(--br);transform:scale(1.02)}
+.ck{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:var(--br);color:var(--brx);display:grid;place-items:center}
+.sec{font:700 11px Figtree;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin:2px 0 8px}
+.st{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.cell{background:var(--s1);box-shadow:inset 0 0 0 1px var(--ol);border-radius:26px;padding:12px}
+.pc .in b{font-size:13px}.cap{font:700 10px Figtree;color:var(--tx2);text-align:center;margin-top:6px}
+</style></head><body>
+<div class="rb" id="rb"></div><div class="app" id="app"></div>
+<script>
+var q=new URLSearchParams(location.search),S=q.get("s"),M=q.get("m"),E=q.get("e")==="1";
+document.documentElement.setAttribute("data-m",M);
+document.getElementById("rb").textContent="PREVIEW MOCKUP · "+(S==="states"?"INTERACTION STATES · NOT BUILT":E?"REAL ZERO STATE · NOT BUILT":"SAMPLE FIGURES + IMAGES · NOT BUILT");
+/* expressive rounded icon set: outline + filled (active) variants, 24 grid */
+var P={home:'M4 11.2 12 4l8 7.2V19a1.5 1.5 0 0 1-1.5 1.5H15v-5.2a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5.2H5.5A1.5 1.5 0 0 1 4 19z',
+box:'M12 3.2 19.6 7v9.6a1.4 1.4 0 0 1-.8 1.3L12 21l-6.8-3.1a1.4 1.4 0 0 1-.8-1.3V7zM4.8 7.2 12 11l7.2-3.8M12 11v9.6',
+bag:'M6.2 8.5h11.6l1 10.3a1.6 1.6 0 0 1-1.6 1.7H6.8a1.6 1.6 0 0 1-1.6-1.7zM9 8.5V7.6a3 3 0 0 1 6 0v.9',
+chat:'M6 4.5h12A2.5 2.5 0 0 1 20.5 7v7.5A2.5 2.5 0 0 1 18 17h-6.3L7 20.5V17H6a2.5 2.5 0 0 1-2.5-2.5V7A2.5 2.5 0 0 1 6 4.5z',
+more:'M5.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM5.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
+bell:'M12 3.5a5.5 5.5 0 0 0-5.5 5.5v3.2L5 15.2a1 1 0 0 0 .9 1.5h12.2a1 1 0 0 0 .9-1.5l-1.5-3V9A5.5 5.5 0 0 0 12 3.5zM9.8 19.5a2.4 2.4 0 0 0 4.4 0',
+plus:'M12 5v14M5 12h14',search:'M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15 15l4.5 4.5',
+check:'M5 12.5 10 17.5 19 7',alert:'M12 4 21 19.5H3zM12 10v4.5M12 17.3v.1',up:'M6 14.5 12 8.5l6 6',
+wallet:'M4 8.5A2.5 2.5 0 0 1 6.5 6H18v3M4 8.5V17A2.5 2.5 0 0 0 6.5 19.5H19a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 1 4 7.5M15.5 14.5h.1',
+tag:'M3.8 12.4V5.8A1.5 1.5 0 0 1 5.3 4.3h6.6L20 12.4a1.5 1.5 0 0 1 0 2.1l-5.2 5.2a1.5 1.5 0 0 1-2.1 0z M8 8.2h.1',
+trend:'M4 16.5 9.5 11l3.5 3.5L20 7.5M15 7.5h5v5',share:'M8.5 12.5 15.5 8.5M8.5 11.5 15.5 15.5M6.5 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17.5 5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17.5 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+edit:'M5 19l.8-3.6L16.4 4.8a2 2 0 0 1 2.8 2.8L8.6 18.2z'};
+Object.assign(P,{back:'M15 5 8 12l7 7',chev:'M9 5l7 7-7 7',x:'M6 6l12 12M18 6 6 18',pin:'M12 21s6.5-5.6 6.5-11A6.5 6.5 0 0 0 5.5 10C5.5 15.4 12 21 12 21zM12 12.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z',
+clock:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.5l3 2',truck:'M3 6.5h11v9H3zM14 10h3.8l2.7 3v2.5H14M7 18a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4zM17 18a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z',
+percent:'M6 18 18 6M8 9a1.8 1.8 0 1 0 0-3.6A1.8 1.8 0 0 0 8 9zM16 18.6a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z',layers:'M12 4 3.5 9 12 14l8.5-5zM3.5 13.5 12 18.5l8.5-5',
+camera:'M4 8.5A1.5 1.5 0 0 1 5.5 7H8l1.5-2h5L16 7h2.5A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM12 10a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 0 0 12 10z',
+lock:'M7 11V8.5a5 5 0 0 1 10 0V11M6 11h12v8.5H6z',store:'M4 9.5 5.5 4.5h13L20 9.5M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M5.5 12v7.5h13V12M10 19.5v-4h4v4',
+star:'M12 4l2.4 5 5.4.7-4 3.8 1 5.4L12 16.3 7.2 18.9l1-5.4-4-3.8 5.4-.7z',shield:'M12 3.5 19 6v5.5c0 4.2-2.8 7.2-7 9-4.2-1.8-7-4.8-7-9V6zM9 12l2.2 2.2L15.5 10',
+users:'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.6M17 14a5.5 5.5 0 0 1 3.5 5',
+bank:'M3.5 9.5 12 4l8.5 5.5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M4 19.5h16',qr:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM18 14h2v2h-2zM14 18.5h2v1.5h-2zM18 18.5h2V20h-2z',
+user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.5 20a7.5 7.5 0 0 1 15 0',gear:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8',
+crown:'M4 18h16M5 17 4 8l5 4 3-6 3 6 5-4-1 9z',receipt:'M6 3.5h12v17l-2.5-1.7-2 1.7-1.5-1.7-1.5 1.7-2-1.7L6 20.5zM9 8.5h6M9 12h6',img:'M5 5h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 5z'});
+function ic(n,s,f){s=s||24;return'<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="'+(f?"currentColor":"none")+'" fill-opacity="'+(f?".22":"0")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+P[n]+'"/></svg>'}
+function icf(n,s){s=s||24;return'<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+P[n]+'"/></svg>'}
+/* illustrated sample product images */
+function pimg(k,w,h,cap){var d={
+bag:['#E9B796','#C96F4A','<path d="M42 62h44l6 46H36z" fill="#B85C3A"/><path d="M52 62v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#7A3B22" stroke-width="5" stroke-linecap="round"/><rect x="50" y="78" width="28" height="12" rx="6" fill="#F3D7B8"/>'],
+jar:['#F4EBD6','#D9C08A','<rect x="30" y="56" width="68" height="52" rx="14" fill="#FFFDF7"/><rect x="42" y="74" width="44" height="22" rx="8" fill="#EBD9B0"/><rect x="34" y="42" width="60" height="20" rx="8" fill="#C99A2E"/><rect x="34" y="42" width="60" height="6" rx="3" fill="#E3B546"/>'],
+shoe:['#CFE6D8','#5DA784','<path d="M24 92c0-14 8-18 20-20l12-18 14 10c8 4 22 4 28 14v14H24z" fill="#FFFDF7"/><path d="M24 98h74v8H24z" fill="#0F5C42"/><path d="M60 62l8 6m-2-12 8 6" stroke="#0F5C42" stroke-width="3" stroke-linecap="round"/><path d="M92 82c6 2 10 4 12 8" stroke="#C99A2E" stroke-width="4" stroke-linecap="round" fill="none"/>'],
+phone:['#D8DDF0','#6B78B8','<rect x="42" y="30" width="44" height="82" rx="10" fill="#1d2238"/><rect x="46" y="36" width="36" height="66" rx="6" fill="#8FA2E8"/><circle cx="64" cy="108" r="2.5" fill="#8FA2E8"/><rect x="52" y="44" width="24" height="24" rx="12" fill="#fff" opacity=".5"/>'],
+cloth:['#F6DDA8','#D18A1F','<g fill="none" stroke="#7A2E12" stroke-width="3"><circle cx="30" cy="38" r="10"/><circle cx="64" cy="38" r="10"/><circle cx="98" cy="38" r="10"/><circle cx="47" cy="66" r="10"/><circle cx="81" cy="66" r="10"/><circle cx="30" cy="94" r="10"/><circle cx="64" cy="94" r="10"/><circle cx="98" cy="94" r="10"/></g><g fill="#0F5C42"><circle cx="47" cy="66" r="4"/><circle cx="81" cy="66" r="4"/><circle cx="64" cy="38" r="4"/><circle cx="64" cy="94" r="4"/></g>']}[k];
+var id="g"+k+Math.random().toString(36).slice(2,6);
+return'<div class="img" style="width:'+w+'px;height:'+h+'px;border-radius:'+(w>80?0:18)+'px"><svg viewBox="0 0 128 128" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+d[0]+'"/><stop offset="1" stop-color="'+d[1]+'"/></linearGradient></defs><rect width="128" height="128" fill="url(#'+id+')"/><ellipse cx="64" cy="112" rx="34" ry="5" fill="#000" opacity=".12"/>'+d[2]+'</svg>'+(cap?'<em>SAMPLE IMAGE</em>':"")+'</div>'}
+var SM='<span class="smp">PREVIEW SAMPLE</span>';
+var NAV=[["home","Overview"],["box","Orders"],["bag","Products"],["chat","Inbox"],["more","More"]];
+function nav(on){return'<div class="nav">'+NAV.map(function(t,i){return'<div class="nt'+(i===on?" on":"")+'"><i>'+(i===on?icf(t[0],24):ic(t[0],24))+'</i>'+t[1]+'</div>'}).join("")+'</div>'}
+function bar(sub,title){return'<div class="bar"><div class="av">S</div><div class="t"><small>'+sub+'</small><b>'+title+'</b></div><div class="ib">'+ic("search",24)+'</div><div class="ib">'+ic("bell",24)+(E?"":'<span class="bd">3</span>')+'</div></div>'}
+function grab(t){return'<div class="grab"></div>'+(t?'<div class="hint">'+ic("up",16)+t+'</div>':"")}
+function li(i,t,s,c,r){return'<div class="li"><div class="ico '+(c||"")+'">'+ic(i,22)+'</div><div style="flex:1"><b>'+t+'</b><small>'+s+'</small></div>'+(r||'<span class="pill n">Open</span>')+'</div>'}
+var V=q.get("v")||"a",h="",on=0;
+function topb(title,sub){return'<div class="bar"><div class="ib" style="background:var(--s2)">'+ic("back",22)+'</div><div class="t"><small>'+(sub||"Your store")+'</small><b>'+title+'</b></div><div class="ib">'+ic("bell",22)+'</div></div>'}
+function fld(l,v,ph,area){return'<div style="margin-bottom:12px"><div class="sub" style="font-weight:700;margin:0 4px 6px">'+l+'</div><div style="min-height:'+(area?84:52)+'px;border-radius:'+(area?24:999)+'px;background:var(--s1);box-shadow:inset 0 0 0 1.5px '+(v?"var(--ol)":"var(--ol)")+';padding:'+(area?14:16)+'px 18px;font-size:14px;color:'+(v?"var(--tx)":"var(--tx2)")+';display:flex;align-items:'+(area?"flex-start":"center")+'">'+(v||ph||"")+(v?"":"")+'</div></div>'}
+function tgl(o){return'<span style="width:52px;height:32px;border-radius:16px;background:'+(o?"var(--br)":"var(--s3)")+';position:relative;flex:none"><i style="position:absolute;top:4px;'+(o?"right":"left")+':4px;width:24px;height:24px;border-radius:12px;background:'+(o?"var(--brx)":"var(--s1)")+'"></i></span>'}
+function lk(t){return'<div class="card" style="display:flex;gap:12px;align-items:center;padding:14px"><div class="ico g">'+ic("lock",22)+'</div><div style="flex:1"><b style="font-size:14px">'+t[0]+'</b><div class="sub" style="font-size:12px">'+t[1]+'</div></div><span class="pill n">Locked</span></div>'}
+function cta(t,i){return'<div style="position:absolute;left:16px;right:16px;bottom:92px"><span class="btn" style="width:100%;height:54px">'+(i?ic(i,20)+" ":"")+t+'</span></div>'}
+function seg(a,o){return'<div class="chips">'+a.map(function(c,i){return'<span class="chip'+(i===(o||0)?" on":"")+'">'+c+'</span>'}).join("")+'</div>'}
+function emp(ic1,t,p,btn){return'<div class="empty"><svg viewBox="0 0 160 120" width="180" height="135"><path d="M26 66c0-22 22-40 54-40s54 18 54 40-22 38-54 38-54-16-54-38z" fill="var(--brs)"/><circle cx="132" cy="28" r="9" fill="var(--gd)"/></svg><div style="margin-top:-96px;color:var(--br)">'+ic(ic1,56)+'</div><b style="margin-top:54px">'+t+'</b><p>'+p+'</p>'+(btn?'<span class="btn">'+btn+'</span>':"")+'</div>'}
+function sheetP(top,hint,inner){return'<div class="sheet" style="top:'+top+'px;bottom:80px">'+grab(hint)+inner+'</div>'}
+function orow(i,n,m,t,st,img){return'<div class="card" style="display:flex;gap:12px;align-items:center;padding:12px">'+pimg(img,60,60,0)+'<div style="flex:1;min-width:0"><b style="font:600 15px Fraunces">'+i+" · "+n+'</b><div class="sub" style="margin-top:2px">'+m+' · <b style="color:var(--tx)">'+t+'</b></div></div><span class="pill '+(st==="New"?"g":"n")+'">'+st+'</span></div>'}
+function wrap(t,sub,body,tabOn,extra){on=tabOn==null?4:tabOn;return topb(t,sub)+'<div class="sc" style="gap:12px">'+body+'</div>'+(extra||"")+nav(on)}
+function SMPL(){return E?"":SM}
+
+/* ---- Overview variants ---- */
+if(S==="ov"){on=0;
+ var counters=function(){return'<div class="g2">'+[["Live products",E?0:12],["In review",E?0:2],["New orders",E?0:3],["In progress",E?0:2]].map(function(x){return'<div class="tile"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>'}).join("")+'</div>'};
+ if(V==="a"){ /* A: earnings hero + pull-up attention sheet */
+  h=bar("Good morning","Your store")+'<div class="sc"><div class="row"><h1>Today</h1><div class="sp"></div><span class="pill">● Live</span></div>'
+  +(E?'<div class="hero"><small>Earned and delivered</small><div class="amt">₦0.00</div><small style="max-width:62%">No sales yet. Orders you deliver will show here.</small><span class="btn">View earnings</span></div>'
+   :'<div class="hero"><small>Earned and delivered'+SM+'</small><div class="amt">₦128,400</div><small>₦24,000 in progress</small><svg viewBox="0 0 120 30" width="120" height="30" style="margin:2px 0"><path d="M2 24 22 18 42 21 62 11 82 14 118 4" fill="none" stroke="#F6E7BE" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="btn">View earnings</span></div>')
+  +counters()+'</div>'+sheetP(534,E?"Pull up for to-do":"Pull up for today’s to-do",
+   (E?li("check","Nothing needs you right now","New orders and tasks appear here.","",'<span class="pill n">—</span>'):'<div class="row"><b class="fr" style="font-size:18px">To do</b>'+SM+'</div>'+li("box","3 new orders","Mark ready within 24 hours","g",'<span class="pill g">3</span>')+li("alert","1 product needs changes","Reviewer left a note","w",'<span class="pill w">1</span>')))+nav(0)}
+ if(V==="b"){ /* B: bento */
+  h=bar("Good morning","Your store")+'<div class="sc" style="gap:10px"><div class="row"><h1>Today</h1><div class="sp"></div><span class="pill">● Live</span></div>'
+  +'<div style="display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:auto auto;gap:10px">'
+  +'<div class="hero" style="grid-row:span 2;min-height:210px;border-radius:34px 12px 34px 12px"><small>Earned'+SMPL()+'</small><div class="amt" style="font-size:30px">'+(E?"₦0":"₦128,400")+'</div><small>'+(E?"No sales yet":"₦24,000 in progress")+'</small><span class="btn" style="margin-top:auto;height:40px;padding:0 16px">Earnings</span></div>'
+  +'<div class="tile" style="border-radius:12px 34px 12px 34px;background:var(--gd);color:var(--gdx);box-shadow:none"><b>'+(E?0:3)+'</b><span style="color:var(--gdx)">New orders</span></div>'
+  +'<div class="tile" style="border-radius:34px 12px 34px 12px"><b>'+(E?0:12)+'</b><span>Live products</span></div></div>'
+  +'<div class="row"><b class="fr" style="font-size:18px">Recent orders</b><div class="sp"></div><span class="sub">See all</span></div>'
+  +(E?'<div class="card sub">No orders yet. They will appear here.</div>':'<div style="display:flex;gap:10px;overflow:hidden">'+[["bag","Amara","₦18,500"],["shoe","Tunde","₦7,200"],["cloth","Ngozi","₦31,900"]].map(function(o){return'<div class="card" style="min-width:140px;padding:10px">'+pimg(o[0],120,84,1).replace("border-radius:18px","border-radius:20px")+'<b style="display:block;font-size:13px;margin-top:6px">'+o[1]+'</b><span class="sub">'+o[2]+'</span></div>'}).join("")+'</div>')
+  +'</div>'+sheetP(560,"Pull up for growth tools",'<div class="row" style="gap:8px"><span class="pill g">Analytics</span><span class="pill g">Promotions</span><span class="pill g">Bulk tools</span></div>')+nav(0)}
+ if(V==="c"){ /* C: setup first */
+  h=bar("Good morning","Your store")+'<div class="sc" style="gap:12px"><h1>Get ready to sell</h1>'
+  +'<div class="card" style="display:flex;gap:14px;align-items:center"><svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--s3)" stroke-width="9"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--br)" stroke-width="9" stroke-linecap="round" stroke-dasharray="'+(E?"33":"98")+' 163" transform="rotate(-90 32 32)"/></svg><div style="flex:1"><b class="fr" style="font-size:20px">'+(E?"1 of 5 done":"3 of 5 done")+SMPL()+'</b><div class="sub">Finish setup to open your store</div></div></div>'
+  +[["store","Store profile",1],["img","Add logo and cover",E?0:1],["bag","Add first product",E?0:1],["bank","Payout account",0],["clock","Opening hours",0]].map(function(t){return'<div class="card" style="display:flex;gap:12px;align-items:center;padding:12px"><div class="ico '+(t[2]?"":"g")+'">'+ic(t[2]?"check":t[0],22)+'</div><b style="flex:1;font-size:14px;'+(t[2]?"text-decoration:line-through;color:var(--tx2)":"")+'">'+t[1]+'</b>'+(t[2]?"":'<span class="pill">Do it</span>')+'</div>'}).join("")
+  +'</div>'+sheetP(590,"Pull up for earnings and orders",'<div class="row"><div class="sp"><b class="fr" style="font-size:20px">'+(E?"₦0":"₦128,400")+'</b><div class="sub">Earned and delivered</div></div><span class="pill">View</span></div>')+nav(0)}
+}
+if(S==="orders"){on=1;
+ h=wrap("Orders","Your store",'<h1>Orders</h1>'+seg(["New","In progress","Ready","Delivered"]) +(E?emp("box","No orders yet","When a shopper pays, the order shows here with what to pack.","Share your store"):orow("EV-1042","Amara","2 items · Lagos","₦18,500","New","bag")+orow("EV-1041","Tunde","1 item · Abuja","₦7,200","New","shoe")+orow("EV-1039","Ngozi","3 items · Ibadan","₦31,900","In progress","cloth")+'<div class="sub">'+SMPL()+'</div>'),1,sheetP(E?566:600,"Pull up for filters","<div class='row'><span class='pill'>Today</span><span class='pill n'>This week</span><span class='pill n'>Declined</span></div>"))}
+if(S==="order"){on=1;
+ h=topb("EV-1042 · Amara","Order")+'<div class="sc" style="gap:12px">'+(E?emp("box","No order selected","Open an order from the list to see items, delivery and actions.",""):
+  '<div class="row"><span class="pill g">New</span>'+SMPL()+'</div><div class="card"><div class="sec">Status</div><div class="row" style="justify-content:space-between">'+["New","Ready","Out","Delivered"].map(function(x,i){return'<div style="text-align:center"><div style="width:30px;height:30px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;background:'+(i===0?"var(--br)":"var(--s3)")+';color:'+(i===0?"var(--brx)":"var(--tx2)")+'">'+(i===0?ic("check",16):"")+'</div><div class="cap">'+x+'</div></div>'}).join("")+'</div></div>'
+  +'<div class="card"><div class="li" style="padding-top:0">'+pimg("bag",56,56,1)+'<div style="flex:1"><b>Sample tote bag</b><small>Qty 1 · Terracotta</small></div><b>₦11,500</b></div><div class="li">'+pimg("jar",56,56,1)+'<div style="flex:1"><b>Sample skincare jar</b><small>Qty 1</small></div><b>₦7,000</b></div><div class="li"><div class="ico">'+ic("pin",22)+'</div><div style="flex:1"><b>Deliver to Lagos</b><small>Shopper phone shown after payment</small></div></div></div>')+'</div>'
+  +(E?"":'<div style="position:absolute;left:16px;right:16px;bottom:92px;display:flex;gap:8px"><span class="btn" style="flex:1;height:54px">'+ic("check",20)+' Mark ready</span><span class="btn o" style="width:54px;padding:0;height:54px;color:var(--dg)">'+ic("x",22)+'</span></div>')+nav(1)}
+if(S==="products"){on=2;
+ var sr='<div class="row" style="height:52px;border-radius:999px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--ol);padding:0 18px;color:var(--tx2);font-size:14px;gap:12px;flex:none">'+ic("search",22)+'Search your products</div>';
+ h=wrap("Products","Your store",'<h1>Products</h1>'+sr+seg(["Live","In review","Drafts","Need changes"])+(E?emp("bag","No products yet","Add your first product with real photos. Your Free plan holds 5.","+ Add product"):'<div class="pg">'+[["bag","Sample tote bag","₦11,500"],["jar","Sample skincare jar","₦7,000"],["shoe","Sample sneaker","₦24,900"],["cloth","Sample ankara fabric","₦9,900"]].map(function(p){return'<div class="pc">'+pimg(p[0],160,118,1)+'<div class="in"><b>'+p[1]+'</b><div class="pr">'+p[2]+'</div></div></div>'}).join("")+'</div>'),2,E?"":'<span class="btn fab" style="position:absolute;right:16px;bottom:96px;height:56px;box-shadow:var(--sh)">'+ic("plus",22)+' Add product</span>')}
+if(S==="edit"){on=2;
+ h=topb(E?"Add product":"Edit product","Products")+'<div class="sc" style="gap:4px;overflow:hidden"><div class="row" style="gap:8px;margin-bottom:8px">'+(E?'<div style="width:84px;height:84px;border-radius:24px;box-shadow:inset 0 0 0 2px var(--ol);display:grid;place-items:center;color:var(--br)">'+ic("camera",28)+'</div><div class="sub">Add up to 8 real photos. The first is the cover.</div>':pimg("bag",84,84,1)+pimg("jar",84,84,1)+'<div style="width:84px;height:84px;border-radius:24px;box-shadow:inset 0 0 0 2px var(--ol);display:grid;place-items:center;color:var(--br)">'+ic("plus",28)+'</div>')+'</div>'
+  +fld("Product name",E?"":"Sample tote bag","e.g. Ankara tote")+fld("Price (₦)",E?"":"11,500","0")+fld("Category",E?"":"Bags","Choose a category")+fld("Stock",E?"":"14","0")+fld("Description",E?"":"Handmade tote with a zip pocket.","Tell shoppers what makes it good",1)+'</div>'
+  +'<div style="position:absolute;left:16px;right:16px;bottom:92px;display:flex;gap:8px"><span class="btn o" style="flex:1;height:54px">Save draft</span><span class="btn" style="flex:1.2;height:54px">Publish</span></div>'+nav(2)}
+if(S==="variants"){on=2;
+ h=topb("Options and variants","Sample tote bag")+'<div class="sc" style="gap:10px">'+(E?emp("layers","No options yet","Add sizes or colours so shoppers can choose, and track stock for each.","+ Add an option"):
+  '<div class="card"><div class="row"><b>Colour</b>'+SMPL()+'<div class="sp"></div><span class="pill n">3 values</span></div><div class="row" style="margin-top:10px;gap:6px"><span class="chip on">Terracotta</span><span class="chip">Forest</span><span class="chip">Sand</span></div></div>'
+  +[["Terracotta","6"],["Forest","5"],["Sand","3"]].map(function(v){return'<div class="card" style="display:flex;gap:12px;align-items:center;padding:12px">'+pimg("bag",52,52,0)+'<div style="flex:1"><b>'+v[0]+'</b><div class="sub">₦11,500</div></div><div class="row" style="gap:6px"><span class="ib" style="width:40px;height:40px;border-radius:14px">−</span><b style="width:22px;text-align:center">'+v[1]+'</b><span class="ib" style="width:40px;height:40px;border-radius:14px">+</span></div></div>'}).join(""))+'</div>'+cta("Save options","check")+nav(2)}
+if(S==="earn"){
+ h=wrap("Earnings","Your store",'<h1>Earnings</h1>'+(E?'<div class="hero"><small>Available balance</small><div class="amt">₦0.00</div><small>Delivered orders add to your balance.</small></div>'+emp("wallet","No earnings yet","When an order is delivered, the money shows here.","")
+  :'<div class="hero"><small>Available balance'+SM+'</small><div class="amt">₦128,400</div><small>Payouts go to your payout account</small><span class="btn">Payout account</span></div><div class="g2"><div class="tile"><b>₦24,000</b><span>In progress</span></div><div class="tile"><b>42</b><span>Delivered</span></div></div>'+li("receipt","EV-1030 delivered","Earned ₦9,500","", '<b>+₦9,500</b>')+li("receipt","EV-1027 delivered","Earned ₦14,200","", '<b>+₦14,200</b>')),4)}
+if(S==="msg"){on=3;
+ h=wrap("Messages","Your store",'<h1>Messages</h1>'+seg(["All","Shoppers","Support"])+(E?emp("chat","No messages yet","Shopper questions and support replies show here.",""):
+  [["Amara","Is the tote still in terracotta?","2m",1,"bag"],["Tunde","Thanks, received it.","1h",0,"shoe"],["Everneed Support","Your product was approved.","Yesterday",0,"jar"]].map(function(m){return'<div class="li" style="min-height:64px">'+pimg(m[4],48,48,0).replace("border-radius:18px","border-radius:50%")+'<div style="flex:1"><b>'+m[0]+'</b><small>'+m[1]+'</small></div><div style="text-align:right"><div class="sub" style="font-size:11px">'+m[2]+'</div>'+(m[3]?'<span class="pill g" style="padding:2px 8px;margin-top:2px">1</span>':"")+'</div></div>'}).join("")+'<div>'+SMPL()+'</div>'),3)}
+if(S==="notif"){
+ h=wrap("Notifications","Your store",'<h1>Notifications</h1>'+seg(["All","Unread"])+(E?emp("bell","You are all caught up","New orders, messages and reviews will appear here.",""):li("box","New order EV-1042","2m ago","g",'')+li("check","Product approved","1h ago","",'')+li("alert","Product needs changes","Yesterday","w",'')+'<div>'+SMPL()+'</div>'),4)}
+if(S==="plan"){
+ h=wrap("Plan","Your store",'<h1>Your plan</h1>'+(E?'<div class="hero"><small>Current plan</small><div class="amt" style="font-size:30px">Free</div><small>0 of 5 products used</small></div>':'<div class="hero"><small>Current plan'+SM+'</small><div class="amt" style="font-size:30px">Starter</div><small>12 of 25 products · trial 9 days left</small></div>')
+  +'<div class="card"><div class="sec">Choose a plan</div>'+[["Free","₦0","5 products"],["Starter","₦3,000","25 products"],["Growth","₦8,000","200 products"],["Pro","₦20,000","Unlimited"]].map(function(p,i){return'<div class="li"><div style="flex:1"><b>'+p[0]+'</b><small>'+p[2]+'</small></div><b>'+p[1]+'</b><span class="pill '+((E?0:1)===i?"":"n")+'">'+((E?0:1)===i?"Current":"See")+'</span></div>'}).join("")+'</div><div class="sub" style="font-size:12px">Changing plan after the trial needs a payment, which is not available yet. Your current plan is unchanged.</div>',4)}
+if(S==="set"){
+ h=wrap("Store settings","Your store",'<h1>Store settings</h1>'+[["store","Store profile","Name, logo, cover, colour, contact"],["clock","Opening hours","Days and times you are open"],["receipt","Returns and exchanges","Your return rules in plain words"],["truck","Delivery and pickup","Preparation time, pickup address, areas"],["bank","Payout account","Where your earnings are paid"]].map(function(r,i){return'<div class="card" style="display:flex;gap:12px;align-items:center;padding:12px"><div class="ico">'+ic(r[0],22)+'</div><div style="flex:1"><b style="font-size:14px">'+r[1]+'</b><div class="sub" style="font-size:12px">'+r[2]+'</div></div>'+(E&&i<2?'<span class="pill g">To do</span>':ic("chev",18))+'</div>'}).join(""),4)}
+if(S==="prof"){
+ h=topb("Store profile","Store settings")+'<div class="sc" style="gap:2px;overflow:hidden"><div style="height:92px;border-radius:26px;background:'+(E?"var(--s2)":"linear-gradient(135deg,#E9B796,#C96F4A)")+';position:relative;margin-bottom:34px;display:grid;place-items:center;color:var(--br)">'+(E?ic("camera",28):"")+'<div style="position:absolute;left:18px;bottom:-30px;width:64px;height:64px;border-radius:62% 38% 54% 46%/46% 56% 44% 54%;background:var(--gds);box-shadow:0 0 0 4px var(--bg);display:grid;place-items:center;font:600 24px Fraunces;color:var(--gdt)">S</div></div>'
+  +fld("Store name",E?"":"Sample Crafts","Your store name")+fld("Short tagline",E?"":"Handmade in Lagos","Optional")+fld("Support email",E?"":"hello@example.com","you@example.com")+fld("Instagram",E?"":"@samplecrafts","@yourstore")+'</div>'+cta("Save changes","check")+nav(4)}
+if(S==="hours"){
+ h=topb("Opening hours","Store settings")+'<div class="sc" style="gap:6px">'+["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"].map(function(d,i){var o=!E&&i<6;return'<div class="card" style="display:flex;align-items:center;gap:12px;padding:10px 14px"><b style="flex:1;font-size:14px">'+d+'</b><span class="sub" style="font-size:12px">'+(o?"8 am – 6 pm":"Closed")+'</span>'+tgl(o)+'</div>'}).join("")+(E?"":'<div class="sub">'+SM+'</div>')+'</div>'+cta("Save hours","check")+nav(4)}
+if(S==="ret"){
+ h=topb("Returns and exchanges","Store settings")+'<div class="sc"><div class="card" style="display:flex;align-items:center;gap:12px"><b style="flex:1">Accept returns</b>'+tgl(!E)+'</div>'+fld("Return window",E?"":"7 days","Choose a window")+fld("Your return rules",E?"":"Unused items in original packaging. Shopper pays return delivery.","Explain in plain words",1)+(E?"":'<div>'+SM+'</div>')+'</div>'+cta("Save rules","check")+nav(4)}
+if(S==="deliv"){
+ h=topb("Delivery and pickup","Store settings")+'<div class="sc" style="gap:4px">'+fld("Preparation time",E?"":"1 to 2 days","How long to pack")+fld("Pickup address",E?"":"12 Sample Street, Lagos","Where shoppers can collect")+'<div class="card" style="display:flex;align-items:center;gap:12px"><b style="flex:1">Offer pickup</b>'+tgl(!E)+'</div><div class="sec" style="margin-top:8px">Delivery areas</div><div class="row" style="gap:6px;flex-wrap:wrap">'+(E?'<span class="sub">No areas yet</span>':'<span class="chip on">Lagos</span><span class="chip">Ibadan</span><span class="chip">Abuja</span>')+'<span class="chip">+ Add</span></div></div>'+cta("Save delivery","check")+nav(4)}
+if(S==="pay"){
+ h=topb("Payout account","Store settings")+'<div class="sc"><div class="card" style="display:flex;gap:12px;align-items:center"><div class="ico">'+ic("shield",22)+'</div><div class="sub" style="flex:1">Verification is handled separately before withdrawals.</div></div>'+fld("Bank",E?"":"Sample Bank","Choose your bank")+fld("Account number",E?"":"•••• 4821","10 digits")+fld("Account name",E?"":"Sample Crafts Ltd","As on your account")+(E?"":'<div>'+SM+'</div>')+'</div>'+cta("Save payout account","check")+nav(4)}
+if(S==="grow"){
+ h=wrap("Growth tools","Your store",'<h1>Growth tools</h1><div class="sub">Locked tools match the web portal. Nothing here works until the plan and backend support it.</div>'+lk(["Analytics","Sales and product insight come with a higher plan."])+lk(["Promotions","Discounts and offers come with a higher plan."])+lk(["Bulk tools","Bulk edit and import come with a higher plan."])+lk(["Volume pricing","Price tiers by quantity are not available yet."]),4)}
+if(S==="hub"){
+ h=wrap("Hub","Hub staff",'<h1>Hub</h1>'+seg(["Check items","Consolidate","Dispatch"])+(E?emp("truck","Nothing to handle","Items to check, consolidate or dispatch show here.",""):li("box","Check 3 items","Order EV-1042","g",'<span class="pill g">3</span>')+li("layers","Consolidate order EV-1039","2 sellers","",'<span class="pill n">Open</span>')+li("alert","Report a problem?","Damaged or missing item","w",'<span class="pill w">Report</span>')+'<div>'+SMPL()+'</div>'),4)}
+if(S==="team"){
+ h=wrap("Team","Your store",'<h1>Team</h1>'+seg(["People","Roles","Waiting for approval"])+(E?emp("users","Just you for now","Invite staff and give each a role. Behind a feature flag today.",""):li("user","Sample Finance","Finance role","",'<span class="pill">Active</span>')+li("user","Sample Packer","Staff","",'<span class="pill g">Waiting</span>')+'<div>'+SMPL()+'</div>'),4)}
+if(S==="acct"){
+ h=wrap("Account","Everneed",'<div class="row"><div class="av" style="width:64px;height:64px;font-size:26px">S</div><div><b class="fr" style="font-size:22px">'+(E?"Your name":"Sample Seller")+'</b><div class="sub">'+(E?"you@example.com":"seller@example.com")+'</div></div></div>'+li("bag","Switch to Shop","Browse and buy as a shopper","",ic("chev",18))+li("shield","Sign-in and security","Google sign-in","",ic("chev",18))+li("palette"in P?"palette":"gear","Appearance","Light, dark, colour","",ic("chev",18))+li("alert","Sign out","","w",""),4)}
+if(S==="onb"){
+ h=topb("Create your store","Seller setup")+'<div class="sc" style="gap:10px"><div class="row" style="gap:4px">'+[1,2,3,4,5,6].map(function(i){return'<div style="flex:1;height:6px;border-radius:3px;background:'+(i<=(E?1:3)?"var(--br)":"var(--s3)")+'"></div>'}).join("")+'</div><div class="sub">Step '+(E?1:3)+' of 6 · '+(E?"Your store":"Store page details")+SMPL()+'</div>'
+  +(E?fld("Store name","","Your store name")+fld("What do you sell?","","Choose a category"):fld("Store photo","Added","")+fld("Cover","Added","")+fld("About your store","Handmade bags and fabric.","",1))
+  +'<div class="sub" style="font-size:12px">Steps: Your store, About and location, Store page details, Delivery, Payout, Business and policies.</div></div>'+cta("Continue")+nav(4)}
+if(S==="nav"){
+ var menu=[["box","Orders"],["bag","Products"],["wallet","Earnings"],["chat","Messages"],["bell","Notifications"],["crown","Plan"],["gear","Settings"],["truck","Hub"],["users","Team"],["user","Account"],["trend","Growth"],["store","Shop"]];
+ var base=function(){return bar("Good morning","Your store")+'<div class="sc"><div class="row"><h1>Today</h1><div class="sp"></div><span class="pill">● Live</span></div><div class="hero" style="min-height:150px"><small>Earned and delivered'+SM+'</small><div class="amt">₦128,400</div><span class="btn">View earnings</span></div><div class="g2"><div class="tile"><b>12</b><span>Live products</span></div><div class="tile"><b>3</b><span>New orders</span></div></div></div>'};
+ if(V==="1"){h=base()+sheetP(560,"Pull up for to-do",li("box","3 new orders","Mark ready within 24 hours","g",'<span class="pill g">3</span>'))+nav(0)}
+ if(V==="2"){h=base()+'<div class="scrim" style="bottom:80px"></div><div class="sheet" style="top:470px;bottom:80px">'+grab("Quick actions")+'<div class="g2" style="gap:10px">'+[["plus","Add product"],["box","Orders"],["share","Share store"],["wallet","Earnings"]].map(function(a){return'<div class="card" style="display:flex;flex-direction:column;gap:8px;align-items:flex-start"><div class="ico g">'+ic(a[0],24)+'</div><b style="font-size:14px">'+a[1]+'</b></div>'}).join("")+'</div></div>'
+   +'<div class="nav" style="padding-top:6px"><div class="nt on"><i>'+icf("home",24)+'</i>Overview</div><div class="nt"><i>'+ic("box",24)+'</i>Orders</div><div class="nt" style="margin-top:-22px"><span style="width:64px;height:64px;border-radius:24px;background:var(--gd);color:var(--gdx);display:grid;place-items:center;box-shadow:var(--sh);transform:rotate(45deg)"><span style="transform:rotate(-45deg)">'+ic("plus",30)+'</span></span></div><div class="nt"><i>'+ic("bag",24)+'</i>Products</div><div class="nt"><i>'+ic("chat",24)+'</i>Inbox</div></div>'}
+ if(V==="3"){h=base()+'<div class="scrim" style="bottom:80px"></div><div class="sheet" style="top:150px;bottom:80px">'+grab("Drag down to close")+'<b class="fr" style="font-size:22px;display:block;margin:0 0 10px">Everything in your store</b><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">'+menu.map(function(m,i){return'<div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;border-radius:24px;'+(i===0?"background:var(--brs)":"")+'"><div class="ico '+(i%3===2?"g":"")+'" style="width:56px;height:56px;border-radius:'+(i%2?"22px":"50%")+'">'+ic(m[0],26)+'</div><b style="font-size:12px">'+m[1]+'</b></div>'}).join("")+'</div></div>'+nav(4)}
+}
+if(S.indexOf("x-")===0){ /* proposed extras */
+ var X={reviews:["Reviews","star","No reviews yet","Shopper ratings and comments will show here.",[["Amara","5","Beautiful bag, fast delivery."],["Tunde","4","Good quality."]]],share:["Share your store","qr","Share your store link","Show a QR code or send your store link.",[]],restock:["Quick restock","layers","Stock is healthy","Low-stock items show here for one-tap restock.",[["Sample sneaker","2 left"],["Sample tote bag · Sand","1 left"]]],earnhist:["Earnings history","trend","No payouts yet","Your payouts and monthly totals will show here.",[["November","₦96,200"],["October","₦71,400"]]]}[S.slice(2)];
+ h=wrap(X[0],"Proposed extra",'<span class="pill g" style="align-self:flex-start">PROPOSED EXTRA · NOT IN THE WEB PORTAL</span><h1>'+X[0]+'</h1>'+(E?emp(X[1],X[2],X[3],""):(S==="x-share"?'<div class="card" style="display:grid;place-items:center;gap:10px;padding:22px"><div style="color:var(--br)">'+ic("qr",150)+'</div><b class="fr">everneed.shop/sample-crafts</b>'+SM+'</div><span class="btn">Copy link</span>':X[4].map(function(r){return li(S==="x-reviews"?"star":S==="x-restock"?"layers":"wallet",r[0],r[2]||r[1],"g",'<b>'+(r[2]?r[1]+"★":r[1])+'</b>')}).join("")+'<div>'+SM+'</div>')),4)}
+document.getElementById("app").innerHTML=h;
+</script></body></html>
