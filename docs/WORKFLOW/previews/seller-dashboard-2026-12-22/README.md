@@ -1,17 +1,19 @@
-# Seller dashboard previews (Claude A, 22 Dec 2026): for Lenient's approval
+# Seller dashboard previews v2 (Claude A, 22 Dec 2026): Material 3 Expressive, for Lenient's approval
 
-**Images only. No dashboard code exists or will be written until Lenient approves these.** Baseline `web-portal` @ `2b1ef7b`; style follows the approved mix (existing emerald tokens, pill buttons, large rounded cards, existing icon set).
+**Images only. No dashboard code exists or will be written until Lenient approves these.** v1 (rejected) was replaced by this set.
 
-- `seller-previews-sample.png`: Overview, Orders, Products; top row light, bottom row dark. Figures are **PREVIEW SAMPLE** (each marked on the image).
-- `seller-previews-empty.png`: the same screens in their real zero states, which is what a new seller sees today. No invented numbers.
-- `seller-<screen>-<light|dark>-<sample|empty>.png`: the 12 full-size 360 x 780 (2x) images.
+- `seller-previews-v2-sample.png`: Overview, Orders, Products; top row light, bottom row dark. Figures and product images are **samples**, marked on the image.
+- `seller-previews-v2-empty.png`: the same screens in their real zero states (what a new seller sees). No invented numbers.
+- `seller-previews-v2-states.png`: touch and motion stills (icon rest, pressed, active-filled; shape morph circle, squircle, pill, cookie; button press; badge motion rings; pull-tab sheet snaps).
+- Full-size 360 x 780 (2x) images: `seller-<screen>-<light|dark>-<sample|empty>.png` and `seller-states-<light|dark>.png`.
 
-## What is preserved
-Header (logo, bell, avatar), "Your store" with the Live pill, the four existing counters (Live products, In review, Drafts, Need changes), Add product and All products actions, the plan limits (Free holds 5).
-## What is added (layers only)
-Earnings hero (Available to withdraw, from the existing earnings data), "Needs your attention" list (orders to confirm, order issues, low stock; honest empty line), plan chip, bottom tab bar (Overview, Orders, Products, Inbox, More), order cards with one clear next action, product rows with stock and status.
-## Not final / open
-- Headings are drawn in Bricolage Grotesque; the final type is Fraunces once its font commits are on the branch.
-- Product photos are neutral tiles here; the build shows real seller photos only.
-- Order status names (New, Packed, Shipped, Delivered, Issue) and the action labels will be matched to the existing hub statuses at build time.
-- More tab holds Hub, Disputes, Finance, Earnings, Settings (as built in #151).
+## Direction shown
+Material 3 Expressive on the owner's concept (dark green and gold on cream): Fraunces headings, pill buttons, large touch targets (48 px and up), asymmetric morphing card shapes, filled active icons with a pill indicator in the bottom bar, a **pull-up sheet** with drag handle and hint on every screen (peek on Overview, order detail on Orders, selection actions on Products), pressed and selected states, badge motion rings.
+
+## Honest notes
+- **Icons** are stand-ins drawn for this preview in the Material Symbols Rounded style (outline plus filled active). The build uses the real Material Symbols Rounded paths once their SVG data is available (see M3E plan, phase 2).
+- **Product images** are illustrated samples (tote bag, skincare jar, sneaker, ankara fabric), each marked SAMPLE IMAGE. The built app shows real seller photos only.
+- **Fraunces** is the real font (600 weight, OFL). Only that one weight was available here.
+- Motion is shown as stills. Springs (damping 0.7, stiffness 380) and sheet snaps (25, 60, 95 percent) are the proposed values; reduced motion turns springs off.
+- Order status names and action labels will be matched to the existing hub statuses at build time. The tab bar matches what exists: Overview, Orders, Products, Inbox, More (Hub, Disputes, Finance, Earnings, Settings).
+- Existing features kept: counters, plan limits, earnings, order flow, product statuses, variants. Added layers only: earnings card, attention sheet, selection actions.
