@@ -25,3 +25,10 @@ Material 3 Expressive on the owner's concept (dark green and gold on cream): Fra
 - `v3-generator.html`: static mockup source (`?s=&v=&m=&e=`). Sample figures and images are marked PREVIEW SAMPLE / SAMPLE IMAGE.
 - Limits: icons are hand-drawn stand-ins for Material Symbols Rounded (official SVGs unavailable); product images are illustrated samples, not photos; Fraunces 600 only; motion is shown as stills.
 - No dashboard code, no S1 packaging, no merge until Lenient approves.
+
+## v4 (23 Dec, ANIMATED PREVIEWS ONLY, not built)
+`v4/`: official Material Symbols Rounded icons everywhere (Apache-2.0), full motion system, animated empty states for 13 sections, More-sheet overlap fixed. Layouts unchanged from v3.
+- `v4/animated/`: MP4 and GIF, light and dark: `motion` (nav, pull-tab, centre action, controls, list stagger, loading/success/error), `icons` (states), `empties` (13 animated empty screens), `rm` (reduced motion).
+- `v4/sheets/`: contact sheets (icons, motion, empties, six section sheets). `v4/stills/`: 140 full-size WebP stills.
+- `v4/ICON_MAPPING_AND_MOTION_SPEC.md`: mapping, states, springs, performance, size. `v4/v4-generator.html`: mockup source.
+- No code, no S1, no merge until Lenient approves.
