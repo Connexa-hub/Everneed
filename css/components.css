@@ -221,7 +221,7 @@ h1,h2,h3,.logo{font-family:var(--font-display)}
 @media(max-height:720px){.onb-hero h1{font-size:32px}.ob-stage{width:88%}}
 
 /* ===== Seamless onboarding (approved 2026-12-20): one background, light + dark ===== */
-.onb-hero{--ob-bg:var(--ob-bg-light);--ob-ink:var(--ob-ink-light);--ob-soft:var(--ob-soft-light);background:var(--ob-bg);color:var(--ob-ink);margin:0 -16px;max-width:none;padding:calc(env(safe-area-inset-top,0px) + 6px) 22px 20px;min-height:calc(100dvh - 40px)}
+.onb-hero{--ob-bg:var(--ob-bg-light);--ob-ink:var(--ob-ink-light);--ob-soft:var(--ob-soft-light);background:var(--ob-bg);color:var(--ob-ink);margin:0 -16px;max-width:none;padding:calc(env(safe-area-inset-top,0px) + 6px) 22px 20px;min-height:calc(100vh - 40px)}
 [data-mode=dark] .onb-hero,[data-mode=amoled] .onb-hero{--ob-bg:var(--ob-bg-dark);--ob-ink:var(--ob-ink-dark);--ob-soft:var(--ob-soft-dark)}
 .ob-stage{width:calc(100% + 44px);margin:0 -22px;max-width:none}
 .ob-photo{width:100%;display:block;border:0;border-radius:0;box-shadow:none;animation:none}
