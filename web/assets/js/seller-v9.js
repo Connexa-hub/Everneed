@@ -29,7 +29,7 @@ window.SellerV9 = (function () {
     moon: function () { return svg('moon', '<path class="p-moon" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>'); },
     plus: function () { return svg('plus', '<path class="p-plus" d="M12 5v14M5 12h14"/>'); }
   };
-  var ALIAS = { receipt: 'orders', box: 'products', chat: 'messages', user: 'account', bag: 'products', set: 'gear', cash: 'wallet', trend: 'growth', users: 'team' };
+  var ALIAS = { receipt: 'orders', box: 'products', chat: 'messages', user: 'account', bag: 'products', set: 'gear', cash: 'wallet', trend: 'growth', users: 'team', okc: 'shield', alert: 'bell', sparkle: 'hub', clock: 'search' };
   function icon(name) { return (ICONS[ALIAS[name] || name] || ICONS.more)(); }
 
   /* Bottom tab bar v9: Home / Orders / floating centre + / Products / Messages.
@@ -42,7 +42,7 @@ window.SellerV9 = (function () {
         icon(ic) + '<span>' + label + '</span></a>';
     }
     return '<div class="sv9-wrap">' +
-      '<button type="button" class="sv9-pull" data-act="ds-amenu" aria-label="Pull up for more sections" aria-haspopup="dialog"><i></i></button>' +
+      '<button type="button" class="sv9-pull" data-act="ds-amenu" aria-label="Pull up for more sections" aria-haspopup="dialog"><i></i><i></i></button>' +
       '<nav class="sv9-bar" aria-label="Seller navigation">' +
       tab('home', '/portal', 'home', 'Home') +
       tab('orders', '/portal/orders', 'orders', 'Orders') +
@@ -69,8 +69,24 @@ window.SellerV9 = (function () {
     ['Appearance', '/portal/appearance', 'moon'], ['Account', '/me', 'account']
   ];
 
+  /* Animated empties: swap the static duo tile for the semantic v9 icon
+     (loops gently via .ds-empty rules). Runs on bind and as screens render. */
+  function upgradeEmpties(root) {
+    var els = (root || document).querySelectorAll('.ds-empty:not(.sv9-empty)');
+    Array.prototype.forEach.call(els, function (el) {
+      var duo = el.querySelector('.ds-duo');
+      if (!duo) return;
+      duo.innerHTML = icon(el.getAttribute('data-empty-icon') || 'hub');
+      el.classList.add('sv9-empty', 'play');
+    });
+  }
   function bind() {
+    upgradeEmpties(document);
     if (bind.done) return; bind.done = true;
+    if (window.MutationObserver) {
+      new MutationObserver(function () { upgradeEmpties(document); })
+        .observe(document.body, { childList: true, subtree: true });
+    }
     document.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-act="sv9-fan"]');
       var fan = document.querySelector('.sv9-fan');
@@ -102,5 +118,5 @@ window.SellerV9 = (function () {
       y0 = null;
     });
   }
-  return { icon: icon, tabBar: tabBar, MORE: MORE, bind: bind };
+  return { icon: icon, tabBar: tabBar, MORE: MORE, bind: bind, upgradeEmpties: upgradeEmpties };
 })();
