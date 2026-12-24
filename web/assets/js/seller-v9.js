@@ -29,7 +29,8 @@ window.SellerV9 = (function () {
     moon: function () { return svg('moon', '<path class="p-moon" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>'); },
     plus: function () { return svg('plus', '<path class="p-plus" d="M12 5v14M5 12h14"/>'); }
   };
-  function icon(name) { return (ICONS[name] || ICONS.more)(); }
+  var ALIAS = { receipt: 'orders', box: 'products', chat: 'messages', user: 'account', bag: 'products', set: 'gear', cash: 'wallet', trend: 'growth', users: 'team' };
+  function icon(name) { return (ICONS[ALIAS[name] || name] || ICONS.more)(); }
 
   /* Bottom tab bar v9: Home / Orders / floating centre + / Products / Messages.
      Compact (v8): snug pill, icon and thick label close. Centre plus big, gold

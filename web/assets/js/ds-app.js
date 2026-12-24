@@ -56,18 +56,23 @@
         +'<a class="ds-abc'+(acur(active,M.msg)?" on":"")+'" href="'+M.msg+'" aria-label="'+(st?"Messages":"Inbox")+'">'+D.icon("chat",24)+'<span class="nbd" hidden>0</span></a></nav></div>';
     }
     var c=cur(active),focus=String(active||"").indexOf("portal/product")===0&&/^\/portal\/product\//.test(C.path());
+    function it(k,href,icon,label){return'<a href="'+href+'"'+(c===k?' class="on" aria-current="page"':"")+' aria-label="'+label+'">'+D.icon(icon,24)+"</a>"}
+    function legacyBar(c){return'<nav class="ds-ab" aria-label="Seller navigation"><button type="button" class="ds-abc" data-act="ds-asearch" aria-label="Search">'+D.icon("search",24)+"</button>"
+      +'<div class="ds-abp">'+it("home","/portal","home","Home")+it("orders","/portal/orders","receipt","Orders")+it("products","/portal/products","box","Products")
+      +'<button type="button" data-act="ds-amenu" aria-label="Menu" aria-haspopup="dialog">'+D.icon("menu",24)+"</button></div>"
+      +'<a class="ds-abc'+(c==="msg"?" on":"")+'" href="/inbox" aria-label="Messages">'+D.icon("chat",24)+'<span class="nbd" hidden>0</span></a></nav>'}
     setTimeout(load,0);if(window.SellerV9)SellerV9.bind();
     if(String(active||"")!=="portal")inner=String(inner).replace(/<h1 class="ds-title">([^<]*)<\/h1>/,function(m,t){return'<h1 class="ds-title"><button type="button" class="ds-ts" data-act="ds-asw" aria-haspopup="dialog">'+t+D.icon("chevd",18)+"</button></h1>"});
     return'<div class="ax ds-appsh-w" data-kind="portal"><header class="ds-ah"><a class="ds-av" href="/me" aria-label="Account and settings">'+esc(initial(me&&(me.name||me.email)))+'</a>'
       +'<a class="ds-st" href="/portal" aria-label="Store home">'+brand()+"</a>"+AX.bell()+"</header>"
       +'<section class="main" id="main">'+inner+"</section>"
       +(focus?"":'<a class="ds-ap" href="/portal/plan" hidden><b>Pick a plan</b><i></i></a>'
-      +(window.SellerV9?SellerV9.tabBar(c):""))+"</div>";
+      +(window.SellerV9?SellerV9.tabBar(c):legacyBar(c)))+"</div>";
   };
 
   /* ---------- full-screen menu ---------- */
   /* Browser-seller parity: every portal section reachable from the pull-tab More sheet. */
-  var ITEMS=[["Overview","/portal","home"],["Orders","/portal/orders","orders"],["Products","/portal/products","products",[["All products","/portal/products"],["Add product","/portal/product/new"]]],["Messages","/inbox","messages"],["Earnings","/portal/earnings","wallet"],["Notifications","/portal/notifications","bell"],["Store settings","/portal/settings","store"],["Plan","/portal/plan","crown"],["Verification","/portal/verification","shield"],["Appearance","/portal/appearance","moon"],["Account","/me","account"]];
+  var ITEMS=[["Overview","/portal","home"],["Orders","/portal/orders","receipt"],["Products","/portal/products","box",[["All products","/portal/products"],["Add product","/portal/product/new"]]],["Messages","/inbox","chat"],["Earnings","/portal/earnings","wallet"],["Notifications","/portal/notifications","bell"],["Store settings","/portal/settings","store"],["Plan","/portal/plan","crown"],["Verification","/portal/verification","shield"],["Appearance","/portal/appearance","moon"],["Account","/me","user"]];
   A["ds-asw"]=function(){D.actions({title:"Go to",items:items().map(function(i){return{label:i[0],icon:i[2],run:function(){C.go(i[1])}}})})};
   function overlay(cls,label,inner){
     var el=doc.createElement("div");el.className=cls;el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label",label);el.innerHTML=inner;

@@ -12,7 +12,7 @@ html.ds-appsh{--sv9-bar:64px}
 .sv9-tab.on{background:var(--deep,#0B3D2E);color:#fff}
 .sv9-tab .nbd{position:absolute;top:2px;right:calc(50% - 22px);min-width:20px;height:20px;border-radius:10px;padding:0 5px;background:var(--danger);color:#fff;font-size:.72rem;font-weight:800;display:grid;place-items:center}
 .sv9-tab .nbd[hidden]{display:none}
-.sv9-tab:focus-visible,.sv9-plus:focus-visible,.sv9-pull:focus-visible,.sv9-fan a:focus-visible{outline:3px solid var(--gold,#E3B93E);outline-offset:2px}
+.sv9-tab:focus,.sv9-plus:focus,.sv9-pull:focus,.sv9-fan a:focus{outline:3px solid var(--gold,#E3B93E);outline-offset:2px}
 .sv9-ic{flex:none}
 .sv9-ic [class^="p-"],.sv9-ic [class*=" p-"]{transform-box:fill-box;transform-origin:center}
 
@@ -91,5 +91,5 @@ html.ds-appsh{--sv9-bar:64px}
 .ds-empty .ic-hub .p-node{animation:sv9-pop 2.2s ease-in-out infinite}
 
 @media (prefers-reduced-motion:reduce){
-  .sv9-tab *,.sv9-fan a,.ds-empty .sv9-ic *{animation:none!important;transition:none!important}
+  .sv9-tab *,.sv9-fan a,.sv9-plus,.ds-empty .sv9-ic *{animation:none!important;transition:none!important}
 }
