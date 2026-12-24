@@ -1,0 +1,1 @@
+Operator bundle for Claude A: merge web-portal 2b1ef7b into feat/home-deals-stores-onboarding-mix, then apply patches in order exact, seamless3, network. Binaries also as .b64 (decode to path without .b64); verify SHA256SUMS. No workflows. No merge without fresh CI + formal approval.
