@@ -82,7 +82,7 @@ html.ds-appsh{--sv9-bar:64px}
 .on .ic-moon .p-moon,.play .ic-moon .p-moon{animation:sv9-ring .8s ease both}
 
 /* Animated honest empty states: icon performs its meaning, loops gently. */
-.ds-empty .sv9-ic{width:64px;height:64px;color:var(--text-1)}
+.ds-empty .sv9-ic{width:64px;height:64px;color:var(--text-1);position:relative;z-index:1}
 .ds-empty .ic-messages .p-dot{animation:sv9-type 1.2s ease-in-out infinite}
 .ds-empty .ic-messages .d2{animation-delay:.15s}
 .ds-empty .ic-messages .d3{animation-delay:.3s}
