@@ -17,6 +17,12 @@ function shell(o){o=o||{};const x=make({});const store={};
    const x=shell({search:'?shell=app'});const h=x.ctx.AX.shell('portal','portal/orders','<p>x</p>',{name:'Ada'});
    assert(h.includes('ds-ab')&&h.includes('data-act="ds-asearch"')&&h.includes('data-act="ds-amenu"')&&h.includes('href="/portal/orders" class="on"')&&h.includes('href="/inbox"')&&h.includes('href="/portal/products"')&&h.includes('<p>x</p>'));
    assert.equal(x.store['ev-shell'],'app');assert.equal(x.cls['ds-appsh'],true)});
+ await t('v9 frame loads on demand: old bar drawn hidden until it arrives, shown again if it cannot load',async()=>{
+   const x=shell({search:'?shell=app'});let calls=0,rej;x.ctx.EVLazy={sellerV9(){calls++;return new Promise((ok,no)=>{rej=no})}};
+   const h=x.ctx.AX.shell('portal','portal/orders','<p/>',{name:'Ada'});
+   assert.equal(calls,1);assert(h.includes('data-v9')&&h.includes('visibility:hidden')&&h.includes('ds-ab'));
+   x.ctx.AX.shell('portal','portal','<p/>',{name:'Ada'});assert.equal(calls,1);rej(new Error('x'));await Promise.resolve();await Promise.resolve();
+   const h2=x.ctx.AX.shell('portal','portal','<p/>',{name:'Ada'});assert(!h2.includes('visibility:hidden'))});
  await t('not on wide screens, not for admin, ?shell=web turns it off',()=>{
    assert.equal(shell({search:'?shell=app',phone:false}).ctx.AX.shell('portal','portal','',{}),'<prev/>');
    assert.equal(shell({search:'?shell=app'}).ctx.AX.shell('admin','admin','',{}),'<prev/>');
