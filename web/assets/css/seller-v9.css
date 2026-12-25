@@ -1,0 +1,101 @@
+/* Seller app shell v9 — approved 2026-12-23. Bold Cash App-style outlines,
+   thick tab text, compact bar with snug pill, big floating centre plus.
+   Semantic icon actions play on select (.on) and tap (.play). Light + dark
+   ride the existing tokens; Fraunces throughout. */
+html.ds-appsh{--sv9-bar:64px}
+.sv9-wrap{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:40}
+.sv9-pull{display:flex;justify-content:center;gap:88px;width:100%;height:18px;margin:0 auto -2px;padding:0;border:0;background:transparent;cursor:pointer;touch-action:none}
+.sv9-pull i{display:block;width:44px;height:5px;border-radius:3px;background:var(--text-2);opacity:.55}
+.sv9-bar{position:relative;display:flex;align-items:stretch;justify-content:space-between;gap:2px;height:var(--sv9-bar);padding:5px 6px;border-radius:24px;background:var(--surface-1);border:1px solid var(--border);box-shadow:0 10px 30px rgba(0,0,0,.16)}
+.sv9-tab{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:18px;color:var(--text-2);text-decoration:none;font-family:var(--font-body);-webkit-tap-highlight-color:transparent}
+.sv9-tab span{font-size:.72rem;font-weight:800;letter-spacing:.01em;line-height:1.05;white-space:nowrap}
+.sv9-tab.on{background:var(--deep,#0B3D2E);color:#fff}
+.sv9-tab .nbd{position:absolute;top:2px;right:calc(50% - 22px);min-width:20px;height:20px;border-radius:10px;padding:0 5px;background:var(--danger);color:#fff;font-size:.72rem;font-weight:800;display:grid;place-items:center}
+.sv9-tab .nbd[hidden]{display:none}
+.sv9-tab:focus,.sv9-plus:focus,.sv9-pull:focus,.sv9-fan a:focus{outline:3px solid var(--gold,#E3B93E);outline-offset:2px}
+.sv9-ic{flex:none}
+.sv9-ic [class^="p-"],.sv9-ic [class*=" p-"]{transform-box:fill-box;transform-origin:center}
+
+/* Centre plus: big, floating pill protruding above the bar. */
+.sv9-centre{position:relative;flex:1;display:grid;place-items:center}
+.sv9-plus{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:62px;height:62px;border-radius:50%;border:4px solid var(--surface-1);background:var(--gold,#E3B93E);color:var(--gold-ink,#3A2E05);display:grid;place-items:center;cursor:pointer;box-shadow:0 12px 26px rgba(0,0,0,.28);padding:0;transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
+.sv9-plus .sv9-ic{width:34px;height:34px;stroke-width:3.4}
+.sv9-plus:active{transform:translateX(-50%) scale(.9)}
+.sv9-plus.open{transform:translateX(-50%) rotate(45deg)}
+.sv9-fan{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
+.sv9-fan[hidden]{display:none}
+.sv9-fan a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:74px;padding:10px 8px;border-radius:18px;background:var(--surface-1);border:1px solid var(--border);box-shadow:0 12px 28px rgba(0,0,0,.2);color:var(--text-1);text-decoration:none;font-family:var(--font-body);font-size:.72rem;font-weight:800;animation:sv9-fan-in .34s cubic-bezier(.34,1.56,.64,1) both}
+.sv9-fan a:nth-child(2){animation-delay:.05s}
+.sv9-fan a:nth-child(3){animation-delay:.1s}
+@keyframes sv9-fan-in{from{opacity:0;transform:translateY(16px) scale(.8)}to{opacity:1;transform:none}}
+
+/* More sheet rows (pull tab) reuse .ds-am overlay; bold semantic icons. */
+.sv9-mi{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:18px;color:var(--text-1);text-decoration:none;font-family:var(--font-body);font-weight:800}
+.sv9-mi:active{background:var(--surface-2)}
+
+/* ---- Semantic actions: each icon performs its meaning ---- */
+.on .ic-home .p-door,.play .ic-home .p-door{animation:sv9-door .7s cubic-bezier(.34,1.56,.64,1) both;transform-origin:left center}
+.on .ic-home .p-light,.play .ic-home .p-light{animation:sv9-light .7s ease both}
+@keyframes sv9-door{0%{transform:scaleX(1)}55%{transform:scaleX(.25)}100%{transform:scaleX(.45)}}
+@keyframes sv9-light{from{opacity:0}to{opacity:1}}
+.on .ic-orders .p-flap-l,.play .ic-orders .p-flap-l{animation:sv9-flap .65s cubic-bezier(.34,1.56,.64,1) both}
+.on .ic-orders .p-receipt,.play .ic-orders .p-receipt{animation:sv9-rise .65s ease both}
+@keyframes sv9-flap{0%{transform:translateY(0)}50%{transform:translateY(-2.4px)}100%{transform:translateY(-1.2px)}}
+@keyframes sv9-rise{from{transform:translateY(2.5px);opacity:.3}to{transform:none;opacity:1}}
+.on .ic-products .p-tag,.play .ic-products .p-tag{animation:sv9-tag .7s cubic-bezier(.34,1.56,.64,1) both;transform-origin:20% 20%}
+.on .ic-products .p-spark,.play .ic-products .p-spark,.on .ic-search .p-spark{animation:sv9-spark .7s ease both}
+@keyframes sv9-tag{0%{transform:rotate(0)}40%{transform:rotate(-13deg)}75%{transform:rotate(6deg)}100%{transform:rotate(0)}}
+@keyframes sv9-spark{0%,100%{opacity:0;transform:scale(.5)}45%{opacity:1;transform:scale(1.25)}}
+.on .ic-messages .p-bubble,.play .ic-messages .p-bubble{animation:sv9-pop .55s cubic-bezier(.34,1.8,.64,1) both}
+.on .ic-messages .p-dot,.play .ic-messages .p-dot{animation:sv9-type .9s ease-in-out infinite}
+.on .ic-messages .d2,.play .ic-messages .d2{animation-delay:.15s}
+.on .ic-messages .d3,.play .ic-messages .d3{animation-delay:.3s}
+@keyframes sv9-pop{0%{transform:scale(.82)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes sv9-type{0%,100%{transform:translateY(0)}40%{transform:translateY(-2.2px)}}
+.on .ic-wallet .p-coin,.play .ic-wallet .p-coin{animation:sv9-coin .8s cubic-bezier(.34,1.4,.64,1) both}
+.on .ic-wallet .p-wallet,.play .ic-wallet .p-wallet{animation:sv9-squash .8s ease both;transform-origin:bottom center}
+@keyframes sv9-coin{0%{transform:translateY(-4px);opacity:0}35%{opacity:1}70%{transform:translateY(3.4px);opacity:1}100%{transform:translateY(4.6px);opacity:0}}
+@keyframes sv9-squash{0%,55%{transform:scaleY(1)}72%{transform:scaleY(.88)}100%{transform:scaleY(1)}}
+.on .ic-bell .p-bell,.play .ic-bell .p-bell{animation:sv9-ring .8s ease both;transform-origin:top center}
+.on .ic-bell .p-arc,.play .ic-bell .p-arc{animation:sv9-spark .8s ease both}
+@keyframes sv9-ring{0%,100%{transform:rotate(0)}25%{transform:rotate(13deg)}55%{transform:rotate(-11deg)}80%{transform:rotate(5deg)}}
+.on .ic-store .p-awning,.play .ic-store .p-awning{animation:sv9-awning .7s cubic-bezier(.34,1.56,.64,1) both;transform-origin:top center}
+@keyframes sv9-awning{0%{transform:scaleY(.35)}100%{transform:scaleY(1)}}
+.on .ic-growth .p-bar,.play .ic-growth .p-bar{animation:sv9-grow .65s cubic-bezier(.34,1.56,.64,1) both;transform-origin:bottom center}
+.on .ic-growth .b2,.play .ic-growth .b2{animation-delay:.1s}
+.on .ic-growth .b3,.play .ic-growth .b3{animation-delay:.2s}
+.on .ic-growth .p-arrow,.play .ic-growth .p-arrow{animation:sv9-rise .65s ease .15s both}
+@keyframes sv9-grow{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+.on .ic-team .p-head,.play .ic-team .p-head{animation:sv9-pop .6s cubic-bezier(.34,1.8,.64,1) both}
+.on .ic-team .h2,.play .ic-team .h2{animation-delay:.12s}
+.on .ic-account .p-ring,.play .ic-account .p-ring{animation:sv9-pop .6s cubic-bezier(.34,1.8,.64,1) both}
+.on .ic-search .p-lens,.play .ic-search .p-lens{animation:sv9-scan .8s ease both}
+@keyframes sv9-scan{0%,100%{transform:translateX(0)}35%{transform:translateX(-1.8px)}70%{transform:translateX(1.8px)}}
+.on .ic-hub .p-node,.play .ic-hub .p-node{animation:sv9-pop .6s cubic-bezier(.34,1.8,.64,1) both}
+.on .ic-hub .n2,.play .ic-hub .n2{animation-delay:.1s}
+.on .ic-hub .n3,.play .ic-hub .n3{animation-delay:.2s}
+.on .ic-more .p-cell,.play .ic-more .p-cell{animation:sv9-pop .55s cubic-bezier(.34,1.8,.64,1) both}
+.on .ic-gear .p-gear,.play .ic-gear .p-gear{animation:sv9-turn .8s ease both}
+@keyframes sv9-turn{from{transform:rotate(0)}to{transform:rotate(90deg)}}
+.on .ic-shield .p-check,.play .ic-shield .p-check{animation:sv9-rise .6s ease both}
+.on .ic-crown .p-crown,.play .ic-crown .p-crown{animation:sv9-pop .6s cubic-bezier(.34,1.8,.64,1) both}
+.on .ic-moon .p-moon,.play .ic-moon .p-moon{animation:sv9-ring .8s ease both}
+
+/* Animated honest empty states: icon performs its meaning, loops gently. */
+.ds-empty .sv9-ic{width:64px;height:64px;color:var(--text-1);position:relative;z-index:1}
+.ds-empty .ic-messages .p-dot{animation:sv9-type 1.2s ease-in-out infinite}
+.ds-empty .ic-messages .d2{animation-delay:.15s}
+.ds-empty .ic-messages .d3{animation-delay:.3s}
+.ds-empty .ic-wallet .p-coin{animation:sv9-coin 2.2s ease-in-out infinite}
+.ds-empty .ic-orders .p-flap-l{animation:sv9-flap 2.2s ease-in-out infinite}
+.ds-empty .ic-hub .p-node{animation:sv9-pop 2.2s ease-in-out infinite}
+.ds-empty .ic-products .p-tag{animation:sv9-tag 2.4s ease-in-out infinite;transform-origin:20% 20%}
+.ds-empty .ic-search .p-lens{animation:sv9-scan 2.4s ease-in-out infinite}
+.ds-empty .ic-bell .p-bell{animation:sv9-ring 2.4s ease-in-out infinite;transform-origin:top center}
+.ds-empty .ic-shield .p-check{animation:sv9-rise 2.4s ease-in-out infinite}
+.ds-empty .ic-home .p-door{animation:sv9-door 2.4s ease-in-out infinite;transform-origin:left center}
+.ds-empty .ic-store .p-awning{animation:sv9-awning 2.4s ease-in-out infinite;transform-origin:top center}
+
+@media (prefers-reduced-motion:reduce){
+  .sv9-tab *,.sv9-fan a,.sv9-plus,.ds-empty .sv9-ic *{animation:none!important;transition:none!important}
+}

@@ -115,7 +115,7 @@
   DS.row=function(o){var tag=o.href?"a":(o.act?"button":"div");return"<"+tag+' class="ds-row'+(o.tone?" "+o.tone:"")+'"'+(o.href?' href="'+esc(o.href)+'"':"")+(o.act?' type="button" data-act="'+esc(o.act)+'"'+(o.id?' data-id="'+esc(o.id)+'"':""):"")+">"
     +(o.icon?'<span class="ds-ico">'+DS.icon(o.icon,20)+"</span>":"")+'<span class="ds-grow"><b>'+esc(o.title)+"</b>"+(o.sub?"<small>"+esc(o.sub)+"</small>":"")+'</span><span class="ds-end">'+(o.end||"")+((o.href||o.act)?DS.icon("chevr",18):"")+"</span></"+tag+">"};
   DS.skel=function(kind,n){var o="";n=n||1;for(var i=0;i<n;i++)o+='<div class="ds-skel '+(kind||"card")+'"></div>';return'<div class="ds-stack" role="status" aria-label="Loading">'+o+"</div>"};
-  DS.empty=function(o){var a=o.action;return'<div class="ds-empty">'+DS.duo(o.icon||"sparkle")+"<h3>"+esc(o.title)+"</h3>"+(o.text?"<p>"+esc(o.text)+"</p>":"")
+  DS.empty=function(o){var a=o.action;return'<div class="ds-empty" data-empty-icon="'+esc(o.icon||"sparkle")+'">'+DS.duo(o.icon||"sparkle")+"<h3>"+esc(o.title)+"</h3>"+(o.text?"<p>"+esc(o.text)+"</p>":"")
     +(a?(a.href?'<a class="ds-btn s" href="'+esc(a.href)+'">'+esc(a.label)+"</a>":'<button type="button" class="ds-btn s" data-act="'+esc(a.act)+'">'+esc(a.label)+"</button>"):"")+"</div>"};
   /* plan-gated module: shown only when the backend entitlement flag is false */
   DS.gate=function(o){return'<div class="ds-gate"><span class="ds-ico">'+DS.icon(o.icon||"lock",20)+'</span><div><b>'+esc(o.title)+"</b><p>"+esc(o.text)+"</p>"+(o.action?'<a class="ds-btn s o" href="'+esc(o.action.href)+'">'+esc(o.action.label)+"</a>":"")+"</div></div>"};
