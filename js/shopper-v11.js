@@ -10,5 +10,7 @@ cart:'<g class="v11-cartbody"><path d="M3 4h2l2.4 12.2a1.8 1.8 0 0 0 1.8 1.4h8.9
 me:'<circle class="v11-ring" cx="12" cy="12" r="10.2"/><circle class="v11-head" cx="12" cy="9" r="3.4"/><path d="M5.8 19.4c1.2-3 3.5-4.4 6.2-4.4s5 1.4 6.2 4.4"/><path class="v11-smile" d="M10.4 10.2c.5.6 1 .9 1.6.9s1.1-.3 1.6-.9"/>',
 set:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle class="v11-knob1" cx="15" cy="7" r="2"/><circle class="v11-knob2" cx="9" cy="17" r="2"/>'};
 function icon(n){return'<svg class="v11-ico v11-'+n+'" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(I[n]||I.home)+'</svg>'}
-return{icon:icon};
+/* Animations play only when the active tab or the cart count changes, never on a plain re-render of the same state. */
+function flags(pk,k,pn,n){return{go:!!k&&k!==pk,pop:pn!=null&&n!==pn}}
+return{icon:icon,flags:flags,keys:Object.keys(I)};
 })();
