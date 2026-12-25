@@ -15,7 +15,7 @@ window.Stores=(function(){
     return'<a class="rw soldby" href="#/store/'+encodeURIComponent(s.slug)+'">'+avatar(s,"sm")+'<span><small class="m">Sold by</small><b>'+esc(s.name)+tick(s)+"</b><small>"+esc(where(s)||"Nigeria")+(r?" · ★ "+r.avg+" ("+r.n+")":"")+"</small></span><span>›</span></a>"}
   function page(slug){
     var s=S.storeBySlug(decodeURIComponent(slug||""));
-    if(!s)return A.empty("Store not found","This store is not available right now.");
+    if(!s)return A.empty("Store not found","This store is not available right now.","missing");
     var l=mine(s),r=rating(s),since=s.created_at?new Date(s.created_at).getFullYear():null;
     return'<div class="storehd"><div class="cover"'+(s.cover_url?' style="background-image:url(\''+esc(s.cover_url).replace(/'/g,"%27")+'\')"':"")+'></div><div class="sbody">'+avatar(s,"lg")
       +'<h1>'+esc(s.name)+tick(s)+"</h1>"+(where(s)?'<p class="m">'+esc(where(s))+"</p>":"")+(s.tagline?'<p class="tg">'+esc(s.tagline)+"</p>":"")
