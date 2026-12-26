@@ -40,6 +40,7 @@
   function cur(a){a=String(a||"");return a==="portal"?"home":a==="portal/orders"?"orders":a.indexOf("portal/product")===0?"products":a==="inbox"?"msg":""}
   /* Admin: Platform reaches everything, the Everneed Store workspace reaches only the store (same rule as ds-admin.js). */
   var KIND="portal",ST3=[["Overview","/admin/store","chart"],["Products","/admin/store/products","box"],["Orders","/admin/store/orders","receipt"],["Messages","/admin/store/messages","chat"],["Staff","/admin/store/staff","users"]];
+  if(window.setInterval)window.setInterval(function(){if(html.classList.contains("ds-lock")&&!doc.querySelector(".ds-am,.ds-as,.ds-sheet,.ds-modal")){html.classList.remove("ds-lock");doc.body&&doc.body.classList.remove("ax-lock")}},1000);
   function ctx(){return C.adminCtx?C.adminCtx():"platform"}
   function adm(){return ctx()==="store"?{tabs:ST3.slice(0,3),msg:"/admin/store/messages",items:ST3.concat([["Account","/me","user"]])}
     :{tabs:[["Overview","/admin","chart"],["Sellers","/admin/sellers","store"],["Review","/admin/review","clip"]],msg:"/inbox",items:[["Overview","/admin","chart"],["Orders","/admin/orders","receipt"],["Sellers","/admin/sellers","store"],["Review","/admin/review","clip"],["Finance","/admin/finance","wallet"],["Hub","/admin/hub","truck"],["Disputes","/admin/disputes","alert"],["Everneed Store","/admin/store","store",ST3.map(function(x){return[x[0],x[1]]})],["Waitlist","/admin/waitlist","users"],["Settings","/admin/appearance","gear",null,"ds-aset"],["Inbox","/inbox","chat"],["Account","/me","user"]]}}
