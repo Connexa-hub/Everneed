@@ -42,7 +42,7 @@
   var KIND="portal",ST3=[["Overview","/admin/store","chart"],["Products","/admin/store/products","box"],["Orders","/admin/store/orders","receipt"],["Messages","/admin/store/messages","chat"],["Staff","/admin/store/staff","users"]];
   function ctx(){return C.adminCtx?C.adminCtx():"platform"}
   function adm(){return ctx()==="store"?{tabs:ST3.slice(0,3),msg:"/admin/store/messages",items:ST3.concat([["Account","/me","user"]])}
-    :{tabs:[["Overview","/admin","chart"],["Sellers","/admin/sellers","store"],["Review","/admin/review","clip"]],msg:"/inbox",items:[["Overview","/admin","chart"],["Sellers","/admin/sellers","store"],["Review","/admin/review","clip"],["Everneed Store","/admin/store","store",ST3.map(function(x){return[x[0],x[1]]})],["Inbox","/inbox","chat"],["Account","/me","user"]]}}
+    :{tabs:[["Overview","/admin","chart"],["Sellers","/admin/sellers","store"],["Review","/admin/review","clip"]],msg:"/inbox",items:[["Overview","/admin","chart"],["Orders","/admin/orders","receipt"],["Sellers","/admin/sellers","store"],["Review","/admin/review","clip"],["Finance","/admin/finance","wallet"],["Hub","/admin/hub","truck"],["Disputes","/admin/disputes","alert"],["Everneed Store","/admin/store","store",ST3.map(function(x){return[x[0],x[1]]})],["Waitlist","/admin/waitlist","users"],["Settings","/admin/appearance","gear",null,"ds-aset"],["Inbox","/inbox","chat"],["Account","/me","user"]]}}
   function items(){var l=KIND==="admin"?adm().items:ITEMS;return window.EV_NATIVE_SELLER?[["Shop","/","bag",null,"ds-ashop"]].concat(l):l}
   function acur(a,h){a=String(a||"");if(ctx()==="store")return a.indexOf("admin/store")===0&&("/"+a)===h?"on":"";return h==="/admin"?(a==="admin"?"on":""):(a.indexOf(h.slice(1))===0?"on":"")}
   function tic(n){return window.SellerV9?SellerV9.icon(n):D.icon(n,24)}
@@ -105,37 +105,6 @@
   window.EVSeller.back=function(){var e=doc.querySelector(".ds-am,.ds-as"),x=e&&e.querySelector("[data-x]");if(x){x.click();return true}return false};
   A["ds-mg"]=function(b){var k=doc.getElementById(b.getAttribute("aria-controls")),open=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",String(open));if(k)k.hidden=!open};
 
-  /* ---------- search ---------- */
-  function recent(){try{return JSON.parse(localStorage.getItem(RK)||"[]").slice(0,6)}catch(e){return[]}}
-  function remember(q){try{var l=recent().filter(function(x){return x!==q});l.unshift(q);localStorage.setItem(RK,JSON.stringify(l.slice(0,6)))}catch(e){}}
-  var SD={tab:"all",q:"",prods:null,orders:null,busy:false};
-  function skel(){return'<div class="ds-sk" aria-hidden="true">'+"<i></i>".repeat(4)+"</div>"}
-  function paintSearch(el){
-    var body=el.querySelector(".ds-sres"),q=SD.q.trim().toLowerCase();
-    if(!q){var r=recent();body.innerHTML=r.length?'<p class="ds-sh">Recent searches</p>'+r.map(function(x){return'<button type="button" class="ds-sr" data-act="ds-srec" data-q="'+esc(x)+'">'+D.icon("clock",18)+"<span>"+esc(x)+"</span></button>"}).join("")+'<button type="button" class="ds-btn s o" data-act="ds-sclr">Clear recent</button>':D.empty({icon:"search",title:"No recent searches",text:"Search your products and orders."});return}
-    if(SD.busy){body.innerHTML=skel();return}
-    var P=(SD.tab==="orders"||SD.tab==="customers"||SD.tab==="settings"?[]:(SD.prods||[]).filter(function(x){return String(x.name||"").toLowerCase().indexOf(q)>-1})),
-        O=(SD.tab==="products"||SD.tab==="settings"?[]:(SD.orders||[]).filter(function(o){return(String(o.customer_name||"")+" "+(o.customer_city||"")+" "+(o.order_id||"")).toLowerCase().indexOf(q)>-1}));
-    var SET=[["Store profile","/portal/settings/profile"],["Opening hours","/portal/settings/hours"],["Returns and exchanges","/portal/settings/returns"],["Delivery and pickup","/portal/settings/delivery"],["Payout account","/portal/settings/payout"],["Plan","/portal/plan"],["Verification","/portal/verification"],["Appearance","/portal/appearance"],["Account","/me"]].filter(function(x){return x[0].toLowerCase().indexOf(q)>-1});
-    var h=((SD.tab==="all"||SD.tab==="settings")&&SET.length?'<p class="ds-sh">Settings</p>'+SET.map(function(x){return'<a class="ds-sr" href="'+x[1]+'" data-q="'+esc(SD.q)+'"><span class="ds-ico">'+tic("gear")+'</span><span><b>'+x[0]+"</b></span></a>"}).join(""):"")
-      +(P.length?'<p class="ds-sh">Products</p>'+P.slice(0,8).map(function(x){return'<a class="ds-sr" href="/portal/product/'+enc(x.id)+'" data-q="'+esc(SD.q)+'">'+(D.sellerThumb?D.sellerThumb(x,"s"):"")+"<span><b>"+esc(x.name)+"</b><small>"+esc(String(x.status||"").replace(/_/g," "))+"</small></span></a>"}).join(""):"")
-      +(O.length?'<p class="ds-sh">Orders</p>'+O.slice(0,8).map(function(o){return'<a class="ds-sr" href="/portal/orders" data-ord="1" data-q="'+esc(SD.q)+'"><span class="ds-ico">'+D.icon("receipt",20)+"</span><span><b>"+esc(o.customer_name||"Customer")+" · "+C.money(o.subtotal)+"</b><small>"+esc(C.ago(o.created_at))+(o.customer_city?" · "+esc(o.customer_city):"")+"</small></span></a>"}).join(""):"");
-    body.innerHTML=h||D.empty({icon:"search",title:"No results found",text:"Nothing in your products or orders matches that."});
-  }
-  A["ds-asearch"]=function(){
-    SD.q="";SD.tab="all";
-    var o=overlay("ds-as","Search",'<div class="ds-sbar"><label class="ds-sin">'+D.icon("search",20)+'<input type="search" data-dsq placeholder="Search" aria-label="Search products and orders" autocomplete="off" enterkeyhint="search"></label><button type="button" class="ds-mb" data-x aria-label="Close search">'+D.icon("x",22)+"</button></div>"
-      +'<div class="ds-chips" role="group" aria-label="Search in">'+[["all","All"],["orders","Orders"],["products","Products"],["customers","Customers"],["settings","Settings"]].map(function(t){return'<button type="button" class="ds-chip'+(t[0]==="all"?" on":"")+'" data-act="ds-stab" data-id="'+t[0]+'" aria-pressed="'+(t[0]==="all")+'">'+t[1]+"</button>"}).join("")+'</div><div class="ds-sres" aria-live="polite"></div>');
-    paintSearch(o.el);var i=o.el.querySelector("input");if(i)i.focus();
-    if(SD.prods&&SD.orders)return;
-    SD.busy=true;
-    Promise.all([ST?Supa.get("products?select=id,name,col,status,img,images&store_id=eq."+enc(ST.id)):Promise.resolve([]).then(function(){return Supa.get("stores?select=id&owner_id=eq."+enc(Supa.uid())).then(function(r){return r&&r[0]?Supa.get("products?select=id,name,col,status,img,images&store_id=eq."+enc(r[0].id)):[]})}),
-      Supa.rpc("my_seller_orders",{}).then(function(r){return r&&r.data!==undefined?r.data:r}).catch(function(){return[]})]).then(function(a){SD.prods=a[0]||[];SD.orders=Array.isArray(a[1])?a[1]:[]}).catch(function(){SD.prods=[];SD.orders=[]}).then(function(){SD.busy=false;var e=doc.querySelector(".ds-as");if(e)paintSearch(e)});
-  };
-  doc.addEventListener("input",function(e){var t=e.target;if(t&&t.hasAttribute&&t.hasAttribute("data-dsq")){SD.q=t.value;var e2=doc.querySelector(".ds-as");if(e2)paintSearch(e2)}});
-  A["ds-stab"]=function(b){SD.tab=b.getAttribute("data-id");Array.prototype.forEach.call(doc.querySelectorAll(".ds-as .ds-chip"),function(c){var on=c===b;c.classList.toggle("on",on);c.setAttribute("aria-pressed",String(on))});var e=doc.querySelector(".ds-as");if(e)paintSearch(e)};
-  A["ds-srec"]=function(b){SD.q=b.getAttribute("data-q");var e=doc.querySelector(".ds-as"),i=e&&e.querySelector("input");if(i){i.value=SD.q;i.focus()}if(e)paintSearch(e)};
-  A["ds-sclr"]=function(){try{localStorage.removeItem(RK)}catch(e){}var e=doc.querySelector(".ds-as");if(e)paintSearch(e)};
   doc.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest(".ds-as a.ds-sr[data-q]");if(r){remember(r.getAttribute("data-q"));try{sessionStorage.setItem("ev-oq",r.hasAttribute("data-ord")?r.getAttribute("data-q"):"")}catch(x){}}},true);
   /* Android Back inside the app (X2-04). Order: close an open overlay; at the seller's first screen go back to the shopping side; otherwise one step back.
      The plugin only exists in the native app, so on the website this does nothing. Starting points are the screens the bottom bar opens at the top level. */
@@ -148,70 +117,13 @@
   window.EVSeller.androidBack=androidBack;
   try{var AP=window.EV_NATIVE_SELLER===true&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(AP&&AP.addListener)AP.addListener("backButton",androidBack)}catch(e){}
 
-  /* ---------- approved target 2026-12-26: operations, rich settings, quick sale ---------- */
-  function sheet(title,inner){
-    var o=overlay("ds-as ds-tgt",title,'<div class="ds-sbar"><h2 class="ds-tgt-h">'+esc(title)+'</h2><button type="button" class="ds-mb" data-x aria-label="Close">'+D.icon("x",22)+"</button></div>"+inner);
-    var b=o.el.querySelector("[data-x]");if(b)b.focus();return o;
-  }
-  function row(ic,title,sub,href,act){
-    var inner='<span class="ds-ico">'+tic(ic)+'</span><span><b>'+esc(title)+"</b>"+(sub?"<small>"+esc(sub)+"</small>":"")+"</span>";
-    return href?'<a class="ds-sr" href="'+href+'">'+inner+"</a>":'<button type="button" class="ds-sr" data-act="'+act+'">'+inner+"</button>";
-  }
-  A["ds-ops"]=function(){
-    var o=sheet("Operations",'<div class="ds-sres" data-ops>'+skel()+"</div>");
-    var done=function(html){var e=o.el.querySelector("[data-ops]");if(e)e.innerHTML=html};
-    var base=row("box","Collections","Group products in the product editor","/portal/products")
-      +row("hub","Inventory","Stock and variants on every product","/portal/products")
-      +row("receipt","Purchase orders","Not available yet — no supplier ordering on Everneed yet",null,"ds-soon")
-      +row("cart","Transfers","Not available yet — one store, no stock transfers yet",null,"ds-soon")
-      +row("clip","Stock counts","Count from Inventory on each product","/portal/products")
-      +row("wallet","Gift cards","Not available yet",null,"ds-soon")
-      +row("search","Scan","Use search on Products by name or SKU","/portal/products");
-    if(!ST){done(base);return}
-    Supa.get("products?select=id,name,status,stock,sizes,stocks&store_id=eq."+enc(ST.id)).then(function(l){
-      l=l||[];var low=l.filter(function(x){return x.stock!=null&&Number(x.stock)<=5}).length;
-      done('<p class="ds-sh">'+l.length+" products · "+low+" low on stock</p>"+base);
-    }).catch(function(){done(base)});
-  };
-  A["ds-soon"]=function(){if(D.toast)D.toast("Not available yet. Nothing was changed.",{kind:"warn"})};
-  A["ds-set"]=function(){
-    var items=[["Store profile","Name, logo, cover, colour, contact","/portal/settings/profile","store"],
-      ["Opening hours","Days and times you are open","/portal/settings/hours","clock"],
-      ["Returns and exchanges","Your return rules in plain words","/portal/settings/returns","receipt"],
-      ["Delivery and pickup","Preparation, pickup, delivery areas","/portal/settings/delivery","cart"],
-      ["Payout account","Where earnings are paid","/portal/settings/payout","wallet"],
-      ["Plan and billing","Your seller plan","/portal/plan","crown"],
-      ["Verification","Store verification status","/portal/verification","shield"],
-      ["Notifications","Order and message alerts","/portal/notifications","bell"],
-      ["Appearance","Theme and accent","/portal/appearance","moon"],
-      ["Account","Your Everneed account","/me","user"]];
-    sheet("Settings",'<label class="ds-sin ds-tgt-q">'+tic("search")+'<input type="search" data-setq placeholder="Search settings" aria-label="Search settings"></label><div class="ds-sres" data-setlist>'
-      +items.map(function(x){return '<span data-setrow="'+esc(x[0].toLowerCase())+'">'+row(x[3],x[0],x[1],x[2])+"</span>"}).join("")+"</div>");
-  };
-  doc.addEventListener("input",function(e){
-    var t=e.target;if(!t||!t.hasAttribute||!t.hasAttribute("data-setq"))return;
-    var q=t.value.trim().toLowerCase();
-    Array.prototype.forEach.call(doc.querySelectorAll("[data-setrow]"),function(r){r.hidden=q&&r.getAttribute("data-setrow").indexOf(q)<0});
+  /* Approved target sheets load on demand (ds-target.js via ds-lazy.js) to stay in the eager budget. */
+  window.EVTargetCtx={A:A,C:C,D:D,doc:doc,esc:esc,enc:enc,overlay:overlay,skel:function(){return'<div class="ds-sk" aria-hidden="true">'+"<i></i>".repeat(4)+"</div>"},tic:tic,RK:RK,
+    getST:function(){return ST},setST:function(v){ST=v}};
+  ["ds-ops","ds-set","ds-quick","ds-asearch","ds-aset"].forEach(function(n){
+    var stub=function(b){var self=this;
+      if(!(window.EVLazy&&EVLazy.target)){if(D.toast)D.toast("Could not load. Check your connection and try again.",{kind:"warn"});return}
+      EVLazy.target().then(function(){if(A[n]&&A[n]!==stub)A[n].call(self,b)},function(){if(D.toast)D.toast("Could not load. Check your connection and try again.",{kind:"warn"})});
+    };A[n]=stub;
   });
-  A["ds-quick"]=function(){
-    var o=sheet("Quick sale",'<p class="ds-tgt-sub">Pick a live product to share its product link with a customer in front of you.</p><div class="ds-sres" data-quick>'+skel()+"</div>");
-    var done=function(html){var e=o.el.querySelector("[data-quick]");if(e)e.innerHTML=html};
-    var loadP=function(id){return Supa.get("products?select=id,name,price,status,img,images&store_id=eq."+enc(id)+"&status=eq.published")};
-    (ST?loadP(ST.id):Supa.get("stores?select=id,slug&owner_id=eq."+enc(Supa.uid())).then(function(r){ST=r&&r[0]||ST;return ST?loadP(ST.id):[]}))
-    .then(function(l){
-      l=l||[];
-      if(!l.length){done(D.empty({icon:"box",title:"No live products yet",text:"Quick sale needs a published product. Add one and send it for review.",action:{label:"Add product",href:"/portal/product/new"}}));return}
-      done(l.map(function(x){
-        return'<button type="button" class="ds-sr ds-quick-row" data-act="ds-quick-share" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'">'
-          +(D.sellerThumb?D.sellerThumb(x,"s"):"")+'<span><b>'+esc(x.name)+"</b><small>"+C.money(x.price)+" · tap to share product link</small></span></button>";
-      }).join(""));
-    }).catch(function(){done(D.empty({icon:"errc",title:"Could not load products",text:"Check your connection and try again."}))});
-  };
-  A["ds-quick-share"]=function(b){
-    var url=location.origin+(window.EV_BASE?"/store/":"/store/")+(ST&&ST.slug?ST.slug:"")+"?product="+enc(b.getAttribute("data-id"));
-    var data={title:b.getAttribute("data-name"),text:b.getAttribute("data-name")+" on Everneed",url:url};
-    if(navigator.share)navigator.share(data).catch(function(){});
-    else if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){if(D.toast)D.toast("Product link copied")});
-    else if(D.toast)D.toast(url);
-  };
 })();
