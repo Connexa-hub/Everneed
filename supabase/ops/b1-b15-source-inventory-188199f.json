@@ -1,0 +1,591 @@
+{
+  "schema": "everneed.b1-b15.source-inventory.v1",
+  "purpose": "Read-only source-tree inventory only; not a staging ledger, canonical migration checksum, pending-set determination, or execution manifest.",
+  "source": {
+    "repository": "Connexa-hub/Everneed",
+    "branch": "web-portal",
+    "commit_sha": "188199fa213bf7c6b6f0757910ed2ca986bb99e0",
+    "tree_sha": "188199fa213bf7c6b6f0757910ed2ca986bb99e0",
+    "truncated": false
+  },
+  "counts": {
+    "migration_files": 93,
+    "timestamp_versioned": 56,
+    "legacy_unversioned": 37
+  },
+  "checksum_note": "git_blob_sha is the Git object SHA for the file blob. It is not asserted to equal schema_migrations.checksum. Canonical content checksum semantics remain unverified.",
+  "disputed_versions": {
+    "20261215063000": {
+      "source_tree_matches": [],
+      "status": "not present in this pinned source tree; historical provenance and ledger disposition unresolved"
+    },
+    "20261215083000": {
+      "source_tree_matches": [],
+      "status": "not present in this pinned source tree; historical provenance and ledger disposition unresolved"
+    },
+    "20261221020000": {
+      "source_tree_matches": [],
+      "status": "not present in this pinned source tree; historical provenance and ledger disposition unresolved"
+    }
+  },
+  "inventory": [
+    {
+      "path": "supabase/migrations/000_baseline.sql",
+      "version": null,
+      "git_blob_sha": "9e49c559781e40e78905e615793b3e3e2bb84d66",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/001_remove_cj.sql",
+      "version": null,
+      "git_blob_sha": "72d977f1fe95a53330151fe274ae8d466f0839e5",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/002_hotfix.sql",
+      "version": null,
+      "git_blob_sha": "dc028e17b62ae6bad688b7bc895beb3c5d0dead4",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/0020_multivendor_foundation.sql",
+      "version": null,
+      "git_blob_sha": "555b4643a2d67e79df3d2ef31f69256dfcb0d341",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/0021_multivendor_function_grants_hardening.sql",
+      "version": null,
+      "git_blob_sha": "6ae4f445d8422690e65450f9974c829427896e05",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/003_remove_unrecorded_multivendor.sql",
+      "version": null,
+      "git_blob_sha": "50ec79bd82ca8f4f1d969259fbc60cf691992c2c",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/0030_signup_profile_fields.sql",
+      "version": null,
+      "git_blob_sha": "c4ed1bb86167040887c48e56feb6a63c6e0f496e",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/004_marketplace_core.sql",
+      "version": null,
+      "git_blob_sha": "964f3d4786542efcea8862f6f76dbfe975525cde",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/005_marketplace_backfill_guards.sql",
+      "version": null,
+      "git_blob_sha": "fd1919f359e24475213483310e783f6df05b3526",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/006_marketplace_rls.sql",
+      "version": null,
+      "git_blob_sha": "21fb5207751ebc606c8211d3cc1a6c3f9e1e71ba",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/007_marketplace_functions.sql",
+      "version": null,
+      "git_blob_sha": "0c07414141584b330bcb978868ace0a42831652f",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/008_hardening.sql",
+      "version": null,
+      "git_blob_sha": "227b4c6f2fe08d88af9d47ca81df21df988449b6",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/009_profile_settings.sql",
+      "version": null,
+      "git_blob_sha": "0495dfe71072c6bb47c2478393058169cd04db68",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/010_seller_helpers.sql",
+      "version": null,
+      "git_blob_sha": "7429408b7f7978010684c42307fc4436065a0dc3",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/011_plans_and_limits.sql",
+      "version": null,
+      "git_blob_sha": "6f78beff7f94f851d0536192c68b0449071d1ec1",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/012_support_chat_and_waitlist.sql",
+      "version": null,
+      "git_blob_sha": "0736ba2caa13e7884949096044ed7ad52a613a58",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/013_support_chat_hardening.sql",
+      "version": null,
+      "git_blob_sha": "58ae28e5572ef1a8a9733e002c0f009995c72132",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/014_chat_start_official_store.sql",
+      "version": null,
+      "git_blob_sha": "a20429ed79f59ecf80d49fe4c63ce96ac2a06ada",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/015_support_sla_public.sql",
+      "version": null,
+      "git_blob_sha": "b7430fd2ff890dddd2900f0ac9a3438c2b7d1d22",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/016_public_rpc_security_hardening.sql",
+      "version": null,
+      "git_blob_sha": "0a69e0d624fb8841c7d5bbb43caa01cf557ac7b4",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/017_authenticated_rpc_boundary_hardening.sql",
+      "version": null,
+      "git_blob_sha": "7dbf87be07dcb1ed5ec1171ff98fec4101e7acdf",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/018_turnstile_public_rpc_boundary.sql",
+      "version": null,
+      "git_blob_sha": "563cc8b9d223d53420d1d941af03eb7ef4a2318e",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/019_regional_policy_and_store_verification_gate.sql",
+      "version": null,
+      "git_blob_sha": "ddcd121f2947b72137d0c8b9ce86d7a596df9fc8",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/020_regional_policy_rls_and_approval_hardening.sql",
+      "version": null,
+      "git_blob_sha": "a5d6b5f7321994def33e6add852b26d575b55429",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/021_policy_document_public_read_hardening.sql",
+      "version": null,
+      "git_blob_sha": "b75ec3e81def5c02d5f69726efec6b38aa674e47",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/022_require_latest_seller_policy_acceptance.sql",
+      "version": null,
+      "git_blob_sha": "98bed3bd33ba29f8c4f6b8c3655049e6752c5e1c",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/023_seed_managed_seller_categories.sql",
+      "version": null,
+      "git_blob_sha": "bd6d083705ac0cebacd69ae3f7e794a5b1b17e7c",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/024_storefront_public_details.sql",
+      "version": null,
+      "git_blob_sha": "2821c045e0e03701e6727b4dfec7b9209ddd9816",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/025_storefront_details_seller_grant.sql",
+      "version": null,
+      "git_blob_sha": "8391b3ff5408347ef8396e2252147e7a2f4a5538",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/026_payment_lifecycle.sql",
+      "version": null,
+      "git_blob_sha": "9f281c7ac85fdfa5aef83e099a476904623501c2",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/027_payment_checkout_snapshot.sql",
+      "version": null,
+      "git_blob_sha": "79797d0f70036dbcb9347687a92d94b9b5072238",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/028_payment_attempt_rpc.sql",
+      "version": null,
+      "git_blob_sha": "09b950d64e9cb1c3eb979a4cb10f64db3e506df8",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/029_payment_recovery_worker.sql",
+      "version": null,
+      "git_blob_sha": "01074c57f08265f0d6bc175c3c27024eac8610e8",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/030_payment_recovery_context.sql",
+      "version": null,
+      "git_blob_sha": "d061f1bb2cb7bc2c9c0a2e0e22e91b8ee164b489",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/031_stale_payment_attempt_recovery.sql",
+      "version": null,
+      "git_blob_sha": "d49e2eb56bc46313f416449ee78245a1fcd1f145",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/032_legacy_payment_rpc_search_path.sql",
+      "version": null,
+      "git_blob_sha": "42b6423f9ad8ba68f5239285d803252bdc174521",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/033_double_entry_finance_journal.sql",
+      "version": null,
+      "git_blob_sha": "f457ff8db73d62f05339fdae4336885ffd5b72f0",
+      "versioned": false
+    },
+    {
+      "path": "supabase/migrations/20261116201132_seller_onboarding_entitlements_and_quotas.sql",
+      "version": "20261116201132",
+      "git_blob_sha": "d25e24206f1bb05ea760a4a3dbee98be63120e0a",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261116201843_seller_product_quota_trigger_privilege_fix.sql",
+      "version": "20261116201843",
+      "git_blob_sha": "28964b178a8c7dce944d1bac492ccfc7be131549",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261116233544_free_entry_defaults_and_trial_assignment.sql",
+      "version": "20261116233544",
+      "git_blob_sha": "098223001034dcd29e81fd76260cfb0e6d734039",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261116233953_ng_seller_checks_commercial_tier_activation.sql",
+      "version": "20261116233953",
+      "git_blob_sha": "af6c40e1c1ca8793f5f319cedb8f31be61f9dee5",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261117054738_plan_selection_approval_and_seller_catalog.sql",
+      "version": "20261117054738",
+      "git_blob_sha": "797f30d2fef6d5029c5c1b3f8bb15b654b869ab9",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261117074652_ninja_hosted_verification_foundation.sql",
+      "version": "20261117074652",
+      "git_blob_sha": "a3c839131ddbb5fce4c608047c1450368e11bd68",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261117074714_ninja_provider_verification_composite_dedupe.sql",
+      "version": "20261117074714",
+      "git_blob_sha": "a6d4ffcbf9dab31fad45ddc262ba9f5b91fb0b61",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261117074747_ninja_webhook_event_api_storage.sql",
+      "version": "20261117074747",
+      "git_blob_sha": "e9c084f141461259c00b9ce43d9632d78ff61c61",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261117074852_ninja_verification_review_status.sql",
+      "version": "20261117074852",
+      "git_blob_sha": "6bdca28ad54df5ce14a0d83fc5371a8d4dbfc2a1",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261117074929_remove_private_ninja_event_duplicate.sql",
+      "version": "20261117074929",
+      "git_blob_sha": "be603a700b2be6b4a98c42c50dacd0353f73d78e",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261117103428_remove_legacy_verification_provider_artifacts.sql",
+      "version": "20261117103428",
+      "git_blob_sha": "ecc9e68767bb3dadda25770271e539483b6d4cd4",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119024723_seller_message_notification_contract.sql",
+      "version": "20261119024723",
+      "git_blob_sha": "86f5005f6ca628788df7f14e2c328b5dbde444d9",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119024825_chat_notification_trigger_acl.sql",
+      "version": "20261119024825",
+      "git_blob_sha": "999397d46ab634816541d8ceb51cd54167e1616e",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119030341_product_catalog_foundation.sql",
+      "version": "20261119030341",
+      "git_blob_sha": "4983167f82126e9360390f420e1c2692ec1c705a",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119030531_catalog_taxonomy_and_publish_schedule_hardening.sql",
+      "version": "20261119030531",
+      "git_blob_sha": "0f6436ef8b1fa5d5ac835600dc11daf3a2b9ca5c",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119030757_admin_store_workspace_context.sql",
+      "version": "20261119030757",
+      "git_blob_sha": "d5e77bc9be035c3e392a2701927b149e2a43031b",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119030905_inventory_movement_reference_and_legacy_stock_audit.sql",
+      "version": "20261119030905",
+      "git_blob_sha": "aab84d04807ebc958e3b9e4b2fe95642204f4494",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119031033_product_editor_mode_entitlement.sql",
+      "version": "20261119031033",
+      "git_blob_sha": "8058c1312cc3b10f772dc3d4816d64366d0d1e4c",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119031258_product_catalog_trigger_acl_hardening.sql",
+      "version": "20261119031258",
+      "git_blob_sha": "3241c18c4802a49bf2ec153466ab493bde444d72",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119141116_20261119042700_variant_checkout_inventory.sql",
+      "version": "20261119141116",
+      "git_blob_sha": "3a6056900fe3c75f54eadc8cd91aa838e751a7e3",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119141117_20261119042710_official_store_live_entitlement_bypass.sql",
+      "version": "20261119141117",
+      "git_blob_sha": "7e6dedd53e06eefef81b207066cb4764e8e442ec",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119141119_20261119122500_seller_product_quota_guard_security_definer.sql",
+      "version": "20261119141119",
+      "git_blob_sha": "9a3328a3f5bd1d0c9f0f270a515e4a5873a873a3",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119141121_20261119124500_products_guard_preserve_caller_role.sql",
+      "version": "20261119141121",
+      "git_blob_sha": "209b3917ef02fa3788f0216c16dd2b6029771f0a",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119141123_20261119125500_restore_seller_plan_catalog_read_grants.sql",
+      "version": "20261119141123",
+      "git_blob_sha": "700c18f213123602f69acbcbdf5467e664d98e10",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119141124_20261119130500_revoke_anonymous_category_schema_rpc.sql",
+      "version": "20261119141124",
+      "git_blob_sha": "99b6116c78ac73923f945c54451a780e94d087f6",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119145018_finance_journal_input_hardening.sql",
+      "version": "20261119145018",
+      "git_blob_sha": "9515979e5bb37af87b94733707e76628451d4914",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261119152038_fin02a_allocation_math.sql",
+      "version": "20261119152038",
+      "git_blob_sha": "4ccff17457cddb675d934d763c05d8dd14af6f5c",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261120195940_fin02a_offer_funding_controls.sql",
+      "version": "20261120195940",
+      "git_blob_sha": "6648e97e985b5b7e85a68f4c0eee826bdae0cd50",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261120200044_fin02a_funding_audit_events.sql",
+      "version": "20261120200044",
+      "git_blob_sha": "cbd96b1b994695144da85a2e94c99e045ef11ad2",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261120200326_fin02a_snapshot_v2_storage.sql",
+      "version": "20261120200326",
+      "git_blob_sha": "bf5387c0219c7b4f60bfe5ddfdb5b870e47b9f80",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261120200436_fin02a_store_totals_validation.sql",
+      "version": "20261120200436",
+      "git_blob_sha": "aa3ef1037073707abb5140dc12f4120583d293dd",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261120200530_fin02a_rpc_acl_tightening.sql",
+      "version": "20261120200530",
+      "git_blob_sha": "b5c948ed89b4e83b5e31be6dfe9165c948368674",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261120200620_fin02a_consent_audit_actor.sql",
+      "version": "20261120200620",
+      "git_blob_sha": "d86ad1948e0dd35b49a552bbe84b7c8ecc99422d",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261120203848_fin02a_snapshot_builder_checkout_integration.sql",
+      "version": "20261120203848",
+      "git_blob_sha": "ea9e9cc2f454df12ffcff4a82dfa8ae25e8a7d4c",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261120204156_fin02a_campaign_reservation_lifecycle.sql",
+      "version": "20261120204156",
+      "git_blob_sha": "05e9c692bfd7d3f4264ad84b48a9e4de65cf2678",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261120204331_fin02a_snapshot_quote_identity_guard.sql",
+      "version": "20261120204331",
+      "git_blob_sha": "b488dead39d743ccf8997a13b2171e872f5d9fcd",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261120204701_fin02a_card_checkout_wrapper_scope.sql",
+      "version": "20261120204701",
+      "git_blob_sha": "10e96c684cdfc66dde14e19daf54851de522b48e",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261122081311_fin02a_unpaid_checkout_expiry_worker.sql",
+      "version": "20261122081311",
+      "git_blob_sha": "ab2087c6af62c31d166143c64b5460c58fe4c876",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261122140408_fin03_verified_payment_journal_posting.sql",
+      "version": "20261122140408",
+      "git_blob_sha": "f271dec845b89fcfbf8196dfdc9b4d0d2074a8b1",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261123030000_official_store_public_visibility.sql",
+      "version": "20261123030000",
+      "git_blob_sha": "710bc30db6c9638c9591874e1895d359b230535d",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261123040000_authenticated_rpc_acl_final_hardening.sql",
+      "version": "20261123040000",
+      "git_blob_sha": "5b40f052d3f5b7abdeaef11a26fe072a0a2070d8",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261123050000_restrict_seller_catalog_rpcs.sql",
+      "version": "20261123050000",
+      "git_blob_sha": "46539910ac6ad5c6a53117619034f9d4d95c3a57",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261127110139_cx04_public_table_privilege_trim.sql",
+      "version": "20261127110139",
+      "git_blob_sha": "b411c9e93dec80ae58717e514379242f49885407",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261127123323_cx01_hub_issue_dispatch_guard_fix.sql",
+      "version": "20261127123323",
+      "git_blob_sha": "5e44afb9341c19a49244f9f01cbb030226758413",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261128053053_payment_manual_confirm_and_cancel_guards.sql",
+      "version": "20261128053053",
+      "git_blob_sha": "0f47aac1bcefa642e62bdde6df85fb94408a0253",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261128060205_admin_order_directory_rpc.sql",
+      "version": "20261128060205",
+      "git_blob_sha": "ea20363a9518dd58d047cff0c6b570a55efbadea",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261128060320_admin_order_directory_total_count_fix.sql",
+      "version": "20261128060320",
+      "git_blob_sha": "ee9f793240971a08323954568ebf2810764814fe",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261128060724_admin_order_directory_indexes.sql",
+      "version": "20261128060724",
+      "git_blob_sha": "d23c5048244caa32d2867c256ab121f791e950cd",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261129070000_universal_access_catalog_and_my_access.sql",
+      "version": "20261129070000",
+      "git_blob_sha": "691f17e09dd41e865b8ea69e1841e696cbd1763e",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261129140000_universal_access_qa_provisioning_b15.sql",
+      "version": "20261129140000",
+      "git_blob_sha": "ee1dffc55b08e93613d5938c073e8817ddb6e31c",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261129150000_cx04_public_table_default_privilege_hardening.sql",
+      "version": "20261129150000",
+      "git_blob_sha": "a0b4ead512ed5936e2da64f77aaf3448021903e6",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261202015500_variant_checkout_corrective_hardening.sql",
+      "version": "20261202015500",
+      "git_blob_sha": "db27cfe0927f3b85b40e60c0f54085908bf02594",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261202070000_fin02a_scoped_offer_rounding_reconciliation.sql",
+      "version": "20261202070000",
+      "git_blob_sha": "300956ec18fd94b11277b829d0afc3f3b80e4d63",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261209080000_variant_active_option_uniqueness.sql",
+      "version": "20261209080000",
+      "git_blob_sha": "1a4ea6f249c5e7d97b93b507d0778ec69dfa1b7d",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261209090000_variant_plan_cap_enforcement.sql",
+      "version": "20261209090000",
+      "git_blob_sha": "5c5aa4a626f85c0d35b3cdb904de73446da810c7",
+      "versioned": true
+    },
+    {
+      "path": "supabase/migrations/20261215100000_fin02a_snapshot_quote_time_context.sql",
+      "version": "20261215100000",
+      "git_blob_sha": "c7450ab9a6228b23739042293d49a8a5b53d418a",
+      "versioned": true
+    }
+  ]
+}
