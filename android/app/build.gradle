@@ -16,6 +16,19 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        debug {
+            // CI sets EVERNEED_DEBUG_KEYSTORE to the stable staging keystore so every test APK carries one signing SHA-1.
+            // Without it (local builds) Android's default debug key is used. The password is the public debug default, not a secret.
+            def ek = System.getenv("EVERNEED_DEBUG_KEYSTORE")
+            if (ek) {
+                storeFile file(ek)
+                storePassword "android"
+                keyAlias "androiddebugkey"
+                keyPassword "android"
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false

@@ -227,19 +227,21 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          mkdir -p ~/.android
-          if ! printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore 2>/dev/null || [ ! -s ~/.android/debug.keystore ]; then
-            rm -f ~/.android/debug.keystore
+          # Gradle is pointed at this exact file through android/app/build.gradle (signingConfigs.debug), so it cannot sign with some other default key.
+          KS_FILE="$RUNNER_TEMP/everneed-debug.keystore"
+          if ! printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KS_FILE" 2>/dev/null || [ ! -s "$KS_FILE" ]; then
+            rm -f "$KS_FILE"
             echo "::error title=Signing keystore unreadable::ANDROID_DEBUG_KEYSTORE_BASE64 is set but is not valid base64."
             exit 1
           fi
-          chmod 600 ~/.android/debug.keystore
+          chmod 600 "$KS_FILE"
+          echo "EVERNEED_DEBUG_KEYSTORE=$KS_FILE" >> "$GITHUB_ENV"
           # Gradle signs with alias androiddebugkey / password android (the Android debug defaults); check the keystore matches before building.
-          if ! keytool -list -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey > /tmp/ks-list.txt 2>&1; then
+          if ! keytool -list -keystore "$KS_FILE" -storepass android -alias androiddebugkey > /tmp/ks-list.txt 2>&1; then
             echo "::error title=Signing keystore rejected::The keystore does not open with the expected alias (androiddebugkey) and password, or it is not a keystore file."
             exit 1
           fi
-          KS_SHA1=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | sed -n 's/^[[:space:]]*SHA1:[[:space:]]*//p' | head -1)
+          KS_SHA1=$(keytool -list -v -keystore "$KS_FILE" -storepass android -alias androiddebugkey 2>/dev/null | sed -n 's/^[[:space:]]*SHA1:[[:space:]]*//p' | head -1)
           echo "KS_SHA1=$KS_SHA1" >> "$GITHUB_ENV"
           echo "Using the repository's stable test signing key (SHA-1 $KS_SHA1)."
           {
