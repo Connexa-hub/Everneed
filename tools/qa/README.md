@@ -40,3 +40,7 @@ Opens every reachable form in Chromium at 360 px, then submits it **empty** and 
 node tools/qa/blank-input.mjs --site web [--only sign-in,create-account] [--strict] [--list]
 ```
 Not covered: the shopper app screens in the Android app (root `js/`, e.g. checkout address, profile, recovery code step), and any seller or admin form that only appears with real data. Needs a staging run for those.
+
+## Shopper-app QA (root `index.html`, the Android app)
+- `node tools/qa/app-viewport.mjs [--scheme light|dark|both] [--widths 360,390,412] [--update-baseline]`: onboarding, Home and empty Home at Hot 70 widths, in light and dark (default both). Fails on page or console errors, horizontal overflow, tab bar not fixed and inside the viewport, a write to Supabase, and a staging ribbon that intercepts taps. It also counts touch targets under 44 px per screen and width (light only) and fails when a count goes **up** past `tools/qa/app-touch-baseline.json`; `--update-baseline` rewrites that file after a reviewed change. Needs Playwright with Chromium; not part of CI yet.
+- `node tools/qa/app-bundle-budget.mjs`: gzip size of every eager script and stylesheet in `index.html`, against `tools/qa/app-bundle-budget.json` (JS and CSS separately). The same check runs offline as `tools/shop-tests/app-bundle-budget.test.mjs` inside `node tools/qa/run-tests.mjs`, so CI already enforces it.
