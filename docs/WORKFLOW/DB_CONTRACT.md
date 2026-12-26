@@ -350,7 +350,7 @@ The restored files use the exact `version` and `name` recorded by `supabase_migr
 | `20261119141124` | `20261119130500_revoke_anonymous_category_schema_rpc` | `b3a75ddd23a1110b196740fc2709a3ea` | `20261119141124_20261119130500_revoke_anonymous_category_schema_rpc.sql` | PR #32 | Exact |
 | `20261119145018` | `finance_journal_input_hardening` | `440403f33bd3bb8016342f2b3364903b` | `20261119145018_finance_journal_input_hardening.sql` | PR #32 | Exact |
 | `20261119152038` | `fin02a_allocation_math` | `aa75f2722b07481ed7187550f8b26f44` | `20261119152038_fin02a_allocation_math.sql` | PR #32 | Exact |
-| `20261119195940` | `fin02a_offer_funding_controls` | `72f970c14ec183541c1cb793997b1f14` | `20261119195940_fin02a_offer_funding_controls.sql` | PR #32 | Exact |
+| `20261120195940` | `fin02a_offer_funding_controls` | `72f970c14ec183541c1cb793997b1f14` | `20261120195940_fin02a_offer_funding_controls.sql` | PR #32 | Exact |
 | `20261120200044` | `fin02a_funding_audit_events` | `4a854a03027f64fa3cc55f58bf2db3ae` | `20261120200044_fin02a_funding_audit_events.sql` | PR #32 | Exact |
 | `20261120200326` | `fin02a_snapshot_v2_storage` | `5b78bb74f89d83dd0c5caa7f09044f8c` | `20261120200326_fin02a_snapshot_v2_storage.sql` | PR #32 | Exact |
 | `20261120200436` | `fin02a_store_totals_validation` | `2863691ef0f4f45725fce6dea0e64c47` | `20261120200436_fin02a_store_totals_validation.sql` | PR #32 | Exact |

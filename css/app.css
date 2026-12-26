@@ -139,7 +139,16 @@ html,body{overscroll-behavior-y:contain}
 .note .nb{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--brand);transform-origin:left;animation:nbar 3.4s linear forwards}.note.err .nb{background:var(--danger)}
 #off{position:fixed;z-index:45;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);display:none;max-width:460px;margin:0 auto}
 #off.on{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-card);background:var(--text-1);color:var(--bg);box-shadow:var(--shadow-2);animation:nin .32s}
-#off .ni{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--on-image-soft)}#off .nt{flex:1;line-height:1.3}#off b,#off small{display:block}#off small{opacity:.7;font-size:12px}#off .btn{background:var(--bg);color:var(--text-1)}
+#off .ni{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--on-image-soft)}#off .nt{flex:1;line-height:1.3}#off b,#off small{display:block}#off small{opacity:.78;font-size:12px;color:inherit}#off .btn{background:var(--bg);color:var(--text-1)}
+#off.on{overflow:hidden;touch-action:pan-y;transition:transform .24s var(--ease),opacity .24s var(--ease)}
+#off.out{opacity:0;transform:translateY(-14px) scale(.97)}
+#off .offx{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:var(--on-image-soft);color:inherit;font-size:14px;cursor:pointer}
+#off .nb{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--gold);transform-origin:left;animation:nbar 5s linear forwards}
+#netdot{position:fixed;z-index:44;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 142px);display:none;align-items:center;gap:7px;border:1px solid var(--border);border-radius:999px;padding:7px 12px;background:var(--surface-1);color:var(--text-2);box-shadow:var(--shadow-2);font:600 12px var(--font-body);cursor:pointer}
+#netdot.on{display:inline-flex}
+#netdot i{width:8px;height:8px;border-radius:50%;background:var(--danger);animation:netpulse 1.8s ease-in-out infinite}
+@keyframes netpulse{50%{opacity:.35;transform:scale(.8)}}
+@media(prefers-reduced-motion:reduce){#netdot i,#off .nb{animation:none!important}}
 @keyframes nin{from{opacity:0;transform:translateY(-16px) scale(.96)}}@keyframes nbar{to{transform:scaleX(0)}}@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .shake{animation:shk .35s}
 .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;aspect-ratio:1;max-width:520px;border-radius:var(--r-card);background:var(--border)}

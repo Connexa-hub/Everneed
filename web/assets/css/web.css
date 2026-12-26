@@ -1,3 +1,4 @@
+:root{--font-body:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-display:"Bricolage Grotesque",system-ui,sans-serif}/* shopper app uses Fraunces (shared tokens); the website keeps its own faces */
 *{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{font:16px/1.6 var(--font-body);background:var(--bg);color:var(--text-1);min-height:100vh}
 a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit;color:inherit}
