@@ -40,6 +40,7 @@ window.Merchant=(function(){
     if(Date.now()-M.at>30000&&!M.loading){kick()}
     if(M.err&&!M.store)return A.empty("Could not load your store",esc(M.err))+'<button class="btn w" data-act="mretry">Try again</button>';
     if(p[0]==="apply")return wizard();
+    if(!p[0]&&M.store&&M.store.status==="approved"&&window.Mode&&Mode.nat()){Mode.enter();return skeleton()}
     if(!M.store)return intro();
     if(p[0]==="products"&&M.store.status==="approved")return prodList();
     if(p[0]==="product"&&M.store.status==="approved")return prodForm(p[1]);
