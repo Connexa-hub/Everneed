@@ -1,18 +1,25 @@
 name: Build Android app
 on:
   push:
+    branches: [main, web-portal]
   pull_request:
+  # Lets GitHub merge queue run the same required checks (Install and test, Database tests) on queued merges.
+  merge_group:
   workflow_dispatch:
 permissions:
-  contents: write
-# A newer push to the same branch replaces the older run, so only the latest APK is built.
+  contents: read
+# Queue builds for the same branch instead of cancelling an in-progress database test.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   test:
     name: Install and test
     runs-on: ubuntu-latest
+    # pull-requests: write only lets the QA step post its report comment.
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,27 +30,151 @@ jobs:
         run: npm test
       - name: Tokens are up to date
         run: node tools/build-tokens.mjs && git diff --exit-code css/tokens.css
+      # Claude 2 (X2-01/X2-02): the web seller workspace must assemble, boot-resolve and pick the right Supabase project.
+      # Not packaged into the APK yet; that happens with the route prefix and ownership gate (X2-03, X2-05).
+      - name: Seller bundle assembles and passes checks
+        env:
+          BUILD_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          node tools/assemble-seller-bundle.mjs
+          node tools/check-seller-bundle.mjs
+      # QA-01: 360 px smoke, axe and bundle budget; posts a report comment on the PR. See tools/qa/README.md.
+      - uses: ./.github/actions/qa-smoke
   database:
     name: Database tests
     runs-on: ubuntu-latest
     # Starts a local Supabase stack, applies every migration, then runs the SQL test suite.
-    # Non-blocking until it has been seen passing once on GitHub.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: supabase/setup-cli@v1
+      - uses: denoland/setup-deno@v2
         with:
-          version: latest
+          deno-version: v2.x
+      - name: Type-check payment recovery worker
+        run: deno check --config supabase/deno.json supabase/functions/payment-recovery/index.ts
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 3.1.0
       - run: test -f supabase/config.toml || supabase init
-      - run: supabase start -x edge-runtime,logflare,vector,imgproxy,studio,inbucket,realtime,mailpit
+      - name: Recovered migration source blob fingerprints
+        run: bash supabase/tests/migration_recovery_source_fingerprint.sh
+      - run: supabase start -x edge-runtime,logflare,vector,imgproxy,studio,realtime,mailpit
+      - name: Restored migration identity and staging fingerprint checks
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/migration_recovery_fingerprint_checks.sql
+      - name: Universal access foundation checks (039)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/039_universal_access_foundation_checks.sql
+      - name: Universal access QA provisioning checks (059)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/059_universal_access_qa_provisioning_checks.sql
       - name: Run Phase 2 checks
+        shell: bash
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/phase2_checks.sql 2>&1 | tee /tmp/p2.txt || true
-          grep -q "FAIL: 0" /tmp/p2.txt
+          set -o pipefail
+          set +e
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/phase2_checks.sql 2>&1 | tee /tmp/p2.txt
+          psql_status=${PIPESTATUS[0]}
+          set -e
+          # This test deliberately raises PHASE2 REPORT to roll back its fixtures.
+          # psql therefore exits 3 even when every assertion passes; validate both
+          # the expected rollback report and zero failures before accepting that exit.
+          grep -q "PHASE2 REPORT (rolled back)" /tmp/p2.txt
+          grep -Eq 'PASS: [0-9]+  FAIL: 0' /tmp/p2.txt
+          test "$psql_status" -eq 3
+      - name: Public RPC security regression tests
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/016_public_rpc_security_hardening.sql
+      - name: Authenticated RPC security regression tests
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/017_authenticated_rpc_security.sql
+      - name: Buyer, seller and admin RLS isolation regression tests
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/018_rls_isolation_regression.sql
+      - name: Turnstile public RPC ACL regression tests
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/019_turnstile_public_rpc_acl.sql
+      # Keep the original regional policy regression suite in the fresh-replay gate.
+      - name: Regional seller policy and verification gate tests (019)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/019_regional_policy_and_store_verification_gate.sql
+      - name: Regional policy RLS and approval hardening tests (020)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/020_regional_policy_rls_and_approval_hardening.sql
+      - name: Policy document public read hardening tests (021)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/021_policy_document_public_read_hardening.sql
+      - name: Latest seller policy acceptance tests (022)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/022_require_latest_seller_policy_acceptance.sql
+      - name: Managed seller category seed tests (023)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/023_seed_managed_seller_categories.sql
+      - name: Payment lifecycle schema checks (026)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/026_payment_lifecycle_schema_checks.sql
+      - name: Payment checkout snapshot structural tests (027)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/027_payment_checkout_snapshot_checks.sql
+      - name: Payment attempt RPC security tests (028)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/028_payment_attempt_rpc_checks.sql
+      - name: Payment recovery lease and settlement integrity tests (029)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/029_payment_recovery_worker_checks.sql
+      - name: Payment recovery worker context tests (030)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/030_payment_recovery_context_checks.sql
+      - name: Stale payment-attempt recovery tests (031)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/031_stale_payment_attempt_recovery_checks.sql
+      - name: Legacy payment RPC search-path tests (032)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/032_legacy_payment_rpc_search_path_checks.sql
+      - name: Double-entry finance journal tests (033)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/033_double_entry_finance_journal_checks.sql
       - name: Anonymous reads
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/anon_smoke.sql
+
+      - name: Seller onboarding, plan entitlement and quota tests (034)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/034_seller_onboarding_entitlements_and_quotas_checks.sql
+
+      - name: Seller message notification contract tests (036)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/036_seller_message_notification_contract_checks.sql
+      - name: Seller notification trigger ACL tests (037)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/037_chat_notification_trigger_acl_checks.sql
+
+      - name: Product catalogue foundation regression tests (038)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/038_product_catalog_foundation_checks.sql
+      - name: Provider-neutral verification regression tests (035)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/035_provider_agnostic_verification_checks.sql
+      # Restored staging-applied migration coverage. Domain filenames avoid collisions
+      # with existing ordinal tests 034/035/039 and the parallel CX/PAY test histories.
+      - name: Recovered variant, finance, CX and payment regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          for test_file in \
+            supabase/tests/variant_checkout_contract_checks.sql \
+            supabase/tests/variant_checkout_corrective_checks.sql \
+            supabase/tests/variant_active_option_uniqueness_checks.sql \
+            supabase/tests/variant_plan_cap_enforcement_checks.sql \
+            supabase/tests/fin01_journal_input_hardening_checks.sql \
+            supabase/tests/fin02a_allocation_math_checks.sql \
+            supabase/tests/fin02a_scoped_offer_rounding_reconciliation_checks.sql \
+            supabase/tests/fin02a_offer_funding_controls_checks.sql \
+            supabase/tests/fin02a_snapshot_v2_storage_checks.sql \
+            supabase/tests/fin02a_store_totals_validation_checks.sql \
+            supabase/tests/fin02a_rpc_acl_tightening_checks.sql \
+            supabase/tests/fin02a_consent_audit_actor_checks.sql \
+            supabase/tests/fin02a_checkout_snapshot_builder_checks.sql \
+            supabase/tests/fin02a_snapshot_builder_integration_fixtures.sql \
+            supabase/tests/fin02a_campaign_reservation_lifecycle_checks.sql \
+            supabase/tests/fin02a_atomic_checkout_wrapper_fixture.sql \
+            supabase/tests/fin02a_snapshot_quote_identity_guard_checks.sql \
+            supabase/tests/fin02a_card_checkout_wrapper_scope_checks.sql \
+            supabase/tests/fin02a_multistore_minor_unit_rounding_checks.sql \
+            supabase/tests/fin02a_insufficient_campaign_budget_atomic_rollback.sql \
+            supabase/tests/fin02a_campaign_budget_overreservation_guard.sql \
+            supabase/tests/fin02a_fx_quote_currency_exponent_contract.sql \
+            supabase/tests/fin02a_unpaid_checkout_expiry_worker_checks.sql \
+            supabase/tests/fin03_verified_settlement_lifecycle_checks.sql \
+            supabase/tests/cx04_public_table_privilege_trim_checks.sql \
+            supabase/tests/cx04_supabase_admin_default_acl_simulation_checks.sql \
+            supabase/tests/cx01_hub_issue_dispatch_guard_checks.sql \
+            supabase/tests/payment_manual_confirm_cancel_guard_checks.sql \
+            supabase/tests/admin_order_directory_rpc_checks.sql; do
+            echo "Running $test_file"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$test_file"
+          done
+      - name: FIN-02A campaign budget concurrency regression
+        run: bash supabase/tests/fin02a_campaign_budget_concurrency.sh
+  # Staging test APK builds: web-portal pushes or manual dispatch only. main never creates a test APK.
   apk:
-    needs: test
+    if: github.ref_name == 'web-portal' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # This staging-only packaging artifact depends on web checks, not database tests; APK success is not backend-readiness approval.
+    needs: [test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -64,19 +195,16 @@ jobs:
           mkdir www
           cp -r index.html favicon.svg favicon.png css js data fonts www/
           # Stamp the real build into the app so Settings and Appearance show which build is installed.
-          echo "window.BUILD={n:${{ github.run_number }},sha:\"${GITHUB_SHA::7}\",branch:\"${{ github.ref_name }}\"};" > www/js/build.js
-          echo "window.buildLabel=function(){var b=window.BUILD||{};return\"Build \"+b.n+\" \\u00B7 \"+b.sha+\" \\u00B7 \"+b.branch};" >> www/js/build.js
-      - run: npx cap add android
-      - name: Allow camera and microphone
+          BUILD_NUMBER="$GITHUB_RUN_NUMBER" BUILD_SHA="${GITHUB_SHA::7}" BUILD_BRANCH="$GITHUB_REF_NAME" node -e 'const fs=require("fs");const b={n:Number(process.env.BUILD_NUMBER),sha:process.env.BUILD_SHA,branch:process.env.BUILD_BRANCH};fs.writeFileSync("www/js/build.js", `window.BUILD=${JSON.stringify(b)};window.buildLabel=function(){var b=window.BUILD||{};return "Build "+b.n+" · "+b.sha+" · "+b.branch};`)'
+      - name: Require committed native Android project
         run: |
-          M=android/app/src/main/AndroidManifest.xml
-          sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application|' $M
-      - name: Add the AdMob app id
-        run: |
-          ID=$(node -e "global.window=global;require('./js/config.js');console.log(CFG.ads.appId)")
-          M=android/app/src/main/AndroidManifest.xml
-          sed -i "s|</application>|    <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"$ID\"/>\n    </application>|" $M
-          grep -q "com.google.android.gms.ads.APPLICATION_ID" $M
+          test -f android/gradlew
+          test -f android/app/build.gradle
+          test -f android/app/src/main/AndroidManifest.xml
+      - name: Sync Capacitor (do not regenerate native project)
+        run: npx cap sync android
+      - name: Apply Everneed Android settings
+        run: node tools/prepare-android.mjs
       - name: Generate app icons and splash screens
         run: npx @capacitor/assets generate --android --iconBackgroundColor '#0f6b4f' --iconBackgroundColorDark '#0f6b4f' --splashBackgroundColor '#fafaf8' --splashBackgroundColorDark '#0d0f0e'
       - name: Number the build so each one installs over the last
@@ -85,32 +213,69 @@ jobs:
           VC=$(( $(date +%s) / 60 ))
           sed -i "s/versionCode 1/versionCode $VC/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
-      - name: Use the fixed signing key
+      - name: Install test signing key
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
         run: |
-          mkdir -p ~/.android
-          cp keystore/debug.keystore ~/.android/debug.keystore
-      - run: npx cap sync android
+          # A missing secret must fail the job. A throw-away key changes the signing fingerprint on every run, which blocks installing over
+          # an older build and breaks Google sign-in (it is registered against one SHA-1). Nothing secret is ever printed here.
+          if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error title=Signing keystore missing::The repository secret ANDROID_DEBUG_KEYSTORE_BASE64 is not available to this run, so the APK would be signed with a throw-away key. Add the secret (the stable test keystore, base64) and re-run. No APK was built."
+            {
+              echo "### APK NOT built: signing keystore missing"
+              echo "The secret \`ANDROID_DEBUG_KEYSTORE_BASE64\` is absent. A temporary key would change the signing fingerprint and break installs over older builds and Google sign-in."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          # Gradle is pointed at this exact file through android/app/build.gradle (signingConfigs.debug), so it cannot sign with some other default key.
+          KS_FILE="$RUNNER_TEMP/everneed-debug.keystore"
+          if ! printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KS_FILE" 2>/dev/null || [ ! -s "$KS_FILE" ]; then
+            rm -f "$KS_FILE"
+            echo "::error title=Signing keystore unreadable::ANDROID_DEBUG_KEYSTORE_BASE64 is set but is not valid base64."
+            exit 1
+          fi
+          chmod 600 "$KS_FILE"
+          echo "EVERNEED_DEBUG_KEYSTORE=$KS_FILE" >> "$GITHUB_ENV"
+          # Gradle signs with alias androiddebugkey / password android (the Android debug defaults); check the keystore matches before building.
+          if ! keytool -list -keystore "$KS_FILE" -storepass android -alias androiddebugkey > /tmp/ks-list.txt 2>&1; then
+            echo "::error title=Signing keystore rejected::The keystore does not open with the expected alias (androiddebugkey) and password, or it is not a keystore file."
+            exit 1
+          fi
+          KS_SHA1=$(keytool -list -v -keystore "$KS_FILE" -storepass android -alias androiddebugkey 2>/dev/null | sed -n 's/^[[:space:]]*SHA1:[[:space:]]*//p' | head -1)
+          echo "KS_SHA1=$KS_SHA1" >> "$GITHUB_ENV"
+          echo "Using the repository's stable test signing key (SHA-1 $KS_SHA1)."
+          {
+            echo "### Signing key"
+            echo "Keystore: repository secret (stable test key)"
+            echo "Signing certificate SHA-1: \`$KS_SHA1\`"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Build installable APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+      - name: Confirm the APK carries the expected signing SHA-1
+        run: |
+          APKSIGNER=$(ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner not found on this runner; the keystore SHA-1 above is the signing key Gradle used." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          APK_SHA1=$("$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | sed -n 's/.*certificate SHA-1 digest: //p' | head -1)
+          APK_SHA1_UP=$(printf '%s' "$APK_SHA1" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+          echo "APK signing certificate SHA-1: $APK_SHA1_UP"
+          echo "APK signing certificate SHA-1: \`$APK_SHA1_UP\`" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$APK_SHA1_UP" != "$KS_SHA1" ]; then
+            echo "::error title=APK signed with a different key::The APK certificate does not match the repository keystore."
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: everneed-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      # Every push to any branch (not pull requests) publishes a test release you can open on your phone.
-      - name: Publish APK to Releases
-        if: github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ github.ref_name }}
-        run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk EverNeed.apk
-          gh release create "build-${{ github.run_number }}" EverNeed.apk --title "EverNeed build ${{ github.run_number }} ($BRANCH)" --notes "Debug APK for testing, built from branch $BRANCH (commit ${GITHUB_SHA::7}). Download EverNeed.apk and install it." --prerelease --target "${{ github.sha }}"
+      # The Actions artifact is the reliable APK download; no Release-write permission is needed.
       - name: Where to find the APK
         run: |
           echo "### APK ready" >> "$GITHUB_STEP_SUMMARY"
           echo "Branch: \`${{ github.ref_name }}\`, build ${{ github.run_number }}." >> "$GITHUB_STEP_SUMMARY"
-          echo "- Releases tab: **EverNeed build ${{ github.run_number }}**, file EverNeed.apk (open it on your phone)." >> "$GITHUB_STEP_SUMMARY"
           echo "- Or this run's Artifacts section: **everneed-apk**." >> "$GITHUB_STEP_SUMMARY"
