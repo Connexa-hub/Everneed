@@ -1,0 +1,65 @@
+{
+  "schema": "everneed.b1-b15.manifest.v1",
+  "status": "DRAFT_CANDIDATE_SET_ONLY_NO_GO",
+  "source": {
+    "repository": "Connexa-hub/Everneed",
+    "branch": "web-portal",
+    "commit": "8bd4dfde8e9ac22704b0b730921019b60bb0d857",
+    "tree": "dcd05ab0f51c07fb0ec29c181b689f2189fce63f"
+  },
+  "target": {
+    "project_ref": "vjiadqygpyebpisxslbx",
+    "db_system_identifier": "7706911810389542245",
+    "identity_status": "EXPECTED_VALUES_NOT_YET_SESSION_VERIFIED"
+  },
+  "checksum": {
+    "algorithm": "SHA-256",
+    "encoding": "UTF-8 exact file bytes from pinned Git tree",
+    "git_blob_sha1_is_separate": true,
+    "ledger_checksum_semantics": "UNVERIFIED"
+  },
+  "candidate_set_is_exact_pending_set": false,
+  "execution_authorized": false,
+  "migrations": [
+    {
+      "version": "20261123030000",
+      "name": "official_store_public_visibility",
+      "path": "supabase/migrations/20261123030000_official_store_public_visibility.sql",
+      "git_blob_sha1": "710bc30db6c9638c9591874e1895d359b230535d",
+      "sha256": "bb34fca88e727a005ce0613fea8af3c1074402dc49006d4cf7f81d21d9b3ab8d"
+    },
+    {
+      "version": "20261123040000",
+      "name": "authenticated_rpc_acl_final_hardening",
+      "path": "supabase/migrations/20261123040000_authenticated_rpc_acl_final_hardening.sql",
+      "git_blob_sha1": "5b40f052d3f5b7abdeaef11a26fe072a0a2070d8",
+      "sha256": "c6fa7b237248055b9c1b0af4d49c6783cf48f0e4e06585b2ed619f994357d32d"
+    },
+    {
+      "version": "20261123050000",
+      "name": "restrict_seller_catalog_rpcs",
+      "path": "supabase/migrations/20261123050000_restrict_seller_catalog_rpcs.sql",
+      "git_blob_sha1": "46539910ac6ad5c6a53117619034f9d4d95c3a57",
+      "sha256": "764e0f8989fd9707f5897b9b5ce8b642124c6dedce4e171f7d806ca844ec733f"
+    },
+    {
+      "version": "20261129070000",
+      "name": "universal_access_catalog_and_my_access",
+      "path": "supabase/migrations/20261129070000_universal_access_catalog_and_my_access.sql",
+      "git_blob_sha1": "691f17e09dd41e865b8ea69e1841e696cbd1763e",
+      "sha256": "a7901c4d6ccee2e23b04defc0192c6f017f532b803794bb6d79306ce765f0e48"
+    },
+    {
+      "version": "20261129140000",
+      "name": "universal_access_qa_provisioning_b15",
+      "path": "supabase/migrations/20261129140000_universal_access_qa_provisioning_b15.sql",
+      "git_blob_sha1": "ee1dffc55b08e93613d5938c073e8817ddb6e31c",
+      "sha256": "0ebe635feba7d054c9afa3864e12728e1a47d80230c0118ebf663ad4b908e7c9"
+    }
+  ],
+  "unresolved_disputed_versions": [
+    "20261215063000",
+    "20261215083000",
+    "20261221020000"
+  ]
+}
