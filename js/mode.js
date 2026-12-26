@@ -42,6 +42,6 @@ window.Mode=(function(){
       lookup();
       return'<div class="mode" role="group" aria-label="How do you want to use Everneed?"><button type="button" class="on" aria-pressed="true" data-mode="shop">Shopping</button><button type="button" aria-pressed="false" data-mode="work">'+label()+"</button></div>";
     },
-    get:get,set:set
+    get:get,set:set,enter:enter,nat:nat
   };
 })();

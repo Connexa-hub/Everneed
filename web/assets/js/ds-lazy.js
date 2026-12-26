@@ -45,5 +45,5 @@
     if(got["app-handoff.js"])return shop.apply(this,a);
     return Promise.all([loadCss("app-handoff.css"),load("app-handoff.js")]).then(function(){return C.V.shop.apply(null,a)},function(){return shop.apply(null,a)});
   };
-  window.EVLazy={sellerV9:function(){return Promise.all([loadCss("seller-v9.css"),load("seller-v9.js")])},notifications:function(){return load("ds-notifications.js")},settings:function(){return load("settings.js")},editor:function(){return load("ds-editor.js")},earnings:function(){return load("ds-earnings.js")},team:function(){return load("ds-team.js")},dispatch:function(){return load("ds-dispatch.js")},hub:function(){return load("ds-hub.js")}};
+  window.EVLazy={sellerV9:function(){return Promise.all([loadCss("seller-v9.css"),load("seller-v9.js")])},notifications:function(){return load("ds-notifications.js")},settings:function(){return load("settings.js")},editor:function(){return load("ds-editor.js")},earnings:function(){return load("ds-earnings.js")},team:function(){return load("ds-team.js")},dispatch:function(){return load("ds-dispatch.js")},hub:function(){return load("ds-hub.js")},target:function(){return Promise.all([loadCss("ds-target.css"),load("ds-target.js")])}};
 })();

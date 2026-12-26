@@ -18,4 +18,5 @@ t('icon names used by the menu and switcher resolve (old and new names), unknown
   ['home','orders','receipt','products','box','messages','chat','wallet','bell','store','crown','shield','moon','account','user','gear','bag'].forEach(n=>assert(V.icon(n).includes('sv9-ic'),n));
   assert(V.icon('nope').includes('ic-more'))});
 t('icons are decorative (aria-hidden) and use currentColor',()=>{assert(V.icon('home').includes('aria-hidden="true"')&&V.icon('home').includes('currentColor'))});
+t('thin shopper icons + quick sale fan (2026-12-26 target)',()=>{assert(V.icon('home').includes('stroke-width="1.7"'));assert(V.tabBar('home').includes('data-act="ds-quick"'));assert(V.tabBar('home').includes('Quick sale'))});
 console.log(pass+' passed, '+fail+' failed');
