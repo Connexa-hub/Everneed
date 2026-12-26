@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 
 const manifestPath = "supabase/ops/b1-b15-staging-manifest.json";
-const fail = (message) => { console.error(`BLOCKED: ${message}`); process.exitCode = 1; };
+const fail = (message) => { console.error(`NOT APPROVED: ${message}`); process.exitCode = 1; };
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const expectedBase = manifest.source.commit;
 const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -32,16 +32,16 @@ for (const item of manifest.migrations) {
   if (actualGitBlob !== item.git_blob_sha1) fail(`Git blob SHA mismatch: ${item.path}; expected ${item.git_blob_sha1}, got ${actualGitBlob}`);
 }
 if (manifest.candidate_set_is_exact_pending_set !== true) {
-  console.error("BLOCKED: five-file list is a candidate set, not yet an owner-approved exact pending set.");
+  console.error("NOT APPROVED: five-file list is a candidate set, not yet an owner-approved exact pending set.");
 }
 if (manifest.execution_authorized !== true) {
-  console.error("BLOCKED: manifest carries no execution authorization; this script cannot authorize writes.");
+  console.error("NOT APPROVED: manifest carries no execution authorization; this script cannot authorize writes.");
 }
 if (manifest.checksum.ledger_checksum_semantics !== "VERIFIED") {
-  console.error("BLOCKED: native ledger checksum semantics are not verified; SHA-256 source hashes must not be compared to unknown ledger checksum formats.");
+  console.error("NOT APPROVED: native ledger checksum semantics are not verified; SHA-256 source hashes must not be compared to unknown ledger checksum formats.");
 }
 if (manifest.unresolved_disputed_versions?.length) {
-  console.error(`BLOCKED: unresolved historical versions: ${manifest.unresolved_disputed_versions.join(", ")}`);
+  console.error(`NOT APPROVED: unresolved historical versions: ${manifest.unresolved_disputed_versions.join(", ")}`);
 }
 if (process.exitCode) process.exit(process.exitCode);
 console.log("PASS: pinned five-file source hashes and Git blob IDs match.");
