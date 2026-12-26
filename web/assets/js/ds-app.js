@@ -50,7 +50,7 @@
   AX.shell=function(kind,active,inner,me){
     var isA=kind==="admin"&&me&&me.role==="admin",app=(kind==="portal"||isA)&&on();html.classList.toggle("ds-appsh",app);
     if(!app)return prev.apply(this,arguments);KIND=isA?"admin":"portal";
-    if(!doc.querySelector(".ds-am,.ds-as,.ds-sheet")){html.classList.remove("ds-lock");doc.body.classList.remove("ax-lock")}
+    if(!doc.querySelector(".ds-am,.ds-as,.ds-sheet")){html.classList.remove("ds-lock");doc.body&&doc.body.classList.remove("ax-lock")}
     if(isA&&!window.SellerV9&&hasLazy()&&!V9){V9=1;EVLazy.sellerV9().then(function(){C.go(C.path(),true)},function(){V9=2})}
     if(isA){
       var M=adm(),st=ctx()==="store";setTimeout(function(){},0);
@@ -98,7 +98,7 @@
       return'<button type="button" class="ds-mi sv9-mi" data-act="ds-mg" aria-expanded="false" aria-controls="ds-mg'+n+'">'+ic+"<b>"+i[0]+'</b><span class="ds-chv">'+D.icon("chevd",20)+'</span></button><div class="ds-mk" id="ds-mg'+n+'" hidden>'
         +kids.map(function(k){return'<a href="'+k[1]+'">'+k[0]+"</a>"}).join("")+"</div>";
     }).join("");
-    var o=overlay("ds-am","Menu",'<nav class="ds-ml" aria-label=""+(KIND==="admin"?"Admin menu":"Seller menu")+"">'+rows+'</nav><div class="ds-mf"><a class="ds-mb" href="'+(KIND==="admin"?"/me":"/portal/settings")+'" aria-label="Settings">'+D.icon("gear",22)+'</a>'+(KIND==="admin"?'<button type="button" class="ds-mpill" data-act="ds-ctx" data-x>'+D.icon(ctx()==="store"?"store":"globe",20)+" Switch workspace</button>":'<button type="button" class="ds-mpill ds-mpill-gold" data-act="ds-quick" data-x>'+tic("wallet")+" Quick sale</button>")+(KIND==="admin"?"":'<button type="button" class="ds-mb" data-act="ds-asearch" data-x aria-label="Search products and orders">'+(window.SellerV9?SellerV9.icon("search"):D.icon("search",22))+"</button>")+'<button type="button" class="ds-mb" data-x aria-label="Close menu">'+D.icon("x",22)+"</button></div>");
+    var o=overlay("ds-am","Menu",'<nav class="ds-ml" aria-label=\""+(KIND==="admin"?"Admin menu":"Seller menu")+"\"">'+rows+'</nav><div class="ds-mf"><a class="ds-mb" href="'+(KIND==="admin"?"/me":"/portal/settings")+'" aria-label="Settings">'+D.icon("gear",22)+'</a>'+(KIND==="admin"?'<button type="button" class="ds-mpill" data-act="ds-ctx" data-x>'+D.icon(ctx()==="store"?"store":"globe",20)+" Switch workspace</button>":'<button type="button" class="ds-mpill ds-mpill-gold" data-act="ds-quick" data-x>'+tic("wallet")+" Quick sale</button>")+(KIND==="admin"?"":'<button type="button" class="ds-mb" data-act="ds-asearch" data-x aria-label="Search products and orders">'+(window.SellerV9?SellerV9.icon("search"):D.icon("search",22))+"</button>")+'<button type="button" class="ds-mb" data-x aria-label="Close menu">'+D.icon("x",22)+"</button></div>");
     var f=o.el.querySelector("a,button");if(f)f.focus();
   };
   A["ds-ashop"]=function(){var x=doc.querySelector(".ds-am [data-x]");if(x)x.click();window.EVSeller.exit("")};
@@ -194,7 +194,7 @@
     Array.prototype.forEach.call(doc.querySelectorAll("[data-setrow]"),function(r){r.hidden=q&&r.getAttribute("data-setrow").indexOf(q)<0});
   });
   A["ds-quick"]=function(){
-    var o=sheet("Quick sale",'<p class="ds-tgt-sub">Pick a live product to share its payment link with a customer in front of you.</p><div class="ds-sres" data-quick>'+skel()+"</div>");
+    var o=sheet("Quick sale",'<p class="ds-tgt-sub">Pick a live product to share its product link with a customer in front of you.</p><div class="ds-sres" data-quick>'+skel()+"</div>");
     var done=function(html){var e=o.el.querySelector("[data-quick]");if(e)e.innerHTML=html};
     var loadP=function(id){return Supa.get("products?select=id,name,price,status,img,images&store_id=eq."+enc(id)+"&status=eq.published")};
     (ST?loadP(ST.id):Supa.get("stores?select=id,slug&owner_id=eq."+enc(Supa.uid())).then(function(r){ST=r&&r[0]||ST;return ST?loadP(ST.id):[]}))
@@ -203,15 +203,15 @@
       if(!l.length){done(D.empty({icon:"box",title:"No live products yet",text:"Quick sale needs a published product. Add one and send it for review.",action:{label:"Add product",href:"/portal/product/new"}}));return}
       done(l.map(function(x){
         return'<button type="button" class="ds-sr ds-quick-row" data-act="ds-quick-share" data-id="'+esc(x.id)+'" data-name="'+esc(x.name)+'">'
-          +(D.sellerThumb?D.sellerThumb(x,"s"):"")+'<span><b>'+esc(x.name)+"</b><small>"+C.money(x.price)+" · tap to share payment link</small></span></button>";
+          +(D.sellerThumb?D.sellerThumb(x,"s"):"")+'<span><b>'+esc(x.name)+"</b><small>"+C.money(x.price)+" · tap to share product link</small></span></button>";
       }).join(""));
     }).catch(function(){done(D.empty({icon:"errc",title:"Could not load products",text:"Check your connection and try again."}))});
   };
   A["ds-quick-share"]=function(b){
     var url=location.origin+(window.EV_BASE?"/store/":"/store/")+(ST&&ST.slug?ST.slug:"")+"?product="+enc(b.getAttribute("data-id"));
-    var data={title:b.getAttribute("data-name"),text:"Pay for "+b.getAttribute("data-name")+" on Everneed",url:url};
+    var data={title:b.getAttribute("data-name"),text:b.getAttribute("data-name")+" on Everneed",url:url};
     if(navigator.share)navigator.share(data).catch(function(){});
-    else if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){if(D.toast)D.toast("Payment link copied")});
+    else if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){if(D.toast)D.toast("Product link copied")});
     else if(D.toast)D.toast(url);
   };
 })();
