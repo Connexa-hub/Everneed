@@ -56,7 +56,7 @@ Steps 1 and 2 are for the owner. Everything else is automatic or done by Claude.
 - Free Supabase projects pause after about a week of inactivity. If staging sleeps, resume it in the dashboard.
 - Public keys (the `anon` key) may sit in the repo. Database passwords, connection strings, service-role keys, Paystack keys and signing keys never do.
 
-- Android test APK signing: CI uses the stable repository secret `ANDROID_DEBUG_KEYSTORE_BASE64` when configured. If absent, it creates a temporary debug key for that run; uninstall any older Everneed test APK before installing a build signed with a different key. Never commit a keystore or paste its contents into chat.
+- Android test APK signing: CI requires the stable repository secret `ANDROID_DEBUG_KEYSTORE_BASE64`. If it is absent or unreadable the `apk` job now fails before building (a throw-away key changes the signing SHA-1 on every run, which blocks installs over older builds and breaks Google sign-in). The job summary prints the signing certificate SHA-1 (public) and the post-build check confirms the APK carries it; no secret value is printed.
 
 ## Persistent Android native project
 
