@@ -13,7 +13,7 @@ window.Mode=(function(){
     if(!signed())return Promise.resolve(st);
     st.p=Promise.all([Supa.q("/rest/v1/stores?select=id,activation_status&owner_id=eq."+encodeURIComponent(Supa.uid()),"GET",true).catch(function(){return[]}),Supa.profile().catch(function(){return{}})]).then(function(a){
       st.store=(a[0]||[])[0]||null;st.admin=(a[1]||{}).role==="admin";st.done=true;
-      var b=document.querySelector("[data-mode=work]");if(b)b.textContent=label();return st}).catch(function(){st.p=null;return st});
+      var b=document.querySelector(".mode [data-mode=work]");if(b)b.textContent=label();return st}).catch(function(){st.p=null;return st});
     return st.p;
   }
   function label(){return st.admin?"Admin":st.store?"My store":st.done?"Sell":"My store"}
@@ -42,6 +42,6 @@ window.Mode=(function(){
       lookup();
       return'<div class="mode" role="group" aria-label="How do you want to use Everneed?"><button type="button" class="on" aria-pressed="true" data-mode="shop">Shopping</button><button type="button" aria-pressed="false" data-mode="work">'+label()+"</button></div>";
     },
-    get:get,set:set,enter:enter,nat:nat
+    get:get,set:set,enter:enter,nat:nat,work:work,lookup:lookup
   };
 })();

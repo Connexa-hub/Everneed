@@ -167,8 +167,8 @@ nav{max-width:calc(100vw - 24px)}
 @media(prefers-reduced-motion:reduce){.mix-in,.store-dot,.hot-grid .card,.onb-hero>*,.ob-obj,.ob-chip{animation:none!important}.card,.store-dot,.db-cta{transition:none!important}}
 
 @media(max-width:380px){.db-art{width:102px}.deals-banner{padding:18px 15px}.onb-hero h1{font-size:31px}.greet h1{font-size:25px}}
-#env-ribbon{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
-body.nonav #env-ribbon{bottom:calc(8px + env(safe-area-inset-bottom,0px))!important}
+#env-ribbon{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+body.nonav #env-ribbon{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
 #env-ribbon{white-space:nowrap}
 
 /* ===== Approved preview exact: cream / dark green / gold, Fraunces throughout ===== */
