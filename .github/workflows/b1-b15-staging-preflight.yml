@@ -1,0 +1,75 @@
+name: B1/B1.5 staging preflight (protected, read-only draft)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ledger_export_json:
+        description: "Fresh operator-exported JSON: project_ref, db_system_identifier, captured_at, migrations[{version,name,sha256}], disputed_version_dispositions"
+        required: true
+        type: string
+      reviewed_commit:
+        description: "Exact reviewed web-portal commit SHA"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: b1-b15-staging-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/web-portal'
+    runs-on: ubuntu-latest
+    environment:
+      name: everneed-staging-b1
+    timeout-minutes: 15
+    env:
+      LEDGER_EXPORT_JSON: ${{ inputs.ledger_export_json }}
+      REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
+      EXPECTED_PROJECT_REF: vjiadqygpyebpisxslbx
+      EXPECTED_DB_SYSTEM_IDENTIFIER: "7706911810389542245"
+    steps:
+      - name: Checkout exact dispatched ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Enforce branch, commit and target assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/web-portal"
+          test "$GITHUB_SHA" = "$REVIEWED_COMMIT"
+          test -n "$EXPECTED_PROJECT_REF"
+          test -n "$EXPECTED_DB_SYSTEM_IDENTIFIER"
+          printf '%s\n' "Protected environment approval is enforced by GitHub before this job starts."
+      - name: Verify pinned source files and hashes (read-only)
+        run: node supabase/ops/b1-b15-staging-preflight.mjs
+      - name: Validate and retain supplied ledger version/name export
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=commonjs -e 'const fs=require("node:fs"); const x=JSON.parse(process.env.LEDGER_EXPORT_JSON); if(x.project_ref!==process.env.EXPECTED_PROJECT_REF) throw Error("project_ref mismatch"); if(String(x.db_system_identifier)!==process.env.EXPECTED_DB_SYSTEM_IDENTIFIER) throw Error("db_system_identifier mismatch"); if(!x.captured_at || !Array.isArray(x.migrations) || x.migrations.length===0) throw Error("incomplete ledger export"); const seen=new Set(); for(const m of x.migrations){if(!m.version || !m.name) throw Error("ledger row missing version/name"); if(seen.has(m.version)) throw Error("duplicate ledger version: "+m.version); seen.add(m.version);} fs.writeFileSync("ledger-export.json", JSON.stringify(x,null,2)); const candidates=["20261123030000","20261123040000","20261123050000","20261129070000","20261129140000"]; const disputed=["20261215063000","20261215083000","20261221020000"]; const lines=[]; for(const v of candidates) lines.push(v+" "+(seen.has(v)?"PRESENT_IN_LEDGER":"NOT_RETURNED_BY_EXPORT")); for(const v of disputed) lines.push(v+" "+(seen.has(v)?"PRESENT_BUT_SOURCE_IDENTITY_UNRESOLVED":"NOT_RETURNED; SOURCE_IDENTITY_UNRESOLVED")); lines.push("checksum_fields="+(x.migrations.every(m=>typeof m.sha256==="string")?"provided":"not provided or not complete")); fs.writeFileSync("ledger-candidate-check.txt",lines.join("\\n")+"\\n");'
+      - name: Read-only remote migration inventory and dry-run
+        shell: bash
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_DB_URL"
+          npx --yes supabase@3.1.0 migration list --db-url "$SUPABASE_DB_URL" 2>&1 | tee migration-list.txt
+          npx --yes supabase@3.1.0 db push --dry-run --db-url "$SUPABASE_DB_URL" 2>&1 | tee db-push-dry-run.txt
+      - name: Upload read-only evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: b1-b15-preflight-${{ github.sha }}
+          path: |
+            ledger-export.json
+            ledger-candidate-check.txt
+            migration-list.txt
+            db-push-dry-run.txt
+          if-no-files-found: warn

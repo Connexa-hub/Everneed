@@ -1,0 +1,393 @@
+{
+  "schema": "everneed.b1-b15.ledger-list-observation.v1",
+  "observed_on": "2026-12-26",
+  "target_project_ref": "vjiadqygpyebpisxslbx",
+  "source": "Supabase read-only list_migrations operation",
+  "returned_fields": [
+    "version",
+    "name"
+  ],
+  "returned_row_count": 82,
+  "checksum_fields_returned": false,
+  "target_db_system_identifier": "NOT_RETURNED",
+  "warning": "This is a fresh connector listing, not a complete raw ledger export. It cannot establish canonical checksum semantics or independently verify the database system identifier.",
+  "migrations": [
+    {
+      "version": "000",
+      "name": "baseline"
+    },
+    {
+      "version": "001",
+      "name": "remove_cj"
+    },
+    {
+      "version": "002",
+      "name": "hotfix"
+    },
+    {
+      "version": "0020",
+      "name": "multivendor_foundation"
+    },
+    {
+      "version": "0021",
+      "name": "multivendor_function_grants_hardening"
+    },
+    {
+      "version": "003",
+      "name": "remove_unrecorded_multivendor"
+    },
+    {
+      "version": "0030",
+      "name": "signup_profile_fields"
+    },
+    {
+      "version": "004",
+      "name": "marketplace_core"
+    },
+    {
+      "version": "005",
+      "name": "marketplace_backfill_guards"
+    },
+    {
+      "version": "006",
+      "name": "marketplace_rls"
+    },
+    {
+      "version": "007",
+      "name": "marketplace_functions"
+    },
+    {
+      "version": "008",
+      "name": "hardening"
+    },
+    {
+      "version": "009",
+      "name": "profile_settings"
+    },
+    {
+      "version": "010",
+      "name": "seller_helpers"
+    },
+    {
+      "version": "011",
+      "name": "plans_and_limits"
+    },
+    {
+      "version": "012",
+      "name": "support_chat_and_waitlist"
+    },
+    {
+      "version": "013",
+      "name": "support_chat_hardening"
+    },
+    {
+      "version": "014",
+      "name": "chat_start_official_store"
+    },
+    {
+      "version": "015",
+      "name": "support_sla_public"
+    },
+    {
+      "version": "016",
+      "name": "public_rpc_security_hardening"
+    },
+    {
+      "version": "017",
+      "name": "authenticated_rpc_boundary_hardening"
+    },
+    {
+      "version": "018",
+      "name": "turnstile_public_rpc_boundary"
+    },
+    {
+      "version": "019",
+      "name": "regional_policy_and_store_verification_gate"
+    },
+    {
+      "version": "020",
+      "name": "regional_policy_rls_and_approval_hardening"
+    },
+    {
+      "version": "021",
+      "name": "policy_document_public_read_hardening"
+    },
+    {
+      "version": "022",
+      "name": "require_latest_seller_policy_acceptance"
+    },
+    {
+      "version": "023",
+      "name": "seed_managed_seller_categories"
+    },
+    {
+      "version": "024",
+      "name": "storefront_public_details"
+    },
+    {
+      "version": "025",
+      "name": "storefront_details_seller_grant"
+    },
+    {
+      "version": "026",
+      "name": "payment_lifecycle"
+    },
+    {
+      "version": "027",
+      "name": "payment_checkout_snapshot"
+    },
+    {
+      "version": "028",
+      "name": "payment_attempt_rpc"
+    },
+    {
+      "version": "029",
+      "name": "payment_recovery_worker"
+    },
+    {
+      "version": "030",
+      "name": "payment_recovery_context"
+    },
+    {
+      "version": "031",
+      "name": "stale_payment_attempt_recovery"
+    },
+    {
+      "version": "032",
+      "name": "legacy_payment_rpc_search_path"
+    },
+    {
+      "version": "033",
+      "name": "double_entry_finance_journal"
+    },
+    {
+      "version": "20261116201132",
+      "name": "seller_onboarding_entitlements_and_quotas"
+    },
+    {
+      "version": "20261116201843",
+      "name": "seller_product_quota_trigger_privilege_fix"
+    },
+    {
+      "version": "20261116233544",
+      "name": "free_entry_defaults_and_trial_assignment"
+    },
+    {
+      "version": "20261116233953",
+      "name": "ng_seller_checks_commercial_tier_activation"
+    },
+    {
+      "version": "20261117054738",
+      "name": "plan_selection_approval_and_seller_catalog"
+    },
+    {
+      "version": "20261117074652",
+      "name": "ninja_hosted_verification_foundation"
+    },
+    {
+      "version": "20261117074714",
+      "name": "ninja_provider_verification_composite_dedupe"
+    },
+    {
+      "version": "20261117074747",
+      "name": "ninja_webhook_event_api_storage"
+    },
+    {
+      "version": "20261117074852",
+      "name": "ninja_verification_review_status"
+    },
+    {
+      "version": "20261117074929",
+      "name": "remove_private_ninja_event_duplicate"
+    },
+    {
+      "version": "20261117103428",
+      "name": "remove_legacy_verification_provider_artifacts"
+    },
+    {
+      "version": "20261119024723",
+      "name": "seller_message_notification_contract"
+    },
+    {
+      "version": "20261119024825",
+      "name": "chat_notification_trigger_acl"
+    },
+    {
+      "version": "20261119030341",
+      "name": "product_catalog_foundation"
+    },
+    {
+      "version": "20261119030531",
+      "name": "catalog_taxonomy_and_publish_schedule_hardening"
+    },
+    {
+      "version": "20261119030757",
+      "name": "admin_store_workspace_context"
+    },
+    {
+      "version": "20261119030905",
+      "name": "inventory_movement_reference_and_legacy_stock_audit"
+    },
+    {
+      "version": "20261119031033",
+      "name": "product_editor_mode_entitlement"
+    },
+    {
+      "version": "20261119031258",
+      "name": "product_catalog_trigger_acl_hardening"
+    },
+    {
+      "version": "20261119141116",
+      "name": "20261119042700_variant_checkout_inventory"
+    },
+    {
+      "version": "20261119141117",
+      "name": "20261119042710_official_store_live_entitlement_bypass"
+    },
+    {
+      "version": "20261119141119",
+      "name": "20261119122500_seller_product_quota_guard_security_definer"
+    },
+    {
+      "version": "20261119141121",
+      "name": "20261119124500_products_guard_preserve_caller_role"
+    },
+    {
+      "version": "20261119141123",
+      "name": "20261119125500_restore_seller_plan_catalog_read_grants"
+    },
+    {
+      "version": "20261119141124",
+      "name": "20261119130500_revoke_anonymous_category_schema_rpc"
+    },
+    {
+      "version": "20261119145018",
+      "name": "finance_journal_input_hardening"
+    },
+    {
+      "version": "20261119152038",
+      "name": "fin02a_allocation_math"
+    },
+    {
+      "version": "20261120195940",
+      "name": "fin02a_offer_funding_controls"
+    },
+    {
+      "version": "20261120200044",
+      "name": "fin02a_funding_audit_events"
+    },
+    {
+      "version": "20261120200326",
+      "name": "fin02a_snapshot_v2_storage"
+    },
+    {
+      "version": "20261120200436",
+      "name": "fin02a_store_totals_validation"
+    },
+    {
+      "version": "20261120200530",
+      "name": "fin02a_rpc_acl_tightening"
+    },
+    {
+      "version": "20261120200620",
+      "name": "fin02a_consent_audit_actor"
+    },
+    {
+      "version": "20261120203848",
+      "name": "fin02a_snapshot_builder_checkout_integration"
+    },
+    {
+      "version": "20261120204156",
+      "name": "fin02a_campaign_reservation_lifecycle"
+    },
+    {
+      "version": "20261120204331",
+      "name": "fin02a_snapshot_quote_identity_guard"
+    },
+    {
+      "version": "20261120204701",
+      "name": "fin02a_card_checkout_wrapper_scope"
+    },
+    {
+      "version": "20261122081311",
+      "name": "fin02a_unpaid_checkout_expiry_worker"
+    },
+    {
+      "version": "20261122140408",
+      "name": "fin03_verified_payment_journal_posting"
+    },
+    {
+      "version": "20261127110139",
+      "name": "cx04_public_table_privilege_trim"
+    },
+    {
+      "version": "20261127123323",
+      "name": "cx01_hub_issue_dispatch_guard_fix"
+    },
+    {
+      "version": "20261128053053",
+      "name": "payment_manual_confirm_and_cancel_guards"
+    },
+    {
+      "version": "20261128060205",
+      "name": "admin_order_directory_rpc"
+    },
+    {
+      "version": "20261128060320",
+      "name": "admin_order_directory_total_count_fix"
+    },
+    {
+      "version": "20261128060724",
+      "name": "admin_order_directory_indexes"
+    }
+  ],
+  "b1_candidate_reconciliation": [
+    {
+      "version": "20261123030000",
+      "name": "official_store_public_visibility",
+      "listed": false,
+      "status": "NOT_RETURNED_BY_THIS_LISTING"
+    },
+    {
+      "version": "20261123040000",
+      "name": "authenticated_rpc_acl_final_hardening",
+      "listed": false,
+      "status": "NOT_RETURNED_BY_THIS_LISTING"
+    },
+    {
+      "version": "20261123050000",
+      "name": "restrict_seller_catalog_rpcs",
+      "listed": false,
+      "status": "NOT_RETURNED_BY_THIS_LISTING"
+    },
+    {
+      "version": "20261129070000",
+      "name": "universal_access_catalog_and_my_access",
+      "listed": false,
+      "status": "NOT_RETURNED_BY_THIS_LISTING"
+    },
+    {
+      "version": "20261129140000",
+      "name": "universal_access_qa_provisioning_b15",
+      "listed": false,
+      "status": "NOT_RETURNED_BY_THIS_LISTING"
+    }
+  ],
+  "disputed_versions": [
+    {
+      "version": "20261215063000",
+      "listed": false,
+      "status": "NOT_RETURNED_BY_THIS_LISTING; HISTORICAL_SOURCE_IDENTITY_UNRESOLVED"
+    },
+    {
+      "version": "20261215083000",
+      "listed": false,
+      "status": "NOT_RETURNED_BY_THIS_LISTING; HISTORICAL_SOURCE_IDENTITY_UNRESOLVED"
+    },
+    {
+      "version": "20261221020000",
+      "listed": false,
+      "status": "NOT_RETURNED_BY_THIS_LISTING; HISTORICAL_SOURCE_IDENTITY_UNRESOLVED"
+    }
+  ]
+}
