@@ -82,6 +82,19 @@ html.ds-appsh{--sv9-bar:64px}
 .on .ic-crown .p-crown,.play .ic-crown .p-crown{animation:sv9-pop .6s cubic-bezier(.34,1.8,.64,1) both}
 .on .ic-moon .p-moon,.play .ic-moon .p-moon{animation:sv9-ring .8s ease both}
 
+.on .ic-chart .p-line,.play .ic-chart .p-line{animation:sv9-rise .65s ease both}
+.on .ic-chart .p-dot,.play .ic-chart .p-dot{animation:sv9-pop .55s cubic-bezier(.34,1.8,.64,1) both}
+.on .ic-chart .d2,.play .ic-chart .d2{animation-delay:.1s}
+.on .ic-chart .d3,.play .ic-chart .d3{animation-delay:.2s}
+.on .ic-chart .d4,.play .ic-chart .d4{animation-delay:.3s}
+.on .ic-clip .p-check,.play .ic-clip .p-check{animation:sv9-rise .6s ease .15s both}
+.on .ic-clip .p-clip,.play .ic-clip .p-clip{animation:sv9-pop .55s cubic-bezier(.34,1.8,.64,1) both;transform-origin:top center}
+.on .ic-truck .p-truck,.play .ic-truck .p-truck{animation:sv9-drive .8s ease both}
+.on .ic-truck .p-speed,.play .ic-truck .p-speed{animation:sv9-spark .8s ease both}
+@keyframes sv9-drive{0%{transform:translateX(-1.6px)}55%{transform:translateX(1.2px)}100%{transform:translateX(0)}}
+.on .ic-cart .p-cartbody,.play .ic-cart .p-cartbody{animation:sv9-drive .8s ease both}
+.on .ic-cart .p-item,.play .ic-cart .p-item{animation:sv9-coin .8s cubic-bezier(.34,1.4,.64,1) both}
+
 /* Animated honest empty states: icon performs its meaning, loops gently. */
 .ds-empty .sv9-ic{width:64px;height:64px;color:var(--text-1);position:relative;z-index:1}
 .ds-empty .ic-messages .p-dot{animation:sv9-type 1.2s ease-in-out infinite}

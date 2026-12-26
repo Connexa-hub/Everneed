@@ -27,6 +27,10 @@ window.SellerV9 = (function () {
     shield: function () { return svg('shield', '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path class="p-check" d="M9 12l2.2 2.2L15.5 10"/>'); },
     crown: function () { return svg('crown', '<path class="p-crown" d="M4 18l-1-9 5.5 4L12 5l3.5 8L21 9l-1 9z"/><path d="M5 21h14"/>'); },
     moon: function () { return svg('moon', '<path class="p-moon" d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>'); },
+    chart: function () { return svg('chart', '<path d="M4 4v16h16"/><path class="p-line" d="M7 15l4-5 3.5 3L19 7"/><circle class="p-dot d1" cx="7" cy="15" r="1.4" fill="currentColor" stroke="none"/><circle class="p-dot d2" cx="11" cy="10" r="1.4" fill="currentColor" stroke="none"/><circle class="p-dot d3" cx="14.5" cy="13" r="1.4" fill="currentColor" stroke="none"/><circle class="p-dot d4" cx="19" cy="7" r="1.6" fill="var(--gold,#E3B93E)" stroke="none"/>'); },
+    clip: function () { return svg('clip', '<rect x="6" y="4.5" width="12" height="17" rx="2"/><path class="p-clip" d="M9.5 4.5a2.5 2.5 0 0 1 5 0"/><path d="M9.5 11h5M9.5 14.5h5"/><path class="p-check" d="M9.3 18.2l1.8 1.8 3.4-3.6"/>'); },
+    truck: function () { return svg('truck', '<path class="p-truck" d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><path class="p-speed" d="M1.5 10h2M1.5 13.5h2"/><circle class="p-wheel" cx="7" cy="18" r="1.9"/><circle class="p-wheel" cx="17" cy="18" r="1.9"/><path d="M8.9 18h6.2"/>'); },
+    cart: function () { return svg('cart', '<g class="p-cartbody"><path d="M3 4h2l2.4 12.2a1.8 1.8 0 0 0 1.8 1.4h8.9a1.8 1.8 0 0 0 1.8-1.4L21.5 8H6"/><circle class="p-wheel" cx="9.5" cy="20.6" r="1.4"/><circle class="p-wheel" cx="17.5" cy="20.6" r="1.4"/></g><rect class="p-item" x="11" y="1.5" width="4.4" height="4.4" rx="1"/>'); },
     plus: function () { return svg('plus', '<path class="p-plus" d="M12 5v14M5 12h14"/>'); }
   };
   var ALIAS = { receipt: 'orders', box: 'products', chat: 'messages', user: 'account', bag: 'products', set: 'gear', cash: 'wallet', trend: 'growth', users: 'team', okc: 'shield', alert: 'bell', sparkle: 'hub', clock: 'search' };

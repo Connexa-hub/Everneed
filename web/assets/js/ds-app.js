@@ -105,6 +105,7 @@
   window.EVSeller.back=function(){var e=doc.querySelector(".ds-am,.ds-as"),x=e&&e.querySelector("[data-x]");if(x){x.click();return true}return false};
   A["ds-mg"]=function(b){var k=doc.getElementById(b.getAttribute("aria-controls")),open=b.getAttribute("aria-expanded")!=="true";b.setAttribute("aria-expanded",String(open));if(k)k.hidden=!open};
 
+  function remember(q){try{var l=JSON.parse(localStorage.getItem(RK)||"[]").filter(function(x){return x!==q});l.unshift(q);localStorage.setItem(RK,JSON.stringify(l.slice(0,6)))}catch(x){}}
   doc.addEventListener("click",function(e){var r=e.target.closest&&e.target.closest(".ds-as a.ds-sr[data-q]");if(r){remember(r.getAttribute("data-q"));try{sessionStorage.setItem("ev-oq",r.hasAttribute("data-ord")?r.getAttribute("data-q"):"")}catch(x){}}},true);
   /* Android Back inside the app (X2-04). Order: close an open overlay; at the seller's first screen go back to the shopping side; otherwise one step back.
      The plugin only exists in the native app, so on the website this does nothing. Starting points are the screens the bottom bar opens at the top level. */
@@ -118,7 +119,7 @@
   try{var AP=window.EV_NATIVE_SELLER===true&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(AP&&AP.addListener)AP.addListener("backButton",androidBack)}catch(e){}
 
   /* Approved target sheets load on demand (ds-target.js via ds-lazy.js) to stay in the eager budget. */
-  window.EVTargetCtx={A:A,C:C,D:D,doc:doc,esc:esc,enc:enc,overlay:overlay,skel:function(){return'<div class="ds-sk" aria-hidden="true">'+"<i></i>".repeat(4)+"</div>"},tic:tic,RK:RK,
+  window.EVTargetCtx={A:A,C:C,D:D,doc:doc,esc:esc,enc:enc,overlay:overlay,skel:function(){return'<div class="ds-sk" aria-hidden="true">'+"<i></i>".repeat(4)+"</div>"},tic:tic,RK:RK,remember:remember,
     getST:function(){return ST},setST:function(v){ST=v}};
   ["ds-ops","ds-set","ds-quick","ds-asearch","ds-aset"].forEach(function(n){
     var stub=function(b){var self=this;

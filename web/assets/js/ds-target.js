@@ -6,7 +6,6 @@
   var A=X.A,C=X.C,D=X.D,doc=X.doc,esc=X.esc,enc=X.enc,overlay=X.overlay,skel=X.skel,tic=X.tic,getST=X.getST,setST=X.setST,RK=X.RK;
   /* ---------- search ---------- */
     function recent(){try{return JSON.parse(localStorage.getItem(RK)||"[]").slice(0,6)}catch(e){return[]}}
-    function remember(q){try{var l=recent().filter(function(x){return x!==q});l.unshift(q);localStorage.setItem(RK,JSON.stringify(l.slice(0,6)))}catch(e){}}
     var SD={tab:"all",q:"",prods:null,orders:null,busy:false};
     function paintSearch(el){
       var body=el.querySelector(".ds-sres"),q=SD.q.trim().toLowerCase();
