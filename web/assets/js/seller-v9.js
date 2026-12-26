@@ -1,11 +1,11 @@
 /* Seller app shell v9 — Lenient-approved 2026-12-23.
    v3 layouts/parity + v6 semantic icon actions (wallet opens, coin in; door light;
-   typing dots; bell rings; box opens; awning rolls; bars grow) + v7 bold outlines
-   and thick tab text + v8 compact tab bar (snug pill, icon/text close) + v9 big
+   typing dots; bell rings; box opens; awning rolls; bars grow) + shopper v11 thin outlines (Lenient 2026-12-26, supersedes bold)
+   and semibold tab text + v8 compact tab bar (snug pill, icon/text close) + v9 big
    centre plus floating in its pill, protruding above the tab bar.
    Frame only: screens/data/actions stay in ds-seller.js / workspace.js. No mock data. */
 window.SellerV9 = (function () {
-  var S = 'fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"';
+  var S = 'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
   function svg(name, inner) {
     return '<svg class="sv9-ic ic-' + name + '" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" ' + S + '>' + inner + '</svg>';
   }
@@ -49,6 +49,7 @@ window.SellerV9 = (function () {
       '<span class="sv9-centre"><button type="button" class="sv9-plus" data-act="sv9-fan" aria-label="Quick actions" aria-haspopup="true" aria-expanded="false">' + icon('plus') + '</button>' +
       '<span class="sv9-fan" hidden>' +
       '<a href="/portal/product/new">' + icon('products') + '<span>Add product</span></a>' +
+      '<button type="button" data-act="ds-quick">' + icon('wallet') + '<span>Quick sale</span></button>' +
       '<a href="/portal/earnings">' + icon('wallet') + '<span>Earnings</span></a>' +
       '<a href="/portal/settings">' + icon('store') + '<span>My store</span></a>' +
       '</span></span>' +
@@ -66,7 +67,8 @@ window.SellerV9 = (function () {
     ['Messages', '/inbox', 'messages'], ['Earnings', '/portal/earnings', 'wallet'],
     ['Notifications', '/portal/notifications', 'bell'], ['Store settings', '/portal/settings', 'store'],
     ['Plan', '/portal/plan', 'crown'], ['Verification', '/portal/verification', 'shield'],
-    ['Appearance', '/portal/appearance', 'moon'], ['Account', '/me', 'account']
+    ['Appearance', '/portal/appearance', 'moon'], ['Account', '/me', 'account'],
+    ['Operations', '/portal/products', 'hub'], ['Quick sale', '/portal/orders', 'wallet']
   ];
 
   /* Animated empties: swap the static duo tile for the semantic v9 icon

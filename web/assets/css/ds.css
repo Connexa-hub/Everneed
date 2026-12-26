@@ -472,3 +472,21 @@ html.ds-navbusy .ax #main::after{content:"";position:absolute;left:var(--ds-s4);
 @keyframes ds-stale{to{opacity:0}}
 @keyframes ds-skin{from{opacity:.35}to{opacity:.9}}
 @media(prefers-reduced-motion:reduce){html.ds-navbusy .ax #main>*{animation:none}html.ds-navbusy .ax #main::after{display:none}html.ds-navbusy .ax #main{opacity:.72}}
+
+/* ===== Approved seller/admin target 2026-12-26 ===== */
+html.ds-appsh,html.ds-appsh body{overflow-y:auto;overscroll-behavior-y:auto}
+html.ds-appsh .ds-appsh-w{display:block;min-height:100dvh;touch-action:pan-y}
+html.ds-appsh .main{min-height:calc(100dvh - 64px);-webkit-overflow-scrolling:touch}
+.ds-abp-lab a,.ds-abp-lab button{flex-direction:column;gap:1px;width:auto;flex:1;font-size:.68rem;font-weight:600}
+.ds-abp-lab .sv9-ic{width:22px;height:22px}
+.ds-mpill-gold{background:var(--gold,#E3B93E);color:#3A2E05;border:0;cursor:pointer;font:inherit}
+.ds-tgt-h{flex:1;margin:0;font-family:var(--font-display);font-size:1.6rem}
+.ds-tgt-sub{color:var(--text-2);margin:8px 0}
+.ds-tgt-q{margin:10px 0}
+.ds-quick-row{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);cursor:pointer;font:inherit;color:inherit}
+/* admin store cards: beautiful cover cards, same on web and app */
+#ds-stores .ds-card{border-radius:22px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.10)}
+#ds-stores .ds-body{padding:16px}
+html.ds-appsh #ds-stores{grid-template-columns:1fr}
+.ds-storehead{border-radius:22px;overflow:hidden}
+@media(prefers-reduced-motion:reduce){.ds-tgt *{animation:none!important;transition:none!important}}

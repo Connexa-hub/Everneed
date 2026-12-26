@@ -8,7 +8,7 @@ html.ds-appsh{--sv9-bar:64px}
 .sv9-pull i{display:block;width:44px;height:5px;border-radius:3px;background:var(--text-2);opacity:.55}
 .sv9-bar{position:relative;display:flex;align-items:stretch;justify-content:space-between;gap:2px;height:var(--sv9-bar);padding:5px 6px;border-radius:24px;background:var(--surface-1);border:1px solid var(--border);box-shadow:0 10px 30px rgba(0,0,0,.16)}
 .sv9-tab{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:18px;color:var(--text-2);text-decoration:none;font-family:var(--font-body);-webkit-tap-highlight-color:transparent}
-.sv9-tab span{font-size:.72rem;font-weight:800;letter-spacing:.01em;line-height:1.05;white-space:nowrap}
+.sv9-tab span{font-size:.72rem;font-weight:600;letter-spacing:.01em;line-height:1.05;white-space:nowrap}
 .sv9-tab.on{background:var(--deep,#0B3D2E);color:#fff}
 .sv9-tab .nbd{position:absolute;top:2px;right:calc(50% - 22px);min-width:20px;height:20px;border-radius:10px;padding:0 5px;background:var(--danger);color:#fff;font-size:.72rem;font-weight:800;display:grid;place-items:center}
 .sv9-tab .nbd[hidden]{display:none}
@@ -19,18 +19,19 @@ html.ds-appsh{--sv9-bar:64px}
 /* Centre plus: big, floating pill protruding above the bar. */
 .sv9-centre{position:relative;flex:1;display:grid;place-items:center}
 .sv9-plus{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:62px;height:62px;border-radius:50%;border:4px solid var(--surface-1);background:var(--gold,#E3B93E);color:var(--gold-ink,#3A2E05);display:grid;place-items:center;cursor:pointer;box-shadow:0 12px 26px rgba(0,0,0,.28);padding:0;transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
-.sv9-plus .sv9-ic{width:34px;height:34px;stroke-width:3.4}
+.sv9-plus .sv9-ic{width:34px;height:34px;stroke-width:1.7}
 .sv9-plus:active{transform:translateX(-50%) scale(.9)}
 .sv9-plus.open{transform:translateX(-50%) rotate(45deg)}
 .sv9-fan{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
 .sv9-fan[hidden]{display:none}
-.sv9-fan a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:74px;padding:10px 8px;border-radius:18px;background:var(--surface-1);border:1px solid var(--border);box-shadow:0 12px 28px rgba(0,0,0,.2);color:var(--text-1);text-decoration:none;font-family:var(--font-body);font-size:.72rem;font-weight:800;animation:sv9-fan-in .34s cubic-bezier(.34,1.56,.64,1) both}
+.sv9-fan a,.sv9-fan button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:74px;padding:10px 8px;border-radius:18px;background:var(--surface-1);border:1px solid var(--border);box-shadow:0 12px 28px rgba(0,0,0,.2);color:var(--text-1);text-decoration:none;font-family:var(--font-body);font-size:.72rem;font-weight:600;animation:sv9-fan-in .34s cubic-bezier(.34,1.56,.64,1) both}
+.sv9-fan button{border:1px solid var(--border);cursor:pointer;font-family:var(--font-body)}
 .sv9-fan a:nth-child(2){animation-delay:.05s}
 .sv9-fan a:nth-child(3){animation-delay:.1s}
 @keyframes sv9-fan-in{from{opacity:0;transform:translateY(16px) scale(.8)}to{opacity:1;transform:none}}
 
 /* More sheet rows (pull tab) reuse .ds-am overlay; bold semantic icons. */
-.sv9-mi{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:18px;color:var(--text-1);text-decoration:none;font-family:var(--font-body);font-weight:800}
+.sv9-mi{display:flex;align-items:center;gap:14px;padding:13px 16px;border-radius:18px;color:var(--text-1);text-decoration:none;font-family:var(--font-body);font-weight:600}
 .sv9-mi:active{background:var(--surface-2)}
 
 /* ---- Semantic actions: each icon performs its meaning ---- */
