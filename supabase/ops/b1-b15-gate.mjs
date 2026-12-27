@@ -54,6 +54,7 @@ export function validateLedger(capture, manifest, sourceInventory) {
       capture.complete !== true || !Array.isArray(capture.migrations) ||
       capture.migrations.length !== capture.row_count) fail("complete raw ledger capture required");
   if (!Array.isArray(sourceInventory) || sourceInventory.length === 0) fail("complete pinned source migration inventory required");
+  if (manifest.candidate_set_is_exact_pending_set !== true) fail("candidate_set_is_exact_pending_set is false or unreviewed");
   const sourceByVersion = new Map();
   for (const source of sourceInventory) {
     if (!/^\d{14}$/.test(String(source.version)) || !source.name || !source.path || !/^[a-f0-9]{64}$/.test(source.sha256)) {
@@ -86,7 +87,7 @@ export function validateLedger(capture, manifest, sourceInventory) {
   if (!checksumColumns.length) fail("native ledger checksum is missing; capture digest is not a substitute");
   const checksum = manifest.checksum?.native_ledger_checksum_semantics;
   if (!checksum?.approval_ref || !checksum.column || !checksum.algorithm || checksum.scope !== "EXACT_SOURCE_FILE_BYTES" || checksum.normalization !== "EXACT_BYTES_NO_NORMALIZATION") {
-    fail("native checksum algorithm/scope/column lacks owner-approved semantics");
+    fail("native checksum algorithm/scope/normalization/column lacks owner-approved semantics");
   }
   const statementSemantics = manifest.checksum?.statement_payload_semantics;
   if (!statementSemantics?.approval_ref || statementSemantics.canonicalization !== "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES") {
