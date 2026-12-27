@@ -94,6 +94,7 @@ const inventoryEnvelope = (migrations = inventory) => ({
   count: migrations.length,
   migrations: migrations.map(row => ({ ...row }))
 });
+const listInventory = [{ ...inventory[0], version: "20261116000000", name: "historical_migration", path: "supabase/migrations/20261116000000_historical_migration.sql" }];
 
 test("accepts identity captured from the actual PostgreSQL session", () =>
   assert.equal(validateIdentity(capture(), manifest, env).status, "IDENTITY_CAPTURED_FROM_LIVE_SESSION"));
@@ -370,7 +371,7 @@ test("rejects native checksum mismatch against exact source bytes", () => {
 });
 
 test("migration list reconciles local source and remote ledger columns", () => {
-  const source = inventoryEnvelope(inventory);
+  const source = inventoryEnvelope(listInventory);
   const ledger = rawLedgerEnvelope([{ version: "20261116000000", name: "historical_migration" }]);
   const result = validateMigrationList(
     "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
@@ -380,7 +381,7 @@ test("migration list reconciles local source and remote ledger columns", () => {
 });
 
 test("migration list rejects remote ledger drift", () => {
-  const source = inventoryEnvelope(inventory);
+  const source = inventoryEnvelope(listInventory);
   const ledger = rawLedgerEnvelope([{ version: "20261116000000", name: "historical_migration" }]);
   assert.throws(() => validateMigrationList(
     "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000001 | 2026-12-01",
