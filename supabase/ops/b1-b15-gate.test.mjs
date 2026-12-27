@@ -25,6 +25,8 @@ const manifest = {
 const env = {
   EXPECTED_PROJECT_REF: "vjiadqygpyebpisxslbx",
   EXPECTED_DB_HOST: "db.vjiadqygpyebpisxslbx.supabase.co",
+  EXPECTED_DB_NAME: "postgres",
+  EXPECTED_DB_PORT: "5432",
   EXPECTED_DB_SYSTEM_IDENTIFIER: "7706911810389542245",
   SUPABASE_DB_URL: "postgresql://readonly:secret@db.vjiadqygpyebpisxslbx.supabase.co:5432/postgres"
 };
@@ -84,6 +86,14 @@ test("rejects absent expected system identifier", () =>
   assert.throws(() => validateIdentity(capture(), manifest, { ...env, EXPECTED_DB_SYSTEM_IDENTIFIER: "" }), /independently approved expected value/));
 test("rejects incorrect database host", () =>
   assert.throws(() => validateIdentity(capture(), manifest, { ...env, SUPABASE_DB_URL: "postgres://x@wrong.invalid/db" }), /connection URL host/));
+test("rejects a different database reached on the expected cluster", () => {
+  const x = capture(); x.database_identity.database = "template1";
+  assert.throws(() => validateIdentity(x, manifest, env), /actual PostgreSQL database differs/);
+});
+test("rejects a different server port", () => {
+  const x = capture(); x.database_identity.server_port = 6543;
+  assert.throws(() => validateIdentity(x, manifest, env), /actual PostgreSQL port differs/);
+});
 test("rejects incomplete provenance", () => {
   const x = capture(); x.capture_provenance.snapshot_consistent = false;
   assert.throws(() => validateIdentity(x, manifest, env), /provenance/);
