@@ -13,6 +13,15 @@ import {
 const manifest = {
   status: "DRAFT_FAIL_CLOSED_NO_GO",
   candidate_set_is_exact_pending_set: true,
+  exact_pending_set_evidence: {
+    schema: "everneed.b1-b15.exact-pending-set-evidence.v1",
+    status: "OWNER_APPROVED_EXACT_PENDING_SET",
+    derivation: "PINNED_SOURCE_MINUS_COMPLETE_RAW_LEDGER",
+    source_inventory_ref: "fixture-source-inventory",
+    complete_raw_ledger_ref: "fixture-complete-ledger",
+    owner_approval_ref: "fixture-owner-approval",
+    candidate_versions: ["20261123030000"]
+  },
   execution_authorized: false,
   unresolved_disputed_versions: [],
   // Synthetic fixture evidence only; never copy these values into the real manifest.
@@ -132,6 +141,18 @@ test("rejects row count mismatch", () => {
 test("rejects absent exact pending-set attestation", () => {
   const x = capture();
   assert.throws(() => validateLedger(x, { ...manifest, candidate_set_is_exact_pending_set: false }, inventoryEnvelope()), /candidate_set_is_exact_pending_set/);
+});
+test("rejects missing exact pending-set evidence despite boolean attestation", () => {
+  const x = capture();
+  const unproven = { ...manifest, exact_pending_set_evidence: null };
+  assert.throws(() => validateLedger(x, unproven, inventoryEnvelope()), /exact pending-set evidence envelope/);
+});
+test("rejects exact pending-set evidence candidate drift", () => {
+  const x = capture();
+  const drift = { ...manifest, exact_pending_set_evidence: {
+    ...manifest.exact_pending_set_evidence, candidate_versions: ["20261123040000"]
+  }};
+  assert.throws(() => validateLedger(x, drift, inventoryEnvelope()), /exact pending-set evidence envelope/);
 });
 test("rejects missing statements payload", () => {
   const x = capture(); delete x.migrations[0].statements;
@@ -270,6 +291,7 @@ test("accepts only owner-approved exact checksum and statement equivalence", () 
     const approved = {
       ...manifest,
       migrations: [],
+      exact_pending_set_evidence: { ...manifest.exact_pending_set_evidence, candidate_versions: [] },
       checksum: {
         native_ledger_checksum_semantics: {
           approval_ref: "owner-approved-test-fixture",
@@ -303,6 +325,7 @@ test("rejects source statement bytes that differ from pinned file", () => {
     const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
     const approved = {
       ...manifest, migrations: [],
+      exact_pending_set_evidence: { ...manifest.exact_pending_set_evidence, candidate_versions: [] },
       checksum: {
         native_ledger_checksum_semantics: { approval_ref: "owner-approved-test-fixture", column: "checksum", algorithm: "sha256", scope: "EXACT_SOURCE_FILE_BYTES", normalization: "EXACT_BYTES_NO_NORMALIZATION" },
         statement_payload_semantics: { approval_ref: "owner-approved-test-fixture", canonicalization: "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES" }
