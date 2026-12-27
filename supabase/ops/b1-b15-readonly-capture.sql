@@ -6,7 +6,7 @@ WITH ledger AS MATERIALIZED (
          count(*)::bigint AS row_count
   FROM supabase_migrations.schema_migrations AS m
 ),
-identity AS MATERIALIZED (
+db_session AS MATERIALIZED (
   SELECT current_database() AS database_name,
          inet_server_addr()::text AS server_address,
          inet_server_port() AS server_port,
@@ -32,18 +32,18 @@ SELECT jsonb_build_object(
     'expected_database_host', 'db.vjiadqygpyebpisxslbx.supabase.co'
   ),
   'database_identity', jsonb_build_object(
-    'database', identity.database_name,
-    'server_address', identity.server_address,
-    'server_port', identity.server_port,
-    'server_version', identity.server_version,
-    'postmaster_started_at', identity.postmaster_started_at,
-    'session_user', identity.session_user_name,
-    'current_user', identity.current_user_name,
-    'application_name', identity.application_name,
-    'system_identifier', identity.system_identifier
+    'database', db_session.database_name,
+    'server_address', db_session.server_address,
+    'server_port', db_session.server_port,
+    'server_version', db_session.server_version,
+    'postmaster_started_at', db_session.postmaster_started_at,
+    'session_user', db_session.session_user_name,
+    'current_user', db_session.current_user_name,
+    'application_name', db_session.application_name,
+    'system_identifier', db_session.system_identifier
   ),
   'complete', true,
   'row_count', ledger.row_count,
   'migrations', ledger.rows
 )::text
-FROM ledger CROSS JOIN identity;
+FROM ledger CROSS JOIN db_session;
