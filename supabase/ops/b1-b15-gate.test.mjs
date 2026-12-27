@@ -22,6 +22,7 @@ const manifest = {
     ledger_evidence: { complete_export_ref: "fixture-export", raw_row_ref: "fixture-row" },
     owner_disposition: { decision_ref: "fixture-owner-decision", decision: "TEST_FIXTURE_ONLY" }
   })) },
+  source: { commit: "a".repeat(40), tree: "c".repeat(40) },
   target: {
     project_ref: "vjiadqygpyebpisxslbx",
     database_host: "db.vjiadqygpyebpisxslbx.supabase.co",
@@ -72,6 +73,15 @@ const inventory = [{
   sha256: "a".repeat(64),
   git_blob_sha1: "b".repeat(40)
 }];
+const inventoryEnvelope = (migrations = inventory) => ({
+  schema: "everneed.b1-b15.source-inventory.v1",
+  source_commit: manifest.source.commit,
+  source_tree: manifest.source.tree,
+  checked_out_head: "d".repeat(40),
+  complete: true,
+  count: migrations.length,
+  migrations
+});
 
 test("accepts identity captured from the actual PostgreSQL session", () =>
   assert.equal(validateIdentity(capture(), manifest, env).status, "IDENTITY_CAPTURED_FROM_LIVE_SESSION"));
@@ -113,46 +123,82 @@ test("rejects missing capture timestamp", () => {
 });
 test("rejects incomplete raw ledger", () => {
   const x = capture(); x.complete = false;
-  assert.throws(() => validateLedger(x, manifest, inventory), /complete raw ledger/);
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /complete raw ledger/);
 });
 test("rejects row count mismatch", () => {
   const x = capture(); x.row_count = 2;
-  assert.throws(() => validateLedger(x, manifest, inventory), /complete raw ledger/);
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /complete raw ledger/);
 });
 test("rejects absent exact pending-set attestation", () => {
   const x = capture();
-  assert.throws(() => validateLedger(x, { ...manifest, candidate_set_is_exact_pending_set: false }, inventory), /candidate_set_is_exact_pending_set/);
+  assert.throws(() => validateLedger(x, { ...manifest, candidate_set_is_exact_pending_set: false }, inventoryEnvelope()), /candidate_set_is_exact_pending_set/);
 });
 test("rejects missing statements payload", () => {
   const x = capture(); delete x.migrations[0].statements;
-  assert.throws(() => validateLedger(x, manifest, inventory), /statement payload/);
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /statement payload/);
 });
 test("rejects empty statements payload", () => {
   const x = capture(); x.migrations[0].statements = [];
-  assert.throws(() => validateLedger(x, manifest, inventory), /statement payload/);
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /statement payload/);
 });
 test("rejects malformed statement payload", () => {
   const x = capture(); x.migrations[0].statements = [null];
-  assert.throws(() => validateLedger(x, manifest, inventory), /statement payload/);
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /statement payload/);
 });
 test("rejects duplicate ledger versions", () => {
   const x = capture(); x.migrations.push({ ...x.migrations[0] }); x.row_count = 2;
-  assert.throws(() => validateLedger(x, manifest, inventory), /duplicate raw ledger version/);
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /duplicate raw ledger version/);
 });
 test("rejects ledger version absent from pinned source", () => {
   const x = capture(); x.migrations[0].version = "20261116000001";
-  assert.throws(() => validateLedger(x, manifest, inventory), /no pinned source/);
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /no pinned source/);
 });
 test("rejects ledger/source name mismatch", () => {
   const x = capture(); x.migrations[0].name = "wrong_name";
-  assert.throws(() => validateLedger(x, manifest, inventory), /name mismatch/);
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /name mismatch/);
+});
+test("rejects missing ledger migration name", () => {
+  const x = capture(); delete x.migrations[0].name;
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
+});
+test("rejects null ledger migration name", () => {
+  const x = capture(); x.migrations[0].name = null;
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
+});
+test("rejects empty or whitespace ledger migration name", () => {
+  for (const name of ["", "   "]) {
+    const x = capture(); x.migrations[0].name = name;
+    assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
+  }
+});
+test("rejects a bare migration array instead of a complete inventory envelope", () =>
+  assert.throws(() => validateLedger(capture(), manifest, inventory), /inventory envelope/));
+test("rejects wrong inventory schema", () => {
+  const source = inventoryEnvelope(); source.schema = "wrong";
+  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+});
+test("rejects incomplete inventory envelope", () => {
+  const source = inventoryEnvelope(); source.complete = false;
+  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+});
+test("rejects inventory count mismatch", () => {
+  const source = inventoryEnvelope(); source.count += 1;
+  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+});
+test("rejects inventory pinned commit mismatch", () => {
+  const source = inventoryEnvelope(); source.source_commit = "e".repeat(40);
+  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+});
+test("rejects inventory pinned tree mismatch", () => {
+  const source = inventoryEnvelope(); source.source_tree = "f".repeat(40);
+  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
 });
 test("rejects missing native checksum instead of substituting capture digest", () => {
   const x = capture(); delete x.migrations[0].checksum;
-  assert.throws(() => validateLedger(x, manifest, inventory), /native ledger checksum is missing/);
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /native ledger checksum is missing/);
 });
 test("rejects unknown native checksum semantics", () =>
-  assert.throws(() => validateLedger(capture(), manifest, inventory), /checksum algorithm\/scope\/normalization/));
+  assert.throws(() => validateLedger(capture(), manifest, inventoryEnvelope()), /checksum algorithm\/scope\/normalization/));
 test("rejects unresolved disputed versions", () =>
   assert.throws(() => validateLedger(capture(), { ...manifest, unresolved_disputed_versions: ["20261215063000"] }, inventory), /unresolved disputed/));
 test("migration list compares exact names, versions and order", () => {
@@ -204,7 +250,7 @@ test("accepts only owner-approved exact checksum and statement equivalence", () 
     };
     const x = capture();
     x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;"], checksum: sourceHash }];
-    const result = validateLedger(x, approved, source);
+    const result = validateLedger(x, approved, inventoryEnvelope(source));
     assert.equal(result.source_to_ledger_content_equivalence, "PROVEN_OWNER_APPROVED_CANONICALIZATION");
     assert.equal(result.pending_count, 0);
   } finally {
@@ -228,7 +274,7 @@ test("rejects source statement bytes that differ from pinned file", () => {
     };
     const x = capture();
     x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 2;"], checksum: sourceHash }];
-    assert.throws(() => validateLedger(x, approved, source), /statement payload\/source bytes mismatch/);
+    assert.throws(() => validateLedger(x, approved, inventoryEnvelope(source)), /statement payload\/source bytes mismatch/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -250,7 +296,7 @@ test("rejects native checksum mismatch against exact source bytes", () => {
     };
     const x = capture();
     x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;"], checksum: "0".repeat(64) }];
-    assert.throws(() => validateLedger(x, approved, source), /native checksum\/source bytes mismatch/);
+    assert.throws(() => validateLedger(x, approved, inventoryEnvelope(source)), /native checksum\/source bytes mismatch/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -280,7 +326,7 @@ test("CLI exits non-zero and blocks migration-list/dry-run after a failed ledger
   const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-cli-"));
   try {
     writeFileSync(join(directory, "capture.json"), JSON.stringify(capture()));
-    writeFileSync(join(directory, "inventory.json"), JSON.stringify({ migrations: inventory }));
+    writeFileSync(join(directory, "inventory.json"), JSON.stringify(inventoryEnvelope()));
     writeFileSync(join(directory, "manifest.json"), JSON.stringify({
       ...manifest, candidate_set_is_exact_pending_set: false
     }));
@@ -329,10 +375,10 @@ test("rejects additional unclassified checksum-like raw columns", () => {
       }
     }
   };
-  assert.throws(() => validateLedger(x, approved, inventory), /unexpected or multiple checksum-like/);
+  assert.throws(() => validateLedger(x, approved, inventoryEnvelope()), /unexpected or multiple checksum-like/);
 });
 
 test("rejects cleared unresolved list when authoritative disputed evidence is absent", () => {
   const incomplete = { ...manifest, unresolved_disputed_versions: [], disputed_version_evidence: { versions: [] } };
-  assert.throws(() => validateLedger(capture(), incomplete, inventory), /unresolved disputed versions/);
+  assert.throws(() => validateLedger(capture(), incomplete, inventoryEnvelope()), /unresolved disputed versions/);
 });
