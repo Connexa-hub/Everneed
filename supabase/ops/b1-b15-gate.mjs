@@ -42,6 +42,16 @@ export function validateIdentity(capture, manifest, env = process.env) {
   let url;
   try { url = new URL(env.SUPABASE_DB_URL); } catch { fail("SUPABASE_DB_URL missing or invalid"); }
   if (url.hostname !== expectedHost) fail("connection URL host differs from expected project host");
+  const expectedDatabase = env.EXPECTED_DB_NAME;
+  const expectedPort = Number(env.EXPECTED_DB_PORT);
+  if (!expectedDatabase || identity.database !== expectedDatabase || url.pathname.replace(/^\\//, "") !== expectedDatabase) {
+    fail("actual PostgreSQL database differs from the approved database target");
+  }
+  if (!Number.isInteger(expectedPort) || Number(identity.server_port) !== expectedPort ||
+      Number(url.port || "5432") !== expectedPort) fail("actual PostgreSQL port differs from the approved target");
+  const actualMajor = String(identity.server_version).split(".")[0];
+  const expectedMajor = String(manifest.target.postgres_version).split(".")[0];
+  if (actualMajor !== expectedMajor) fail("actual PostgreSQL server major version differs from project metadata");
   if (capture.complete !== true || !Array.isArray(capture.migrations) ||
       !Number.isInteger(capture.row_count) || capture.migrations.length !== capture.row_count) {
     fail("raw ledger capture incomplete or row count mismatch");
