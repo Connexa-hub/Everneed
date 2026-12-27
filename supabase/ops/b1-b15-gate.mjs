@@ -54,6 +54,7 @@ export function validateLedger(capture, manifest, sourceInventory) {
       capture.complete !== true || !Array.isArray(capture.migrations) ||
       capture.migrations.length !== capture.row_count) fail("complete raw ledger capture required");
   if (!Array.isArray(sourceInventory) || sourceInventory.length === 0) fail("complete pinned source migration inventory required");
+  if (manifest.candidate_set_is_exact_pending_set !== true) fail("candidate_set_is_exact_pending_set is false or unreviewed");
   const sourceByVersion = new Map();
   for (const source of sourceInventory) {
     if (!/^\d{14}$/.test(String(source.version)) || !source.name || !source.path || !/^[a-f0-9]{64}$/.test(source.sha256)) {
