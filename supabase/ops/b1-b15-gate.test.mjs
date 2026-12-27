@@ -255,19 +255,19 @@ test("migration list rejects missing two-column table and partial output", () =>
   assert.throws(() => validateMigrationList("20261116000000_historical_migration.sql", inventoryEnvelope(inventory), rawLedgerEnvelope([])), /lacks explicit LOCAL and REMOTE/));
 test("migration list rejects an incomplete raw ledger envelope", () =>
   assert.throws(() => validateMigrationList(
-    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
+    "LOCAL | REMOTE | TIME (UTC)\n20261116000000 | 20261116000000 | 2026-12-01",
     inventoryEnvelope(inventory), { schema: "everneed.b1-b15.raw-ledger-capture.v2", complete: false, row_count: 1, migrations: [{ version: "20261116000000", name: "historical_migration" }] }
   ), /complete raw ledger capture/));
 test("migration list rejects missing ledger names instead of silently omitting them", () => {
   const row = { version: "20261116000000" };
   assert.throws(() => validateMigrationList(
-    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
+    "LOCAL | REMOTE | TIME (UTC)\n20261116000000 | 20261116000000 | 2026-12-01",
     inventoryEnvelope(inventory), rawLedgerEnvelope([row])
   ), /migration name reconciliation failed/);
 });
 test("migration list rejects a blank row after the header", () =>
   assert.throws(() => validateMigrationList(
-    "LOCAL | REMOTE | TIME (UTC)\\n |  | ",
+    "LOCAL | REMOTE | TIME (UTC)\n |  | ",
     inventoryEnvelope([]), rawLedgerEnvelope([])
   ), /blank\/unparsed row/));
 
@@ -375,7 +375,7 @@ test("migration list reconciles local source and remote ledger columns", () => {
   const source = inventoryEnvelope(listInventory);
   const ledger = rawLedgerEnvelope([{ version: "20261116000000", name: "historical_migration" }]);
   const result = validateMigrationList(
-    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
+    "LOCAL | REMOTE | TIME (UTC)\n20261116000000 | 20261116000000 | 2026-12-01",
     source, ledger
   );
   assert.equal(result.status, "PASS_EXACT_LOCAL_REMOTE_VERSION_NAME_RECONCILIATION");
@@ -385,7 +385,7 @@ test("migration list rejects remote ledger drift", () => {
   const source = inventoryEnvelope(listInventory);
   const ledger = rawLedgerEnvelope([{ version: "20261116000000", name: "historical_migration" }]);
   assert.throws(() => validateMigrationList(
-    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000001 | 2026-12-01",
+    "LOCAL | REMOTE | TIME (UTC)\n20261116000000 | 20261116000001 | 2026-12-01",
     source, ledger
   ), /REMOTE versions/);
 });
