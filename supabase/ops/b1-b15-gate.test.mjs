@@ -268,8 +268,9 @@ test("migration list rejects missing ledger names instead of silently omitting t
 test("migration list rejects a blank row after the header", () =>
   assert.throws(() => validateMigrationList(
     "LOCAL | REMOTE | TIME (UTC)\\n |  | ",
-    inventoryEnvelope(inventory), rawLedgerEnvelope([])
-  ), /blank\/unparsed row/));
+    inventoryEnvelope([]), rawLedgerEnvelope([])
+  ), /blank\\/unparsed row/));
+
 test("migration list rejects malformed migration-looking rows", () =>
   assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\n20261116000000 | unknown | now", inventoryEnvelope(inventory), rawLedgerEnvelope([])), /REMOTE cell is partially parsed/));
 
