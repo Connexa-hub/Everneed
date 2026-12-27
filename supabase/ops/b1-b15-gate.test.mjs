@@ -291,3 +291,22 @@ test("CLI exits non-zero and blocks migration-list/dry-run after a failed ledger
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("rejects additional unclassified checksum-like raw columns", () => {
+  const x = capture();
+  x.migrations[0].sha256 = "abc";
+  const approved = {
+    ...manifest,
+    checksum: {
+      native_ledger_checksum_semantics: {
+        approval_ref: "owner-approved-test-fixture", column: "checksum", algorithm: "sha256",
+        scope: "EXACT_SOURCE_FILE_BYTES", normalization: "EXACT_BYTES_NO_NORMALIZATION"
+      },
+      statement_payload_semantics: {
+        approval_ref: "owner-approved-test-fixture",
+        canonicalization: "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES"
+      }
+    }
+  };
+  assert.throws(() => validateLedger(x, approved, inventory), /unexpected or multiple checksum-like/);
+});
