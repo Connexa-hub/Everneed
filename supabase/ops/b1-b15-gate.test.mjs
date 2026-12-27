@@ -312,6 +312,7 @@ test("rejects native checksum mismatch against exact source bytes", () => {
     const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
     const approved = {
       ...manifest, migrations: [],
+      exact_pending_set_evidence: { ...manifest.exact_pending_set_evidence, candidate_versions: [] },
       checksum: {
         native_ledger_checksum_semantics: { approval_ref: "owner-approved-test-fixture", column: "checksum", algorithm: "sha256", scope: "EXACT_SOURCE_FILE_BYTES", normalization: "EXACT_BYTES_NO_NORMALIZATION" },
         statement_payload_semantics: { approval_ref: "owner-approved-test-fixture", canonicalization: "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES" }
