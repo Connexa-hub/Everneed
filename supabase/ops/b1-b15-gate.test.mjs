@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -286,7 +286,7 @@ test("CLI exits non-zero and blocks migration-list/dry-run after a failed ledger
     });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /NO-GO: candidate_set_is_exact_pending_set/);
-    assert.equal(require("node:fs").existsSync(join(directory, "migration-list-reconciliation.json")), false);
+    assert.equal(existsSync(join(directory, "migration-list-reconciliation.json")), false);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
