@@ -59,7 +59,9 @@ jobs:
       - name: Verify pinned source-file hashes
         run: node supabase/ops/b1-b15-staging-preflight.mjs
       - name: Capture read-only CLI migration inventory
-        run: npx --yes supabase@3.1.0 migration list --db-url "$SUPABASE_DB_URL" 2>&1 | tee migration-list.txt
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.1.0 migration list --db-url "$SUPABASE_DB_URL" 2>&1 | tee migration-list.txt
       - name: Read-only pending migration dry-run
         run: |
           set -euo pipefail
@@ -74,4 +76,6 @@ jobs:
             live-ledger.json
             migration-list.txt
             db-push-dry-run.txt
+            ledger-reconciliation.json
+            dry-run-reconciliation.json
           if-no-files-found: warn
