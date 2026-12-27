@@ -96,7 +96,7 @@ export function validateLedger(capture, manifest, inventory, expectedCheckoutSha
   }
   const sourceByVersion = new Map();
   for (const source of sourceInventory) {
-    if (!source || typeof source.version !== "string" || !/^\\d{14}$/.test(source.version) ||
+    if (!source || typeof source.version !== "string" || !/^\d{14}$/.test(source.version) ||
         typeof source.name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(source.name) ||
         typeof source.path !== "string" ||
         source.path !== "supabase/migrations/" + source.version + "_" + source.name + ".sql" ||
@@ -208,8 +208,8 @@ export function validateMigrationList(output, inventory, capture) {
     fail("complete source inventory envelope required for CLI migration-list reconciliation");
   }
   const sourceInventory = inventory.migrations;
-  const sourceVersions = sourceInventory.map(row => row.version).sort();
-  const ledgerVersions = (capture?.migrations || []).map(row => String(row.version)).sort();
+  const sourceVersions = sourceInventory.map(row => row.version);
+  const ledgerVersions = (capture?.migrations || []).map(row => String(row.version));
   const sourceByVersion = new Map(sourceInventory.map(row => [row.version, row]));
   for (const row of capture?.migrations || []) {
     const source = sourceByVersion.get(String(row.version));
@@ -217,7 +217,7 @@ export function validateMigrationList(output, inventory, capture) {
       fail("CLI/ledger/source migration name reconciliation failed for " + row.version);
     }
   }
-  const lines = String(output).split(/\\r?\\n/);
+  const lines = String(output).split(/\r?\n/);
   const headerIndex = lines.findIndex(line => {
     const cols = line.split("|").map(value => value.trim().toUpperCase());
     return cols.length >= 2 && cols[0] === "LOCAL" && cols[1] === "REMOTE";
@@ -228,21 +228,21 @@ export function validateMigrationList(output, inventory, capture) {
   for (const line of lines.slice(headerIndex + 1)) {
     if (!line.trim() || /^[-+|\\s]+$/.test(line)) continue;
     if (!line.includes("|")) {
-      if (/\\b20\\d{12}\\b/.test(line)) fail("migration-list contains an unparsed migration-looking row");
+      if (/\b20\d{12}\b/.test(line)) fail("migration-list contains an unparsed migration-looking row");
       continue;
     }
     const columns = line.split("|");
     const parseCell = (cell, side) => {
       const value = cell.trim();
       if (!value) return null;
-      if (!/^20\\d{12}$/.test(value)) fail("migration-list " + side + " cell is partially parsed or malformed");
+      if (!/^20\d{12}$/.test(value)) fail("migration-list " + side + " cell is partially parsed or malformed");
       return value;
     };
     local.push(parseCell(columns[0], "LOCAL"));
     remote.push(parseCell(columns[1], "REMOTE"));
   }
-  const compactLocal = local.filter(Boolean).sort();
-  const compactRemote = remote.filter(Boolean).sort();
+  const compactLocal = local.filter(Boolean);
+  const compactRemote = remote.filter(Boolean);
   if (compactLocal.length !== sourceVersions.length || compactLocal.some((version, index) => version !== sourceVersions[index])) {
     fail("CLI migration-list LOCAL versions differ from the complete pinned source inventory");
   }
@@ -262,8 +262,8 @@ export function validateDryRun(output, expectedPending) {
     fail("dry-run reports no migrations while the exact pending set is non-empty");
   }
   const actual = [];
-  for (const line of text.split(/\\r?\\n/)) {
-    if (!/\\b20\\d{12}\\b/.test(line)) continue;
+  for (const line of text.split(/\r?\n/)) {
+    if (!/\b20\d{12}\b/.test(line)) continue;
     const rows = parseVersionNames(line);
     if (rows.length !== 1) fail("dry-run contains an unparsed or partial migration-looking row");
     actual.push(rows[0]);
