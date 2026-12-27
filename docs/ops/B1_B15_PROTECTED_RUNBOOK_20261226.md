@@ -1,26 +1,55 @@
-# B1/B1.5 protected preflight — corrected 27 Dec 2026
+# B1/B1.5 protected preflight — code-only hardening (27 Dec 2026)
 
-## Verified live evidence / remaining NO-GO
-- Current base at refresh: `web-portal` `63df69cf581f95ce5f6376518d86b75d83f771dd`.
-- Live Supabase project API confirms ref `vjiadqygpyebpisxslbx`, name `Everneed-staging`, region `eu-west-2`, status `ACTIVE_HEALTHY`, host `db.vjiadqygpyebpisxslbx.supabase.co`, PostgreSQL `17.12.0.002`.
-- Project API does not expose database system_identifier. The protected workflow must capture it via read-only `pg_control_system()` and compare with Lenient-approved Environment variable `EXPECTED_DB_SYSTEM_IDENTIFIER`; permission failure is NO-GO.
-- Live `list_migrations` still returns 82 version/name rows only. It is not the raw ledger. Workflow now captures every `supabase_migrations.schema_migrations` row via `to_jsonb(row)`, including all columns, row count and session identity.
-- Native checksum columns and their semantics are not yet established: the project API and list_migrations response do not expose the raw row schema. The protected query captures every raw row via to_jsonb; the gate inspects all column names. If checksum-like columns exist, their algorithm/meaning must be owner-verified before reconciliation. A separate SHA-256 canonical raw-row capture digest is evidence integrity only, not a source-file checksum. Source SHA-256 and Git blob SHA-1 remain separate; source-to-ledger content equivalence is unproven.
-- Three disputed versions remain unresolved; no protected workflow/dry-run is claimed.
+## Current decision
 
-## Lenient-owned GitHub Environment; Muse operates
-Create `everneed-staging-b1`; verify required reviewers Lenient + Codex 1, selected deployment branch `web-portal`, secret `SUPABASE_DB_URL` with least-privilege SELECT and pg_control_system access, secret `B1_ENVIRONMENT_POLICY_ATTESTATION` exactly `LENIENT_CONFIRMED_REQUIRED_REVIEWERS_AND_WEB_PORTAL_RESTRICTION`, and variable `EXPECTED_DB_SYSTEM_IDENTIFIER` independently verified for this staging DB. YAML cannot configure reviewers or branch restrictions. Missing evidence blocks dispatch.
+**Execution NO-GO. Protected dry-run NO-GO. No dispatch is authorised or performed by this package.** The workflow remains a draft on the Codex 2 branch and must land on `web-portal` only through the normal exact-head CI + independent approval + clean/non-draft + stack-order merge gates.
 
-## Fail-closed workflow
-Dispatch only from `web-portal`; reviewed SHA must equal `github.sha`. Negative tests run first. Then read-only psql capture requires full raw rows/statements and session identity. Missing project/system identity, partial rows, duplicates, missing version/name or unknown checksum-like columns, candidate already applied, name mismatch, unresolved disputes, missing secrets or Environment attestation stop before dry-run. The CLI dry-run validator requires exactly the five manifest versions in exact order; any extra/missing/duplicate/reordered/unparseable output fails.
+## What the code now enforces
 
-## Checksum semantics
-Native ledger checksum: not stored/exposed by the observed `schema_migrations` shape. Capture digest: SHA-256 of canonical JSON UTF-8 for the complete raw row including statements; capture-integrity only. Source digest: SHA-256 of exact migration file bytes at pinned Git commit. Git blob SHA-1 is separate. Do not equate these. Content equivalence requires a documented, owner-approved canonicalization and independent audit.
+- The protected job has a job-level `if: github.ref == 'refs/heads/web-portal'` before the Environment binding, plus the in-job ref and reviewed-SHA assertions. GitHub `workflow_dispatch` has no YAML branch filter; this blocks the job and Environment-gated steps on other refs, not the event selector itself.
+- The SQL capture is a single read-only statement with a materialized raw-ledger snapshot and session identity captured from the actual PostgreSQL connection: database, server address/port/version, postmaster start, session/current user and `pg_control_system().system_identifier`.
+- The SQL's Supabase project ref and host are explicitly labelled expected target metadata, not PostgreSQL session facts. The gate cross-checks those against workflow expected values, validates the connection URL host, and compares the live session system identifier against the independently supplied expected identifier. Missing/permission-denied identity fails closed.
+- The source inventory generator enumerates every SQL migration in the pinned Git commit/tree, computes exact-byte SHA-256 and Git blob SHA-1 separately, verifies the pinned tree and ensures the migration directory has not drifted since the pinned commit.
+- The ledger gate requires a complete raw-row export, unique valid versions, non-empty statement arrays, source mapping for every ledger row, no name mismatch, a native checksum column, owner-approved checksum algorithm/scope/normalization, exact source-byte checksum equality, and owner-approved exact statement canonicalization. A capture digest is never substituted for a native checksum.
+- It derives pending migrations as pinned source inventory minus raw ledger and compares the entire ordered set and exact file hashes with the manifest. The `candidate_set_is_exact_pending_set` flag is enforced inside the ledger gate, not merely in a separate preflight script.
+- The CLI migration-list reconciler compares LOCAL versions to the complete pinned source inventory and REMOTE versions to the complete raw ledger, then resolves names against the source map. The dry-run parser compares exact migration names, versions and order to the derived pending set.
+- Workflow order is identity/raw capture → full source inventory → ledger/checksum/statement/pending reconciliation → CLI migration-list reconciliation → dry-run → required evidence artifact checks. No dry-run can run after a failed earlier gate. No apply step exists.
+- Required evidence files are checked explicitly; artifact upload uses `if-no-files-found: error` and seven-day retention.
 
-## Disputed versions
-Unresolved: `20261215063000`, `20261215083000`, `20261221020000`. Require filename, source commit, blob SHA, source SHA-256, complete raw ledger row or proof of absence from complete export, and Lenient disposition. No alias, rename, restore, delete, ledger repair or seed.
+## Why the gate remains NO-GO
 
-## Negative tests
-`node --test supabase/ops/b1-b15-gate.test.mjs` covers wrong project/system ID/host; partial export/count mismatch; duplicate versions; missing statements; candidate already applied; name mismatch; unresolved disputes; missing/extra/reordered/unparseable dry-run. Environment reviewer/branch settings require owner evidence, not unit-test simulation.
+The current manifest intentionally keeps `candidate_set_is_exact_pending_set=false`, `execution_authorized=false`, system identifier unset, native checksum semantics unset, statement canonicalization approval unset, and all three disputed versions unresolved. This is deliberate: code cannot manufacture owner decisions or live database evidence.
 
-No apply, migration up, DDL/DML, restore, ledger repair, seeding or SQL Editor write. Any future execution requires Codex 1 audit, fresh raw ledger, session identity, exact protected dry-run, backup/restore evidence and Lenient's written exact-set GO. This workflow never applies migrations.
+The ledger validator supports exact SHA-256 (or another explicitly approved Node hash algorithm) over exact source bytes only when Lenient/DB owner supplies a checksum column, algorithm, scope and approval reference. Statement equivalence currently supports only one raw statement string exactly equal to the pinned migration file bytes, and only with explicit owner-approved canonicalization. Any other representation fails closed until its canonicalization is approved and implemented. If the actual ledger has no native checksum, that is a hard NO-GO; source SHA-256, Git blob SHA-1 and raw capture digest are not substitutes.
+
+## Disputed versions — evidence included, disposition still open
+
+The manifest now records the historical evidence without pretending it resolves the versions:
+
+- Pinned repository inventory at commit `188199fa213bf7c6b6f0757910ed2ca986bb99e0`, tree `fa5c1744bd4cea256ea8df461371391e351a21fd`: 93 migration files; no matching paths.
+- Current `web-portal` `63df69cf581f95ce5f6376518d86b75d83f771dd`: no matching paths.
+- Live connector projection: 82 version/name rows; none of the three versions. This is not a complete raw ledger and cannot prove absence.
+- Existing board evidence comments: `8027727192`, `8027738631`, `8028492878`.
+
+For each of `20261215063000`, `20261215083000`, `20261221020000`, Muse + Lenient still owe authoritative source filename or proof of no source, source commit/tree, Git blob SHA-1, exact-byte SHA-256, complete raw ledger row or proof of absence from a complete export, and Lenient's written disposition. No alias, rename, restamp, restore, delete, ledger repair or silent omission is inferred.
+
+## Owner/operator steps still required
+
+**Lenient**
+1. Create/verify Environment `everneed-staging-b1`.
+2. Required reviewers: Lenient + Codex 1; prevent self-review where available.
+3. Selected deployment branch/tag policy: exactly `web-portal`, no wildcard or other branch/tag.
+4. Supply sanitized non-secret evidence of Environment settings and owner/timestamp.
+5. Independently verify the staging PostgreSQL system identifier. Only after this may it be configured as `EXPECTED_DB_SYSTEM_IDENTIFIER`.
+6. Separately approve the read-only credential and, later, provide a fresh exact-set execution GO. Neither is granted by this package.
+
+**Muse / designated operator**
+1. After Lenient's Environment and credential approvals, land the workflow through normal review/merge gates; no draft merge shortcut.
+2. Only after an explicit dispatch GO, run the protected read-only capture and preserve the session identity, complete raw ledger, migration-list and dry-run artifacts.
+3. Supply authoritative source/ledger evidence for the disputed versions and backup/restore evidence before any execution decision.
+
+**Codex 1**
+- Immediately audit the new exact head and CI.
+- Independently review checksum semantics, statement canonicalization, exact inventory reconciliation and workflow sequencing.
+
+No staging/production write, SQL Editor action, secret addition, workflow dispatch, merge, migration apply, restore, ledger repair or seeding was performed.
