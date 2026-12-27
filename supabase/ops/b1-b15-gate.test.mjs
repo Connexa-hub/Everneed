@@ -23,7 +23,6 @@ const manifest = {
     owner_disposition: { decision_ref: "fixture-owner-decision", decision: "TEST_FIXTURE_ONLY" }
   })) },
   source: { commit: "a".repeat(40), tree: "c".repeat(40) },
-  source: { commit: "a".repeat(40), tree: "c".repeat(40) },
   target: {
     project_ref: "vjiadqygpyebpisxslbx",
     database_host: "db.vjiadqygpyebpisxslbx.supabase.co",
@@ -74,15 +73,6 @@ const inventory = [{
   sha256: "a".repeat(64),
   git_blob_sha1: "b".repeat(40)
 }];
-const inventoryEnvelope = (migrations = inventory) => ({
-  schema: "everneed.b1-b15.source-inventory.v1",
-  source_commit: manifest.source.commit,
-  source_tree: manifest.source.tree,
-  checked_out_head: "d".repeat(40),
-  complete: true,
-  count: migrations.length,
-  migrations
-});
 const inventoryEnvelope = (migrations = inventory) => ({
   schema: "everneed.b1-b15.source-inventory.v1",
   source_commit: manifest.source.commit,
@@ -218,7 +208,7 @@ test("rejects empty or whitespace ledger migration name", () => {
   }
 });
 test("rejects a bare migration array instead of a complete inventory envelope", () =>
-  assert.throws(() => validateLedger(capture(), manifest, inventoryEnvelope()), /inventory envelope/));
+  assert.throws(() => validateLedger(capture(), manifest, inventory), /inventory envelope/));
 test("rejects wrong inventory schema", () => {
   const source = inventoryEnvelope(); source.schema = "wrong";
   assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
@@ -246,7 +236,7 @@ test("rejects missing native checksum instead of substituting capture digest", (
 test("rejects unknown native checksum semantics", () =>
   assert.throws(() => validateLedger(capture(), manifest, inventoryEnvelope()), /checksum algorithm\/scope\/normalization/));
 test("rejects unresolved disputed versions", () =>
-  assert.throws(() => validateLedger(capture(), { ...manifest, unresolved_disputed_versions: ["20261215063000"] }, inventory), /unresolved disputed/));
+  assert.throws(() => validateLedger(capture(), { ...manifest, unresolved_disputed_versions: ["20261215063000"] }, inventoryEnvelope()), /unresolved disputed/));
 test("migration list compares exact names, versions and order", () => {
   const result = validateMigrationList(
     "20261116000000_historical_migration.sql",
