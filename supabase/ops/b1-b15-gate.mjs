@@ -85,7 +85,7 @@ export function validateLedger(capture, manifest, sourceInventory) {
     Object.keys(row).filter(key => /(checksum|sha.?256|md5|digest|hash)/i.test(key))))];
   if (!checksumColumns.length) fail("native ledger checksum is missing; capture digest is not a substitute");
   const checksum = manifest.checksum?.native_ledger_checksum_semantics;
-  if (!checksum?.approval_ref || !checksum.column || !checksum.algorithm || checksum.scope !== "EXACT_SOURCE_FILE_BYTES") {
+  if (!checksum?.approval_ref || !checksum.column || !checksum.algorithm || checksum.scope !== "EXACT_SOURCE_FILE_BYTES" || checksum.normalization !== "EXACT_BYTES_NO_NORMALIZATION") {
     fail("native checksum algorithm/scope/column lacks owner-approved semantics");
   }
   const statementSemantics = manifest.checksum?.statement_payload_semantics;
@@ -217,6 +217,7 @@ if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).
       const identity = validateIdentity(capture, manifest);
       const source = readJson(options.inventory || "source-inventory.json");
       const ledger = validateLedger(capture, manifest, source.migrations);
+      requireExecutionReady(manifest, ledger, ledger);
       writeFileSync("ledger-reconciliation.json", JSON.stringify({ identity, ledger }, null, 2) + "\n");
       writeFileSync("pending-set.json", JSON.stringify({ migrations: ledger.pending }, null, 2) + "\n");
     }
