@@ -268,7 +268,7 @@ test("migration list rejects missing ledger names instead of silently omitting t
 test("migration list rejects a blank row after the header", () =>
   assert.throws(() => validateMigrationList(
     "LOCAL | REMOTE | TIME (UTC)\n |  | ",
-    inventoryEnvelope([]), rawLedgerEnvelope([])
+    inventoryEnvelope(inventory), rawLedgerEnvelope([])
   ), /blank\/unparsed row/));
 
 test("migration list rejects an empty complete source inventory", () =>
