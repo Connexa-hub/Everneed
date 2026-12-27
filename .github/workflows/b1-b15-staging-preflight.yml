@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   preflight:
+    # workflow_dispatch has no branch filter; this guard prevents the protected job/Environment from running on any non-web-portal ref.
+    if: github.ref == 'refs/heads/web-portal'
     runs-on: ubuntu-latest
     environment:
       name: everneed-staging-b1
