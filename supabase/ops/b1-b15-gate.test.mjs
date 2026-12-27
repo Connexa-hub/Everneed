@@ -23,6 +23,7 @@ const manifest = {
     owner_disposition: { decision_ref: "fixture-owner-decision", decision: "TEST_FIXTURE_ONLY" }
   })) },
   source: { commit: "a".repeat(40), tree: "c".repeat(40) },
+  source: { commit: "a".repeat(40), tree: "c".repeat(40) },
   target: {
     project_ref: "vjiadqygpyebpisxslbx",
     database_host: "db.vjiadqygpyebpisxslbx.supabase.co",
@@ -73,6 +74,15 @@ const inventory = [{
   sha256: "a".repeat(64),
   git_blob_sha1: "b".repeat(40)
 }];
+const inventoryEnvelope = (migrations = inventory) => ({
+  schema: "everneed.b1-b15.source-inventory.v1",
+  source_commit: manifest.source.commit,
+  source_tree: manifest.source.tree,
+  checked_out_head: "d".repeat(40),
+  complete: true,
+  count: migrations.length,
+  migrations
+});
 const inventoryEnvelope = (migrations = inventory) => ({
   schema: "everneed.b1-b15.source-inventory.v1",
   source_commit: manifest.source.commit,
@@ -173,6 +183,42 @@ test("rejects empty or whitespace ledger migration name", () => {
 });
 test("rejects a bare migration array instead of a complete inventory envelope", () =>
   assert.throws(() => validateLedger(capture(), manifest, inventory), /inventory envelope/));
+test("rejects wrong inventory schema", () => {
+  const source = inventoryEnvelope(); source.schema = "wrong";
+  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+});
+test("rejects incomplete inventory envelope", () => {
+  const source = inventoryEnvelope(); source.complete = false;
+  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+});
+test("rejects inventory count mismatch", () => {
+  const source = inventoryEnvelope(); source.count += 1;
+  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+});
+test("rejects inventory pinned commit mismatch", () => {
+  const source = inventoryEnvelope(); source.source_commit = "e".repeat(40);
+  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+});
+test("rejects inventory pinned tree mismatch", () => {
+  const source = inventoryEnvelope(); source.source_tree = "f".repeat(40);
+  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+});
+test("rejects missing ledger migration name", () => {
+  const x = capture(); delete x.migrations[0].name;
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
+});
+test("rejects null ledger migration name", () => {
+  const x = capture(); x.migrations[0].name = null;
+  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
+});
+test("rejects empty or whitespace ledger migration name", () => {
+  for (const name of ["", "   "]) {
+    const x = capture(); x.migrations[0].name = name;
+    assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
+  }
+});
+test("rejects a bare migration array instead of a complete inventory envelope", () =>
+  assert.throws(() => validateLedger(capture(), manifest, inventoryEnvelope()), /inventory envelope/));
 test("rejects wrong inventory schema", () => {
   const source = inventoryEnvelope(); source.schema = "wrong";
   assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
