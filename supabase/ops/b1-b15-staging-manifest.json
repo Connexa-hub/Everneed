@@ -22,11 +22,12 @@
     "source_file_algorithm": "SHA-256",
     "source_file_encoding": "exact UTF-8 bytes from pinned Git tree",
     "git_blob_sha1_is_separate": true,
-    "native_ledger_checksum": "UNVERIFIED_UNTIL_RAW_ROWS_CAPTURED_AND_COLUMNS_INSPECTED",
+    "native_ledger_checksum": "REQUIRED_FOR_GO; NOT_YET_CAPTURED_OR_SEMANTICALLY_VERIFIED",
     "capture_digest_algorithm": "SHA-256",
     "capture_digest_input": "canonical JSON UTF-8 of each complete raw schema_migrations row",
     "capture_digest_is_not_source_checksum": true,
-    "source_to_ledger_content_equivalence": "UNVERIFIED; FAIL_CLOSED"
+    "source_to_ledger_content_equivalence": "UNVERIFIED; FAIL_CLOSED",
+    "native_ledger_checksum_semantics": null
   },
   "candidate_set_is_exact_pending_set": false,
   "execution_authorized": false,
@@ -73,5 +74,64 @@
     "20261215063000",
     "20261215083000",
     "20261221020000"
-  ]
+  ],
+  "source_to_ledger_content_equivalence": "NOT_PROVEN_FAIL_CLOSED",
+  "disputed_version_evidence": {
+    "status": "UNRESOLVED_NO_AUTHORITATIVE_DISPOSITION",
+    "repository_inventory": {
+      "commit": "188199fa213bf7c6b6f0757910ed2ca986bb99e0",
+      "tree": "fa5c1744bd4cea256ea8df461371391e351a21fd",
+      "migration_file_count": 93,
+      "matching_paths": []
+    },
+    "current_web_portal": {
+      "commit": "63df69cf581f95ce5f6376518d86b75d83f771dd",
+      "matching_paths": []
+    },
+    "live_connector_projection": {
+      "row_count": 82,
+      "fields": [
+        "version",
+        "name"
+      ],
+      "matching_versions": [],
+      "limitation": "Projection is not a complete raw ledger and cannot prove absence."
+    },
+    "board_evidence_comment_ids": [
+      "8027727192",
+      "8027738631",
+      "8028492878"
+    ],
+    "required_owner_evidence": [
+      "exact source filename or authoritative proof no source exists",
+      "source commit and tree",
+      "Git blob SHA-1",
+      "exact-byte source SHA-256",
+      "complete raw ledger row or proof of absence from complete raw export",
+      "Lenient written disposition"
+    ],
+    "versions": [
+      {
+        "version": "20261215063000",
+        "status": "UNRESOLVED",
+        "source_identity": null,
+        "ledger_row": null,
+        "owner_disposition": null
+      },
+      {
+        "version": "20261215083000",
+        "status": "UNRESOLVED",
+        "source_identity": null,
+        "ledger_row": null,
+        "owner_disposition": null
+      },
+      {
+        "version": "20261221020000",
+        "status": "UNRESOLVED",
+        "source_identity": null,
+        "ledger_row": null,
+        "owner_disposition": null
+      }
+    ]
+  }
 }
