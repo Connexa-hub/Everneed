@@ -246,11 +246,23 @@ test("migration list requires and reconciles LOCAL and REMOTE columns", () => {
   assert.equal(result.status, "PASS_EXACT_LOCAL_REMOTE_VERSION_NAME_RECONCILIATION");
 });
 test("migration list rejects local-only output", () =>
-  assert.throws(() => validateMigrationList("LOCAL | TIME (UTC)\n20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /REMOTE versions/));
+  assert.throws(() => validateMigrationList("LOCAL | TIME (UTC)\n20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /lacks explicit LOCAL and REMOTE/));
 test("migration list rejects remote-only output", () =>
-  assert.throws(() => validateMigrationList("REMOTE | TIME (UTC)\n20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /LOCAL versions/));
+  assert.throws(() => validateMigrationList("REMOTE | TIME (UTC)\n20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /lacks explicit LOCAL and REMOTE/));
 test("migration list rejects missing two-column table and partial output", () =>
   assert.throws(() => validateMigrationList("20261116000000_historical_migration.sql", inventoryEnvelope(inventory), { migrations: [] }), /lacks explicit LOCAL and REMOTE/));
+test("migration list rejects missing ledger names instead of silently omitting them", () => {
+  const row = { version: "20261116000000" };
+  assert.throws(() => validateMigrationList(
+    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
+    inventoryEnvelope(inventory), { migrations: [row] }
+  ), /migration name reconciliation failed/);
+});
+test("migration list rejects a blank row after the header", () =>
+  assert.throws(() => validateMigrationList(
+    "LOCAL | REMOTE | TIME (UTC)\\n |  | ",
+    inventoryEnvelope(inventory), { migrations: [] }
+  ), /blank\/unparsed row/));
 test("migration list rejects malformed migration-looking rows", () =>
   assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\n20261116000000 | unknown | now", inventoryEnvelope(inventory), { migrations: [] }), /REMOTE cell is partially parsed/));
 
