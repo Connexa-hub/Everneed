@@ -213,6 +213,7 @@ export function validateMigrationList(output, inventory, capture) {
     fail("complete source inventory envelope required for CLI migration-list reconciliation");
   }
   const sourceInventory = inventory.migrations;
+  if (sourceInventory.length === 0) fail("complete source migration inventory must be non-empty for CLI migration-list reconciliation");
   const sourceVersions = sourceInventory.map(row => row.version);
   const ledgerVersions = (capture?.migrations || []).map(row => String(row.version));
   const sourceByVersion = new Map(sourceInventory.map(row => [row.version, row]));
@@ -231,7 +232,7 @@ export function validateMigrationList(output, inventory, capture) {
   const local = [];
   const remote = [];
   for (const line of lines.slice(headerIndex + 1)) {
-    if (!line.trim() || /^[-+|\s]+$/.test(line)) continue;
+    if (!line.trim() || /^(?=.*[-+])[-+|\s]+$/.test(line)) continue;
     if (!line.includes("|")) {
       if (/20\d{12}/.test(line)) fail("migration-list contains an unparsed migration-looking row");
       continue;
@@ -249,6 +250,7 @@ export function validateMigrationList(output, inventory, capture) {
     local.push(localVersion);
     remote.push(remoteVersion);
   }
+  if (local.length === 0) fail("migration-list output contains only a header and no data rows");
   const compactLocal = local.filter(Boolean);
   const compactRemote = remote.filter(Boolean);
   if (compactLocal.length !== sourceVersions.length || compactLocal.some((version, index) => version !== sourceVersions[index])) {
