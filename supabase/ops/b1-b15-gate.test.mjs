@@ -269,7 +269,7 @@ test("migration list rejects a blank row after the header", () =>
   assert.throws(() => validateMigrationList(
     "LOCAL | REMOTE | TIME (UTC)\\n |  | ",
     inventoryEnvelope([]), rawLedgerEnvelope([])
-  ), /blank\\/unparsed row/));
+  ), /blank\/unparsed row/));
 
 test("migration list rejects malformed migration-looking rows", () =>
   assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\n20261116000000 | unknown | now", inventoryEnvelope(inventory), rawLedgerEnvelope([])), /REMOTE cell is partially parsed/));
