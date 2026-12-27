@@ -1,0 +1,32 @@
+{
+  "schema": "everneed.supabase.project-observation.v1",
+  "observed_on": "2026-12-27",
+  "source": "Supabase get_project read-only API",
+  "project": {
+    "id": "vjiadqygpyebpisxslbx",
+    "ref": "vjiadqygpyebpisxslbx",
+    "name": "Everneed-staging",
+    "region": "eu-west-2",
+    "status": "ACTIVE_HEALTHY",
+    "database_host": "db.vjiadqygpyebpisxslbx.supabase.co",
+    "postgres_version": "17.12.0.002",
+    "postgres_engine": "17"
+  },
+  "verified_fields": [
+    "project ref",
+    "project name",
+    "region",
+    "active status",
+    "database host",
+    "PostgreSQL version"
+  ],
+  "not_exposed_by_project_api": [
+    "live database system_identifier",
+    "session user",
+    "server address",
+    "postmaster start time",
+    "raw schema_migrations rows"
+  ],
+  "status": "PROJECT_METADATA_VERIFIED; SESSION_BOUND_DATABASE_IDENTITY_NOT_VERIFIED",
+  "safety": "No SQL query, migration execution, or database write performed."
+}
