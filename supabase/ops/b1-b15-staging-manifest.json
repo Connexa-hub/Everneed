@@ -31,6 +31,27 @@
     "statement_payload_semantics": null
   },
   "candidate_set_is_exact_pending_set": false,
+  "exact_pending_set_evidence": {
+    "schema": "everneed.b1-b15.exact-pending-set-evidence.v1",
+    "status": "UNPROVEN_NO_SESSION_BOUND_LEDGER",
+    "derivation": "PINNED_SOURCE_MINUS_COMPLETE_RAW_LEDGER",
+    "source_inventory_ref": null,
+    "complete_raw_ledger_ref": null,
+    "owner_approval_ref": null,
+    "candidate_versions": [
+      "20261123030000",
+      "20261123040000",
+      "20261123050000",
+      "20261129070000",
+      "20261129140000"
+    ],
+    "required_before_attestation": [
+      "complete session-bound raw ledger capture",
+      "complete pinned source inventory",
+      "successful bidirectional reconciliation",
+      "written owner approval of the exact ordered pending set"
+    ]
+  },
   "execution_authorized": false,
   "raw_ledger_status": "NOT_CAPTURED_SESSION_BOUND",
   "environment_policy_status": "NOT_VERIFIED",
