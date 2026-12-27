@@ -1,5 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   validateIdentity, validateLedger, validateMigrationList, validateDryRun, requireExecutionReady
 } from "./b1-b15-gate.mjs";
@@ -151,3 +155,81 @@ test("unproven source equivalence can never satisfy execution readiness", () =>
   assert.throws(() => requireExecutionReady(manifest, { source_to_ledger_content_equivalence: "NOT_PROVEN" }, { status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY" }), /not proven/));
 test("unresolved disputes can never satisfy execution readiness", () =>
   assert.throws(() => requireExecutionReady({ ...manifest, unresolved_disputed_versions: ["20261215063000"] }, { source_to_ledger_content_equivalence: "PROVEN_OWNER_APPROVED_CANONICALIZATION" }, { status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY" }), /unresolved disputed/));
+
+test("accepts only owner-approved exact checksum and statement equivalence", () => {
+  const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-"));
+  try {
+    const bytes = Buffer.from("select 1;\\n", "utf8");
+    const sourcePath = join(directory, "20261116000000_historical_migration.sql");
+    writeFileSync(sourcePath, bytes);
+    const sourceHash = createHash("sha256").update(bytes).digest("hex");
+    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash }];
+    const approved = {
+      ...manifest,
+      migrations: [],
+      checksum: {
+        native_ledger_checksum_semantics: {
+          approval_ref: "owner-approved-test-fixture",
+          column: "checksum",
+          algorithm: "sha256",
+          scope: "EXACT_SOURCE_FILE_BYTES"
+        },
+        statement_payload_semantics: {
+          approval_ref: "owner-approved-test-fixture",
+          canonicalization: "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES"
+        }
+      }
+    };
+    const x = capture();
+    x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;\\n"], checksum: sourceHash }];
+    const result = validateLedger(x, approved, source);
+    assert.equal(result.source_to_ledger_content_equivalence, "PROVEN_OWNER_APPROVED_CANONICALIZATION");
+    assert.equal(result.pending_count, 0);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+test("rejects source statement bytes that differ from pinned file", () => {
+  const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-"));
+  try {
+    const bytes = Buffer.from("select 1;\\n", "utf8");
+    const sourcePath = join(directory, "20261116000000_historical_migration.sql");
+    writeFileSync(sourcePath, bytes);
+    const sourceHash = createHash("sha256").update(bytes).digest("hex");
+    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash }];
+    const approved = {
+      ...manifest, migrations: [],
+      checksum: {
+        native_ledger_checksum_semantics: { approval_ref: "owner-approved-test-fixture", column: "checksum", algorithm: "sha256", scope: "EXACT_SOURCE_FILE_BYTES" },
+        statement_payload_semantics: { approval_ref: "owner-approved-test-fixture", canonicalization: "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES" }
+      }
+    };
+    const x = capture();
+    x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 2;"], checksum: sourceHash }];
+    assert.throws(() => validateLedger(x, approved, source), /statement payload\/source bytes mismatch/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+test("rejects native checksum mismatch against exact source bytes", () => {
+  const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-"));
+  try {
+    const bytes = Buffer.from("select 1;\\n", "utf8");
+    const sourcePath = join(directory, "20261116000000_historical_migration.sql");
+    writeFileSync(sourcePath, bytes);
+    const sourceHash = createHash("sha256").update(bytes).digest("hex");
+    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash }];
+    const approved = {
+      ...manifest, migrations: [],
+      checksum: {
+        native_ledger_checksum_semantics: { approval_ref: "owner-approved-test-fixture", column: "checksum", algorithm: "sha256", scope: "EXACT_SOURCE_FILE_BYTES" },
+        statement_payload_semantics: { approval_ref: "owner-approved-test-fixture", canonicalization: "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES" }
+      }
+    };
+    const x = capture();
+    x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;\\n"], checksum: "0".repeat(64) }];
+    assert.throws(() => validateLedger(x, approved, source), /native checksum\/source bytes mismatch/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
