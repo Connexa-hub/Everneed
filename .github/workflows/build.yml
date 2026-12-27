@@ -29,6 +29,7 @@ jobs:
         run: |
           node --check supabase/ops/b1-b15-gate.mjs
           node --check supabase/ops/b1-b15-gate.test.mjs
+          node --check supabase/ops/b1-b15-staging-preflight.mjs
           node --test supabase/ops/b1-b15-gate.test.mjs
       - run: npm install
       - name: Run checks
