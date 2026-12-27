@@ -81,6 +81,18 @@ export function validateLedger(capture, manifest, inventory) {
   const sourceInventory = inventory.migrations;
   if (sourceInventory.length === 0) fail("complete pinned source migration inventory required");
   if (manifest.candidate_set_is_exact_pending_set !== true) fail("candidate_set_is_exact_pending_set is false or unreviewed");
+  const pendingEvidence = manifest.exact_pending_set_evidence;
+  const evidenceVersions = Array.isArray(pendingEvidence?.candidate_versions) ? pendingEvidence.candidate_versions : [];
+  const manifestVersions = (manifest.migrations || []).map(row => row.version);
+  if (pendingEvidence?.schema !== "everneed.b1-b15.exact-pending-set-evidence.v1" ||
+      pendingEvidence.status !== "OWNER_APPROVED_EXACT_PENDING_SET" ||
+      pendingEvidence.derivation !== "PINNED_SOURCE_MINUS_COMPLETE_RAW_LEDGER" ||
+      !pendingEvidence.source_inventory_ref || !pendingEvidence.complete_raw_ledger_ref ||
+      !pendingEvidence.owner_approval_ref ||
+      evidenceVersions.length !== manifestVersions.length ||
+      evidenceVersions.some((version, index) => version !== manifestVersions[index])) {
+    fail("exact pending-set evidence envelope is incomplete, unapproved or differs from manifest candidates");
+  }
   const sourceByVersion = new Map();
   for (const source of sourceInventory) {
     if (!/^\d{14}$/.test(String(source.version)) || !source.name || !source.path || !/^[a-f0-9]{64}$/.test(source.sha256) || !/^[a-f0-9]{40}$/.test(source.git_blob_sha1 || "")) {
@@ -263,7 +275,7 @@ if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).
       const capture = readJson(options.ledger);
       const identity = validateIdentity(capture, manifest);
       const source = readJson(options.inventory || "source-inventory.json");
-      const ledger = validateLedger(capture, manifest, source.migrations);
+      const ledger = validateLedger(capture, manifest, source);
       requireExecutionReady(manifest, ledger, ledger);
       writeFileSync("ledger-reconciliation.json", JSON.stringify({ identity, ledger }, null, 2) + "\n");
       writeFileSync("pending-set.json", JSON.stringify({ migrations: ledger.pending }, null, 2) + "\n");
