@@ -9,7 +9,8 @@ test("rejects wrong host",()=>assert.throws(()=>validateIdentity(s(),m,{...e,SUP
 test("rejects partial ledger",()=>{const x=s();x.complete=false;assert.throws(()=>validateLedger(x,m),/complete raw ledger/)});
 test("rejects row count mismatch",()=>{const x=s();x.row_count=2;assert.throws(()=>validateLedger(x,m),/complete raw ledger/)});
 test("rejects duplicate versions",()=>{const x=s();x.migrations.push({...x.migrations[0]});x.row_count=2;assert.throws(()=>validateLedger(x,m),/duplicate/)});
-test("rejects raw row missing version/name",()=>{const x=s();delete x.migrations[0].version;assert.throws(()=>validateLedger(x,m),/version\/name/)});\ntest("rejects checksum-like column with unknown semantics",()=>{const x=s();x.migrations[0].checksum="abc";assert.throws(()=>validateLedger(x,m),/checksum-like raw columns/)});
+test("rejects raw row missing version/name",()=>{const x=s();delete x.migrations[0].version;assert.throws(()=>validateLedger(x,m),/version\/name/)});
+test("rejects checksum-like column with unknown semantics",()=>{const x=s();x.migrations[0].checksum="abc";assert.throws(()=>validateLedger(x,m),/checksum-like raw columns/)});
 test("rejects candidate already applied",()=>{const x=s();x.migrations.push({version:m.migrations[0].version,name:m.migrations[0].name,statements:[]});x.row_count=2;assert.throws(()=>validateLedger(x,m),/already present/)});
 test("rejects candidate name mismatch",()=>{const x=s();x.migrations.push({version:m.migrations[0].version,name:"wrong",statements:[]});x.row_count=2;assert.throws(()=>validateLedger(x,m),/name mismatch/)});
 test("rejects unresolved dispute",()=>assert.throws(()=>validateLedger(s(),{...m,unresolved_disputed_versions:["20261215063000"]}),/unresolved disputed/));
