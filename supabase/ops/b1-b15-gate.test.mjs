@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import {
   validateIdentity, validateLedger, validateMigrationList, validateDryRun, requireExecutionReady
 } from "./b1-b15-gate.mjs";
@@ -253,4 +255,39 @@ test("migration list rejects remote ledger drift", () => {
     source,
     ledger
   ), /REMOTE versions/);
+});
+
+test("CLI exits non-zero and blocks migration-list/dry-run after a failed ledger gate", () => {
+  const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-cli-"));
+  try {
+    writeFileSync(join(directory, "capture.json"), JSON.stringify(capture()));
+    writeFileSync(join(directory, "inventory.json"), JSON.stringify({ migrations: inventory }));
+    writeFileSync(join(directory, "manifest.json"), JSON.stringify({
+      ...manifest, candidate_set_is_exact_pending_set: false
+    }));
+    writeFileSync(join(directory, "migration-list.txt"), "LOCAL | REMOTE\\n20261116000000 | 20261116000000");
+    const script = fileURLToPath(new URL("./b1-b15-gate.mjs", import.meta.url));
+    const result = spawnSync(process.execPath, [
+      script,
+      "--ledger", "capture.json",
+      "--inventory", "inventory.json",
+      "--manifest", "manifest.json",
+      "--migration-list", "migration-list.txt"
+    ], {
+      cwd: directory,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        EXPECTED_PROJECT_REF: env.EXPECTED_PROJECT_REF,
+        EXPECTED_DB_HOST: env.EXPECTED_DB_HOST,
+        EXPECTED_DB_SYSTEM_IDENTIFIER: env.EXPECTED_DB_SYSTEM_IDENTIFIER,
+        SUPABASE_DB_URL: env.SUPABASE_DB_URL
+      }
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /NO-GO: candidate_set_is_exact_pending_set/);
+    assert.equal(require("node:fs").existsSync(join(directory, "migration-list-reconciliation.json")), false);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
