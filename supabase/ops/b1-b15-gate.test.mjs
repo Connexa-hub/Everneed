@@ -271,6 +271,18 @@ test("migration list rejects a blank row after the header", () =>
     inventoryEnvelope([]), rawLedgerEnvelope([])
   ), /blank\/unparsed row/));
 
+test("migration list rejects an empty complete source inventory", () =>
+  assert.throws(() => validateMigrationList(
+    "LOCAL | REMOTE | TIME (UTC)\n",
+    inventoryEnvelope([]), rawLedgerEnvelope([])
+  ), /source migration inventory must be non-empty/));
+
+test("migration list rejects header-only output with a non-empty source inventory", () =>
+  assert.throws(() => validateMigrationList(
+    "LOCAL | REMOTE | TIME (UTC)\n",
+    inventoryEnvelope(inventory), rawLedgerEnvelope([])
+  ), /only a header and no data rows/));
+
 test("migration list rejects malformed migration-looking rows", () =>
   assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\n20261116000000 | unknown | now", inventoryEnvelope(inventory), rawLedgerEnvelope([])), /REMOTE cell is partially parsed/));
 
