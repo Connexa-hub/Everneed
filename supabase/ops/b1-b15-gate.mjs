@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
+const REQUIRED_DISPUTED_VERSIONS = ["20261215063000", "20261215083000", "20261221020000"];
 const fail = message => { throw new Error("NO-GO: " + message); };
 const readJson = path => JSON.parse(readFileSync(path, "utf8"));
 const sha256 = value => createHash("sha256").update(value).digest("hex");
@@ -67,7 +68,7 @@ export function validateLedger(capture, manifest, sourceInventory) {
   if (manifest.candidate_set_is_exact_pending_set !== true) fail("candidate_set_is_exact_pending_set is false or unreviewed");
   const sourceByVersion = new Map();
   for (const source of sourceInventory) {
-    if (!/^\d{14}$/.test(String(source.version)) || !source.name || !source.path || !/^[a-f0-9]{64}$/.test(source.sha256)) {
+    if (!/^\d{14}$/.test(String(source.version)) || !source.name || !source.path || !/^[a-f0-9]{64}$/.test(source.sha256) || !/^[a-f0-9]{40}$/.test(source.git_blob_sha1 || "")) {
       fail("malformed pinned source inventory entry");
     }
     if (sourceByVersion.has(source.version)) fail("duplicate source migration version " + source.version);
@@ -89,8 +90,20 @@ export function validateLedger(capture, manifest, sourceInventory) {
       fail("ledger/source migration name mismatch for " + version);
     }
   }
-  if (manifest.unresolved_disputed_versions?.length) {
-    fail("unresolved disputed versions " + manifest.unresolved_disputed_versions.join(","));
+  const disputeRows = new Map((manifest.disputed_version_evidence?.versions || []).map(row => [row.version, row]));
+  const unresolved = [];
+  for (const version of REQUIRED_DISPUTED_VERSIONS) {
+    const row = disputeRows.get(version);
+    if (!row || row.status !== "RESOLVED" || !row.source_identity?.filename ||
+        !row.source_identity?.commit || !row.source_identity?.tree ||
+        !row.source_identity?.git_blob_sha1 || !row.source_identity?.sha256 ||
+        !row.ledger_evidence?.complete_export_ref ||
+        !(row.ledger_evidence?.raw_row_ref || row.ledger_evidence?.proven_absence_ref) ||
+        !row.owner_disposition?.decision_ref || !row.owner_disposition?.decision) unresolved.push(version);
+  }
+  if (unresolved.length || manifest.unresolved_disputed_versions?.length) {
+    fail("disputed migration versions lack authoritative source/ledger evidence and owner disposition: " +
+      [...new Set([...unresolved, ...(manifest.unresolved_disputed_versions || [])])].join(","));
   }
   const checksumColumns = [...new Set(capture.migrations.flatMap(row =>
     Object.keys(row).filter(key => /(checksum|sha.?256|md5|digest|hash)/i.test(key))))];
@@ -128,7 +141,7 @@ export function validateLedger(capture, manifest, sourceInventory) {
   const expectedPending = manifest.migrations || [];
   if (pending.length !== expectedPending.length || pending.some((item, index) =>
     item.version !== expectedPending[index]?.version || item.name !== expectedPending[index]?.name ||
-    item.path !== expectedPending[index]?.path || item.sha256 !== expectedPending[index]?.sha256)) {
+    item.path !== expectedPending[index]?.path || item.sha256 !== expectedPending[index]?.sha256 || item.git_blob_sha1 !== expectedPending[index]?.git_blob_sha1)) {
     fail("derived source-minus-ledger pending set does not exactly equal the reviewed manifest candidates");
   }
   if (manifest.candidate_set_is_exact_pending_set !== true) fail("candidate_set_is_exact_pending_set is false or unreviewed");
@@ -140,7 +153,7 @@ export function validateLedger(capture, manifest, sourceInventory) {
     source_to_ledger_content_equivalence: "PROVEN_OWNER_APPROVED_CANONICALIZATION",
     checksum_column: checksum.column,
     checksum_algorithm: checksum.algorithm,
-    pending: pending.map(({version,name,path,sha256}) => ({version,name,path,sha256}))
+    pending: pending.map(({version,name,path,sha256,git_blob_sha1}) => ({version,name,path,sha256,git_blob_sha1}))
   };
 }
 
