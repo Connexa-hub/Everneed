@@ -159,7 +159,7 @@ test("unresolved disputes can never satisfy execution readiness", () =>
 test("accepts only owner-approved exact checksum and statement equivalence", () => {
   const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-"));
   try {
-    const bytes = Buffer.from("select 1;\\n", "utf8");
+    const bytes = Buffer.from("select 1;", "utf8");
     const sourcePath = join(directory, "20261116000000_historical_migration.sql");
     writeFileSync(sourcePath, bytes);
     const sourceHash = createHash("sha256").update(bytes).digest("hex");
@@ -172,7 +172,8 @@ test("accepts only owner-approved exact checksum and statement equivalence", () 
           approval_ref: "owner-approved-test-fixture",
           column: "checksum",
           algorithm: "sha256",
-          scope: "EXACT_SOURCE_FILE_BYTES"
+          scope: "EXACT_SOURCE_FILE_BYTES",
+          normalization: "EXACT_BYTES_NO_NORMALIZATION"
         },
         statement_payload_semantics: {
           approval_ref: "owner-approved-test-fixture",
@@ -181,7 +182,7 @@ test("accepts only owner-approved exact checksum and statement equivalence", () 
       }
     };
     const x = capture();
-    x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;\\n"], checksum: sourceHash }];
+    x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;"], checksum: sourceHash }];
     const result = validateLedger(x, approved, source);
     assert.equal(result.source_to_ledger_content_equivalence, "PROVEN_OWNER_APPROVED_CANONICALIZATION");
     assert.equal(result.pending_count, 0);
@@ -192,7 +193,7 @@ test("accepts only owner-approved exact checksum and statement equivalence", () 
 test("rejects source statement bytes that differ from pinned file", () => {
   const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-"));
   try {
-    const bytes = Buffer.from("select 1;\\n", "utf8");
+    const bytes = Buffer.from("select 1;", "utf8");
     const sourcePath = join(directory, "20261116000000_historical_migration.sql");
     writeFileSync(sourcePath, bytes);
     const sourceHash = createHash("sha256").update(bytes).digest("hex");
@@ -214,7 +215,7 @@ test("rejects source statement bytes that differ from pinned file", () => {
 test("rejects native checksum mismatch against exact source bytes", () => {
   const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-"));
   try {
-    const bytes = Buffer.from("select 1;\\n", "utf8");
+    const bytes = Buffer.from("select 1;", "utf8");
     const sourcePath = join(directory, "20261116000000_historical_migration.sql");
     writeFileSync(sourcePath, bytes);
     const sourceHash = createHash("sha256").update(bytes).digest("hex");
@@ -227,7 +228,7 @@ test("rejects native checksum mismatch against exact source bytes", () => {
       }
     };
     const x = capture();
-    x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;\\n"], checksum: "0".repeat(64) }];
+    x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;"], checksum: "0".repeat(64) }];
     assert.throws(() => validateLedger(x, approved, source), /native checksum\/source bytes mismatch/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -238,7 +239,7 @@ test("migration list reconciles local source and remote ledger columns", () => {
   const source = [{ version: "20261116000000", name: "historical_migration" }];
   const ledger = { migrations: [{ version: "20261116000000", name: "historical_migration" }] };
   const result = validateMigrationList(
-    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
+    "LOCAL | REMOTE | TIME (UTC)\n20261116000000 | 20261116000000 | 2026-12-01",
     source,
     ledger
   );
@@ -248,7 +249,7 @@ test("migration list rejects remote ledger drift", () => {
   const source = [{ version: "20261116000000", name: "historical_migration" }];
   const ledger = { migrations: [{ version: "20261116000001", name: "other_migration" }] };
   assert.throws(() => validateMigrationList(
-    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
+    "LOCAL | REMOTE | TIME (UTC)\n20261116000000 | 20261116000000 | 2026-12-01",
     source,
     ledger
   ), /REMOTE versions/);
