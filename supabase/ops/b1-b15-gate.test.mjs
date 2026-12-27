@@ -17,7 +17,8 @@ const manifest = {
   unresolved_disputed_versions: [],
   target: {
     project_ref: "vjiadqygpyebpisxslbx",
-    database_host: "db.vjiadqygpyebpisxslbx.supabase.co"
+    database_host: "db.vjiadqygpyebpisxslbx.supabase.co",
+    postgres_version: "17.12.0.002"
   },
   checksum: {},
   migrations: [{ version: "20261123030000", name: "official_store_public_visibility" }]
