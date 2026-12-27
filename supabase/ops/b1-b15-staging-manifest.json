@@ -22,9 +22,9 @@
     "source_file_algorithm": "SHA-256",
     "source_file_encoding": "exact UTF-8 bytes from pinned Git tree",
     "git_blob_sha1_is_separate": true,
-    "native_ledger_checksum": "NOT_PRESENT_IN_SCHEMA_MIGRATIONS_EXPORT",
+    "native_ledger_checksum": "UNVERIFIED_UNTIL_RAW_ROWS_CAPTURED_AND_COLUMNS_INSPECTED",
     "capture_digest_algorithm": "SHA-256",
-    "capture_digest_input": "canonical JSON UTF-8 of each complete raw schema_migrations row including statements",
+    "capture_digest_input": "canonical JSON UTF-8 of each complete raw schema_migrations row",
     "capture_digest_is_not_source_checksum": true,
     "source_to_ledger_content_equivalence": "UNVERIFIED; FAIL_CLOSED"
   },
