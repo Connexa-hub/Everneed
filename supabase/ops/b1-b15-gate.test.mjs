@@ -200,7 +200,7 @@ test("rejects source statement bytes that differ from pinned file", () => {
     const approved = {
       ...manifest, migrations: [],
       checksum: {
-        native_ledger_checksum_semantics: { approval_ref: "owner-approved-test-fixture", column: "checksum", algorithm: "sha256", scope: "EXACT_SOURCE_FILE_BYTES" },
+        native_ledger_checksum_semantics: { approval_ref: "owner-approved-test-fixture", column: "checksum", algorithm: "sha256", scope: "EXACT_SOURCE_FILE_BYTES", normalization: "EXACT_BYTES_NO_NORMALIZATION" },
         statement_payload_semantics: { approval_ref: "owner-approved-test-fixture", canonicalization: "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES" }
       }
     };
@@ -222,7 +222,7 @@ test("rejects native checksum mismatch against exact source bytes", () => {
     const approved = {
       ...manifest, migrations: [],
       checksum: {
-        native_ledger_checksum_semantics: { approval_ref: "owner-approved-test-fixture", column: "checksum", algorithm: "sha256", scope: "EXACT_SOURCE_FILE_BYTES" },
+        native_ledger_checksum_semantics: { approval_ref: "owner-approved-test-fixture", column: "checksum", algorithm: "sha256", scope: "EXACT_SOURCE_FILE_BYTES", normalization: "EXACT_BYTES_NO_NORMALIZATION" },
         statement_payload_semantics: { approval_ref: "owner-approved-test-fixture", canonicalization: "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES" }
       }
     };
@@ -232,4 +232,24 @@ test("rejects native checksum mismatch against exact source bytes", () => {
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("migration list reconciles local source and remote ledger columns", () => {
+  const source = [{ version: "20261116000000", name: "historical_migration" }];
+  const ledger = { migrations: [{ version: "20261116000000", name: "historical_migration" }] };
+  const result = validateMigrationList(
+    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
+    source,
+    ledger
+  );
+  assert.equal(result.status, "PASS_EXACT_LOCAL_REMOTE_VERSION_NAME_RECONCILIATION");
+});
+test("migration list rejects remote ledger drift", () => {
+  const source = [{ version: "20261116000000", name: "historical_migration" }];
+  const ledger = { migrations: [{ version: "20261116000001", name: "other_migration" }] };
+  assert.throws(() => validateMigrationList(
+    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
+    source,
+    ledger
+  ), /REMOTE versions/);
 });
