@@ -152,9 +152,9 @@ test("dry-run compares exact names, versions and order", () =>
 test("dry-run rejects reordered or extra migrations", () =>
   assert.throws(() => validateDryRun("20261116000001_extra.sql 20261116000000_historical_migration.sql", inventory), /version\/name\/order/));
 test("unproven source equivalence can never satisfy execution readiness", () =>
-  assert.throws(() => requireExecutionReady(manifest, { source_to_ledger_content_equivalence: "NOT_PROVEN" }, { status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY" }), /not proven/));
+  assert.throws(() => requireExecutionReady({ ...manifest, status: "RECONCILED_READY_FOR_READ_ONLY_DRY_RUN" }, { source_to_ledger_content_equivalence: "NOT_PROVEN" }, { status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY" }), /not proven/));
 test("unresolved disputes can never satisfy execution readiness", () =>
-  assert.throws(() => requireExecutionReady({ ...manifest, unresolved_disputed_versions: ["20261215063000"] }, { source_to_ledger_content_equivalence: "PROVEN_OWNER_APPROVED_CANONICALIZATION" }, { status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY" }), /unresolved disputed/));
+  assert.throws(() => requireExecutionReady({ ...manifest, status: "RECONCILED_READY_FOR_READ_ONLY_DRY_RUN", unresolved_disputed_versions: ["20261215063000"] }, { source_to_ledger_content_equivalence: "PROVEN_OWNER_APPROVED_CANONICALIZATION" }, { status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY" }), /unresolved disputed/));
 
 test("accepts only owner-approved exact checksum and statement equivalence", () => {
   const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-"));
