@@ -226,7 +226,7 @@ export function validateMigrationList(output, inventory, capture) {
   const local = [];
   const remote = [];
   for (const line of lines.slice(headerIndex + 1)) {
-    if (!line.trim() || /^[-+|\\s]+$/.test(line)) continue;
+    if (!line.trim() || /^[-+|\s]+$/.test(line)) continue;
     if (!line.includes("|")) {
       if (/\b20\d{12}\b/.test(line)) fail("migration-list contains an unparsed migration-looking row");
       continue;
@@ -238,8 +238,11 @@ export function validateMigrationList(output, inventory, capture) {
       if (!/^20\d{12}$/.test(value)) fail("migration-list " + side + " cell is partially parsed or malformed");
       return value;
     };
-    local.push(parseCell(columns[0], "LOCAL"));
-    remote.push(parseCell(columns[1], "REMOTE"));
+    const localVersion = parseCell(columns[0], "LOCAL");
+    const remoteVersion = parseCell(columns[1], "REMOTE");
+    if (localVersion === null && remoteVersion === null) fail("migration-list contains a blank/unparsed row");
+    local.push(localVersion);
+    remote.push(remoteVersion);
   }
   const compactLocal = local.filter(Boolean);
   const compactRemote = remote.filter(Boolean);
