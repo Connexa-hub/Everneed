@@ -135,17 +135,43 @@ function parseVersionNames(output) {
   for (const match of output.matchAll(re)) rows.push({ version: match[1], name: match[2].replace(/[_-]+$/, "") });
   return rows;
 }
-export function validateMigrationList(output, expected) {
-  const actual = parseVersionNames(output);
-  if (!actual.length) fail("migration-list output has no parseable version/name rows");
-  const seen = new Set();
-  for (const row of actual) {
-    if (seen.has(row.version)) fail("duplicate migration-list version " + row.version);
-    seen.add(row.version);
+export function validateMigrationList(output, sourceInventory, capture) {
+  const sourceVersions = sourceInventory.map(row => row.version).sort();
+  const ledgerVersions = (capture?.migrations || []).map(row => String(row.version)).sort();
+  const local = [];
+  const remote = [];
+  const lines = output.split(/\r?\n/);
+  for (const line of lines) {
+    if (!line.includes("|")) continue;
+    const columns = line.split("|");
+    const localVersion = columns[0]?.match(/\b\d{14}\b/)?.[0];
+    const remoteVersion = columns[1]?.match(/\b\d{14}\b/)?.[0];
+    if (localVersion) local.push(localVersion);
+    if (remoteVersion) remote.push(remoteVersion);
   }
-  if (actual.length !== expected.length || actual.some((row, index) =>
-    row.version !== expected[index].version || row.name !== expected[index].name)) {
-    fail("migration-list version/name/order does not equal the exact reviewed inventory");
+  if (local.length || remote.length) {
+    if (local.length !== sourceVersions.length || local.some((version, index) => version !== sourceVersions[index])) {
+      fail("CLI migration-list LOCAL versions differ from the complete pinned source inventory");
+    }
+    if (remote.length !== ledgerVersions.length || remote.some((version, index) => version !== ledgerVersions[index])) {
+      fail("CLI migration-list REMOTE versions differ from the complete raw ledger");
+    }
+    const sourceByVersion = new Map(sourceInventory.map(row => [row.version, row]));
+    for (const row of capture.migrations) {
+      const source = sourceByVersion.get(String(row.version));
+      if (!source || (row.name && row.name !== source.name)) fail("CLI/ledger/source migration name reconciliation failed for " + row.version);
+    }
+    return {
+      status: "PASS_EXACT_LOCAL_REMOTE_VERSION_NAME_RECONCILIATION",
+      local: local.map(version => ({ version, name: sourceByVersion.get(version).name })),
+      remote: remote.map(version => ({ version, name: sourceByVersion.get(version).name }))
+    };
+  }
+  const actual = parseVersionNames(output);
+  if (!actual.length) fail("migration-list output has no parseable local/remote version columns or version/name rows");
+  if (actual.length !== sourceInventory.length || actual.some((row, index) =>
+    row.version !== sourceInventory[index].version || row.name !== sourceInventory[index].name)) {
+    fail("migration-list version/name/order does not equal the exact pinned source inventory");
   }
   return { status: "PASS_EXACT_VERSION_NAME_ORDER", rows: actual };
 }
@@ -195,7 +221,8 @@ if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).
     }
     if (options["migration-list"]) {
       const source = readJson(options.inventory || "source-inventory.json");
-      const result = validateMigrationList(readFileSync(options["migration-list"], "utf8"), source.migrations);
+      const capture = readJson(options.ledger || "live-ledger.json");
+      const result = validateMigrationList(readFileSync(options["migration-list"], "utf8"), source.migrations, capture);
       writeFileSync("migration-list-reconciliation.json", JSON.stringify(result, null, 2) + "\n");
     }
     if (options["dry-run"]) {
