@@ -115,23 +115,62 @@
       {
         "version": "20261215063000",
         "status": "UNRESOLVED",
-        "source_identity": null,
-        "ledger_row": null,
-        "owner_disposition": null
+        "source_identity": {
+          "filename": null,
+          "commit": null,
+          "tree": null,
+          "git_blob_sha1": null,
+          "sha256": null
+        },
+        "ledger_evidence": {
+          "complete_export_ref": null,
+          "raw_row_ref": null,
+          "proven_absence_ref": null
+        },
+        "owner_disposition": {
+          "decision_ref": null,
+          "decision": null
+        }
       },
       {
         "version": "20261215083000",
         "status": "UNRESOLVED",
-        "source_identity": null,
-        "ledger_row": null,
-        "owner_disposition": null
+        "source_identity": {
+          "filename": null,
+          "commit": null,
+          "tree": null,
+          "git_blob_sha1": null,
+          "sha256": null
+        },
+        "ledger_evidence": {
+          "complete_export_ref": null,
+          "raw_row_ref": null,
+          "proven_absence_ref": null
+        },
+        "owner_disposition": {
+          "decision_ref": null,
+          "decision": null
+        }
       },
       {
         "version": "20261221020000",
         "status": "UNRESOLVED",
-        "source_identity": null,
-        "ledger_row": null,
-        "owner_disposition": null
+        "source_identity": {
+          "filename": null,
+          "commit": null,
+          "tree": null,
+          "git_blob_sha1": null,
+          "sha256": null
+        },
+        "ledger_evidence": {
+          "complete_export_ref": null,
+          "raw_row_ref": null,
+          "proven_absence_ref": null
+        },
+        "owner_disposition": {
+          "decision_ref": null,
+          "decision": null
+        }
       }
     ]
   }
