@@ -151,7 +151,45 @@
         "owner_disposition": {
           "decision_ref": null,
           "decision": null
-        }
+        },
+        "available_evidence": {
+          "repository_inventory": {
+            "commit": "188199fa213bf7c6b6f0757910ed2ca986bb99e0",
+            "tree": "fa5c1744bd4cea256ea8df461371391e351a21fd",
+            "migration_file_count": 93,
+            "matching_paths": []
+          },
+          "current_web_portal": {
+            "commit": "63df69cf581f95ce5f6376518d86b75d83f771dd",
+            "matching_paths": []
+          },
+          "live_projection": {
+            "row_count": 82,
+            "fields": [
+              "version",
+              "name"
+            ],
+            "matching_versions": [],
+            "complete_raw_ledger": false,
+            "limitation": "Version/name projection only; cannot prove absence from the complete raw schema_migrations ledger."
+          },
+          "repository_search": {
+            "query": "exact disputed version string in Connexa-hub/Everneed",
+            "matching_results": 0,
+            "limitation": "No code-search match; this does not establish absence from all historical refs or external source repositories."
+          },
+          "board_evidence_comment_ids": [
+            "8027727192",
+            "8027738631",
+            "8028492878"
+          ]
+        },
+        "still_missing": [
+          "Authoritative historical migration source filename and exact source commit/tree/Git blob SHA-1/source-byte SHA-256, or authoritative proof that no source file exists.",
+          "Complete session-bound raw ledger export reference plus the exact raw row, or proof of absence from that complete export.",
+          "Lenient's written disposition explicitly deciding how this version is treated and citing the source/ledger evidence."
+        ],
+        "owner_disposition_question": "Lenient: for 20261215063000, identify the authoritative source migration (or prove none exists), provide the complete raw-ledger row or proven absence, then record the explicit disposition and evidence reference. Is this a real source migration, a ledger-only historical row, or an invalid/stale reference? Do not resolve by inference."
       },
       {
         "version": "20261215083000",
@@ -171,7 +209,45 @@
         "owner_disposition": {
           "decision_ref": null,
           "decision": null
-        }
+        },
+        "available_evidence": {
+          "repository_inventory": {
+            "commit": "188199fa213bf7c6b6f0757910ed2ca986bb99e0",
+            "tree": "fa5c1744bd4cea256ea8df461371391e351a21fd",
+            "migration_file_count": 93,
+            "matching_paths": []
+          },
+          "current_web_portal": {
+            "commit": "63df69cf581f95ce5f6376518d86b75d83f771dd",
+            "matching_paths": []
+          },
+          "live_projection": {
+            "row_count": 82,
+            "fields": [
+              "version",
+              "name"
+            ],
+            "matching_versions": [],
+            "complete_raw_ledger": false,
+            "limitation": "Version/name projection only; cannot prove absence from the complete raw schema_migrations ledger."
+          },
+          "repository_search": {
+            "query": "exact disputed version string in Connexa-hub/Everneed",
+            "matching_results": 0,
+            "limitation": "No code-search match; this does not establish absence from all historical refs or external source repositories."
+          },
+          "board_evidence_comment_ids": [
+            "8027727192",
+            "8027738631",
+            "8028492878"
+          ]
+        },
+        "still_missing": [
+          "Authoritative historical migration source filename and exact source commit/tree/Git blob SHA-1/source-byte SHA-256, or authoritative proof that no source file exists.",
+          "Complete session-bound raw ledger export reference plus the exact raw row, or proof of absence from that complete export.",
+          "Lenient's written disposition explicitly deciding how this version is treated and citing the source/ledger evidence."
+        ],
+        "owner_disposition_question": "Lenient: for 20261215083000, identify the authoritative source migration (or prove none exists), provide the complete raw-ledger row or proven absence, then record the explicit disposition and evidence reference. Is this a real source migration, a ledger-only historical row, or an invalid/stale reference? Do not resolve by inference."
       },
       {
         "version": "20261221020000",
@@ -191,7 +267,45 @@
         "owner_disposition": {
           "decision_ref": null,
           "decision": null
-        }
+        },
+        "available_evidence": {
+          "repository_inventory": {
+            "commit": "188199fa213bf7c6b6f0757910ed2ca986bb99e0",
+            "tree": "fa5c1744bd4cea256ea8df461371391e351a21fd",
+            "migration_file_count": 93,
+            "matching_paths": []
+          },
+          "current_web_portal": {
+            "commit": "63df69cf581f95ce5f6376518d86b75d83f771dd",
+            "matching_paths": []
+          },
+          "live_projection": {
+            "row_count": 82,
+            "fields": [
+              "version",
+              "name"
+            ],
+            "matching_versions": [],
+            "complete_raw_ledger": false,
+            "limitation": "Version/name projection only; cannot prove absence from the complete raw schema_migrations ledger."
+          },
+          "repository_search": {
+            "query": "exact disputed version string in Connexa-hub/Everneed",
+            "matching_results": 0,
+            "limitation": "No code-search match; this does not establish absence from all historical refs or external source repositories."
+          },
+          "board_evidence_comment_ids": [
+            "8027727192",
+            "8027738631",
+            "8028492878"
+          ]
+        },
+        "still_missing": [
+          "Authoritative historical migration source filename and exact source commit/tree/Git blob SHA-1/source-byte SHA-256, or authoritative proof that no source file exists.",
+          "Complete session-bound raw ledger export reference plus the exact raw row, or proof of absence from that complete export.",
+          "Lenient's written disposition explicitly deciding how this version is treated and citing the source/ledger evidence."
+        ],
+        "owner_disposition_question": "Lenient: for 20261221020000, identify the authoritative source migration (or prove none exists), provide the complete raw-ledger row or proven absence, then record the explicit disposition and evidence reference. Is this a real source migration, a ledger-only historical row, or an invalid/stale reference? Do not resolve by inference."
       }
     ]
   }
