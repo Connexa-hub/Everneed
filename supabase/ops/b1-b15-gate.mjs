@@ -54,7 +54,6 @@ export function validateLedger(capture, manifest, sourceInventory) {
       capture.complete !== true || !Array.isArray(capture.migrations) ||
       capture.migrations.length !== capture.row_count) fail("complete raw ledger capture required");
   if (!Array.isArray(sourceInventory) || sourceInventory.length === 0) fail("complete pinned source migration inventory required");
-  if (manifest.candidate_set_is_exact_pending_set !== true) fail("candidate_set_is_exact_pending_set is false or unreviewed");
   const sourceByVersion = new Map();
   for (const source of sourceInventory) {
     if (!/^\d{14}$/.test(String(source.version)) || !source.name || !source.path || !/^[a-f0-9]{64}$/.test(source.sha256)) {
@@ -79,13 +78,55 @@ export function validateLedger(capture, manifest, sourceInventory) {
       fail("ledger/source migration name mismatch for " + version);
     }
   }
+  if (manifest.unresolved_disputed_versions?.length) {
+    fail("unresolved disputed versions " + manifest.unresolved_disputed_versions.join(","));
+  }
   const checksumColumns = [...new Set(capture.migrations.flatMap(row =>
     Object.keys(row).filter(key => /(checksum|sha.?256|md5|digest|hash)/i.test(key))))];
-  if (checksumColumns.length === 0) fail("native ledger checksum is missing; capture digest is not a substitute");
-  const semantics = manifest.checksum?.native_ledger_checksum_semantics;
-  if (!semantics || semantics.approval_ref === undefined || !semantics.algorithm || !semantics.scope ||
-      !semantics.normalization) fail("native checksum algorithm/scope/normalization lacks owner-approved semantics");
-  fail("native checksum comparison is not implemented for the owner-approved ledger checksum semantics; fail closed: " + checksumColumns.join(","));
+  if (!checksumColumns.length) fail("native ledger checksum is missing; capture digest is not a substitute");
+  const checksum = manifest.checksum?.native_ledger_checksum_semantics;
+  if (!checksum?.approval_ref || !checksum.column || !checksum.algorithm || checksum.scope !== "EXACT_SOURCE_FILE_BYTES") {
+    fail("native checksum algorithm/scope/column lacks owner-approved semantics");
+  }
+  const statementSemantics = manifest.checksum?.statement_payload_semantics;
+  if (!statementSemantics?.approval_ref || statementSemantics.canonicalization !== "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES") {
+    fail("source-to-ledger statement canonicalization lacks owner approval");
+  }
+  const digest = algorithm => {
+    try { return createHash(algorithm); } catch { fail("unsupported owner-approved checksum algorithm " + algorithm); }
+  };
+  for (const [version, row] of ledgerByVersion) {
+    const source = sourceByVersion.get(version);
+    if (!Object.prototype.hasOwnProperty.call(row, checksum.column) || row[checksum.column] == null || row[checksum.column] === "") {
+      fail("native checksum missing for ledger version " + version);
+    }
+    const sourceBytes = readFileSync(source.path);
+    const expectedChecksum = digest(checksum.algorithm).update(sourceBytes).digest("hex").toLowerCase();
+    if (String(row[checksum.column]).toLowerCase() !== expectedChecksum) {
+      fail("native checksum/source bytes mismatch for version " + version);
+    }
+    if (row.statements.length !== 1 || !Buffer.from(row.statements[0], "utf8").equals(sourceBytes)) {
+      fail("ledger statement payload/source bytes mismatch for version " + version);
+    }
+  }
+  const pending = sourceInventory.filter(source => !ledgerByVersion.has(source.version));
+  const expectedPending = manifest.migrations || [];
+  if (pending.length !== expectedPending.length || pending.some((item, index) =>
+    item.version !== expectedPending[index]?.version || item.name !== expectedPending[index]?.name ||
+    item.path !== expectedPending[index]?.path || item.sha256 !== expectedPending[index]?.sha256)) {
+    fail("derived source-minus-ledger pending set does not exactly equal the reviewed manifest candidates");
+  }
+  if (manifest.candidate_set_is_exact_pending_set !== true) fail("candidate_set_is_exact_pending_set is false or unreviewed");
+  return {
+    status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY",
+    source_count: sourceInventory.length,
+    ledger_count: capture.migrations.length,
+    pending_count: pending.length,
+    source_to_ledger_content_equivalence: "PROVEN_OWNER_APPROVED_CANONICALIZATION",
+    checksum_column: checksum.column,
+    checksum_algorithm: checksum.algorithm,
+    pending: pending.map(({version,name,path,sha256}) => ({version,name,path,sha256}))
+  };
 }
 
 function parseVersionNames(output) {
@@ -150,6 +191,7 @@ if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).
       const source = readJson(options.inventory || "source-inventory.json");
       const ledger = validateLedger(capture, manifest, source.migrations);
       writeFileSync("ledger-reconciliation.json", JSON.stringify({ identity, ledger }, null, 2) + "\n");
+      writeFileSync("pending-set.json", JSON.stringify({ migrations: ledger.pending }, null, 2) + "\n");
     }
     if (options["migration-list"]) {
       const source = readJson(options.inventory || "source-inventory.json");
