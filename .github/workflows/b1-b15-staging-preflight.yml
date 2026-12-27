@@ -23,6 +23,8 @@ jobs:
       REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
       EXPECTED_PROJECT_REF: vjiadqygpyebpisxslbx
       EXPECTED_DB_HOST: db.vjiadqygpyebpisxslbx.supabase.co
+      EXPECTED_DB_NAME: postgres
+      EXPECTED_DB_PORT: 5432
       EXPECTED_DB_SYSTEM_IDENTIFIER: ${{ vars.EXPECTED_DB_SYSTEM_IDENTIFIER }}
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       B1_ENVIRONMENT_POLICY_ATTESTATION: ${{ secrets.B1_ENVIRONMENT_POLICY_ATTESTATION }}
