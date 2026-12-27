@@ -214,42 +214,6 @@ test("rejects inventory pinned tree mismatch", () => {
   const source = inventoryEnvelope(); source.source_tree = "f".repeat(40);
   assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
 });
-test("rejects missing ledger migration name", () => {
-  const x = capture(); delete x.migrations[0].name;
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
-});
-test("rejects null ledger migration name", () => {
-  const x = capture(); x.migrations[0].name = null;
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
-});
-test("rejects empty or whitespace ledger migration name", () => {
-  for (const name of ["", "   "]) {
-    const x = capture(); x.migrations[0].name = name;
-    assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
-  }
-});
-test("rejects a bare migration array instead of a complete inventory envelope", () =>
-  assert.throws(() => validateLedger(capture(), manifest, inventory), /inventory envelope/));
-test("rejects wrong inventory schema", () => {
-  const source = inventoryEnvelope(); source.schema = "wrong";
-  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
-});
-test("rejects incomplete inventory envelope", () => {
-  const source = inventoryEnvelope(); source.complete = false;
-  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
-});
-test("rejects inventory count mismatch", () => {
-  const source = inventoryEnvelope(); source.count += 1;
-  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
-});
-test("rejects inventory pinned commit mismatch", () => {
-  const source = inventoryEnvelope(); source.source_commit = "e".repeat(40);
-  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
-});
-test("rejects inventory pinned tree mismatch", () => {
-  const source = inventoryEnvelope(); source.source_tree = "f".repeat(40);
-  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
-});
 test("rejects missing native checksum instead of substituting capture digest", () => {
   const x = capture(); delete x.migrations[0].checksum;
   assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /native ledger checksum is missing/);
