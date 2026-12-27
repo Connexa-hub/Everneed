@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, writeFileSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -223,13 +223,13 @@ test("rejects a well-formed but unrelated checked-out head", () => {
 test("rejects non-string source inventory names and paths", () => {
   for (const [key, value] of [["name", 7], ["name", " "], ["path", null], ["path", 9]]) {
     const source = inventoryEnvelope(); source.migrations[0][key] = value;
-    assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /non-canonical version\\/name\\/path/);
+    assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /non-canonical version\/name\/path/);
   }
 });
 test("rejects source inventory path/version/name disagreement", () => {
   for (const path of ["supabase/migrations/20261116000000_other.sql", "supabase/migrations/20261116000001_historical_migration.sql", "../supabase/migrations/20261116000000_historical_migration.sql"]) {
     const source = inventoryEnvelope(); source.migrations[0].path = path;
-    assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /non-canonical version\\/name\\/path/);
+    assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /non-canonical version\/name\/path/);
   }
 });
 test("rejects missing native checksum instead of substituting capture digest", () => {
@@ -242,29 +242,29 @@ test("rejects unresolved disputed versions", () =>
   assert.throws(() => validateLedgerAtHead(capture(), { ...manifest, unresolved_disputed_versions: ["20261215063000"] }, inventoryEnvelope()), /unresolved disputed/));
 test("migration list requires and reconciles LOCAL and REMOTE columns", () => {
   const ledger = { migrations: [{ version: "20261116000000", name: "historical_migration" }] };
-  const result = validateMigrationList("LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01", inventoryEnvelope(inventory), ledger);
+  const result = validateMigrationList("LOCAL | REMOTE | TIME (UTC)\n20261116000000 | 20261116000000 | 2026-12-01", inventoryEnvelope(inventory), ledger);
   assert.equal(result.status, "PASS_EXACT_LOCAL_REMOTE_VERSION_NAME_RECONCILIATION");
 });
 test("migration list rejects local-only output", () =>
-  assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\\n20261116000000 |  | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /REMOTE versions/));
+  assert.throws(() => validateMigrationList("LOCAL | TIME (UTC)\n20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /REMOTE versions/));
 test("migration list rejects remote-only output", () =>
-  assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\\n | 20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /LOCAL versions/));
+  assert.throws(() => validateMigrationList("REMOTE | TIME (UTC)\n20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /LOCAL versions/));
 test("migration list rejects missing two-column table and partial output", () =>
   assert.throws(() => validateMigrationList("20261116000000_historical_migration.sql", inventoryEnvelope(inventory), { migrations: [] }), /lacks explicit LOCAL and REMOTE/));
 test("migration list rejects malformed migration-looking rows", () =>
-  assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | unknown | now", inventoryEnvelope(inventory), { migrations: [] }), /REMOTE cell is partially parsed/));
+  assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\n20261116000000 | unknown | now", inventoryEnvelope(inventory), { migrations: [] }), /REMOTE cell is partially parsed/));
 
 test("dry-run compares exact names, versions and order", () =>
   assert.equal(validateDryRun("Would apply 20261116000000_historical_migration.sql", inventory).status, "PASS_EXACT_PENDING_VERSION_NAME_ORDER"));
 test("dry-run rejects reordered or extra migrations", () =>
-  assert.throws(() => validateDryRun("20261116000001_extra.sql\\n20261116000000_historical_migration.sql", inventory), /version\\/name\\/order/));
+  assert.throws(() => validateDryRun("20261116000001_extra.sql\n20261116000000_historical_migration.sql", inventory), /version\/name\/order/));
 test("dry-run rejects empty and no-migrations output for a non-empty set", () => {
   assert.throws(() => validateDryRun("", inventory), /empty or incomplete/);
   assert.throws(() => validateDryRun("No migrations to apply", inventory), /reports no migrations/);
 });
 test("dry-run rejects partial and unparsed migration-looking output", () => {
-  assert.throws(() => validateDryRun("Would apply 20261116000000_historical_migration.sql", [...inventory, {version:"20261116000001",name:"other"}]), /version\\/name\\/order/);
-  assert.throws(() => validateDryRun("Would apply 20261116000000_historical_migration.sql\\n20261116000001 ???", inventory), /unparsed or partial/);
+  assert.throws(() => validateDryRun("Would apply 20261116000000_historical_migration.sql", [...inventory, {version:"20261116000001",name:"other"}]), /version\/name\/order/);
+  assert.throws(() => validateDryRun("Would apply 20261116000000_historical_migration.sql\n20261116000001 ???", inventory), /unparsed or partial/);
 });
 
 test("unproven source equivalence can never satisfy execution readiness", () =>
@@ -275,11 +275,10 @@ test("unresolved disputes can never satisfy execution readiness", () =>
 test("accepts only owner-approved exact checksum and statement equivalence", () => {
   const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-"));
   try {
-    const bytes = Buffer.from("select 1;", "utf8");
-    const sourcePath = join(directory, "20261116000000_historical_migration.sql");
-    writeFileSync(sourcePath, bytes);
+    const sourcePath = "supabase/migrations/20261123030000_official_store_public_visibility.sql";
+    const bytes = readFileSync(sourcePath);
     const sourceHash = createHash("sha256").update(bytes).digest("hex");
-    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
+    const source = [{ version: "20261123030000", name: "official_store_public_visibility", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
     const approved = {
       ...manifest,
       migrations: [],
@@ -299,7 +298,7 @@ test("accepts only owner-approved exact checksum and statement equivalence", () 
       }
     };
     const x = capture();
-    x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;"], checksum: sourceHash }];
+    x.migrations = [{ version: "20261123030000", name: "official_store_public_visibility", statements: [bytes.toString("utf8")], checksum: sourceHash }];
     const result = validateLedgerAtHead(x, approved, inventoryEnvelope(source));
     assert.equal(result.source_to_ledger_content_equivalence, "PROVEN_OWNER_APPROVED_CANONICALIZATION");
     assert.equal(result.pending_count, 0);
@@ -310,11 +309,10 @@ test("accepts only owner-approved exact checksum and statement equivalence", () 
 test("rejects source statement bytes that differ from pinned file", () => {
   const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-"));
   try {
-    const bytes = Buffer.from("select 1;", "utf8");
-    const sourcePath = join(directory, "20261116000000_historical_migration.sql");
-    writeFileSync(sourcePath, bytes);
+    const sourcePath = "supabase/migrations/20261123030000_official_store_public_visibility.sql";
+    const bytes = readFileSync(sourcePath);
     const sourceHash = createHash("sha256").update(bytes).digest("hex");
-    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
+    const source = [{ version: "20261123030000", name: "official_store_public_visibility", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
     const approved = {
       ...manifest, migrations: [],
       exact_pending_set_evidence: { ...manifest.exact_pending_set_evidence, candidate_versions: [] },
@@ -324,7 +322,7 @@ test("rejects source statement bytes that differ from pinned file", () => {
       }
     };
     const x = capture();
-    x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 2;"], checksum: sourceHash }];
+    x.migrations = [{ version: "20261123030000", name: "official_store_public_visibility", statements: ["select 2;"], checksum: sourceHash }];
     assert.throws(() => validateLedgerAtHead(x, approved, inventoryEnvelope(source)), /statement payload\/source bytes mismatch/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -333,11 +331,10 @@ test("rejects source statement bytes that differ from pinned file", () => {
 test("rejects native checksum mismatch against exact source bytes", () => {
   const directory = mkdtempSync(join(tmpdir(), "everneed-b1-b15-"));
   try {
-    const bytes = Buffer.from("select 1;", "utf8");
-    const sourcePath = join(directory, "20261116000000_historical_migration.sql");
-    writeFileSync(sourcePath, bytes);
+    const sourcePath = "supabase/migrations/20261123030000_official_store_public_visibility.sql";
+    const bytes = readFileSync(sourcePath);
     const sourceHash = createHash("sha256").update(bytes).digest("hex");
-    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
+    const source = [{ version: "20261123030000", name: "official_store_public_visibility", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
     const approved = {
       ...manifest, migrations: [],
       exact_pending_set_evidence: { ...manifest.exact_pending_set_evidence, candidate_versions: [] },
@@ -347,7 +344,7 @@ test("rejects native checksum mismatch against exact source bytes", () => {
       }
     };
     const x = capture();
-    x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;"], checksum: "0".repeat(64) }];
+    x.migrations = [{ version: "20261123030000", name: "official_store_public_visibility", statements: [bytes.toString("utf8")], checksum: "0".repeat(64) }];
     assert.throws(() => validateLedgerAtHead(x, approved, inventoryEnvelope(source)), /native checksum\/source bytes mismatch/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -382,7 +379,7 @@ test("CLI exits non-zero and blocks migration-list/dry-run after a failed ledger
     writeFileSync(join(directory, "manifest.json"), JSON.stringify({
       ...manifest, candidate_set_is_exact_pending_set: false
     }));
-    writeFileSync(join(directory, "migration-list.txt"), "LOCAL | REMOTE\\n20261116000000 | 20261116000000");
+    writeFileSync(join(directory, "migration-list.txt"), "LOCAL | REMOTE\n20261116000000 | 20261116000000");
     const script = fileURLToPath(new URL("./b1-b15-gate.mjs", import.meta.url));
     const result = spawnSync(process.execPath, [
       script,
