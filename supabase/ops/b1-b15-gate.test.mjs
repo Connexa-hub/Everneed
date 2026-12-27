@@ -329,3 +329,8 @@ test("rejects additional unclassified checksum-like raw columns", () => {
   };
   assert.throws(() => validateLedger(x, approved, inventory), /unexpected or multiple checksum-like/);
 });
+
+test("rejects cleared unresolved list when authoritative disputed evidence is absent", () => {
+  const incomplete = { ...manifest, unresolved_disputed_versions: [], disputed_version_evidence: { versions: [] } };
+  assert.throws(() => validateLedger(capture(), incomplete, inventory), /unresolved disputed versions/);
+});
