@@ -40,6 +40,7 @@ const manifest = {
   checksum: {},
   migrations: [{ version: "20261123030000", name: "official_store_public_visibility" }]
 };
+const expectedCheckoutHead = "d".repeat(40);
 const env = {
   EXPECTED_PROJECT_REF: "vjiadqygpyebpisxslbx",
   EXPECTED_DB_HOST: "db.vjiadqygpyebpisxslbx.supabase.co",
@@ -82,11 +83,12 @@ const inventory = [{
   sha256: "a".repeat(64),
   git_blob_sha1: "b".repeat(40)
 }];
+const validateLedgerAtHead = (c, m, i) => validateLedger(c, m, i, expectedCheckoutHead);
 const inventoryEnvelope = (migrations = inventory) => ({
   schema: "everneed.b1-b15.source-inventory.v1",
   source_commit: manifest.source.commit,
   source_tree: manifest.source.tree,
-  checked_out_head: "d".repeat(40),
+  checked_out_head: expectedCheckoutHead,
   complete: true,
   count: migrations.length,
   migrations
@@ -132,113 +134,139 @@ test("rejects missing capture timestamp", () => {
 });
 test("rejects incomplete raw ledger", () => {
   const x = capture(); x.complete = false;
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /complete raw ledger/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /complete raw ledger/);
 });
 test("rejects row count mismatch", () => {
   const x = capture(); x.row_count = 2;
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /complete raw ledger/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /complete raw ledger/);
 });
 test("rejects absent exact pending-set attestation", () => {
   const x = capture();
-  assert.throws(() => validateLedger(x, { ...manifest, candidate_set_is_exact_pending_set: false }, inventoryEnvelope()), /candidate_set_is_exact_pending_set/);
+  assert.throws(() => validateLedgerAtHead(x, { ...manifest, candidate_set_is_exact_pending_set: false }, inventoryEnvelope()), /candidate_set_is_exact_pending_set/);
 });
 test("rejects missing exact pending-set evidence despite boolean attestation", () => {
   const x = capture();
   const unproven = { ...manifest, exact_pending_set_evidence: null };
-  assert.throws(() => validateLedger(x, unproven, inventoryEnvelope()), /exact pending-set evidence envelope/);
+  assert.throws(() => validateLedgerAtHead(x, unproven, inventoryEnvelope()), /exact pending-set evidence envelope/);
 });
 test("rejects exact pending-set evidence candidate drift", () => {
   const x = capture();
   const drift = { ...manifest, exact_pending_set_evidence: {
     ...manifest.exact_pending_set_evidence, candidate_versions: ["20261123040000"]
   }};
-  assert.throws(() => validateLedger(x, drift, inventoryEnvelope()), /exact pending-set evidence envelope/);
+  assert.throws(() => validateLedgerAtHead(x, drift, inventoryEnvelope()), /exact pending-set evidence envelope/);
 });
 test("rejects missing statements payload", () => {
   const x = capture(); delete x.migrations[0].statements;
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /statement payload/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /statement payload/);
 });
 test("rejects empty statements payload", () => {
   const x = capture(); x.migrations[0].statements = [];
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /statement payload/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /statement payload/);
 });
 test("rejects malformed statement payload", () => {
   const x = capture(); x.migrations[0].statements = [null];
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /statement payload/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /statement payload/);
 });
 test("rejects duplicate ledger versions", () => {
   const x = capture(); x.migrations.push({ ...x.migrations[0] }); x.row_count = 2;
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /duplicate raw ledger version/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /duplicate raw ledger version/);
 });
 test("rejects ledger version absent from pinned source", () => {
   const x = capture(); x.migrations[0].version = "20261116000001";
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /no pinned source/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /no pinned source/);
 });
 test("rejects ledger/source name mismatch", () => {
   const x = capture(); x.migrations[0].name = "wrong_name";
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /name mismatch/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /name mismatch/);
 });
 test("rejects missing ledger migration name", () => {
   const x = capture(); delete x.migrations[0].name;
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
 });
 test("rejects null ledger migration name", () => {
   const x = capture(); x.migrations[0].name = null;
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
 });
 test("rejects empty or whitespace ledger migration name", () => {
   for (const name of ["", "   "]) {
     const x = capture(); x.migrations[0].name = name;
-    assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
+    assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /missing non-empty migration name/);
   }
 });
 test("rejects a bare migration array instead of a complete inventory envelope", () =>
-  assert.throws(() => validateLedger(capture(), manifest, inventory), /inventory envelope/));
+  assert.throws(() => validateLedgerAtHead(capture(), manifest, inventory), /inventory envelope/));
 test("rejects wrong inventory schema", () => {
   const source = inventoryEnvelope(); source.schema = "wrong";
-  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+  assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /inventory envelope/);
 });
 test("rejects incomplete inventory envelope", () => {
   const source = inventoryEnvelope(); source.complete = false;
-  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+  assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /inventory envelope/);
 });
 test("rejects inventory count mismatch", () => {
   const source = inventoryEnvelope(); source.count += 1;
-  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+  assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /inventory envelope/);
 });
 test("rejects inventory pinned commit mismatch", () => {
   const source = inventoryEnvelope(); source.source_commit = "e".repeat(40);
-  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+  assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /inventory envelope/);
 });
 test("rejects inventory pinned tree mismatch", () => {
   const source = inventoryEnvelope(); source.source_tree = "f".repeat(40);
-  assert.throws(() => validateLedger(capture(), manifest, source), /inventory envelope/);
+  assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /inventory envelope/);
+});
+test("rejects a well-formed but unrelated checked-out head", () => {
+  const source = inventoryEnvelope(); source.checked_out_head = "e".repeat(40);
+  assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /checked-out-head binding/);
+});
+test("rejects non-string source inventory names and paths", () => {
+  for (const [key, value] of [["name", 7], ["name", " "], ["path", null], ["path", 9]]) {
+    const source = inventoryEnvelope(); source.migrations[0][key] = value;
+    assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /non-canonical version\\/name\\/path/);
+  }
+});
+test("rejects source inventory path/version/name disagreement", () => {
+  for (const path of ["supabase/migrations/20261116000000_other.sql", "supabase/migrations/20261116000001_historical_migration.sql", "../supabase/migrations/20261116000000_historical_migration.sql"]) {
+    const source = inventoryEnvelope(); source.migrations[0].path = path;
+    assert.throws(() => validateLedgerAtHead(capture(), manifest, source), /non-canonical version\\/name\\/path/);
+  }
 });
 test("rejects missing native checksum instead of substituting capture digest", () => {
   const x = capture(); delete x.migrations[0].checksum;
-  assert.throws(() => validateLedger(x, manifest, inventoryEnvelope()), /native ledger checksum is missing/);
+  assert.throws(() => validateLedgerAtHead(x, manifest, inventoryEnvelope()), /native ledger checksum is missing/);
 });
 test("rejects unknown native checksum semantics", () =>
-  assert.throws(() => validateLedger(capture(), manifest, inventoryEnvelope()), /checksum algorithm\/scope\/normalization/));
+  assert.throws(() => validateLedgerAtHead(capture(), manifest, inventoryEnvelope()), /checksum algorithm\/scope\/normalization/));
 test("rejects unresolved disputed versions", () =>
-  assert.throws(() => validateLedger(capture(), { ...manifest, unresolved_disputed_versions: ["20261215063000"] }, inventoryEnvelope()), /unresolved disputed/));
-test("migration list compares exact names, versions and order", () => {
-  const result = validateMigrationList(
-    "20261116000000_historical_migration.sql",
-    [{ version: "20261116000000", name: "historical_migration" }]
-  );
-  assert.equal(result.status, "PASS_EXACT_VERSION_NAME_ORDER");
+  assert.throws(() => validateLedgerAtHead(capture(), { ...manifest, unresolved_disputed_versions: ["20261215063000"] }, inventoryEnvelope()), /unresolved disputed/));
+test("migration list requires and reconciles LOCAL and REMOTE columns", () => {
+  const ledger = { migrations: [{ version: "20261116000000", name: "historical_migration" }] };
+  const result = validateMigrationList("LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01", inventoryEnvelope(inventory), ledger);
+  assert.equal(result.status, "PASS_EXACT_LOCAL_REMOTE_VERSION_NAME_RECONCILIATION");
 });
-test("migration list rejects a name mismatch", () =>
-  assert.throws(() => validateMigrationList("20261116000000_wrong.sql", [{ version: "20261116000000", name: "historical_migration" }]), /version\/name\/order/));
-test("migration list rejects missing or unparseable rows", () =>
-  assert.throws(() => validateMigrationList("No migrations found", inventory), /no parseable/));
-test("migration list rejects extra rows", () =>
-  assert.throws(() => validateMigrationList("20261116000000_historical_migration.sql 20261116000001_extra.sql", inventory), /version\/name\/order/));
+test("migration list rejects local-only output", () =>
+  assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\\n20261116000000 |  | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /REMOTE versions/));
+test("migration list rejects remote-only output", () =>
+  assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\\n | 20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /LOCAL versions/));
+test("migration list rejects missing two-column table and partial output", () =>
+  assert.throws(() => validateMigrationList("20261116000000_historical_migration.sql", inventoryEnvelope(inventory), { migrations: [] }), /lacks explicit LOCAL and REMOTE/));
+test("migration list rejects malformed migration-looking rows", () =>
+  assert.throws(() => validateMigrationList("LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | unknown | now", inventoryEnvelope(inventory), { migrations: [] }), /REMOTE cell is partially parsed/));
+
 test("dry-run compares exact names, versions and order", () =>
   assert.equal(validateDryRun("Would apply 20261116000000_historical_migration.sql", inventory).status, "PASS_EXACT_PENDING_VERSION_NAME_ORDER"));
 test("dry-run rejects reordered or extra migrations", () =>
-  assert.throws(() => validateDryRun("20261116000001_extra.sql 20261116000000_historical_migration.sql", inventory), /version\/name\/order/));
+  assert.throws(() => validateDryRun("20261116000001_extra.sql\\n20261116000000_historical_migration.sql", inventory), /version\\/name\\/order/));
+test("dry-run rejects empty and no-migrations output for a non-empty set", () => {
+  assert.throws(() => validateDryRun("", inventory), /empty or incomplete/);
+  assert.throws(() => validateDryRun("No migrations to apply", inventory), /reports no migrations/);
+});
+test("dry-run rejects partial and unparsed migration-looking output", () => {
+  assert.throws(() => validateDryRun("Would apply 20261116000000_historical_migration.sql", [...inventory, {version:"20261116000001",name:"other"}]), /version\\/name\\/order/);
+  assert.throws(() => validateDryRun("Would apply 20261116000000_historical_migration.sql\\n20261116000001 ???", inventory), /unparsed or partial/);
+});
+
 test("unproven source equivalence can never satisfy execution readiness", () =>
   assert.throws(() => requireExecutionReady({ ...manifest, status: "RECONCILED_READY_FOR_READ_ONLY_DRY_RUN" }, { source_to_ledger_content_equivalence: "NOT_PROVEN" }, { status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY" }), /not proven/));
 test("unresolved disputes can never satisfy execution readiness", () =>
@@ -272,7 +300,7 @@ test("accepts only owner-approved exact checksum and statement equivalence", () 
     };
     const x = capture();
     x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;"], checksum: sourceHash }];
-    const result = validateLedger(x, approved, inventoryEnvelope(source));
+    const result = validateLedgerAtHead(x, approved, inventoryEnvelope(source));
     assert.equal(result.source_to_ledger_content_equivalence, "PROVEN_OWNER_APPROVED_CANONICALIZATION");
     assert.equal(result.pending_count, 0);
   } finally {
@@ -297,7 +325,7 @@ test("rejects source statement bytes that differ from pinned file", () => {
     };
     const x = capture();
     x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 2;"], checksum: sourceHash }];
-    assert.throws(() => validateLedger(x, approved, inventoryEnvelope(source)), /statement payload\/source bytes mismatch/);
+    assert.throws(() => validateLedgerAtHead(x, approved, inventoryEnvelope(source)), /statement payload\/source bytes mismatch/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -320,7 +348,7 @@ test("rejects native checksum mismatch against exact source bytes", () => {
     };
     const x = capture();
     x.migrations = [{ version: "20261116000000", name: "historical_migration", statements: ["select 1;"], checksum: "0".repeat(64) }];
-    assert.throws(() => validateLedger(x, approved, inventoryEnvelope(source)), /native checksum\/source bytes mismatch/);
+    assert.throws(() => validateLedgerAtHead(x, approved, inventoryEnvelope(source)), /native checksum\/source bytes mismatch/);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -367,6 +395,7 @@ test("CLI exits non-zero and blocks migration-list/dry-run after a failed ledger
       encoding: "utf8",
       env: {
         ...process.env,
+        GITHUB_SHA: expectedCheckoutHead,
         EXPECTED_PROJECT_REF: env.EXPECTED_PROJECT_REF,
         EXPECTED_DB_HOST: env.EXPECTED_DB_HOST,
         EXPECTED_DB_NAME: env.EXPECTED_DB_NAME,
@@ -399,10 +428,10 @@ test("rejects additional unclassified checksum-like raw columns", () => {
       }
     }
   };
-  assert.throws(() => validateLedger(x, approved, inventoryEnvelope()), /unexpected or multiple checksum-like/);
+  assert.throws(() => validateLedgerAtHead(x, approved, inventoryEnvelope()), /unexpected or multiple checksum-like/);
 });
 
 test("rejects cleared unresolved list when authoritative disputed evidence is absent", () => {
   const incomplete = { ...manifest, unresolved_disputed_versions: [], disputed_version_evidence: { versions: [] } };
-  assert.throws(() => validateLedger(capture(), incomplete, inventoryEnvelope()), /unresolved disputed versions/);
+  assert.throws(() => validateLedgerAtHead(capture(), incomplete, inventoryEnvelope()), /unresolved disputed versions/);
 });
