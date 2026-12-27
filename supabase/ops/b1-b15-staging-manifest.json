@@ -26,8 +26,9 @@
     "capture_digest_algorithm": "SHA-256",
     "capture_digest_input": "canonical JSON UTF-8 of each complete raw schema_migrations row",
     "capture_digest_is_not_source_checksum": true,
-    "source_to_ledger_content_equivalence": "UNVERIFIED; FAIL_CLOSED",
-    "native_ledger_checksum_semantics": null
+    "source_to_ledger_content_equivalence": "UNPROVEN_FAIL_CLOSED_UNTIL_OWNER_APPROVED_CANONICALIZATION",
+    "native_ledger_checksum_semantics": null,
+    "statement_payload_semantics": null
   },
   "candidate_set_is_exact_pending_set": false,
   "execution_authorized": false,
