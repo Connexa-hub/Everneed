@@ -233,7 +233,7 @@ export function validateMigrationList(output, inventory, capture) {
   for (const line of lines.slice(headerIndex + 1)) {
     if (!line.trim() || /^[-+|\s]+$/.test(line)) continue;
     if (!line.includes("|")) {
-      if (/\b20\d{12}\b/.test(line)) fail("migration-list contains an unparsed migration-looking row");
+      if (/20\d{12}/.test(line)) fail("migration-list contains an unparsed migration-looking row");
       continue;
     }
     const columns = line.split("|");
@@ -271,7 +271,7 @@ export function validateDryRun(output, expectedPending) {
   }
   const actual = [];
   for (const line of text.split(/\r?\n/)) {
-    if (!/\b20\d{12}\b/.test(line)) continue;
+    if (!/20\d{12}/.test(line)) continue;
     const rows = parseVersionNames(line);
     if (rows.length !== 1) fail("dry-run contains an unparsed or partial migration-looking row");
     actual.push(rows[0]);
