@@ -251,6 +251,11 @@ test("migration list rejects remote-only output", () =>
   assert.throws(() => validateMigrationList("REMOTE | TIME (UTC)\n20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /lacks explicit LOCAL and REMOTE/));
 test("migration list rejects missing two-column table and partial output", () =>
   assert.throws(() => validateMigrationList("20261116000000_historical_migration.sql", inventoryEnvelope(inventory), { migrations: [] }), /lacks explicit LOCAL and REMOTE/));
+test("migration list rejects an incomplete raw ledger envelope", () =>
+  assert.throws(() => validateMigrationList(
+    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
+    inventoryEnvelope(inventory), { migrations: [{ version: "20261116000000", name: "historical_migration" }] }
+  ), /complete raw ledger capture/));
 test("migration list rejects missing ledger names instead of silently omitting them", () => {
   const row = { version: "20261116000000" };
   assert.throws(() => validateMigrationList(
