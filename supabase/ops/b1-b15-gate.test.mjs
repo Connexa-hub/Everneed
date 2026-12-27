@@ -15,6 +15,13 @@ const manifest = {
   candidate_set_is_exact_pending_set: true,
   execution_authorized: false,
   unresolved_disputed_versions: [],
+  // Synthetic fixture evidence only; never copy these values into the real manifest.
+  disputed_version_evidence: { versions: ["20261215063000", "20261215083000", "20261221020000"].map(version => ({
+    version, status: "RESOLVED",
+    source_identity: { filename: version + "_fixture.sql", commit: "fixture-commit", tree: "fixture-tree", git_blob_sha1: "b".repeat(40), sha256: "a".repeat(64) },
+    ledger_evidence: { complete_export_ref: "fixture-export", raw_row_ref: "fixture-row" },
+    owner_disposition: { decision_ref: "fixture-owner-decision", decision: "TEST_FIXTURE_ONLY" }
+  })) },
   target: {
     project_ref: "vjiadqygpyebpisxslbx",
     database_host: "db.vjiadqygpyebpisxslbx.supabase.co",
@@ -62,7 +69,8 @@ const capture = () => ({
 const inventory = [{
   version: "20261116000000", name: "historical_migration",
   path: "supabase/migrations/20261116000000_historical_migration.sql",
-  sha256: "a".repeat(64)
+  sha256: "a".repeat(64),
+  git_blob_sha1: "b".repeat(40)
 }];
 
 test("accepts identity captured from the actual PostgreSQL session", () =>
@@ -176,7 +184,7 @@ test("accepts only owner-approved exact checksum and statement equivalence", () 
     const sourcePath = join(directory, "20261116000000_historical_migration.sql");
     writeFileSync(sourcePath, bytes);
     const sourceHash = createHash("sha256").update(bytes).digest("hex");
-    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash }];
+    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
     const approved = {
       ...manifest,
       migrations: [],
