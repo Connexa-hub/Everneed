@@ -89,6 +89,9 @@ export function validateLedger(capture, manifest, sourceInventory) {
   if (!checksum?.approval_ref || !checksum.column || !checksum.algorithm || checksum.scope !== "EXACT_SOURCE_FILE_BYTES" || checksum.normalization !== "EXACT_BYTES_NO_NORMALIZATION") {
     fail("native checksum algorithm/scope/normalization/column lacks owner-approved semantics");
   }
+  if (checksumColumns.length !== 1 || checksumColumns[0] !== checksum.column) {
+    fail("unexpected or multiple checksum-like raw ledger columns; owner must reconcile every native checksum field");
+  }
   const statementSemantics = manifest.checksum?.statement_payload_semantics;
   if (!statementSemantics?.approval_ref || statementSemantics.canonicalization !== "SINGLE_STATEMENT_EXACT_SOURCE_FILE_BYTES") {
     fail("source-to-ledger statement canonicalization lacks owner approval");
