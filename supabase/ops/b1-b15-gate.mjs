@@ -102,7 +102,7 @@ export function validateLedger(capture, manifest, sourceInventory) {
         !row.owner_disposition?.decision_ref || !row.owner_disposition?.decision) unresolved.push(version);
   }
   if (unresolved.length || manifest.unresolved_disputed_versions?.length) {
-    fail("disputed migration versions lack authoritative source/ledger evidence and owner disposition: " +
+    fail("unresolved disputed versions lack authoritative source/ledger evidence and owner disposition: " +
       [...new Set([...unresolved, ...(manifest.unresolved_disputed_versions || [])])].join(","));
   }
   const checksumColumns = [...new Set(capture.migrations.flatMap(row =>
