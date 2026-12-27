@@ -45,7 +45,7 @@ export function validateIdentity(capture, manifest, env = process.env) {
   if (url.hostname !== expectedHost) fail("connection URL host differs from expected project host");
   const expectedDatabase = env.EXPECTED_DB_NAME;
   const expectedPort = Number(env.EXPECTED_DB_PORT);
-  if (!expectedDatabase || identity.database !== expectedDatabase || url.pathname.replace(/^\\//, "") !== expectedDatabase) {
+  if (!expectedDatabase || identity.database !== expectedDatabase || url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname !== expectedDatabase) {
     fail("actual PostgreSQL database differs from the approved database target");
   }
   if (!Number.isInteger(expectedPort) || Number(identity.server_port) !== expectedPort ||
