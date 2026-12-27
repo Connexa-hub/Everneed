@@ -299,6 +299,8 @@ test("CLI exits non-zero and blocks migration-list/dry-run after a failed ledger
         ...process.env,
         EXPECTED_PROJECT_REF: env.EXPECTED_PROJECT_REF,
         EXPECTED_DB_HOST: env.EXPECTED_DB_HOST,
+        EXPECTED_DB_NAME: env.EXPECTED_DB_NAME,
+        EXPECTED_DB_PORT: env.EXPECTED_DB_PORT,
         EXPECTED_DB_SYSTEM_IDENTIFIER: env.EXPECTED_DB_SYSTEM_IDENTIFIER,
         SUPABASE_DB_URL: env.SUPABASE_DB_URL
       }
