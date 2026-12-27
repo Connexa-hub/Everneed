@@ -218,7 +218,7 @@ test("rejects source statement bytes that differ from pinned file", () => {
     const sourcePath = join(directory, "20261116000000_historical_migration.sql");
     writeFileSync(sourcePath, bytes);
     const sourceHash = createHash("sha256").update(bytes).digest("hex");
-    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash }];
+    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
     const approved = {
       ...manifest, migrations: [],
       checksum: {
@@ -240,7 +240,7 @@ test("rejects native checksum mismatch against exact source bytes", () => {
     const sourcePath = join(directory, "20261116000000_historical_migration.sql");
     writeFileSync(sourcePath, bytes);
     const sourceHash = createHash("sha256").update(bytes).digest("hex");
-    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash }];
+    const source = [{ version: "20261116000000", name: "historical_migration", path: sourcePath, sha256: sourceHash, git_blob_sha1: "b".repeat(40) }];
     const approved = {
       ...manifest, migrations: [],
       checksum: {
