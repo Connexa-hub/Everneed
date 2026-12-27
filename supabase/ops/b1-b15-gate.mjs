@@ -202,6 +202,11 @@ function parseVersionNames(output) {
   return rows;
 }
 export function validateMigrationList(output, inventory, capture) {
+  if (capture?.schema !== "everneed.b1-b15.raw-ledger-capture.v2" || capture.complete !== true ||
+      !Array.isArray(capture.migrations) || !Number.isInteger(capture.row_count) ||
+      capture.migrations.length !== capture.row_count) {
+    fail("complete raw ledger capture required for CLI migration-list reconciliation");
+  }
   if (!inventory || inventory.schema !== "everneed.b1-b15.source-inventory.v1" ||
       inventory.complete !== true || !Array.isArray(inventory.migrations) ||
       !Number.isInteger(inventory.count) || inventory.count !== inventory.migrations.length) {
