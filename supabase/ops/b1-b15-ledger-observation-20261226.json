@@ -1,16 +1,16 @@
 {
   "schema": "everneed.b1-b15.ledger-list-observation.v1",
-  "observed_on": "2026-12-26",
+  "observed_on": "2026-12-27",
   "target_project_ref": "vjiadqygpyebpisxslbx",
-  "source": "Supabase read-only list_migrations operation",
+  "source": "Supabase read-only list_migrations operation (live recheck 27 Dec 2026)",
   "returned_fields": [
     "version",
     "name"
   ],
   "returned_row_count": 82,
   "checksum_fields_returned": false,
-  "target_db_system_identifier": "NOT_RETURNED",
-  "warning": "This is a fresh connector listing, not a complete raw ledger export. It cannot establish canonical checksum semantics or independently verify the database system identifier.",
+  "target_db_system_identifier": "NOT_EXPOSED",
+  "warning": "Fresh live connector listing returned all 82 rows visible to list_migrations, but only version/name fields. It is not a complete raw schema_migrations export, does not include statements or native checksums, and does not expose DB system_identifier. This listing cannot establish content equivalence or prove historical absence beyond the rows returned.",
   "migrations": [
     {
       "version": "000",
