@@ -84,6 +84,7 @@ const inventory = [{
   git_blob_sha1: "b".repeat(40)
 }];
 const validateLedgerAtHead = (c, m, i) => validateLedger(c, m, i, expectedCheckoutHead);
+const rawLedgerEnvelope = (migrations = []) => ({ schema: "everneed.b1-b15.raw-ledger-capture.v2", complete: true, row_count: migrations.length, migrations });
 const inventoryEnvelope = (migrations = inventory) => ({
   schema: "everneed.b1-b15.source-inventory.v1",
   source_commit: manifest.source.commit,
@@ -91,7 +92,7 @@ const inventoryEnvelope = (migrations = inventory) => ({
   checked_out_head: expectedCheckoutHead,
   complete: true,
   count: migrations.length,
-  migrations
+  migrations: migrations.map(row => ({ ...row }))
 });
 
 test("accepts identity captured from the actual PostgreSQL session", () =>
@@ -241,12 +242,12 @@ test("rejects unknown native checksum semantics", () =>
 test("rejects unresolved disputed versions", () =>
   assert.throws(() => validateLedgerAtHead(capture(), { ...manifest, unresolved_disputed_versions: ["20261215063000"] }, inventoryEnvelope()), /unresolved disputed/));
 test("migration list requires and reconciles LOCAL and REMOTE columns", () => {
-  const ledger = { migrations: [{ version: "20261116000000", name: "historical_migration" }] };
+  const ledger = rawLedgerEnvelope([{ version: "20261116000000", name: "historical_migration" }]);
   const result = validateMigrationList("LOCAL | REMOTE | TIME (UTC)\n20261116000000 | 20261116000000 | 2026-12-01", inventoryEnvelope(inventory), ledger);
   assert.equal(result.status, "PASS_EXACT_LOCAL_REMOTE_VERSION_NAME_RECONCILIATION");
 });
 test("migration list rejects local-only output", () =>
-  assert.throws(() => validateMigrationList("LOCAL | TIME (UTC)\n20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /lacks explicit LOCAL and REMOTE/));
+  assert.throws(() => validateMigrationList("LOCAL | TIME (UTC)\n20261116000000 | 2026-12-01", inventoryEnvelope(inventory), rawLedgerEnvelope([])), /lacks explicit LOCAL and REMOTE/));
 test("migration list rejects remote-only output", () =>
   assert.throws(() => validateMigrationList("REMOTE | TIME (UTC)\n20261116000000 | 2026-12-01", inventoryEnvelope(inventory), { migrations: [] }), /lacks explicit LOCAL and REMOTE/));
 test("migration list rejects missing two-column table and partial output", () =>
@@ -254,13 +255,13 @@ test("migration list rejects missing two-column table and partial output", () =>
 test("migration list rejects an incomplete raw ledger envelope", () =>
   assert.throws(() => validateMigrationList(
     "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
-    inventoryEnvelope(inventory), { migrations: [{ version: "20261116000000", name: "historical_migration" }] }
+    inventoryEnvelope(inventory), rawLedgerEnvelope([{ version: "20261116000000", name: "historical_migration" }])
   ), /complete raw ledger capture/));
 test("migration list rejects missing ledger names instead of silently omitting them", () => {
   const row = { version: "20261116000000" };
   assert.throws(() => validateMigrationList(
     "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000000 | 2026-12-01",
-    inventoryEnvelope(inventory), { migrations: [row] }
+    inventoryEnvelope(inventory), rawLedgerEnvelope([row])
   ), /migration name reconciliation failed/);
 });
 test("migration list rejects a blank row after the header", () =>
@@ -379,12 +380,11 @@ test("migration list reconciles local source and remote ledger columns", () => {
   assert.equal(result.status, "PASS_EXACT_LOCAL_REMOTE_VERSION_NAME_RECONCILIATION");
 });
 test("migration list rejects remote ledger drift", () => {
-  const source = [{ version: "20261116000000", name: "historical_migration" }];
-  const ledger = { migrations: [{ version: "20261116000001", name: "other_migration" }] };
+  const source = inventoryEnvelope(inventory);
+  const ledger = rawLedgerEnvelope([{ version: "20261116000000", name: "historical_migration" }]);
   assert.throws(() => validateMigrationList(
-    "LOCAL | REMOTE | TIME (UTC)\n20261116000000 | 20261116000000 | 2026-12-01",
-    source,
-    ledger
+    "LOCAL | REMOTE | TIME (UTC)\\n20261116000000 | 20261116000001 | 2026-12-01",
+    source, ledger
   ), /REMOTE versions/);
 });
 
