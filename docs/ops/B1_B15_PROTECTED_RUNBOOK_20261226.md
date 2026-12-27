@@ -4,8 +4,8 @@
 - Current base at refresh: `web-portal` `63df69cf581f95ce5f6376518d86b75d83f771dd`.
 - Live Supabase project API confirms ref `vjiadqygpyebpisxslbx`, name `Everneed-staging`, region `eu-west-2`, status `ACTIVE_HEALTHY`, host `db.vjiadqygpyebpisxslbx.supabase.co`, PostgreSQL `17.12.0.002`.
 - Project API does not expose database system_identifier. The protected workflow must capture it via read-only `pg_control_system()` and compare with Lenient-approved Environment variable `EXPECTED_DB_SYSTEM_IDENTIFIER`; permission failure is NO-GO.
-- Live `list_migrations` still returns 82 version/name rows only. It is not the raw ledger. Workflow now captures every `supabase_migrations.schema_migrations` row via `to_jsonb(row)`, including statements, row count and session identity.
-- Native migration-history checksum is not exposed in this schema. Capture SHA-256 is computed over canonical JSON of each complete raw row for evidence integrity only. It is NOT comparable to source-file SHA-256. Source SHA-256 and Git blob SHA-1 remain separate; source-to-ledger content equivalence is unproven.
+- Live `list_migrations` still returns 82 version/name rows only. It is not the raw ledger. Workflow now captures every `supabase_migrations.schema_migrations` row via `to_jsonb(row)`, including all columns, row count and session identity.
+- Native checksum columns and their semantics are not yet established: the project API and list_migrations response do not expose the raw row schema. The protected query captures every raw row via to_jsonb; the gate inspects all column names. If checksum-like columns exist, their algorithm/meaning must be owner-verified before reconciliation. A separate SHA-256 canonical raw-row capture digest is evidence integrity only, not a source-file checksum. Source SHA-256 and Git blob SHA-1 remain separate; source-to-ledger content equivalence is unproven.
 - Three disputed versions remain unresolved; no protected workflow/dry-run is claimed.
 
 ## Lenient-owned GitHub Environment; Muse operates
