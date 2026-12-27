@@ -61,11 +61,25 @@ export function validateIdentity(capture, manifest, env = process.env) {
   return { status: "IDENTITY_CAPTURED_FROM_LIVE_SESSION", system_identifier: String(identity.system_identifier) };
 }
 
-export function validateLedger(capture, manifest, sourceInventory) {
+export function validateLedger(capture, manifest, inventory) {
   if (capture?.schema !== "everneed.b1-b15.raw-ledger-capture.v2" ||
       capture.complete !== true || !Array.isArray(capture.migrations) ||
-      capture.migrations.length !== capture.row_count) fail("complete raw ledger capture required");
-  if (!Array.isArray(sourceInventory) || sourceInventory.length === 0) fail("complete pinned source migration inventory required");
+      !Number.isInteger(capture.row_count) || capture.migrations.length !== capture.row_count) {
+    fail("complete raw ledger capture required");
+  }
+  if (!inventory || inventory.schema !== "everneed.b1-b15.source-inventory.v1" ||
+      inventory.complete !== true || !Array.isArray(inventory.migrations) ||
+      !Number.isInteger(inventory.count) || inventory.count !== inventory.migrations.length ||
+      !/^[a-f0-9]{40}$/.test(inventory.source_commit || "") ||
+      !/^[a-f0-9]{40}$/.test(inventory.source_tree || "") ||
+      !/^[a-f0-9]{40}$/.test(inventory.checked_out_head || "") ||
+      !manifest.source ||
+      inventory.source_commit !== manifest.source.commit ||
+      inventory.source_tree !== manifest.source.tree) {
+    fail("complete pinned source inventory envelope/schema/count/commit/tree required");
+  }
+  const sourceInventory = inventory.migrations;
+  if (sourceInventory.length === 0) fail("complete pinned source migration inventory required");
   if (manifest.candidate_set_is_exact_pending_set !== true) fail("candidate_set_is_exact_pending_set is false or unreviewed");
   const sourceByVersion = new Map();
   for (const source of sourceInventory) {
@@ -87,7 +101,10 @@ export function validateLedger(capture, manifest, sourceInventory) {
     ledgerByVersion.set(version, row);
     const source = sourceByVersion.get(version);
     if (!source) fail("ledger version has no pinned source or approved historical exception: " + version);
-    if (row.name !== undefined && row.name !== null && row.name !== source.name) {
+    if (typeof row.name !== "string" || row.name.trim() === "") {
+      fail("raw ledger row missing non-empty migration name for " + version);
+    }
+    if (row.name !== source.name) {
       fail("ledger/source migration name mismatch for " + version);
     }
   }
@@ -149,6 +166,8 @@ export function validateLedger(capture, manifest, sourceInventory) {
   return {
     status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY",
     source_count: sourceInventory.length,
+    source_commit: inventory.source_commit,
+    source_tree: inventory.source_tree,
     ledger_count: capture.migrations.length,
     pending_count: pending.length,
     source_to_ledger_content_equivalence: "PROVEN_OWNER_APPROVED_CANONICALIZATION",
