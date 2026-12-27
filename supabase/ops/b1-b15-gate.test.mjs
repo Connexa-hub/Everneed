@@ -1,21 +1,153 @@
-import test from"node:test";import assert from"node:assert/strict";import{validateIdentity,validateLedger,validateDryRun}from"./b1-b15-gate.mjs";
-const m={target:{project_ref:"vjiadqygpyebpisxslbx",database_host:"db.vjiadqygpyebpisxslbx.supabase.co"},migrations:[{version:"20261123030000",name:"official_store_public_visibility"},{version:"20261123040000",name:"authenticated_rpc_acl_final_hardening"}],unresolved_disputed_versions:[]};
-const e={EXPECTED_PROJECT_REF:"vjiadqygpyebpisxslbx",EXPECTED_DB_HOST:"db.vjiadqygpyebpisxslbx.supabase.co",EXPECTED_DB_SYSTEM_IDENTIFIER:"7706911810389542245",SUPABASE_DB_URL:"postgresql://readonly:secret@db.vjiadqygpyebpisxslbx.supabase.co:5432/postgres"};
-const s=()=>({schema:"everneed.b1-b15.raw-ledger-capture.v1",project_ref:m.target.project_ref,complete:true,row_count:1,database_identity:{database:"postgres",server_address:"10.0.0.1",server_version:"17.12",postmaster_started_at:"2026-12-27T00:00:00Z",system_identifier:e.EXPECTED_DB_SYSTEM_IDENTIFIER},checksum_semantics:{native_ledger_checksum:"NOT_STORED_IN_SCHEMA_MIGRATIONS",capture_digest_is_not_source_file_checksum:true},migrations:[{version:"20261116201132",name:"old",statements:["select 1"]}]});
-test("accepts valid identity",()=>assert.equal(validateIdentity(s(),m,e),true));
-test("rejects wrong project",()=>{const x=s();x.project_ref="wrong";assert.throws(()=>validateIdentity(x,m,e),/project ref/)});
-test("rejects wrong system id",()=>{const x=s();x.database_identity.system_identifier="wrong";assert.throws(()=>validateIdentity(x,m,e),/system identifier/)});
-test("rejects wrong host",()=>assert.throws(()=>validateIdentity(s(),m,{...e,SUPABASE_DB_URL:"postgres://x@wrong.invalid/db"}),/host/));
-test("rejects partial ledger",()=>{const x=s();x.complete=false;assert.throws(()=>validateLedger(x,m),/complete raw ledger/)});
-test("rejects row count mismatch",()=>{const x=s();x.row_count=2;assert.throws(()=>validateLedger(x,m),/complete raw ledger/)});
-test("rejects duplicate versions",()=>{const x=s();x.migrations.push({...x.migrations[0]});x.row_count=2;assert.throws(()=>validateLedger(x,m),/duplicate/)});
-test("rejects raw row missing version/name",()=>{const x=s();delete x.migrations[0].version;assert.throws(()=>validateLedger(x,m),/version\/name/)});
-test("rejects checksum-like column with unknown semantics",()=>{const x=s();x.migrations[0].checksum="abc";assert.throws(()=>validateLedger(x,m),/checksum-like raw columns/)});
-test("rejects candidate already applied",()=>{const x=s();x.migrations.push({version:m.migrations[0].version,name:m.migrations[0].name,statements:[]});x.row_count=2;assert.throws(()=>validateLedger(x,m),/already present/)});
-test("rejects candidate name mismatch",()=>{const x=s();x.migrations.push({version:m.migrations[0].version,name:"wrong",statements:[]});x.row_count=2;assert.throws(()=>validateLedger(x,m),/name mismatch/)});
-test("rejects unresolved dispute",()=>assert.throws(()=>validateLedger(s(),{...m,unresolved_disputed_versions:["20261215063000"]}),/unresolved disputed/));
-test("accepts exact dry-run order",()=>assert.equal(validateDryRun("Would push:\n20261123030000_a.sql\n20261123040000_b.sql",m).status,"PASS_EXACT_PENDING_SET_AND_ORDER"));
-test("rejects missing dry-run migration",()=>assert.throws(()=>validateDryRun("20261123030000_a.sql",m),/mismatch/));
-test("rejects extra dry-run migration",()=>assert.throws(()=>validateDryRun("20261123030000_a.sql\n20261123040000_b.sql\n20261123050000_c.sql",m),/mismatch/));
-test("rejects reordered dry-run migration",()=>assert.throws(()=>validateDryRun("20261123040000_b.sql\n20261123030000_a.sql",m),/mismatch/));
-test("rejects unparseable dry-run",()=>assert.throws(()=>validateDryRun("No pending migrations",m),/no parseable/));
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  validateIdentity, validateLedger, validateMigrationList, validateDryRun, requireExecutionReady
+} from "./b1-b15-gate.mjs";
+
+const manifest = {
+  status: "DRAFT_FAIL_CLOSED_NO_GO",
+  candidate_set_is_exact_pending_set: true,
+  execution_authorized: false,
+  unresolved_disputed_versions: [],
+  target: {
+    project_ref: "vjiadqygpyebpisxslbx",
+    database_host: "db.vjiadqygpyebpisxslbx.supabase.co"
+  },
+  checksum: {},
+  migrations: [{ version: "20261123030000", name: "official_store_public_visibility" }]
+};
+const env = {
+  EXPECTED_PROJECT_REF: "vjiadqygpyebpisxslbx",
+  EXPECTED_DB_HOST: "db.vjiadqygpyebpisxslbx.supabase.co",
+  EXPECTED_DB_SYSTEM_IDENTIFIER: "7706911810389542245",
+  SUPABASE_DB_URL: "postgresql://readonly:secret@db.vjiadqygpyebpisxslbx.supabase.co:5432/postgres"
+};
+const capture = () => ({
+  schema: "everneed.b1-b15.raw-ledger-capture.v2",
+  captured_at: new Date().toISOString(),
+  capture_provenance: {
+    method: "single_read_only_sql_statement",
+    row_projection: "to_jsonb(each complete raw row)",
+    snapshot_consistent: true,
+    target_project_ref_is_expected_metadata_not_session_identity: true
+  },
+  target_metadata: {
+    expected_project_ref: manifest.target.project_ref,
+    expected_database_host: manifest.target.database_host
+  },
+  database_identity: {
+    database: "postgres", server_address: "10.0.0.1", server_port: 5432,
+    server_version: "17.12", postmaster_started_at: "2026-12-27T00:00:00Z",
+    session_user: "readonly", current_user: "readonly",
+    system_identifier: env.EXPECTED_DB_SYSTEM_IDENTIFIER
+  },
+  complete: true,
+  row_count: 1,
+  migrations: [{
+    version: "20261116000000",
+    name: "historical_migration",
+    statements: ["select 1;"],
+    checksum: "abc"
+  }]
+});
+const inventory = [{
+  version: "20261116000000", name: "historical_migration",
+  path: "supabase/migrations/20261116000000_historical_migration.sql",
+  sha256: "a".repeat(64)
+}];
+
+test("accepts identity captured from the actual PostgreSQL session", () =>
+  assert.equal(validateIdentity(capture(), manifest, env).status, "IDENTITY_CAPTURED_FROM_LIVE_SESSION"));
+test("rejects wrong expected project metadata", () => {
+  const x = capture(); x.target_metadata.expected_project_ref = "wrong";
+  assert.throws(() => validateIdentity(x, manifest, env), /expected Supabase project metadata/);
+});
+test("rejects project ref represented only as a session-derived field", () => {
+  const x = capture(); delete x.target_metadata.expected_project_ref;
+  assert.throws(() => validateIdentity(x, manifest, env), /expected Supabase project metadata/);
+});
+test("rejects wrong live system identifier", () => {
+  const x = capture(); x.database_identity.system_identifier = "wrong";
+  assert.throws(() => validateIdentity(x, manifest, env), /system_identifier/);
+});
+test("rejects missing live system identifier", () => {
+  const x = capture(); delete x.database_identity.system_identifier;
+  assert.throws(() => validateIdentity(x, manifest, env), /session identity missing system_identifier/);
+});
+test("rejects absent expected system identifier", () =>
+  assert.throws(() => validateIdentity(capture(), manifest, { ...env, EXPECTED_DB_SYSTEM_IDENTIFIER: "" }), /independently approved expected value/));
+test("rejects incorrect database host", () =>
+  assert.throws(() => validateIdentity(capture(), manifest, { ...env, SUPABASE_DB_URL: "postgres://x@wrong.invalid/db" }), /connection URL host/));
+test("rejects incomplete provenance", () => {
+  const x = capture(); x.capture_provenance.snapshot_consistent = false;
+  assert.throws(() => validateIdentity(x, manifest, env), /provenance/);
+});
+test("rejects missing capture timestamp", () => {
+  const x = capture(); x.captured_at = "not-a-date";
+  assert.throws(() => validateIdentity(x, manifest, env), /capture timestamp/);
+});
+test("rejects incomplete raw ledger", () => {
+  const x = capture(); x.complete = false;
+  assert.throws(() => validateLedger(x, manifest, inventory), /complete raw ledger/);
+});
+test("rejects row count mismatch", () => {
+  const x = capture(); x.row_count = 2;
+  assert.throws(() => validateLedger(x, manifest, inventory), /complete raw ledger/);
+});
+test("rejects absent exact pending-set attestation", () => {
+  const x = capture();
+  assert.throws(() => validateLedger(x, { ...manifest, candidate_set_is_exact_pending_set: false }, inventory), /candidate_set_is_exact_pending_set/);
+});
+test("rejects missing statements payload", () => {
+  const x = capture(); delete x.migrations[0].statements;
+  assert.throws(() => validateLedger(x, manifest, inventory), /statement payload/);
+});
+test("rejects empty statements payload", () => {
+  const x = capture(); x.migrations[0].statements = [];
+  assert.throws(() => validateLedger(x, manifest, inventory), /statement payload/);
+});
+test("rejects malformed statement payload", () => {
+  const x = capture(); x.migrations[0].statements = [null];
+  assert.throws(() => validateLedger(x, manifest, inventory), /statement payload/);
+});
+test("rejects duplicate ledger versions", () => {
+  const x = capture(); x.migrations.push({ ...x.migrations[0] }); x.row_count = 2;
+  assert.throws(() => validateLedger(x, manifest, inventory), /duplicate raw ledger version/);
+});
+test("rejects ledger version absent from pinned source", () => {
+  const x = capture(); x.migrations[0].version = "20261116000001";
+  assert.throws(() => validateLedger(x, manifest, inventory), /no pinned source/);
+});
+test("rejects ledger/source name mismatch", () => {
+  const x = capture(); x.migrations[0].name = "wrong_name";
+  assert.throws(() => validateLedger(x, manifest, inventory), /name mismatch/);
+});
+test("rejects missing native checksum instead of substituting capture digest", () => {
+  const x = capture(); delete x.migrations[0].checksum;
+  assert.throws(() => validateLedger(x, manifest, inventory), /native ledger checksum is missing/);
+});
+test("rejects unknown native checksum semantics", () =>
+  assert.throws(() => validateLedger(capture(), manifest, inventory), /checksum algorithm\/scope\/normalization/));
+test("rejects unresolved disputed versions", () =>
+  assert.throws(() => validateLedger(capture(), { ...manifest, unresolved_disputed_versions: ["20261215063000"] }, inventory), /unresolved disputed/));
+test("migration list compares exact names, versions and order", () => {
+  const result = validateMigrationList(
+    "20261116000000_historical_migration.sql",
+    [{ version: "20261116000000", name: "historical_migration" }]
+  );
+  assert.equal(result.status, "PASS_EXACT_VERSION_NAME_ORDER");
+});
+test("migration list rejects a name mismatch", () =>
+  assert.throws(() => validateMigrationList("20261116000000_wrong.sql", [{ version: "20261116000000", name: "historical_migration" }]), /version\/name\/order/));
+test("migration list rejects missing or unparseable rows", () =>
+  assert.throws(() => validateMigrationList("No migrations found", inventory), /no parseable/));
+test("migration list rejects extra rows", () =>
+  assert.throws(() => validateMigrationList("20261116000000_historical_migration.sql 20261116000001_extra.sql", inventory), /version\/name\/order/));
+test("dry-run compares exact names, versions and order", () =>
+  assert.equal(validateDryRun("Would apply 20261116000000_historical_migration.sql", inventory).status, "PASS_EXACT_PENDING_VERSION_NAME_ORDER"));
+test("dry-run rejects reordered or extra migrations", () =>
+  assert.throws(() => validateDryRun("20261116000001_extra.sql 20261116000000_historical_migration.sql", inventory), /version\/name\/order/));
+test("unproven source equivalence can never satisfy execution readiness", () =>
+  assert.throws(() => requireExecutionReady(manifest, { source_to_ledger_content_equivalence: "NOT_PROVEN" }, { status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY" }), /not proven/));
+test("unresolved disputes can never satisfy execution readiness", () =>
+  assert.throws(() => requireExecutionReady({ ...manifest, unresolved_disputed_versions: ["20261215063000"] }, { source_to_ledger_content_equivalence: "PROVEN_OWNER_APPROVED_CANONICALIZATION" }, { status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY" }), /unresolved disputed/));
