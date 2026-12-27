@@ -101,6 +101,7 @@ export function validateLedger(capture, manifest, sourceInventory) {
       fail("native checksum missing for ledger version " + version);
     }
     const sourceBytes = readFileSync(source.path);
+    if (sha256(sourceBytes) !== source.sha256) fail("pinned source-file SHA-256 mismatch for version " + version);
     const expectedChecksum = digest(checksum.algorithm).update(sourceBytes).digest("hex").toLowerCase();
     if (String(row[checksum.column]).toLowerCase() !== expectedChecksum) {
       fail("native checksum/source bytes mismatch for version " + version);
