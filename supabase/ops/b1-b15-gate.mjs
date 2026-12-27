@@ -61,7 +61,7 @@ export function validateIdentity(capture, manifest, env = process.env) {
   return { status: "IDENTITY_CAPTURED_FROM_LIVE_SESSION", system_identifier: String(identity.system_identifier) };
 }
 
-export function validateLedger(capture, manifest, inventory) {
+export function validateLedger(capture, manifest, inventory, expectedCheckoutSha = process.env.GITHUB_SHA) {
   if (capture?.schema !== "everneed.b1-b15.raw-ledger-capture.v2" ||
       capture.complete !== true || !Array.isArray(capture.migrations) ||
       !Number.isInteger(capture.row_count) || capture.migrations.length !== capture.row_count) {
@@ -73,10 +73,11 @@ export function validateLedger(capture, manifest, inventory) {
       !/^[a-f0-9]{40}$/.test(inventory.source_commit || "") ||
       !/^[a-f0-9]{40}$/.test(inventory.source_tree || "") ||
       !/^[a-f0-9]{40}$/.test(inventory.checked_out_head || "") ||
+      !/^[a-f0-9]{40}$/.test(expectedCheckoutSha || "") || inventory.checked_out_head !== expectedCheckoutSha ||
       !manifest.source ||
       inventory.source_commit !== manifest.source.commit ||
       inventory.source_tree !== manifest.source.tree) {
-    fail("complete pinned source inventory envelope/schema/count/commit/tree required");
+    fail("complete pinned source inventory envelope/schema/count/commit/tree/checked-out-head binding required");
   }
   const sourceInventory = inventory.migrations;
   if (sourceInventory.length === 0) fail("complete pinned source migration inventory required");
@@ -95,8 +96,13 @@ export function validateLedger(capture, manifest, inventory) {
   }
   const sourceByVersion = new Map();
   for (const source of sourceInventory) {
-    if (!/^\d{14}$/.test(String(source.version)) || !source.name || !source.path || !/^[a-f0-9]{64}$/.test(source.sha256) || !/^[a-f0-9]{40}$/.test(source.git_blob_sha1 || "")) {
-      fail("malformed pinned source inventory entry");
+    if (!source || typeof source.version !== "string" || !/^\\d{14}$/.test(source.version) ||
+        typeof source.name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(source.name) ||
+        typeof source.path !== "string" ||
+        source.path !== "supabase/migrations/" + source.version + "_" + source.name + ".sql" ||
+        !/^[a-f0-9]{64}$/.test(source.sha256 || "") ||
+        !/^[a-f0-9]{40}$/.test(source.git_blob_sha1 || "")) {
+      fail("malformed pinned source inventory entry or non-canonical version/name/path");
     }
     if (sourceByVersion.has(source.version)) fail("duplicate source migration version " + source.version);
     sourceByVersion.set(source.version, source);
@@ -195,49 +201,73 @@ function parseVersionNames(output) {
   for (const match of output.matchAll(re)) rows.push({ version: match[1], name: match[2].replace(/[_-]+$/, "") });
   return rows;
 }
-export function validateMigrationList(output, sourceInventory, capture) {
+export function validateMigrationList(output, inventory, capture) {
+  if (!inventory || inventory.schema !== "everneed.b1-b15.source-inventory.v1" ||
+      inventory.complete !== true || !Array.isArray(inventory.migrations) ||
+      !Number.isInteger(inventory.count) || inventory.count !== inventory.migrations.length) {
+    fail("complete source inventory envelope required for CLI migration-list reconciliation");
+  }
+  const sourceInventory = inventory.migrations;
   const sourceVersions = sourceInventory.map(row => row.version).sort();
   const ledgerVersions = (capture?.migrations || []).map(row => String(row.version)).sort();
+  const sourceByVersion = new Map(sourceInventory.map(row => [row.version, row]));
+  for (const row of capture?.migrations || []) {
+    const source = sourceByVersion.get(String(row.version));
+    if (!source || typeof row.name !== "string" || row.name.trim() === "" || row.name !== source.name) {
+      fail("CLI/ledger/source migration name reconciliation failed for " + row.version);
+    }
+  }
+  const lines = String(output).split(/\\r?\\n/);
+  const headerIndex = lines.findIndex(line => {
+    const cols = line.split("|").map(value => value.trim().toUpperCase());
+    return cols.length >= 2 && cols[0] === "LOCAL" && cols[1] === "REMOTE";
+  });
+  if (headerIndex < 0) fail("migration-list output lacks explicit LOCAL and REMOTE columns");
   const local = [];
   const remote = [];
-  const lines = output.split(/\r?\n/);
-  for (const line of lines) {
-    if (!line.includes("|")) continue;
+  for (const line of lines.slice(headerIndex + 1)) {
+    if (!line.trim() || /^[-+|\\s]+$/.test(line)) continue;
+    if (!line.includes("|")) {
+      if (/\\b20\\d{12}\\b/.test(line)) fail("migration-list contains an unparsed migration-looking row");
+      continue;
+    }
     const columns = line.split("|");
-    const localVersion = columns[0]?.match(/\b\d{14}\b/)?.[0];
-    const remoteVersion = columns[1]?.match(/\b\d{14}\b/)?.[0];
-    if (localVersion) local.push(localVersion);
-    if (remoteVersion) remote.push(remoteVersion);
-  }
-  if (local.length || remote.length) {
-    if (local.length !== sourceVersions.length || local.some((version, index) => version !== sourceVersions[index])) {
-      fail("CLI migration-list LOCAL versions differ from the complete pinned source inventory");
-    }
-    if (remote.length !== ledgerVersions.length || remote.some((version, index) => version !== ledgerVersions[index])) {
-      fail("CLI migration-list REMOTE versions differ from the complete raw ledger");
-    }
-    const sourceByVersion = new Map(sourceInventory.map(row => [row.version, row]));
-    for (const row of capture.migrations) {
-      const source = sourceByVersion.get(String(row.version));
-      if (!source || (row.name && row.name !== source.name)) fail("CLI/ledger/source migration name reconciliation failed for " + row.version);
-    }
-    return {
-      status: "PASS_EXACT_LOCAL_REMOTE_VERSION_NAME_RECONCILIATION",
-      local: local.map(version => ({ version, name: sourceByVersion.get(version).name })),
-      remote: remote.map(version => ({ version, name: sourceByVersion.get(version).name }))
+    const parseCell = (cell, side) => {
+      const value = cell.trim();
+      if (!value) return null;
+      if (!/^20\\d{12}$/.test(value)) fail("migration-list " + side + " cell is partially parsed or malformed");
+      return value;
     };
+    local.push(parseCell(columns[0], "LOCAL"));
+    remote.push(parseCell(columns[1], "REMOTE"));
   }
-  const actual = parseVersionNames(output);
-  if (!actual.length) fail("migration-list output has no parseable local/remote version columns or version/name rows");
-  if (actual.length !== sourceInventory.length || actual.some((row, index) =>
-    row.version !== sourceInventory[index].version || row.name !== sourceInventory[index].name)) {
-    fail("migration-list version/name/order does not equal the exact pinned source inventory");
+  const compactLocal = local.filter(Boolean).sort();
+  const compactRemote = remote.filter(Boolean).sort();
+  if (compactLocal.length !== sourceVersions.length || compactLocal.some((version, index) => version !== sourceVersions[index])) {
+    fail("CLI migration-list LOCAL versions differ from the complete pinned source inventory");
   }
-  return { status: "PASS_EXACT_VERSION_NAME_ORDER", rows: actual };
+  if (compactRemote.length !== ledgerVersions.length || compactRemote.some((version, index) => version !== ledgerVersions[index])) {
+    fail("CLI migration-list REMOTE versions differ from the complete raw ledger");
+  }
+  return {
+    status: "PASS_EXACT_LOCAL_REMOTE_VERSION_NAME_RECONCILIATION",
+    local: local.map(version => version ? ({ version, name: sourceByVersion.get(version).name }) : null),
+    remote: remote.map(version => version ? ({ version, name: sourceByVersion.get(version).name }) : null)
+  };
 }
-
 export function validateDryRun(output, expectedPending) {
-  const actual = parseVersionNames(output);
+  const text = String(output);
+  if (!text.trim()) fail("dry-run output is empty or incomplete");
+  if (/no migrations to apply|no pending migrations/i.test(text) && expectedPending.length) {
+    fail("dry-run reports no migrations while the exact pending set is non-empty");
+  }
+  const actual = [];
+  for (const line of text.split(/\\r?\\n/)) {
+    if (!/\\b20\\d{12}\\b/.test(line)) continue;
+    const rows = parseVersionNames(line);
+    if (rows.length !== 1) fail("dry-run contains an unparsed or partial migration-looking row");
+    actual.push(rows[0]);
+  }
   if (!actual.length) fail("dry-run output has no parseable version/name rows");
   const seen = new Set();
   for (const row of actual) {
@@ -250,7 +280,6 @@ export function validateDryRun(output, expectedPending) {
   }
   return { status: "PASS_EXACT_PENDING_VERSION_NAME_ORDER", rows: actual };
 }
-
 export function requireExecutionReady(manifest, ledgerResult, sourceResult) {
   if (manifest.status !== "RECONCILED_READY_FOR_READ_ONLY_DRY_RUN" ||
       manifest.candidate_set_is_exact_pending_set !== true ||
@@ -275,7 +304,7 @@ if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).
       const capture = readJson(options.ledger);
       const identity = validateIdentity(capture, manifest);
       const source = readJson(options.inventory || "source-inventory.json");
-      const ledger = validateLedger(capture, manifest, source);
+      const ledger = validateLedger(capture, manifest, source, process.env.GITHUB_SHA);
       requireExecutionReady(manifest, ledger, ledger);
       writeFileSync("ledger-reconciliation.json", JSON.stringify({ identity, ledger }, null, 2) + "\n");
       writeFileSync("pending-set.json", JSON.stringify({ migrations: ledger.pending }, null, 2) + "\n");
@@ -283,7 +312,7 @@ if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).
     if (options["migration-list"]) {
       const source = readJson(options.inventory || "source-inventory.json");
       const capture = readJson(options.ledger || "live-ledger.json");
-      const result = validateMigrationList(readFileSync(options["migration-list"], "utf8"), source.migrations, capture);
+      const result = validateMigrationList(readFileSync(options["migration-list"], "utf8"), source, capture);
       writeFileSync("migration-list-reconciliation.json", JSON.stringify(result, null, 2) + "\n");
     }
     if (options["dry-run"]) {
