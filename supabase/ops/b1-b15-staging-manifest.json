@@ -4,8 +4,8 @@
   "source": {
     "repository": "Connexa-hub/Everneed",
     "branch": "web-portal",
-    "commit": "8bd4dfde8e9ac22704b0b730921019b60bb0d857",
-    "tree": "dcd05ab0f51c07fb0ec29c181b689f2189fce63f"
+    "commit": "ccb441fb00b760075ce2256476577b15e686f50c",
+    "tree": "fab4da591489bbbab7bb5e07e4baa3101fdc96ad"
   },
   "target": {
     "project_ref": "vjiadqygpyebpisxslbx",
@@ -107,7 +107,7 @@
       "matching_paths": []
     },
     "current_web_portal": {
-      "commit": "63df69cf581f95ce5f6376518d86b75d83f771dd",
+      "commit": "ccb441fb00b760075ce2256476577b15e686f50c",
       "matching_paths": []
     },
     "live_connector_projection": {
