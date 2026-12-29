@@ -14,7 +14,7 @@ declare
   live_order text := gen_random_uuid()::text;
   late_so text := gen_random_uuid()::text;
   live_so text := gen_random_uuid()::text;
-  refund_id text;
+  v_refund_id text;
   refund_count bigint;
   def text;
 begin
@@ -69,19 +69,19 @@ begin
     raise exception 'FAIL: seller cancellation marked captured payment refunded before provider confirmation';
   end if;
 
-  select id into refund_id
+  select id into v_refund_id
     from public.refunds
    where order_id=late_order and seller_order_id=late_so and status='approved';
-  if refund_id is null
-     or (select amount from public.refunds where id=refund_id) <> 100 then
+  if v_refund_id is null
+     or (select amount from public.refunds where id=v_refund_id) <> 100 then
     raise exception 'FAIL: seller cancellation did not create the exact approved refund request';
   end if;
-  if exists(select 1 from private.provider_refunds where refund_id=refund_id) then
+  if exists(select 1 from private.provider_refunds where pr.refund_id=v_refund_id) then
     raise exception 'FAIL: cancellation fabricated provider refund confirmation';
   end if;
   if exists(select 1 from public.notifications
              where user_id=buyer and kind='refund_processed'
-               and data->>'refund_id'=refund_id) then
+               and data->>'refund_id'=v_refund_id) then
     raise exception 'FAIL: seller cancellation announced a provider-processed refund';
   end if;
   if (select status from public.ledger_entries
