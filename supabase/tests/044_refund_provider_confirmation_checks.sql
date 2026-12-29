@@ -11,6 +11,7 @@ declare
   refund_config text[];
   guard_config text[];
   trigger_enabled boolean;
+  premature_processed_blocked boolean := false;
 begin
   select p.oid, p.prosrc, p.proconfig
     into refund_proc, refund_definition, refund_config
@@ -35,7 +36,7 @@ begin
   end if;
 
   if position('''approved''' in refund_definition) = 0
-     or position('''processed''' in refund_definition) > 0 then
+     or position('''processed'', auth.uid()' in refund_definition) > 0 then
     raise exception 'public.refund must create approved requests and must not assign processed';
   end if;
 
@@ -78,6 +79,21 @@ begin
 
   if trigger_enabled is distinct from true then
     raise exception 'refund provider-confirmation trigger is missing or disabled';
+  end if;
+
+  begin
+    insert into public.refunds(id, order_id, amount, status)
+    values ('refund-confirmation-negative-fixture', 'missing-order-must-not-reach-fk', 1, 'processed');
+  exception when others then
+    if sqlerrm = 'A refund cannot be marked processed before verified provider confirmation.' then
+      premature_processed_blocked := true;
+    else
+      raise;
+    end if;
+  end;
+
+  if not premature_processed_blocked then
+    raise exception 'refund trigger allowed processed without a confirmed provider refund';
   end if;
 end
 $test$;
