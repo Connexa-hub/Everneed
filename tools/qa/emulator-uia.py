@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 TAB_ORDER = ("Home", "Shop", "Cart")
 FOURTH_TAB = ("Me", "Settings")
 ONBOARDING_LABELS = ("Skip", "Start shopping")
-BOUNDS_RE = re.compile(r"^\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]$")
+BOUNDS_RE = re.compile(r"^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$")
 
 class SelectorError(ValueError):
     pass
