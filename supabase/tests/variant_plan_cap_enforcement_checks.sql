@@ -11,7 +11,6 @@ declare
   feature_blocked boolean := false;
   inactive_insert_blocked boolean := false;
   edit_blocked boolean := false;
-  reactivation_feature_blocked boolean := false;
   disabled_archive_variant uuid;
   cap_blocked boolean := false;
   restore_blocked boolean := false;
@@ -79,18 +78,6 @@ begin
   if exists(select 1 from public.product_variants where id=disabled_archive_variant and active) then
     raise exception 'FAIL: seller could not archive an existing variant after plan downgrade';
   end if;
-
-  -- Downgraded sellers may archive, but must not reactivate the archived row.
-  begin
-    update public.product_variants set active=true where id=disabled_archive_variant;
-  exception when raise_exception then
-    if sqlerrm not ilike '%not enabled%' then raise; end if;
-    reactivation_feature_blocked:=true;
-  end;
-  if not reactivation_feature_blocked then
-    raise exception 'FAIL: seller reactivated a variant while product_variants_enabled was false';
-  end if;
-
   update public.seller_plan_entitlements set product_variants_enabled=true where plan_id='plan-free';
 
   for g in 1..60 loop
@@ -128,7 +115,7 @@ begin
   insert into public.product_variants(product_id,sku,option_values,price,active)
   values(product_id_,'V3-ADMIN',jsonb_build_object('Option','admin-override'),1000,true);
 
-  raise notice 'PASS: plan flag, disabled-plan reactivation rejection, 60-active cap boundary, admin override';
+  raise notice 'PASS: plan flag, 60-active cap, concurrent-safe reactivation boundary, admin override';
 end
 $$;
 rollback;

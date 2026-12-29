@@ -32,14 +32,21 @@ update public.seller_plan_entitlements set product_variants_enabled=true where p
 select set_config('request.jwt.claim.sub',:'seller',false);
 insert into public.products(id,name,col,price,store_id,status,slug,stock)
 select :'product','Variant race product',id,1000,:'store','draft',:'product',10 from public.collections order by id limit 1;
+-- Start at 59 active rows plus two distinct, pre-existing inactive rows.
 insert into public.product_variants(product_id,sku,option_values,price,active)
 select :'product','V3-RACE-SEED-'||g,jsonb_build_object('Option',g::text),1000,true from generate_series(1,59) g;
+insert into public.product_variants(product_id,sku,option_values,price,active)
+values
+  (:'product','V3-RACE-REACTIVATE-A','{"Option":"race-reactivate-a"}'::jsonb,1000,false),
+  (:'product','V3-RACE-REACTIVATE-B','{"Option":"race-reactivate-b"}'::jsonb,1000,false);
 SQL
+# Session A serializes on the parent product, reactivates one existing row, and
+# holds the transaction open so session B's different-row reactivation overlaps.
 PGAPPNAME=variant-cap-race-a psql "$DB_URL" -v ON_ERROR_STOP=1 -c "
 begin;
 select set_config('request.jwt.claim.sub','$SELLER',false);
 select id from public.products where id='$PRODUCT' for update;
-insert into public.product_variants(product_id,sku,option_values,price,active) values('$PRODUCT','V3-RACE-A','{\"Option\":\"race-a\"}'::jsonb,1000,true);
+update public.product_variants set active=true where product_id='$PRODUCT' and sku='V3-RACE-REACTIVATE-A';
 select pg_sleep(8);
 commit;" >"$TMP/a.log" 2>&1 &
 A_PID=$!
@@ -49,25 +56,26 @@ for _ in $(seq 1 80); do
   sleep 0.1
 done
 if [ "$A_LOCKED" -ne 1 ]; then echo "FAIL: session A did not reach lock hold"; cat "$TMP/a.log"; exit 1; fi
+# Session B reactivates a different, already-existing inactive row concurrently.
 PGAPPNAME=variant-cap-race-b psql "$DB_URL" -v ON_ERROR_STOP=1 -c "
 begin;
 select set_config('request.jwt.claim.sub','$SELLER',false);
-insert into public.product_variants(product_id,sku,option_values,price,active) values('$PRODUCT','V3-RACE-B','{\"Option\":\"race-b\"}'::jsonb,1000,true);
+update public.product_variants set active=true where product_id='$PRODUCT' and sku='V3-RACE-REACTIVATE-B';
 commit;" >"$TMP/b.log" 2>&1 &
 B_PID=$!
 B_BLOCKED=0
 for _ in $(seq 1 80); do
-  if psql "$DB_URL" -Atc "select 1 from pg_stat_activity where application_name='variant-cap-race-b' and wait_event_type='Lock' and query ilike '%V3-RACE-B%'" | grep -q 1; then B_BLOCKED=1; break; fi
+  if psql "$DB_URL" -Atc "select 1 from pg_stat_activity where application_name='variant-cap-race-b' and wait_event_type='Lock' and query ilike '%V3-RACE-REACTIVATE-B%'" | grep -q 1; then B_BLOCKED=1; break; fi
   sleep 0.1
 done
 if [ "$B_BLOCKED" -ne 1 ]; then echo "FAIL: session B was not observed waiting on A's product-row lock"; cat "$TMP/a.log" "$TMP/b.log"; exit 1; fi
-echo "INFO: two independent sessions overlapped; B observed waiting on PostgreSQL lock."
+echo "INFO: two independent sessions concurrently reactivated distinct inactive rows; B observed waiting on PostgreSQL lock."
 set +e
 wait "$A_PID"; RC_A=$?; A_PID=""
 wait "$B_PID"; RC_B=$?; B_PID=""
 set -e
-if [ "$RC_A" -ne 0 ]; then echo "FAIL: session A should win"; cat "$TMP/a.log" "$TMP/b.log"; exit 1; fi
-if [ "$RC_B" -eq 0 ] || ! grep -qi "at most 60 active variants" "$TMP/b.log"; then echo "FAIL: session B must be rejected by cap"; cat "$TMP/a.log" "$TMP/b.log"; exit 1; fi
+if [ "$RC_A" -ne 0 ]; then echo "FAIL: session A reactivation should win"; cat "$TMP/a.log" "$TMP/b.log"; exit 1; fi
+if [ "$RC_B" -eq 0 ] || ! grep -qi "at most 60 active variants" "$TMP/b.log"; then echo "FAIL: session B reactivation must be rejected by the 60-active cap"; cat "$TMP/a.log" "$TMP/b.log"; exit 1; fi
 STATE="$(psql "$DB_URL" -Atc "select count(*)||':'||(select count(*) from public.product_variants where product_id='$PRODUCT' and active) from public.product_variants where product_id='$PRODUCT' and active")"
 if [ "$STATE" != "60:60" ]; then echo "FAIL: expected final active count 60, got $STATE"; exit 1; fi
-echo "PASS: genuine two-session cap race; A accepted, B rejected after lock wait, final active count=60."
+echo "PASS: genuine two-session inactive-to-active reactivation race; A accepted, B rejected specifically by 60-active cap after lock wait, final active count=60."
