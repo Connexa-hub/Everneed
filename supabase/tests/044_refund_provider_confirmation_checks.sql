@@ -32,6 +32,7 @@ declare
   v_status text;
   v_provider text;
   v_confirmed_at timestamptz;
+  v_confirmed_at_first timestamptz;
   v_submitted_at timestamptz;
   v_provider_reference text;
   v_payment_attempt_id uuid;
@@ -838,6 +839,7 @@ begin
      or v_confirmed_at <= '2020-01-01'::timestamptz then
     raise exception 'Service-role confirmation RPC did not database-stamp valid confirmation time';
   end if;
+  v_confirmed_at_first := v_confirmed_at;
 
   -- Exact duplicate provider evidence is idempotent and preserves first DB time.
   select c.confirmed_at into v_confirmed_at
@@ -845,8 +847,7 @@ begin
       v_refund,
       'paystack-confirmed-'||v_refund,1000,'NGN',2
     ) c;
-  if v_confirmed_at is distinct from
-       (select confirmed_at from private.provider_refunds where refund_id=v_refund) then
+  if v_confirmed_at is distinct from v_confirmed_at_first then
     raise exception 'Exact confirmation replay changed the original confirmed_at';
   end if;
 
