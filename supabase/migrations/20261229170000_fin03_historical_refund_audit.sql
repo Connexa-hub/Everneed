@@ -23,10 +23,12 @@ begin
     return new;
   end if;
 
+  if old.processed_at is not null
+     and new.processed_at is distinct from old.processed_at then
+    raise exception 'Refund processed_at is immutable once server-authored.' using errcode = '23514';
+  end if;
+
   if old.status = 'processed' then
-    if new.processed_at is distinct from old.processed_at then
-      raise exception 'Refund processed_at is immutable once processed.' using errcode = '23514';
-    end if;
     return new;
   end if;
 
