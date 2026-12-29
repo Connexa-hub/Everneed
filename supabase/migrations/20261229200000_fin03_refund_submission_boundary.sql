@@ -354,6 +354,106 @@ grant execute on function private.start_provider_refund_submission(text)
 comment on function private.start_provider_refund_submission(text) is
   'Service-only one-shot pre-network boundary. Revalidates the approved refund and verified charge, atomically transitions submitting to pending_provider, and database-stamps submitted_at. The worker must call this immediately before POST /refund; retries after this boundary require reconciliation, never a second submission.';
 
+
+
+-- A service-role worker calls this only after validating the provider's
+-- authenticated response/webhook against the submitted request. The function
+-- owns the trust boundary: callers cannot set its internal GUC or supply time.
+create or replace function private.confirm_provider_refund_submission(
+  p_provider_refund_id uuid,
+  p_provider_reference text,
+  p_amount_minor bigint,
+  p_currency text,
+  p_currency_exponent smallint
+)
+returns table (
+  provider_refund_id uuid, refund_id text, provider_reference text,
+  amount_minor bigint, currency text, currency_exponent smallint,
+  status text, submitted_at timestamptz, confirmed_at timestamptz, replayed boolean
+)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_provider_refund private.provider_refunds%rowtype;
+begin
+  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
+    raise exception 'Only the service role can confirm a provider refund submission.';
+  end if;
+  if p_provider_refund_id is null or p_provider_reference is null
+     or btrim(p_provider_reference) = '' or p_amount_minor is null
+     or p_currency is null or p_currency !~ '^[A-Z]{3}
+
+commit;
+
+     or p_currency_exponent is null or p_currency_exponent < 0 or p_currency_exponent > 4 then
+    raise exception 'Provider refund confirmation evidence is incomplete.';
+  end if;
+
+  select pr.* into v_provider_refund
+    from private.provider_refunds pr
+   where pr.id = p_provider_refund_id
+   for update;
+  if not found then
+    raise exception 'Provider refund confirmation requires reconciliation: submission claim not found.';
+  end if;
+
+  if v_provider_refund.provider is distinct from 'paystack'
+     or v_provider_refund.submitted_at is null
+     or v_provider_refund.amount_minor is distinct from p_amount_minor
+     or v_provider_refund.currency is distinct from p_currency
+     or v_provider_refund.currency_exponent is distinct from p_currency_exponent then
+    raise exception 'Provider refund confirmation requires reconciliation: provider evidence does not match the submitted claim.';
+  end if;
+
+  if v_provider_refund.status = 'succeeded' then
+    if v_provider_refund.provider_refund_reference is distinct from p_provider_reference
+       or v_provider_refund.confirmed_at is null
+       or v_provider_refund.confirmed_at < v_provider_refund.submitted_at then
+      raise exception 'Provider refund confirmation requires reconciliation: succeeded replay differs from persisted evidence.';
+    end if;
+    return query select v_provider_refund.id,v_provider_refund.refund_id,
+      v_provider_refund.provider_refund_reference,v_provider_refund.amount_minor,
+      v_provider_refund.currency,v_provider_refund.currency_exponent,
+      v_provider_refund.status,v_provider_refund.submitted_at,
+      v_provider_refund.confirmed_at,true;
+    return;
+  end if;
+
+  if v_provider_refund.status <> 'pending_provider'
+     or v_provider_refund.confirmed_at is not null
+     or v_provider_refund.provider_refund_reference is not null then
+    raise exception 'Provider refund confirmation requires reconciliation: claim is not awaiting its first confirmation.';
+  end if;
+
+  perform set_config('everneed.provider_refund_confirmation_id',v_provider_refund.id::text,true);
+  update private.provider_refunds pr
+     set status='succeeded', provider_refund_reference=p_provider_reference,
+         confirmed_at=clock_timestamp(), updated_at=clock_timestamp()
+   where pr.id=v_provider_refund.id
+   returning pr.* into v_provider_refund;
+
+  if v_provider_refund.confirmed_at is null
+     or v_provider_refund.confirmed_at < v_provider_refund.submitted_at then
+    raise exception 'Provider refund confirmation chronology is invalid; reconciliation required.';
+  end if;
+
+  return query select v_provider_refund.id,v_provider_refund.refund_id,
+    v_provider_refund.provider_refund_reference,v_provider_refund.amount_minor,
+    v_provider_refund.currency,v_provider_refund.currency_exponent,
+    v_provider_refund.status,v_provider_refund.submitted_at,
+    v_provider_refund.confirmed_at,false;
+end
+$function$;
+
+revoke all on function private.confirm_provider_refund_submission(uuid,text,bigint,text,smallint)
+  from public,anon,authenticated,service_role;
+grant execute on function private.confirm_provider_refund_submission(uuid,text,bigint,text,smallint)
+  to service_role;
+comment on function private.confirm_provider_refund_submission(uuid,text,bigint,text,smallint) is
+  'Service-role-only trusted confirmation boundary. Call only after authenticating and validating provider response/webhook evidence against the request. Locks the submitted claim, matches amount/currency/exponent, internally authorizes the guarded transition, database-stamps confirmed_at, and permits only exact idempotent replay. It performs no provider network call.';
+
 revoke all on function private.guard_provider_refund_immutable() from public,anon,authenticated,service_role;
 
 commit;
