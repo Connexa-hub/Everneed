@@ -360,7 +360,7 @@ comment on function private.start_provider_refund_submission(text) is
 -- authenticated response/webhook against the submitted request. The function
 -- owns the trust boundary: callers cannot set its internal GUC or supply time.
 create or replace function private.confirm_provider_refund_submission(
-  p_provider_refund_id uuid,
+  p_refund_id text,
   p_provider_reference text,
   p_amount_minor bigint,
   p_currency text,
@@ -381,7 +381,7 @@ begin
   if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
     raise exception 'Only the service role can confirm a provider refund submission.';
   end if;
-  if p_provider_refund_id is null or p_provider_reference is null
+  if p_refund_id is null or btrim(p_refund_id) = '' or p_provider_reference is null
      or btrim(p_provider_reference) = '' or p_amount_minor is null
      or p_currency is null or p_currency !~ '^[A-Z]{3}
 
@@ -393,7 +393,7 @@ commit;
 
   select pr.* into v_provider_refund
     from private.provider_refunds pr
-   where pr.id = p_provider_refund_id
+   where pr.refund_id = p_refund_id
    for update;
   if not found then
     raise exception 'Provider refund confirmation requires reconciliation: submission claim not found.';
@@ -447,11 +447,11 @@ commit;
 end
 $function$;
 
-revoke all on function private.confirm_provider_refund_submission(uuid,text,bigint,text,smallint)
+revoke all on function private.confirm_provider_refund_submission(text,text,bigint,text,smallint)
   from public,anon,authenticated,service_role;
-grant execute on function private.confirm_provider_refund_submission(uuid,text,bigint,text,smallint)
+grant execute on function private.confirm_provider_refund_submission(text,text,bigint,text,smallint)
   to service_role;
-comment on function private.confirm_provider_refund_submission(uuid,text,bigint,text,smallint) is
+comment on function private.confirm_provider_refund_submission(text,text,bigint,text,smallint) is
   'Service-role-only trusted confirmation boundary. Call only after authenticating and validating provider response/webhook evidence against the request. Locks the submitted claim, matches amount/currency/exponent, internally authorizes the guarded transition, database-stamps confirmed_at, and permits only exact idempotent replay. It performs no provider network call.';
 
 revoke all on function private.guard_provider_refund_immutable() from public,anon,authenticated,service_role;
