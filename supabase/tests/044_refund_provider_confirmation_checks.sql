@@ -372,7 +372,7 @@ begin
     perform c.provider_refund_id
       from private.claim_provider_refund_submission(v_unapproved_refund) c;
   exception when raise_exception then
-    if sqlerrm = 'Only a currently approved refund can cross the provider submission boundary.' then
+    if sqlerrm = 'Refund must be approved or already processed before provider claim replay.' then
       v_blocked := true;
     else
       raise;
@@ -744,7 +744,7 @@ begin
     refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
   ) values (
-    v_refund,v_attempt,'paystack','refund-ci-exact-'||v_refund,'paystack-ref-exact-'||v_refund,
+    v_refund,v_attempt,'paystack','everneed-refund-v1:'||v_refund,'paystack-ref-exact-'||v_refund,
     1000,'NGN',2,'submitting','2000-01-01 00:00:00+00','2000-01-01 00:00:00+00'
   );
   if (select submitted_at from private.provider_refunds where refund_id=v_refund) is not null
