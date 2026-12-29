@@ -5,7 +5,7 @@ import {
 } from "./webhook-verifier.ts";
 
 const fakeSecret = "offline-test-only-fake-signing-key";
-const nowMs = 1_798_675_200_000; // injected fixture clock: 2026-12-30T00:00:00Z
+const nowMs = 1_798_675_200_000; // injected fixture clock: 2026-12-31T00:00:00Z
 const expected = { event_id: "evt_test_001", event_type: "refund.processed" };
 const fixture = {
   event_id: expected.event_id,
