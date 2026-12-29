@@ -854,7 +854,7 @@ begin
   begin
     perform c.provider_refund_id
       from private.confirm_provider_refund_submission(
-        (select id from private.provider_refunds where refund_id=v_refund),
+        v_refund,
         'different-provider-reference',1000,'NGN',2
       ) c;
   exception when raise_exception then
