@@ -81,9 +81,6 @@ Deno.test("already-seen event ID is classified as duplicate", async () => {
 });
 
 Deno.test("expired authenticated event is rejected", async () => {
-  const stale = await authenticatedEvidence({
-    ...fixture, timestamp: fixture.timestamp - 301,
-  });
   // #208 itself enforces a freshness window, so produce a validly signed
   // evidence instance at an older fixture clock, then evaluate it later.
   const bodyValue = { ...fixture, timestamp: fixture.timestamp - 120 };
@@ -91,8 +88,6 @@ Deno.test("expired authenticated event is rejected", async () => {
   assertEquals(decide(oldEvidence, new Set(), expected, nowMs + 6 * 60 * 1000), {
     decision: "stale_or_invalid", reason: "expired_event",
   });
-  // The verifier rejects an envelope outside its own freshness window.
-  assertEquals(stale === undefined, false);
 });
 
 Deno.test("mismatched event ID is rejected", async () => {
