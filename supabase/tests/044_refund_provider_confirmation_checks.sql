@@ -77,7 +77,6 @@ declare
   v_start_id uuid;
   v_start_status text;
   v_start_submitted_at timestamptz;
-  v_confirmed_at timestamptz;
   v_claim_foreign_attempt uuid := gen_random_uuid();
   v_claim_ambiguous_attempt uuid := gen_random_uuid();
   v_unapproved_refund text := 'refund-ci-unapproved-claim-' || gen_random_uuid()::text;
