@@ -25,7 +25,7 @@ begin
 
   if old.status = 'processed' then
     if new.processed_at is distinct from old.processed_at then
-      raise exception 'Refund processed_at is immutable once processed.';
+      raise exception 'Refund processed_at is immutable once processed.' using errcode = '23514';
     end if;
     return new;
   end if;
@@ -34,7 +34,7 @@ begin
     -- The server owns the transition timestamp; ignore any supplied value.
     new.processed_at := clock_timestamp();
   elsif new.processed_at is distinct from old.processed_at then
-    raise exception 'Refund processed_at is server-authored.';
+    raise exception 'Refund processed_at is server-authored.' using errcode = '23514';
   end if;
   return new;
 end
