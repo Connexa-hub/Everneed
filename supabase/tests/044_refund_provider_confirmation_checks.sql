@@ -269,6 +269,8 @@ begin
     raise exception 'Rejected seller_transition attempt changed refund, payment, seller order, ledger, inventory, or notifications';
   end if;
 
+  -- Resume the unrelated seller's authenticated context for the remaining RLS/write-denial checks.
+  execute 'set local role authenticated';
   v_blocked := false;
   begin
     update public.refunds set status='processed' where id=v_refund;
