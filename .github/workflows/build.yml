@@ -139,6 +139,8 @@ jobs:
         run: bash supabase/tests/039_seller_order_accept_deadline_lock_wait.sh
       - name: Seller store pause and normalized unique-name regression tests (043)
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/043_store_pause_and_unique_name_checks.sql
+      - name: Provider-confirmed refund state regression tests (044)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/044_refund_provider_confirmation_checks.sql
 
       - name: Product catalogue foundation regression tests (038)
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/038_product_catalog_foundation_checks.sql

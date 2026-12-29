@@ -1,0 +1,320 @@
+-- FIN-03 end-to-end regression: public refund approval and provider-confirmed processing.
+-- All fixtures are transaction-scoped and rolled back; no provider API is contacted.
+begin;
+set local role postgres;
+
+do $test$
+declare
+  v_admin uuid := gen_random_uuid();
+  v_admin2 uuid := gen_random_uuid();
+  v_buyer uuid := gen_random_uuid();
+  v_store text := 'refund-ci-store-' || gen_random_uuid()::text;
+  v_order text := 'refund-ci-order-' || gen_random_uuid()::text;
+  v_other_order text := 'refund-ci-other-order-' || gen_random_uuid()::text;
+  v_seller_order text := 'refund-ci-seller-order-' || gen_random_uuid()::text;
+  v_attempt uuid := gen_random_uuid();
+  v_other_attempt uuid := gen_random_uuid();
+  v_snapshot jsonb;
+  v_other_snapshot jsonb;
+  v_snapshot_hash text;
+  v_other_snapshot_hash text;
+  v_refund text;
+  v_insert_refund text := 'refund-ci-direct-insert-' || gen_random_uuid()::text;
+  v_case text;
+  v_amount_minor bigint;
+  v_currency text;
+  v_exponent smallint;
+  v_status text;
+  v_provider text;
+  v_confirmed_at timestamptz;
+  v_submitted_at timestamptz;
+  v_provider_reference text;
+  v_payment_attempt_id uuid;
+  v_blocked boolean;
+  v_before_ledger bigint;
+  v_after_ledger bigint;
+  v_before_refunds bigint;
+  v_after_refunds bigint;
+begin
+  insert into auth.users(
+    id,aud,role,email,encrypted_password,email_confirmed_at,
+    raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_super_admin
+  ) values
+    (v_admin,'authenticated','authenticated','refund-ci-admin-'||v_admin||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+    (v_admin2,'authenticated','authenticated','refund-ci-admin2-'||v_admin2||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+    (v_buyer,'authenticated','authenticated','refund-ci-buyer-'||v_buyer||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
+
+  insert into public.profiles(id,name,email,role) values
+    (v_admin,'Refund CI Admin','refund-ci-admin-'||v_admin||'@example.test','admin'),
+    (v_admin2,'Refund CI Admin 2','refund-ci-admin2-'||v_admin2||'@example.test','admin'),
+    (v_buyer,'Refund CI Buyer','refund-ci-buyer-'||v_buyer||'@example.test','customer')
+  on conflict(id) do update set name=excluded.name,email=excluded.email,role=excluded.role;
+
+  insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
+  values(v_store,v_buyer,'refund-ci-'||substr(v_store,1,18),'Refund CI Store','approved','live','NG','Africa/Lagos');
+
+  v_snapshot := jsonb_build_object(
+    'schema_version',1,'order_id',v_order,'user_id',v_buyer,'currency','NGN','currency_exponent',2,
+    'pricing',jsonb_build_object('fx_rate',1,'fx_source','fixture','fx_fetched_at',now(),
+      'markup_percent',0,'effective_rate',1,'pricing_policy_version','refund-ci-v1'),
+    'amounts',jsonb_build_object('gross_merchandise_minor',10000,'recorded_order_discount_minor',0,
+      'net_merchandise_minor',10000,'allocated_discount_minor',0,'delivery_fee_minor',0,'total_minor',10000),
+    'items',jsonb_build_array()
+  );
+  v_snapshot_hash := encode(extensions.digest(convert_to(v_snapshot::text,'UTF8'),'sha256'),'hex');
+
+  v_other_snapshot := jsonb_set(v_snapshot,'{order_id}',to_jsonb(v_other_order),false);
+  v_other_snapshot_hash := encode(extensions.digest(convert_to(v_other_snapshot::text,'UTF8'),'sha256'),'hex');
+
+  insert into public.orders(
+    id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,
+    discount,offer,delivery_fee,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash
+  ) values
+    (v_order,v_buyer,'[]'::jsonb,100,'NG','card',
+      jsonb_build_object('name','Refund CI Buyer','phone','0000000000','street','Test Road','city','Test City','state','Test State'),
+      'paid','paid',(extract(epoch from now())*1000)::bigint,'NGN',0,null,0,1,v_snapshot,v_snapshot_hash),
+    (v_other_order,v_buyer,'[]'::jsonb,100,'NG','card','{}'::jsonb,
+      'paid','paid',(extract(epoch from now())*1000)::bigint,'NGN',0,null,0,1,v_other_snapshot,v_other_snapshot_hash);
+
+  insert into public.seller_orders(id,order_id,store_id,status,released,subtotal,commission,earning)
+  values(v_seller_order,v_order,v_store,'accepted',true,100,0,100);
+
+  insert into private.payment_attempts(
+    id,order_id,user_id,provider,idempotency_key,provider_reference,provider_transaction_id,
+    amount_minor,currency,currency_exponent,checkout_snapshot_version,checkout_snapshot_hash,
+    status,verified_at,succeeded_at
+  ) values
+    (v_attempt,v_order,v_buyer,'paystack','refund-ci-charge-'||v_attempt,'refund-ci-ref-'||v_attempt,
+      'refund-ci-tx-'||v_attempt,10000,'NGN',2,1,v_snapshot_hash,'succeeded',now(),now()),
+    (v_other_attempt,v_other_order,v_buyer,'paystack','refund-ci-charge-'||v_other_attempt,'refund-ci-ref-'||v_other_attempt,
+      'refund-ci-tx-'||v_other_attempt,10000,'NGN',2,1,v_other_snapshot_hash,'succeeded',now(),now());
+
+  select count(*) into v_before_ledger from public.ledger_entries where order_id=v_order;
+  select count(*) into v_before_refunds from public.refunds where order_id=v_order;
+
+  -- Exercise the actual public admin RPC, not a hand-built approved refund row.
+  perform set_config('request.jwt.claims',json_build_object('sub',v_admin,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_admin::text,true);
+  v_refund := public.refund(v_order,v_seller_order,10,'CI exact provider refund match');
+
+  if not exists(select 1 from public.refunds where id=v_refund and order_id=v_order
+                 and seller_order_id=v_seller_order and opened_by=v_admin
+                 and amount=10 and status='approved') then
+    raise exception 'public.refund did not create the expected approved refund';
+  end if;
+  if (select payment_status from public.orders where id=v_order) <> 'paid' then
+    raise exception 'public.refund changed order payment status before provider confirmation';
+  end if;
+  select count(*) into v_after_ledger from public.ledger_entries where order_id=v_order;
+  if v_after_ledger <> v_before_ledger then
+    raise exception 'public.refund posted ledger entries before provider confirmation';
+  end if;
+  if exists(select 1 from public.notifications where user_id=v_buyer and kind='refund_processed'
+             and data->>'refund_id'=v_refund) then
+    raise exception 'public.refund announced provider completion before confirmation';
+  end if;
+
+  -- Admin amount ceiling remains enforced; a second admin identity avoids the per-user throttle.
+  perform set_config('request.jwt.claims',json_build_object('sub',v_admin2,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_admin2::text,true);
+  v_blocked := false;
+  begin
+    perform public.refund(v_order,v_seller_order,91,'CI over-ceiling refund');
+  exception when others then
+    if sqlerrm = 'That is more than the customer paid.' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'public.refund did not preserve its cumulative amount ceiling'; end if;
+  select count(*) into v_after_refunds from public.refunds where order_id=v_order;
+  if v_after_refunds <> v_before_refunds + 1 then
+    raise exception 'Over-ceiling public.refund created an extra refund row';
+  end if;
+
+  perform set_config('request.jwt.claims',json_build_object('sub',v_buyer,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_buyer::text,true);
+  v_blocked := false;
+  begin
+    perform public.refund(v_order,v_seller_order,1,'CI non-admin refund');
+  exception when others then
+    if sqlerrm = 'Only the EverNeed team can do that.' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'public.refund allowed a non-admin caller'; end if;
+
+  -- The table CHECK normally prevents non-Paystack fixtures from being stored.
+  -- Temporarily remove only that CHECK inside this rollback-only test transaction
+  -- so the trigger itself (not merely the table constraint) is proven fail-closed.
+  alter table private.provider_refunds drop constraint provider_refunds_provider_check;
+
+  -- Prove the INSERT arm independently. With no provider row, a direct processed
+  -- insert must be rejected by the BEFORE INSERT trigger before the row exists.
+  v_blocked := false;
+  begin
+    insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
+    values(v_insert_refund,v_order,v_seller_order,v_admin,'CI direct processed insert without evidence',10,
+      'processed','Direct insert must be blocked');
+  exception when others then
+    if sqlerrm = 'Refund requires exactly one provider confirmation record.' then
+      v_blocked := true;
+    else
+      raise;
+    end if;
+  end;
+  if not v_blocked then
+    raise exception 'Direct INSERT accepted a processed refund without provider evidence';
+  end if;
+  if exists(select 1 from public.refunds where id=v_insert_refund) then
+    raise exception 'Rejected direct INSERT without evidence left a refund row';
+  end if;
+
+  -- The production FK is immediate, so provider evidence cannot normally be
+  -- staged before a new refunds row exists. Defer that FK only inside this
+  -- rollback-only test transaction to exercise the INSERT guard with a distinct
+  -- id and an actual failed provider row; restore the original FK immediately.
+  alter table private.provider_refunds
+    drop constraint provider_refunds_refund_id_fkey;
+  alter table private.provider_refunds
+    add constraint provider_refunds_refund_id_fkey
+    foreign key (refund_id) references public.refunds(id)
+    on update restrict on delete restrict deferrable initially deferred;
+
+  insert into private.provider_refunds(
+    refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
+    amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
+  ) values (
+    v_insert_refund,v_attempt,'paystack','refund-ci-direct-insert-failed-'||v_insert_refund,
+    'paystack-ref-direct-insert-failed-'||v_insert_refund,1000,'NGN',2,'failed',now(),null
+  );
+  v_blocked := false;
+  begin
+    insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
+    values(v_insert_refund,v_order,v_seller_order,v_admin,'CI direct processed insert with failed evidence',10,
+      'processed','Direct insert must be blocked');
+  exception when others then
+    if sqlerrm = 'Provider refund confirmation does not exactly match the approved refund.' then
+      v_blocked := true;
+    else
+      raise;
+    end if;
+  end;
+  if not v_blocked then
+    raise exception 'Direct INSERT did not reject failed provider evidence in the INSERT trigger';
+  end if;
+  if exists(select 1 from public.refunds where id=v_insert_refund) then
+    raise exception 'Rejected direct INSERT with failed evidence left a refund row';
+  end if;
+  delete from private.provider_refunds where refund_id=v_insert_refund;
+  -- Flush deferred FK events before changing the constraint definition.
+  set constraints private.provider_refunds_refund_id_fkey immediate;
+
+  alter table private.provider_refunds
+    drop constraint provider_refunds_refund_id_fkey;
+  alter table private.provider_refunds
+    add constraint provider_refunds_refund_id_fkey
+    foreign key (refund_id) references public.refunds(id)
+    on update restrict on delete restrict;
+
+  -- Every invalid evidence shape must fail on the real UPDATE trigger path.
+  foreach v_case in array array[
+    'absent','smaller_amount','wrong_currency','wrong_exponent',
+    'pending','failed','succeeded_unconfirmed','wrong_provider','wrong_charge_attempt',
+    'missing_charge_attempt','missing_provider_reference','missing_submission'
+  ] loop
+    delete from private.provider_refunds where refund_id=v_refund;
+
+    if v_case <> 'absent' then
+      v_amount_minor := case when v_case='smaller_amount' then 999 else 1000 end;
+      v_currency := case when v_case='wrong_currency' then 'USD' else 'NGN' end;
+      v_exponent := case when v_case='wrong_exponent' then 3 else 2 end;
+      v_status := case
+        when v_case='pending' then 'pending_provider'
+        when v_case='failed' then 'failed'
+        else 'succeeded'
+      end;
+      v_provider := case when v_case='wrong_provider' then 'stripe' else 'paystack' end;
+      v_confirmed_at := case when v_case='succeeded_unconfirmed' or v_case='pending' then null else now() end;
+      v_submitted_at := case when v_case='missing_submission' then null else now() end;
+      v_provider_reference := case when v_case='missing_provider_reference' then null else 'paystack-ref-'||v_case end;
+      v_payment_attempt_id := case
+        when v_case='wrong_charge_attempt' then v_other_attempt
+        when v_case='missing_charge_attempt' then null
+        else v_attempt
+      end;
+
+      insert into private.provider_refunds(
+        refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
+        amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
+      ) values (
+        v_refund,v_payment_attempt_id,v_provider,'refund-ci-'||v_case,v_provider_reference,
+        v_amount_minor,v_currency,v_exponent,v_status,v_submitted_at,v_confirmed_at
+      );
+    end if;
+
+    v_blocked := false;
+    begin
+      update public.refunds set status='processed' where id=v_refund;
+    exception when others then
+      if sqlerrm like 'Refund %' or sqlerrm like 'Provider refund confirmation %'
+         or sqlerrm like 'Approved refund amount %' then
+        v_blocked := true;
+      else
+        raise;
+      end if;
+    end;
+
+    if not v_blocked then
+      raise exception 'Invalid provider evidence case % was allowed to process refund %',v_case,v_refund;
+    end if;
+    if not exists(select 1 from public.refunds where id=v_refund and status='approved') then
+      raise exception 'Rejected evidence case % changed refund status',v_case;
+    end if;
+  end loop;
+
+  -- Restore the production provider allowlist before continuing; the enclosing
+  -- transaction rolls the temporary DDL back even if this test aborts.
+  alter table private.provider_refunds
+    add constraint provider_refunds_provider_check check (provider in ('paystack'));
+
+  -- Exact amount/currency/exponent + exact successful charge identity is accepted.
+  delete from private.provider_refunds where refund_id=v_refund;
+  insert into private.provider_refunds(
+    refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
+    amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
+  ) values (
+    v_refund,v_attempt,'paystack','refund-ci-exact-'||v_refund,'paystack-ref-exact-'||v_refund,
+    1000,'NGN',2,'succeeded',now(),now()
+  );
+
+  update public.refunds set status='processed' where id=v_refund;
+  if not exists(select 1 from public.refunds where id=v_refund and status='processed') then
+    raise exception 'Exact matching provider confirmation did not process the refund';
+  end if;
+
+  -- Replay the same processed transition: it remains idempotent and creates no
+  -- second provider record, ledger entry, payment-status mutation or completion notice.
+  update public.refunds set status='processed' where id=v_refund;
+  select count(*) into v_after_ledger from public.ledger_entries where order_id=v_order;
+  if v_after_ledger <> v_before_ledger
+     or (select payment_status from public.orders where id=v_order) <> 'paid'
+     or (select count(*) from private.provider_refunds where refund_id=v_refund) <> 1
+     or exists(select 1 from public.notifications where user_id=v_buyer and kind='refund_processed'
+                and data->>'refund_id'=v_refund) then
+    raise exception 'Refund processing replay produced duplicate or premature side effects';
+  end if;
+
+  -- The provider's idempotency key cannot be replayed into a second record.
+  v_blocked := false;
+  begin
+    insert into private.provider_refunds(
+      refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
+      amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
+    ) values (
+      v_refund,v_attempt,'paystack','refund-ci-exact-'||v_refund,'paystack-ref-duplicate-'||v_refund,
+      1000,'NGN',2,'succeeded',now(),now()
+    );
+  exception when unique_violation then
+    v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'Provider refund idempotency key replay was not rejected'; end if;
+end
+$test$;
+
+rollback;
