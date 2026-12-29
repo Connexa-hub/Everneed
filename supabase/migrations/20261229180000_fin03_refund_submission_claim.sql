@@ -44,14 +44,17 @@ begin
     raise exception 'A refund ID is required.';
   end if;
 
-  -- Lock order before refund, matching public.refund()'s order-first lock order.
-  select r.order_id
-    into v_order_id
+  -- Lock refund before order, matching the provider-confirmation trigger's
+  -- refund-row -> order-row lock order and avoiding a claim/confirmation deadlock.
+  select r.*
+    into v_refund
     from public.refunds as r
-   where r.id = p_refund_id;
+   where r.id = p_refund_id
+   for update;
   if not found then
     raise exception 'Refund not found.';
   end if;
+  v_order_id := v_refund.order_id;
 
   select o.*
     into v_order
@@ -60,16 +63,6 @@ begin
    for update;
   if not found then
     raise exception 'Refund order not found.';
-  end if;
-
-  select r.*
-    into v_refund
-    from public.refunds as r
-   where r.id = p_refund_id
-     and r.order_id = v_order_id
-   for update;
-  if not found then
-    raise exception 'Refund changed while acquiring its submission lock.';
   end if;
 
   -- The key is server-derived and stable across retries. A caller cannot create
