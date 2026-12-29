@@ -88,6 +88,10 @@ begin
   end;
   execute 'reset role';
   if not v_acl_denied then raise exception 'authenticated executed the historical refund audit'; end if;
+  -- Restore the elevated test harness JWT before fixture setup; SET ROLE reset
+  -- does not itself clear request.jwt.claims.
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  perform set_config('request.jwt.claim.role','service_role',true);
   insert into auth.users(
     id,aud,role,email,encrypted_password,email_confirmed_at,
     raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_super_admin
