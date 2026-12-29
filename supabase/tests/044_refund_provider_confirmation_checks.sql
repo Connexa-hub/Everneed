@@ -787,8 +787,13 @@ begin
   end;
   if not v_blocked then raise exception 'Caller spoofed a provider succeeded transition'; end if;
 
+  -- Seed a fully otherwise-valid succeeded row with only chronology inverted.
+  -- This bypass is confined to the rollback fixture so the real refunds BEFORE
+  -- UPDATE guard, rather than the provider timestamp trigger, must reject it.
   alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
-  update private.provider_refunds set confirmed_at=submitted_at-interval '1 second' where refund_id=v_refund;
+  update private.provider_refunds
+     set status='succeeded',confirmed_at=submitted_at-interval '1 second'
+   where refund_id=v_refund;
   alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
   v_blocked := false;
   begin
@@ -797,8 +802,10 @@ begin
     if sqlerrm like 'Provider refund confirmation%' then v_blocked := true; else raise; end if;
   end;
   if not v_blocked then raise exception 'Processed transition accepted confirmation before submission'; end if;
+  -- Restore the pending state, then prove the trusted confirmation transition
+  -- server-authors a fresh timestamp and the real processed transition succeeds.
   alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
-  update private.provider_refunds set confirmed_at=submitted_at+interval '1 second' where refund_id=v_refund;
+  update private.provider_refunds set status='pending_provider',confirmed_at=null where refund_id=v_refund;
   alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
 
   perform set_config('everneed.provider_refund_confirmation_id',
