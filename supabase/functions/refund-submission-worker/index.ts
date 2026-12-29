@@ -51,6 +51,9 @@ export function refundWorkerResponse(
   }, 503);
 }
 
-Deno.serve((request) =>
-  refundWorkerResponse(request, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "")
-);
+if (import.meta.main) {
+  Deno.serve((request) =>
+    refundWorkerResponse(request, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "")
+  );
+}
+
