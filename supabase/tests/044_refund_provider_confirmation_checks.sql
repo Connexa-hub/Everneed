@@ -559,8 +559,11 @@ begin
     ('invalid_order_snapshot',v_audit_snapshot_order,'immutable_order_snapshot_invalid','snapshot'),
     ('missing_order_snapshot',v_audit_missing_snapshot_order,'immutable_order_snapshot_invalid','snapshot'),
     ('confirmation_after_processing',v_order,'provider_confirmation_after_processing','future'),
-    ('missing_processed_timestamp',v_order,'provider_confirmation_chronology_missing','missing_processed'),
-    ('missing_confirmation_timestamp',v_order,'provider_confirmation_chronology_missing','missing_confirmed');
+    ('confirmation_before_submission',v_order,'provider_confirmation_before_submission','before_submission'),
+    ('missing_processed_timestamp',v_order,'refund_processed_timestamp_missing','missing_processed'),
+    ('missing_confirmation_timestamp',v_order,'provider_confirmation_timestamp_missing','missing_confirmed'),
+    ('missing_submission_timestamp',v_order,'provider_submission_timestamp_missing','missing_submitted'),
+    ('caller_timestamp_spoof',v_order,'provider_confirmation_matches_immutable_order','spoof_transition');
 
   for v_audit_case in select * from _refund_audit_expected order by case_name loop
     insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
@@ -577,8 +580,10 @@ begin
         'paystack-audit-'||v_audit_case.case_name||'-'||v_audit_case.refund_id,
         case when v_audit_case.evidence_kind='amount' then 999 else 1000 end,
         case when v_audit_case.evidence_kind='currency' then 'USD' else 'NGN' end,
-        2,'succeeded',now()-interval '2 hours',
+        2,'succeeded',
+        case when v_audit_case.evidence_kind='missing_submitted' then null else now()-interval '2 hours' end,
         case when v_audit_case.evidence_kind='future' then now()+interval '1 hour'
+             when v_audit_case.evidence_kind='before_submission' then now()-interval '3 hours'
              when v_audit_case.evidence_kind='missing_confirmed' then null
              else now()-interval '1 hour' end
       );
@@ -586,9 +591,33 @@ begin
   end loop;
 
   alter table public.refunds disable trigger refunds_require_provider_confirmation;
-  update public.refunds r set status='processed'
-   where r.id in (select e.refund_id from _refund_audit_expected e);
+  update public.refunds r
+     set status='processed',
+         processed_at = case when e.evidence_kind='spoof_transition'
+           then '2000-01-01 00:00:00+00'::timestamptz else r.processed_at end
+    from _refund_audit_expected e
+   where r.id=e.refund_id;
   alter table public.refunds enable trigger refunds_require_provider_confirmation;
+
+  -- The transition timestamp is server-authored even when a caller supplies
+  -- an ancient value. Once processed, attempts to change it are rejected.
+  if (select processed_at from public.refunds
+       where id=(select refund_id from _refund_audit_expected where evidence_kind='spoof_transition'))
+       <= '2020-01-01 00:00:00+00'::timestamptz then
+    raise exception 'Caller-supplied processed_at spoof was accepted on transition';
+  end if;
+  v_blocked := false;
+  begin
+    update public.refunds
+       set processed_at='2001-01-01 00:00:00+00'::timestamptz
+     where id=(select refund_id from _refund_audit_expected where evidence_kind='spoof_transition');
+  exception when check_violation then
+    v_blocked := true;
+  end;
+  if not v_blocked then raise exception 'Mutation of processed_at after processing was accepted'; end if;
+
+  -- These direct edits model pre-existing legacy rows, not application writes.
+  alter table public.refunds disable trigger refunds_stamp_processed_at;
   update public.refunds r
      set processed_at = case
        when e.evidence_kind='missing_processed' then null
@@ -597,6 +626,7 @@ begin
      end
     from _refund_audit_expected e
    where r.id=e.refund_id;
+  alter table public.refunds enable trigger refunds_stamp_processed_at;
 
   select coalesce(jsonb_agg(jsonb_build_object(
       'refund',to_jsonb(r),
