@@ -22,6 +22,53 @@ export function classifyRefundRecovery(status: unknown): RefundRecoveryDispositi
   }
 }
 
+
+
+// This is deliberately an UNTRUSTED representation of caller-supplied data.
+// Shape validation is not provider authentication, provenance, or correlation.
+export type UntrustedProviderRefundResult = {
+  trust: "untrusted";
+  provider_reference: string;
+  amount_minor: number;
+  currency: string;
+  provider_reported_status: unknown;
+};
+
+// A trusted confirmation is intentionally opaque. The unique-symbol brand is
+// module-private, and this offline slice exposes no constructor for it.
+// A future adapter may create one only after authenticating provider provenance
+// AND matching the expected provider reference, amount_minor, and currency.
+// No consumer in this worker accepts UntrustedProviderRefundResult as success.
+declare const trustedProviderRefundConfirmationBrand: unique symbol;
+export type TrustedProviderRefundConfirmation = {
+  readonly [trustedProviderRefundConfirmationBrand]: true;
+  readonly provider_reference: string;
+  readonly amount_minor: number;
+  readonly currency: string;
+  readonly status: "succeeded";
+};
+
+export function normalizeProviderRefundResult(value: unknown): UntrustedProviderRefundResult | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const candidate = value as Record<string, unknown>;
+  const reference = candidate.provider_reference;
+  const amount = candidate.amount_minor;
+  const currency = candidate.currency;
+  if (typeof reference !== "string" || reference.length < 1 || reference.length > 200 || reference.trim() !== reference) return null;
+  if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) return null;
+  if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return null;
+
+  // Preserve provider-reported status as data only. Even "succeeded" remains
+  // untrusted and cannot be used as a trusted refund confirmation.
+  return {
+    trust: "untrusted",
+    provider_reference: reference,
+    amount_minor: amount,
+    currency,
+    provider_reported_status: candidate.status,
+  };
+}
+
 export function refundWorkerResponse(
   request: Request,
   serviceRoleKey: string,
