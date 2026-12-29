@@ -806,7 +806,9 @@ begin
   -- Restore the pending state, then prove the trusted confirmation transition
   -- server-authors a fresh timestamp and the real processed transition succeeds.
   alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
-  update private.provider_refunds set status='pending_provider',confirmed_at=null where refund_id=v_refund;
+  update private.provider_refunds
+     set status='pending_provider',provider_refund_reference=null,confirmed_at=null
+   where refund_id=v_refund;
   alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
 
   -- A service-role worker calls the trusted RPC; callers cannot supply time.
