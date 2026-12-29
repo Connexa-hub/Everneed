@@ -50,8 +50,8 @@
 
 | Field | Verdict | Evidence / reason | Required producer |
 |---|---|---|---|
-| Environment secret names | **UNVERIFIED — not enumerable through available integration** | No Environment secret-list operation is exposed. **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts no secret values were read. | Lenient / authorized repository administrator to provide a sanitized names-only listing from the Environment settings |
-| Repository secret names, if relevant to the protected workflow | **UNVERIFIED — not enumerable through available integration** | No repository secret-list operation is exposed. No secret values were read. | Lenient / authorized repository administrator to provide a sanitized names-only listing and distinguish repository-level from Environment-level scope |
+| Environment secret names | **UNVERIFIED — not enumerable through available integration** | No Environment secret-list operation is exposed. **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts that no secret values were read. | Lenient / authorized repository administrator to provide a sanitized names-only listing from the Environment settings |
+| Repository secret names, if relevant to the protected workflow | **UNVERIFIED — not enumerable through available integration** | No repository secret-list operation is exposed. **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts that no secret values were read. | Lenient / authorized repository administrator to provide a sanitized names-only listing and distinguish repository-level from Environment-level scope |
 | Environment/repository variable names, if relevant | **UNVERIFIED — not enumerated** | No settings listing operation available; no assumption made from workflow references. | Lenient / authorized repository administrator |
 
 **D3-1 result: UNVERIFIED / NO-GO.** The landed owner checklist documents intended settings and explicitly says not to add `SUPABASE_DB_URL`, `EXPECTED_DB_SYSTEM_IDENTIFIER`, or other secrets during setup-only. That instruction is not proof of current saved settings or of an empty secret list.
@@ -65,12 +65,12 @@
 | Approver identity and authority over target DB | **UNVERIFIED** | No owner authority evidence supplied. | Lenient / authorized database owner |
 | Approval timestamp, expiry and revocation status | **UNVERIFIED** | No approval record or status reference supplied. | Lenient / authorized database owner |
 | Approved project/database binding | **UNVERIFIED** | Manifest metadata is not an owner approval. | Lenient / authorized database owner |
-| Expected system identifier | **WITHHELD — NOT READ OR RECORDED** | **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts no DB access was attempted during this capture. The value must remain only in the owner-controlled protected vault. | Lenient / authorized database owner |
+| Expected system identifier | **WITHHELD — value not included in this record** | **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts that it did not access or record a system identifier value during this capture. The value must remain only in the owner-controlled protected vault. | Lenient / authorized database owner |
 | Vault name, opaque record/version reference and access-control metadata | **UNVERIFIED** | No owner-controlled vault evidence supplied or accessed. | Lenient / authorized database owner |
 | Approval signature/authentication and integrity reference | **UNVERIFIED** | No signed/authenticated approval artifact supplied. | Lenient / authorized database owner |
-| Later session-bound identity capture and match | **NOT CAPTURED / UNVERIFIED** | **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts no database connection or query was attempted during this capture. | A separately authorized named operator/protected runner; Codex 1 to independently verify only under separate authorization |
+| Later session-bound identity capture and match | **NOT CAPTURED / UNVERIFIED** | **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts that it did not attempt a database connection or query during this capture. | A separately authorized named operator/protected runner; Codex 1 to independently verify only under separate authorization |
 
-**D3-2 result: UNVERIFIED.** The project ref appearing in the manifest is a repository fact only; it is not evidence of an owner-approved expected system identity. No system identifier value was accessed.
+**D3-2 result: UNVERIFIED.** The project ref appearing in the manifest is a repository fact only; it is not evidence of an owner-approved expected system identity.
 
 ## D3-3 — Least-privilege read-only credential approval
 
@@ -80,13 +80,13 @@
 | Approver identity and authority | **UNVERIFIED** | No owner authority evidence supplied. | Lenient / database owner |
 | Exact project/database target and principal/role | **UNVERIFIED** | No credential-scope approval or grant evidence supplied. | Lenient / database owner |
 | Allowed schemas, tables, views, columns and read-only queries | **UNVERIFIED** | No approved allowlist supplied. | Lenient / database owner |
-| Explicit denied write/DDL/admin privileges and effective grants | **UNVERIFIED** | No role/grant evidence available; **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts no database access was attempted during this capture. | Lenient / database owner; later independent grant review by Codex 1 under separate authorization |
+| Explicit denied write/DDL/admin privileges and effective grants | **UNVERIFIED** | No role/grant evidence available; **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts that it did not attempt database access during this capture. | Lenient / database owner; later independent grant review by Codex 1 under separate authorization |
 | Start time, expiry, rotation and revocation controls | **UNVERIFIED** | No approval or lifecycle record supplied. | Lenient / database owner |
 | Vault name and opaque credential reference/version | **UNVERIFIED** | No vault evidence supplied or accessed. | Lenient / authorized credential administrator |
 | Network/session constraints and audit logging/retention | **UNVERIFIED** | No approved scope record supplied. | Lenient / database owner |
-| Credential value / connection string | **NOT REQUESTED, NOT READ, NOT RECORDED** | Explicitly outside this capture. | Must remain in approved secret manager; never provide to this repository/board |
+| Credential value / connection string | **WITHHELD — value not included in this record** | **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts that it did not request, read, or record a credential value or connection string during this capture. | Must remain in approved secret manager; never provide to this repository/board |
 
-**D3-3 result: UNVERIFIED.** **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts no credential was created, retrieved, read, used, or tested during this capture.
+**D3-3 result: UNVERIFIED.** **ACTOR ASSERTION (Codex 2; not independently provable from repository evidence):** Codex 2 asserts that it did not create, retrieve, read, use, or test a credential during this capture.
 
 ## Overall disposition and retained gates
 
