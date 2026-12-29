@@ -10,6 +10,7 @@ declare
   v_buyer uuid := gen_random_uuid();
   v_other_buyer uuid := gen_random_uuid();
   v_other_seller uuid := gen_random_uuid();
+  v_seller uuid := gen_random_uuid();
   v_other_store text := 'refund-ci-other-store-' || gen_random_uuid()::text;
   v_store text := 'refund-ci-store-' || gen_random_uuid()::text;
   v_order text := 'refund-ci-order-' || gen_random_uuid()::text;
@@ -38,6 +39,16 @@ declare
   v_after_ledger bigint;
   v_before_refunds bigint;
   v_after_refunds bigint;
+  v_before_ledger_rows jsonb;
+  v_after_ledger_rows jsonb;
+  v_before_inventory jsonb;
+  v_after_inventory jsonb;
+  v_before_notifications jsonb;
+  v_after_notifications jsonb;
+  v_before_seller_order jsonb;
+  v_after_seller_order jsonb;
+  v_before_order_items bigint;
+  v_after_order_items bigint;
 begin
   insert into auth.users(
     id,aud,role,email,encrypted_password,email_confirmed_at,
@@ -47,18 +58,20 @@ begin
     (v_admin2,'authenticated','authenticated','refund-ci-admin2-'||v_admin2||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
     (v_buyer,'authenticated','authenticated','refund-ci-buyer-'||v_buyer||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
     (v_other_buyer,'authenticated','authenticated','refund-ci-other-buyer-'||v_other_buyer||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
-    (v_other_seller,'authenticated','authenticated','refund-ci-other-seller-'||v_other_seller||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
+    (v_other_seller,'authenticated','authenticated','refund-ci-other-seller-'||v_other_seller||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+    (v_seller,'authenticated','authenticated','refund-ci-seller-'||v_seller||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
 
   insert into public.profiles(id,name,email,role) values
     (v_admin,'Refund CI Admin','refund-ci-admin-'||v_admin||'@example.test','admin'),
     (v_admin2,'Refund CI Admin 2','refund-ci-admin2-'||v_admin2||'@example.test','admin'),
     (v_buyer,'Refund CI Buyer','refund-ci-buyer-'||v_buyer||'@example.test','customer'),
     (v_other_buyer,'Refund CI Other Buyer','refund-ci-other-buyer-'||v_other_buyer||'@example.test','customer'),
-    (v_other_seller,'Refund CI Other Seller','refund-ci-other-seller-'||v_other_seller||'@example.test','merchant')
+    (v_other_seller,'Refund CI Other Seller','refund-ci-other-seller-'||v_other_seller||'@example.test','merchant'),
+    (v_seller,'Refund CI Owning Seller','refund-ci-seller-'||v_seller||'@example.test','merchant')
   on conflict(id) do update set name=excluded.name,email=excluded.email,role=excluded.role;
 
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
-  values(v_store,v_buyer,'refund-ci-'||substr(v_store,1,18),'Refund CI Store','approved','live','NG','Africa/Lagos');
+  values(v_store,v_seller,'refund-ci-'||substr(v_store,1,18),'Refund CI Store','approved','live','NG','Africa/Lagos');
 
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
   values(v_other_store,v_other_seller,'refund-ci-other-'||substr(v_other_store,1,18),'Refund CI Other Store','approved','live','NG','Africa/Lagos');
@@ -124,6 +137,33 @@ begin
     raise exception 'public.refund announced provider completion before confirmation';
   end if;
 
+  -- Positive visibility: the buyer who owns the order and the seller who owns the
+  -- target store must each see the approved refund through their intended RLS policy;
+  -- admins are also intended readers under the explicit admin branch of the policy.
+  perform set_config('request.jwt.claims',json_build_object('sub',v_buyer,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_buyer::text,true);
+  execute 'set local role authenticated';
+  if (select count(*) from public.refunds where id=v_refund) <> 1 then
+    raise exception 'Legitimate buyer cannot read own refund through RLS';
+  end if;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claims',json_build_object('sub',v_seller,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_seller::text,true);
+  execute 'set local role authenticated';
+  if (select count(*) from public.refunds where id=v_refund) <> 1 then
+    raise exception 'Owning seller cannot read refund for own seller order through RLS';
+  end if;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claims',json_build_object('sub',v_admin,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_admin::text,true);
+  execute 'set local role authenticated';
+  if (select count(*) from public.refunds where id=v_refund) <> 1 then
+    raise exception 'Admin cannot read refund under intended admin RLS policy';
+  end if;
+  execute 'reset role';
+
   -- A different buyer and an unrelated seller must not see this refund through RLS,
   -- and neither may mutate, approve, or process it. The test runs as the real
   -- authenticated database role; the transaction is rolled back below.
@@ -168,6 +208,50 @@ begin
   if (select count(*) from public.refunds where id=v_refund) <> 0 then
     raise exception 'Unrelated seller read another store refund through RLS';
   end if;
+
+  -- Snapshot every affected domain before exercising the actual seller RPC route.
+  select coalesce(jsonb_agg(to_jsonb(le) order by le.id),'[]'::jsonb) into v_before_ledger_rows
+    from public.ledger_entries le where le.order_id=v_order or le.store_id=v_store;
+  select coalesce(jsonb_agg(to_jsonb(p) order by p.id),'[]'::jsonb) into v_before_inventory
+    from public.products p where p.store_id=v_store;
+  select count(*) into v_before_order_items from public.order_items where seller_order_id=v_seller_order;
+  select coalesce(jsonb_agg(to_jsonb(n) order by n.id),'[]'::jsonb) into v_before_notifications
+    from public.notifications n where n.user_id in (v_buyer,v_seller,v_other_seller,v_admin,v_admin2);
+  select to_jsonb(so) into v_before_seller_order from public.seller_orders so where so.id=v_seller_order;
+
+  -- This public RPC is the real authenticated entry point to private.cancel_so().
+  -- An unrelated seller must be rejected before any cancellation/refund side effect.
+  v_blocked := false;
+  begin
+    perform public.seller_transition(v_seller_order,'cancelled',
+      jsonb_build_object('reason','CI unrelated seller cancellation attempt'));
+  exception when others then
+    if sqlerrm = 'That is not your order.' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then
+    raise exception 'Unrelated seller invoked seller_transition cancellation against another seller order';
+  end if;
+
+  select count(*) into v_after_refunds from public.refunds where order_id=v_order;
+  select coalesce(jsonb_agg(to_jsonb(le) order by le.id),'[]'::jsonb) into v_after_ledger_rows
+    from public.ledger_entries le where le.order_id=v_order or le.store_id=v_store;
+  select coalesce(jsonb_agg(to_jsonb(p) order by p.id),'[]'::jsonb) into v_after_inventory
+    from public.products p where p.store_id=v_store;
+  select count(*) into v_after_order_items from public.order_items where seller_order_id=v_seller_order;
+  select coalesce(jsonb_agg(to_jsonb(n) order by n.id),'[]'::jsonb) into v_after_notifications
+    from public.notifications n where n.user_id in (v_buyer,v_seller,v_other_seller,v_admin,v_admin2);
+  select to_jsonb(so) into v_after_seller_order from public.seller_orders so where so.id=v_seller_order;
+  if v_after_refunds <> v_before_refunds + 1
+     or not exists(select 1 from public.refunds where id=v_refund and status='approved')
+     or (select payment_status from public.orders where id=v_order) <> 'paid'
+     or v_after_seller_order is distinct from v_before_seller_order
+     or v_after_ledger_rows is distinct from v_before_ledger_rows
+     or v_after_inventory is distinct from v_before_inventory
+     or v_after_order_items <> v_before_order_items
+     or v_after_notifications is distinct from v_before_notifications then
+    raise exception 'Rejected seller_transition attempt changed refund, payment, seller order, ledger, inventory, or notifications';
+  end if;
+
   v_blocked := false;
   begin
     update public.refunds set status='processed' where id=v_refund;
