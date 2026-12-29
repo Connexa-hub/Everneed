@@ -1,0 +1,138 @@
+name: Android emulator gate
+
+# Manual only. Installs an APK only after validating the exact successful Build Android app PR run.
+# Uses the ephemeral GitHub token for read-only Actions metadata and artifact retrieval.
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run_id:
+        description: "Run ID of the Build Android app pull_request run for the exact PR head"
+        required: true
+        type: string
+      expected_head_branch:
+        description: "Exact PR head branch used by the Build Android app run"
+        required: true
+        type: string
+      expected_head_sha:
+        description: "Full 40-character PR head SHA used by the Build Android app run"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: emulator-${{ github.event.inputs.apk_run_id }}
+  cancel-in-progress: false
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fail-closed UIAutomator selectors
+        run: python3 -m unittest discover -s tools/qa -p 'test_emulator_uia.py' -v
+      - name: Validate Build Android app run before downloading APK
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.inputs.apk_run_id }}
+          EXPECTED_HEAD_BRANCH: ${{ github.event.inputs.expected_head_branch }}
+          EXPECTED_HEAD_SHA: ${{ github.event.inputs.expected_head_sha }}
+          EMULATOR_HEAD_BRANCH: ${{ github.ref_name }}
+          EMULATOR_HEAD_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUN_ID" in ''|*[!0-9]*) echo "::error::apk_run_id must be digits only"; exit 1;; esac
+          case "$EXPECTED_HEAD_BRANCH" in ''|*[[:space:]]*) echo "::error::expected_head_branch must be a non-empty exact branch name"; exit 1;; esac
+          if [[ ! "$EXPECTED_HEAD_SHA" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo "::error::expected_head_sha must be a full 40-character commit SHA"
+            exit 1
+          fi
+          if [[ "$EXPECTED_HEAD_BRANCH" != "$EMULATOR_HEAD_BRANCH" || "$EXPECTED_HEAD_SHA" != "$EMULATOR_HEAD_SHA" ]]; then
+            echo "::error::expected branch/SHA inputs do not match the exact emulator workflow ref being tested"
+            exit 1
+          fi
+
+          # Read and validate run metadata before any artifact-download command.
+          run_json="$(gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json status,conclusion,headBranch,headSha,workflowName,workflowDatabaseId,event)"
+          workflow_id="$(jq -er '.workflowDatabaseId | select(type == "number")' <<< "$run_json")"
+          workflow_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id")"
+
+          jq -e \
+            --arg branch "$EXPECTED_HEAD_BRANCH" \
+            --arg sha "$EXPECTED_HEAD_SHA" \
+            '
+              .status == "completed" and
+              .conclusion == "success" and
+              .workflowName == "Build Android app" and
+              .event == "pull_request" and
+              .headBranch == $branch and
+              .headSha == $sha and
+              (.workflowDatabaseId | type == "number")
+            ' <<< "$run_json" >/dev/null || {
+              echo "::error::source run is not the completed successful Build Android app pull_request run for the exact expected branch and SHA"
+              exit 1
+            }
+
+          jq -e '
+            .name == "Build Android app" and
+            .path == ".github/workflows/build.yml" and
+            .state == "active"
+          ' <<< "$workflow_json" >/dev/null || {
+            echo "::error::workflow ID does not resolve to the active canonical .github/workflows/build.yml"
+            exit 1
+          }
+
+          printf '%s\n' "$run_json" > apk-source-run.json
+          printf 'source_run_id=%s\n' "$RUN_ID" >> "$GITHUB_OUTPUT"
+          printf 'source_branch=%s\n' "$EXPECTED_HEAD_BRANCH" >> "$GITHUB_OUTPUT"
+          printf 'source_sha=%s\n' "$EXPECTED_HEAD_SHA" >> "$GITHUB_OUTPUT"
+      - name: Download the validated APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ steps.source.outputs.source_run_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p apk
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name everneed-apk --dir apk
+          test -f apk/app-debug.apk
+          {
+            echo "### Emulator gate input"
+            echo "Validated Build Android app run: $RUN_ID"
+            echo "Source branch: ${{ steps.source.outputs.source_branch }}"
+            echo "Source SHA: ${{ steps.source.outputs.source_sha }}"
+            echo "APK SHA-256: $(sha256sum apk/app-debug.apk | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the emulator gate
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/emulator-test.sh apk
+      - name: Summarise the report
+        if: always()
+        run: |
+          if [ -f emulator-evidence/report.txt ]; then
+            { echo "### Emulator report"; cat emulator-evidence/report.txt; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Emulator report: none produced" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-evidence
+          path: emulator-evidence
+          if-no-files-found: warn
