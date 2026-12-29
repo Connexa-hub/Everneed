@@ -566,9 +566,10 @@ begin
     ('caller_timestamp_spoof',v_order,'provider_confirmation_matches_immutable_order','spoof_transition');
 
   for v_audit_case in select * from _refund_audit_expected order by case_name loop
-    insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
+    insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,processed_at,status,resolution)
     values(v_audit_case.refund_id,v_audit_case.order_id,null,v_admin,
-      'Historical audit '||v_audit_case.case_name,10,'approved','Legacy audit fixture');
+      'Historical audit '||v_audit_case.case_name,10,'2000-01-01 00:00:00+00'::timestamptz,
+      'approved','Legacy audit fixture');
     if v_audit_case.evidence_kind <> 'missing' then
       insert into private.provider_refunds(
         refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
@@ -589,6 +590,14 @@ begin
       );
     end if;
   end loop;
+
+  if exists (
+    select 1 from public.refunds r
+    join _refund_audit_expected e on e.refund_id=r.id
+    where r.processed_at is not null
+  ) then
+    raise exception 'Caller-supplied processed_at on INSERT was not discarded';
+  end if;
 
   alter table public.refunds disable trigger refunds_require_provider_confirmation;
   update public.refunds r
