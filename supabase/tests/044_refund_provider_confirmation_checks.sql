@@ -32,6 +32,7 @@ declare
   v_status text;
   v_provider text;
   v_confirmed_at timestamptz;
+  v_confirmed_at_first timestamptz;
   v_submitted_at timestamptz;
   v_provider_reference text;
   v_payment_attempt_id uuid;
@@ -62,6 +63,23 @@ declare
   v_audit_state_before jsonb;
   v_audit_state_after jsonb;
   v_acl_denied boolean;
+  v_claim_id uuid;
+  v_claim_attempt uuid;
+  v_claim_key text;
+  v_claim_amount bigint;
+  v_claim_currency text;
+  v_claim_exponent smallint;
+  v_claim_status text;
+  v_claim_replayed boolean;
+  v_claim_first_id uuid;
+  v_claim_first_key text;
+  v_claim_corrupt_case text;
+  v_start_id uuid;
+  v_start_status text;
+  v_start_submitted_at timestamptz;
+  v_claim_foreign_attempt uuid := gen_random_uuid();
+  v_claim_ambiguous_attempt uuid := gen_random_uuid();
+  v_unapproved_refund text := 'refund-ci-unapproved-claim-' || gen_random_uuid()::text;
 begin
   if not (select prosecdef from pg_proc where oid='private.audit_processed_refunds(text)'::regprocedure)
      or not (select coalesce(array_to_string(proconfig,','),'') like '%search_path=""%' from pg_proc where oid='private.audit_processed_refunds(text)'::regprocedure)
@@ -163,6 +181,20 @@ begin
     (v_other_attempt,v_other_order,v_buyer,'paystack','refund-ci-charge-'||v_other_attempt,'refund-ci-ref-'||v_other_attempt,
       'refund-ci-tx-'||v_other_attempt,10000,'NGN',2,1,v_other_snapshot_hash,'succeeded',now(),now());
 
+  -- A forged successful attempt for the same order but a different buyer must
+  -- never be selected by the refund submission claim.
+  insert into private.payment_attempts(
+    id,order_id,user_id,provider,idempotency_key,provider_reference,provider_transaction_id,
+    amount_minor,currency,currency_exponent,checkout_snapshot_version,checkout_snapshot_hash,
+    status,verified_at,succeeded_at
+  ) values (
+    v_claim_foreign_attempt,v_order,v_other_buyer,'paystack',
+    'refund-ci-cross-user-attempt-'||v_claim_foreign_attempt,
+    'refund-ci-cross-user-ref-'||v_claim_foreign_attempt,
+    'refund-ci-cross-user-tx-'||v_claim_foreign_attempt,
+    10000,'NGN',2,1,v_snapshot_hash,'succeeded',now(),now()
+  );
+
   select count(*) into v_before_ledger from public.ledger_entries where order_id=v_order;
   select count(*) into v_before_refunds from public.refunds where order_id=v_order;
 
@@ -187,6 +219,204 @@ begin
              and data->>'refund_id'=v_refund) then
     raise exception 'public.refund announced provider completion before confirmation';
   end if;
+
+  -- Provider submission is a service-only claim. It creates one durable
+  -- idempotency row but does not call the provider or mark the refund processed.
+  if has_function_privilege('anon','private.claim_provider_refund_submission(text)','EXECUTE')
+     or has_function_privilege('authenticated','private.claim_provider_refund_submission(text)','EXECUTE')
+     or not has_function_privilege('service_role','private.claim_provider_refund_submission(text)','EXECUTE')
+     or not (select prosecdef from pg_proc where oid='private.claim_provider_refund_submission(text)'::regprocedure)
+     or not (select coalesce(array_to_string(proconfig,','),'') like '%search_path=""%'
+               from pg_proc where oid='private.claim_provider_refund_submission(text)'::regprocedure) then
+    raise exception 'Refund submission claim must be SECURITY DEFINER, empty-search-path and service-role-only';
+  end if;
+
+  insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
+  values(v_unapproved_refund,v_order,v_seller_order,v_admin,'CI unapproved submission claim',1,
+    'requested','Must not be claimable before approval');
+
+  perform set_config('request.jwt.claims','{"role":"anon"}',true);
+  execute 'set local role anon';
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.claim_provider_refund_submission(v_refund) c;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  execute 'reset role';
+  if not v_blocked then raise exception 'anon executed the refund submission claim'; end if;
+
+  perform set_config('request.jwt.claims',
+    json_build_object('sub',v_other_buyer,'role','authenticated')::text,true);
+  execute 'set local role authenticated';
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.claim_provider_refund_submission(v_refund) c;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  execute 'reset role';
+  if not v_blocked then raise exception 'authenticated user executed the refund submission claim'; end if;
+
+  -- Two matching successful charge attempts are ambiguous and must not produce
+  -- a provider submission claim. Remove the extra fixture after asserting denial.
+  insert into private.payment_attempts(
+    id,order_id,user_id,provider,idempotency_key,provider_reference,provider_transaction_id,
+    amount_minor,currency,currency_exponent,checkout_snapshot_version,checkout_snapshot_hash,
+    status,verified_at,succeeded_at
+  ) values (
+    v_claim_ambiguous_attempt,v_order,v_buyer,'paystack',
+    'refund-ci-ambiguous-attempt-'||v_claim_ambiguous_attempt,
+    'refund-ci-ambiguous-ref-'||v_claim_ambiguous_attempt,
+    'refund-ci-ambiguous-tx-'||v_claim_ambiguous_attempt,
+    10000,'NGN',2,1,v_snapshot_hash,'succeeded',now(),now()
+  );
+
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  perform set_config('request.jwt.claim.role','service_role',true);
+  execute 'set local role service_role';
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.claim_provider_refund_submission(v_refund) c;
+  exception when raise_exception then
+    if sqlerrm = 'Refund submission requires exactly one matching successful Paystack charge attempt.' then
+      v_blocked := true;
+    else
+      raise;
+    end if;
+  end;
+  if not v_blocked then
+    raise exception 'Ambiguous successful charge attempts were accepted for refund submission';
+  end if;
+  execute 'reset role';
+  delete from private.payment_attempts where id=v_claim_ambiguous_attempt;
+
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  perform set_config('request.jwt.claim.role','service_role',true);
+  execute 'set local role service_role';
+  select c.provider_refund_id,c.payment_attempt_id,c.idempotency_key,c.amount_minor,
+         c.currency,c.currency_exponent,c.status,c.replayed
+    into v_claim_id,v_claim_attempt,v_claim_key,v_claim_amount,
+         v_claim_currency,v_claim_exponent,v_claim_status,v_claim_replayed
+    from private.claim_provider_refund_submission(v_refund) c;
+  if v_claim_id is null
+     or v_claim_attempt is distinct from v_attempt
+     or v_claim_key is distinct from 'everneed-refund-v1:'||v_refund
+     or v_claim_amount is distinct from 1000
+     or v_claim_currency is distinct from 'NGN'
+     or v_claim_exponent is distinct from 2
+     or v_claim_status is distinct from 'submitting'
+     or v_claim_replayed is distinct from false then
+    raise exception 'Refund submission claim did not bind exact approved refund/charge facts or ignored the foreign-user attempt';
+  end if;
+  v_claim_first_id := v_claim_id;
+  v_claim_first_key := v_claim_key;
+
+  -- Replay returns the same claim and never creates a second provider row.
+  select c.provider_refund_id,c.payment_attempt_id,c.idempotency_key,c.amount_minor,
+         c.currency,c.currency_exponent,c.status,c.replayed
+    into v_claim_id,v_claim_attempt,v_claim_key,v_claim_amount,
+         v_claim_currency,v_claim_exponent,v_claim_status,v_claim_replayed
+    from private.claim_provider_refund_submission(v_refund) c;
+  if v_claim_id is distinct from v_claim_first_id
+     or v_claim_attempt is distinct from v_attempt
+     or v_claim_key is distinct from v_claim_first_key
+     or v_claim_status is distinct from 'submitting'
+     or v_claim_replayed is distinct from true then
+    raise exception 'Refund submission claim replay changed its identity or did not report replay';
+  end if;
+  -- Adversarially corrupt persisted replay facts and prove every mismatch fails closed.
+  foreach v_claim_corrupt_case in array array['attempt','amount','currency','exponent','status'] loop
+    execute 'reset role';
+    execute 'set local role postgres';
+    alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
+    update private.provider_refunds set
+      payment_attempt_id=case when v_claim_corrupt_case='attempt' then v_other_attempt else v_attempt end,
+      amount_minor=case when v_claim_corrupt_case='amount' then 999 else 1000 end,
+      currency=case when v_claim_corrupt_case='currency' then 'USD' else 'NGN' end,
+      currency_exponent=case when v_claim_corrupt_case='exponent' then 3 else 2 end,
+      status=case when v_claim_corrupt_case='status' then 'eligible' else 'submitting' end
+    where refund_id=v_refund;
+    alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+    execute 'set local role service_role';
+    v_blocked := false;
+    begin
+      perform c.provider_refund_id from private.claim_provider_refund_submission(v_refund) c;
+    exception when raise_exception then
+      if sqlerrm like 'Refund provider claim requires reconciliation:%' then v_blocked := true; else raise; end if;
+    end;
+    if not v_blocked then raise exception 'Corrupt provider refund replay invariant % was accepted',v_claim_corrupt_case; end if;
+    execute 'reset role';
+    execute 'set local role postgres';
+    alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
+    update private.provider_refunds set payment_attempt_id=v_attempt,amount_minor=1000,currency='NGN',
+      currency_exponent=2,status='submitting' where refund_id=v_refund;
+    alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+    execute 'set local role service_role';
+  end loop;
+
+  -- The service role intentionally has no direct table SELECT grant. Inspect
+  -- the persisted row only after returning to the privileged rollback-test owner.
+  execute 'reset role';
+  if (select count(*) from private.provider_refunds where refund_id=v_refund) <> 1
+     or exists(select 1 from private.provider_refunds
+                where refund_id=v_refund and (submitted_at is not null or provider_refund_reference is not null)) then
+    raise exception 'Submission claim duplicated a provider row or falsely recorded provider submission';
+  end if;
+
+  execute 'set local role service_role';
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.claim_provider_refund_submission(v_unapproved_refund) c;
+  exception when raise_exception then
+    if sqlerrm = 'Refund must be approved before provider submission.' then
+      v_blocked := true;
+    else
+      raise;
+    end if;
+  end;
+  if not v_blocked then
+    raise exception 'Unapproved refund was claimable for provider submission';
+  end if;
+  execute 'reset role';
+  if exists(select 1 from private.provider_refunds where refund_id=v_unapproved_refund) then
+    raise exception 'Rejected unapproved refund claim left provider execution state';
+  end if;
+
+  -- The distinct pre-network boundary stamps submitted_at only when the worker
+  -- is ready to issue the provider POST. It is one-shot; retries must reconcile.
+  execute 'set local role service_role';
+  select s.provider_refund_id,s.status,s.submitted_at
+    into v_start_id,v_start_status,v_start_submitted_at
+    from private.start_provider_refund_submission(v_refund) s;
+  if v_start_id is distinct from v_claim_first_id
+     or v_start_status is distinct from 'pending_provider'
+     or v_start_submitted_at is null
+     or v_start_submitted_at < transaction_timestamp() - interval '1 minute' then
+    raise exception 'Pre-network submission boundary did not server-stamp the expected claim';
+  end if;
+  v_blocked := false;
+  begin
+    perform s.provider_refund_id from private.start_provider_refund_submission(v_refund) s;
+  exception when raise_exception then
+    if sqlerrm like 'Refund submission already crossed its pre-network boundary%' then
+      v_blocked := true;
+    else raise;
+    end if;
+  end;
+  if not v_blocked then raise exception 'Repeated submission-start boundary was accepted'; end if;
+  execute 'reset role';
+
+  -- This round tests only the claim boundary. Remove its staged intent so the
+  -- existing confirmation-gate matrix below can build its independent fixtures.
+  delete from private.provider_refunds where refund_id=v_refund;
+  delete from public.refunds where id=v_unapproved_refund;
+  perform set_config('request.jwt.claims',json_build_object('sub',v_admin,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_admin::text,true);
 
   -- Positive visibility: the buyer who owns the order and the seller who owns the
   -- target store must each see the approved refund through their intended RLS policy;
@@ -415,7 +645,7 @@ begin
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
   ) values (
     v_insert_refund,v_attempt,'paystack','refund-ci-direct-insert-failed-'||v_insert_refund,
-    'paystack-ref-direct-insert-failed-'||v_insert_refund,1000,'NGN',2,'failed',now(),null
+    'paystack-ref-direct-insert-failed-'||v_insert_refund,1000::bigint,'NGN',2::smallint,'failed',now(),null
   );
   v_blocked := false;
   begin
@@ -473,6 +703,7 @@ begin
         else v_attempt
       end;
 
+      alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
       insert into private.provider_refunds(
         refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
         amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
@@ -480,6 +711,7 @@ begin
         v_refund,v_payment_attempt_id,v_provider,'refund-ci-'||v_case,v_provider_reference,
         v_amount_minor,v_currency,v_exponent,v_status,v_submitted_at,v_confirmed_at
       );
+      alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
     end if;
 
     v_blocked := false;
@@ -513,9 +745,160 @@ begin
     refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
   ) values (
-    v_refund,v_attempt,'paystack','refund-ci-exact-'||v_refund,'paystack-ref-exact-'||v_refund,
-    1000,'NGN',2,'succeeded',now(),now()
+    v_refund,v_attempt,'paystack','everneed-refund-v1:'||v_refund,'paystack-ref-exact-'||v_refund,
+    1000::bigint,'NGN',2::smallint,'submitting','2000-01-01 00:00:00+00','2000-01-01 00:00:00+00'
   );
+  -- This replacement fixture has a new row identity; track that row rather than
+  -- the earlier claim deleted above before asserting the service RPC return ID.
+  select id into v_claim_first_id
+    from private.provider_refunds where refund_id=v_refund;
+  if (select submitted_at from private.provider_refunds where refund_id=v_refund) is not null
+     or (select confirmed_at from private.provider_refunds where refund_id=v_refund) is not null then
+    raise exception 'Caller-supplied provider timestamps survived the insert boundary.';
+  end if;
+  execute 'set local role service_role';
+  select s.provider_refund_id,s.status,s.submitted_at
+    into v_start_id,v_start_status,v_start_submitted_at
+    from private.start_provider_refund_submission(v_refund) s;
+  execute 'reset role';
+  if v_start_status <> 'pending_provider' or v_start_submitted_at is null then
+    raise exception 'Pre-network boundary did not stamp submitted_at for the confirmation fixture';
+  end if;
+  if (select submitted_at from private.provider_refunds where refund_id=v_refund) <= '2020-01-01'::timestamptz
+     or (select confirmed_at from private.provider_refunds where refund_id=v_refund) is not null then
+    raise exception 'Caller-supplied provider timestamps were not replaced by the submission boundary.';
+  end if;
+  v_blocked := false;
+  begin
+    update private.provider_refunds set submitted_at='2001-01-01'::timestamptz where refund_id=v_refund;
+  exception when others then
+    if sqlerrm like 'Provider refund submitted_at%' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'Caller mutated server-authored submitted_at'; end if;
+  v_blocked := false;
+  begin
+    update private.provider_refunds set confirmed_at='2001-01-01'::timestamptz where refund_id=v_refund;
+  exception when others then
+    if sqlerrm like 'Provider refund confirmed_at%' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'Caller mutated server-authored confirmed_at'; end if;
+  v_blocked := false;
+  begin
+    update private.provider_refunds
+       set status='succeeded',confirmed_at='2001-01-01'::timestamptz
+     where refund_id=v_refund;
+  exception when others then
+    if sqlerrm like 'Provider refund confirmed_at may only be authored%' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'Caller spoofed a provider succeeded transition'; end if;
+
+  -- Seed a fully otherwise-valid succeeded row with only chronology inverted.
+  -- This bypass is confined to the rollback fixture so the real refunds BEFORE
+  -- UPDATE guard, rather than the provider timestamp trigger, must reject it.
+  alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
+  update private.provider_refunds
+     set status='succeeded',confirmed_at=submitted_at-interval '1 second'
+   where refund_id=v_refund;
+  alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+  v_blocked := false;
+  begin
+    update public.refunds set status='processed' where id=v_refund;
+  exception when others then
+    if sqlerrm like 'Provider refund confirmation%' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'Processed transition accepted confirmation before submission'; end if;
+  -- Restore the pending state, then prove the trusted confirmation transition
+  -- server-authors a fresh timestamp and the real processed transition succeeds.
+  alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
+  update private.provider_refunds
+     set status='pending_provider',provider_refund_reference=null,confirmed_at=null
+   where refund_id=v_refund;
+  alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+
+  -- A service-role worker calls the trusted RPC; callers cannot supply time.
+  perform set_config('request.jwt.claim.role','service_role',true);
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  execute 'set local role service_role';
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.confirm_provider_refund_submission(
+        v_refund,
+        'paystack-confirmed-'||v_refund,999::bigint,'NGN',2::smallint
+      ) c;
+  exception when raise_exception then
+    if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
+      v_blocked := true;
+    else raise;
+    end if;
+  end;
+  if not v_blocked then raise exception 'Trusted confirmation RPC accepted a mismatched amount'; end if;
+
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.confirm_provider_refund_submission(
+        v_refund,'paystack-confirmed-'||v_refund,1000::bigint,'USD',2::smallint
+      ) c;
+  exception when raise_exception then
+    if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
+      v_blocked := true;
+    else raise;
+    end if;
+  end;
+  if not v_blocked then raise exception 'Trusted confirmation RPC accepted a mismatched currency'; end if;
+
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.confirm_provider_refund_submission(
+        v_refund,'paystack-confirmed-'||v_refund,1000::bigint,'NGN',3::smallint
+      ) c;
+  exception when raise_exception then
+    if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
+      v_blocked := true;
+    else raise;
+    end if;
+  end;
+  if not v_blocked then raise exception 'Trusted confirmation RPC accepted a mismatched currency exponent'; end if;
+
+  select c.provider_refund_id,c.confirmed_at into v_start_id,v_confirmed_at
+    from private.confirm_provider_refund_submission(
+      v_refund,
+      'paystack-confirmed-'||v_refund,1000::bigint,'NGN',2::smallint
+    ) c;
+  if v_start_id is distinct from v_claim_first_id or v_confirmed_at is null
+     or v_confirmed_at < v_start_submitted_at
+     or v_confirmed_at <= '2020-01-01'::timestamptz then
+    raise exception 'Service-role confirmation RPC did not database-stamp valid confirmation time';
+  end if;
+  v_confirmed_at_first := v_confirmed_at;
+
+  -- Exact duplicate provider evidence is idempotent and preserves first DB time.
+  select c.confirmed_at into v_confirmed_at
+    from private.confirm_provider_refund_submission(
+      v_refund,
+      'paystack-confirmed-'||v_refund,1000::bigint,'NGN',2::smallint
+    ) c;
+  if v_confirmed_at is distinct from v_confirmed_at_first then
+    raise exception 'Exact confirmation replay changed the original confirmed_at';
+  end if;
+
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.confirm_provider_refund_submission(
+        v_refund,
+        'different-provider-reference',1000::bigint,'NGN',2::smallint
+      ) c;
+  exception when raise_exception then
+    if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
+      v_blocked := true;
+    else raise;
+    end if;
+  end;
+  if not v_blocked then raise exception 'Confirmation replay accepted a different provider reference'; end if;
+  execute 'reset role';
 
   update public.refunds set status='processed' where id=v_refund;
   if not exists(select 1 from public.refunds where id=v_refund and status='processed') then
@@ -565,6 +948,9 @@ begin
     ('missing_submission_timestamp',v_order,'provider_submission_timestamp_missing','missing_submitted'),
     ('caller_timestamp_spoof',v_order,'provider_confirmation_matches_immutable_order','spoof_transition');
 
+  -- These rows model legacy persisted provider evidence. Bypass the new
+  -- INSERT timestamp-authoring trigger only while seeding these rollback fixtures.
+  alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
   for v_audit_case in select * from _refund_audit_expected order by case_name loop
     insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,processed_at,status,resolution)
     values(v_audit_case.refund_id,v_audit_case.order_id,null,v_admin,
@@ -590,6 +976,7 @@ begin
       );
     end if;
   end loop;
+  alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
 
   if exists (
     select 1 from public.refunds r
@@ -716,10 +1103,12 @@ begin
   -- current transition guard. The report must flag it and must remain read-only.
   insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
   values(v_legacy_refund,v_order,v_seller_order,v_admin,'Legacy audit negative fixture',10,'approved','Legacy fixture');
+  alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
   insert into private.provider_refunds(refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at)
   values(v_legacy_refund,v_attempt,'paystack','refund-ci-legacy-failed-'||v_legacy_refund,
-    'paystack-ref-legacy-failed-'||v_legacy_refund,1000,'NGN',2,'failed',now(),now());
+    'paystack-ref-legacy-failed-'||v_legacy_refund,1000::bigint,'NGN',2::smallint,'failed',now(),now());
+  alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
   alter table public.refunds disable trigger refunds_require_provider_confirmation;
   update public.refunds set status='processed' where id=v_legacy_refund;
   alter table public.refunds enable trigger refunds_require_provider_confirmation;
@@ -758,8 +1147,8 @@ begin
       refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
       amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
     ) values (
-      v_refund,v_attempt,'paystack','refund-ci-exact-'||v_refund,'paystack-ref-duplicate-'||v_refund,
-      1000,'NGN',2,'succeeded',now(),now()
+      v_refund,v_attempt,'paystack','everneed-refund-v1:'||v_refund,'paystack-ref-duplicate-'||v_refund,
+      1000::bigint,'NGN',2::smallint,'succeeded',now(),now()
     );
   exception when unique_violation then
     v_blocked := true;
