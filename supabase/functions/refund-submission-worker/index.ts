@@ -69,6 +69,85 @@ export function normalizeProviderRefundResult(value: unknown): UntrustedProvider
   };
 }
 
+
+// The brand above is compile-time opacity only. Runtime trust is represented by
+// this module-private WeakSet, which cannot be populated by caller-supplied
+// properties, symbols, proxies, or normalized provider payloads. No issuer is
+// implemented in this offline slice; a future authenticated adapter must be
+// added in this module and register evidence only after provenance verification.
+const trustedProviderRefundConfirmations = new WeakSet<object>();
+
+export type ExpectedProviderRefund = {
+  provider_reference: string;
+  amount_minor: number;
+  currency: string;
+};
+
+export type ProviderRefundCorrelationResult =
+  | { matched: true }
+  | {
+      matched: false;
+      reason: "invalid_evidence" | "provider_reference_mismatch" |
+        "amount_minor_mismatch" | "currency_mismatch" | "status_not_succeeded";
+    };
+
+// Field correlation is deliberately separate from trust. A match proves only
+// equality with the expected refund tuple; it does not authenticate the source.
+export function compareProviderRefundCorrelation(
+  expected: ExpectedProviderRefund,
+  candidate: unknown,
+): ProviderRefundCorrelationResult {
+  if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate)) {
+    return { matched: false, reason: "invalid_evidence" };
+  }
+  const value = candidate as Record<string, unknown>;
+  if (value.provider_reference !== expected.provider_reference) {
+    return { matched: false, reason: "provider_reference_mismatch" };
+  }
+  if (value.amount_minor !== expected.amount_minor) {
+    return { matched: false, reason: "amount_minor_mismatch" };
+  }
+  if (value.currency !== expected.currency) {
+    return { matched: false, reason: "currency_mismatch" };
+  }
+  if (value.status !== "succeeded") {
+    return { matched: false, reason: "status_not_succeeded" };
+  }
+  return { matched: true };
+}
+
+export type ProviderRefundConfirmationDecision =
+  | { disposition: "confirmed"; confirmation: TrustedProviderRefundConfirmation }
+  | {
+      disposition: "reconciliation_required";
+      reason: ProviderRefundCorrelationResult extends infer _T
+        ? "untrusted_evidence" | "invalid_evidence" |
+          "provider_reference_mismatch" | "amount_minor_mismatch" |
+          "currency_mismatch" | "status_not_succeeded"
+        : never;
+    };
+
+// Raw values, normalized untrusted results, and forged brand-shaped objects
+// are rejected before their fields are considered. This slice intentionally
+// has no trusted-evidence issuer, so no caller can produce a confirmed result.
+export function resolveProviderRefundConfirmation(
+  expected: ExpectedProviderRefund,
+  evidence: unknown,
+): ProviderRefundConfirmationDecision {
+  if (evidence === null || typeof evidence !== "object" ||
+      !trustedProviderRefundConfirmations.has(evidence)) {
+    return { disposition: "reconciliation_required", reason: "untrusted_evidence" };
+  }
+  const correlation = compareProviderRefundCorrelation(expected, evidence);
+  if (!correlation.matched) {
+    return { disposition: "reconciliation_required", reason: correlation.reason };
+  }
+  return {
+    disposition: "confirmed",
+    confirmation: evidence as TrustedProviderRefundConfirmation,
+  };
+}
+
 export function refundWorkerResponse(
   request: Request,
   serviceRoleKey: string,
