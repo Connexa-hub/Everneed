@@ -91,7 +91,7 @@ begin
      or v_order.checkout_snapshot_version is distinct from 1
      or v_order.checkout_snapshot_hash is null
      or v_order.currency is null
-     or v_order.currency !~ '^[A-Z]{3}
+     or v_order.currency !~ '^[A-Z]{3}$'
 
   v_exponent := (v_order.checkout_snapshot->>'currency_exponent')::smallint;
   v_scale := power(10::numeric, v_exponent);
