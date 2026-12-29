@@ -4,6 +4,7 @@ set -euo pipefail
 PKG=com.everneed.store
 OUT=emulator-evidence
 UIA=tools/qa/emulator-uia.py
+source tools/qa/emulator-evidence.sh
 if [ "$#" -lt 1 ]; then
   echo "FAIL APK directory argument is required"
   exit 1
@@ -34,7 +35,7 @@ dump_ui() {
   local name="$1"
   adb shell uiautomator dump /sdcard/everneed-uia.xml >/dev/null
   adb pull /sdcard/everneed-uia.xml "$OUT/$name.xml" >/dev/null
-  cp "$OUT/$name.xml" "$OUT/current.xml"
+  copy_current_ui_dump "$OUT/$name.xml" "$OUT/current.xml"
 }
 
 shot() {

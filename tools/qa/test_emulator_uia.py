@@ -1,5 +1,7 @@
 import importlib.util
 import pathlib
+import subprocess
+import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -97,6 +99,31 @@ class EmulatorUiaTests(unittest.TestCase):
         self.assertEqual(uia.onboarding_target(hierarchy()), "NONE")
         with self.assertRaises(uia.SelectorError):
             uia.onboarding_target(ET.fromstring("<hierarchy />"))
+
+    
+    def test_current_ui_dump_copy_handles_same_file_and_distinct_files(self):
+        helper = pathlib.Path(__file__).with_name("emulator-evidence.sh")
+        with tempfile.TemporaryDirectory() as directory:
+            current = pathlib.Path(directory) / "current.xml"
+            current.write_text("<hierarchy><node text='preserved' /></hierarchy>")
+            subprocess.run(
+                ["bash", "-c",
+                 'source "$1"; copy_current_ui_dump "$2" "$2"',
+                 "test", str(helper), str(current)],
+                check=True,
+            )
+            self.assertIn("preserved", current.read_text())
+
+            source = pathlib.Path(directory) / "fresh.xml"
+            destination = pathlib.Path(directory) / "current-copy.xml"
+            source.write_text("<hierarchy><node text='fresh' /></hierarchy>")
+            subprocess.run(
+                ["bash", "-c",
+                 'source "$1"; copy_current_ui_dump "$2" "$3"',
+                 "test", str(helper), str(source), str(destination)],
+                check=True,
+            )
+            self.assertEqual(destination.read_text(), source.read_text())
 
 
 if __name__ == "__main__":
