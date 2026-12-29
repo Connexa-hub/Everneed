@@ -164,8 +164,10 @@ begin
        or v_existing.currency is distinct from v_order.currency
        or v_existing.currency_exponent is distinct from v_exponent
        or v_existing.status not in ('submitting','pending_provider','succeeded','failed','reconciliation_required')
-       or (v_existing.status = 'submitting' and v_existing.submitted_at is not null)
+       or (v_existing.status = 'submitting' and (v_existing.submitted_at is not null or v_existing.confirmed_at is not null))
        or (v_existing.status <> 'submitting' and v_existing.submitted_at is null)
+       or (v_existing.status = 'succeeded' and (v_existing.confirmed_at is null or v_existing.confirmed_at < v_existing.submitted_at))
+       or (v_existing.status <> 'succeeded' and v_existing.confirmed_at is not null)
        or (v_refund.status = 'processed' and v_existing.status <> 'succeeded') then
       raise exception 'Refund provider claim requires reconciliation: existing row does not match current eligible refund and verified charge facts.';
     end if;
@@ -557,12 +559,14 @@ begin
   end if;
 
   v_confirmation_boundary := current_setting('everneed.provider_refund_confirmation_id', true);
-  if old.confirmed_at is null and new.status = 'succeeded' then
+  if old.status <> 'succeeded' and new.status = 'succeeded' then
     if current_user <> 'postgres'
        or v_confirmation_boundary is distinct from old.id::text
        or old.submitted_at is null then
       raise exception 'Provider refund confirmed_at may only be authored by a trusted confirmation boundary.';
     end if;
+    -- Even if a privileged fixture has a pre-existing timestamp, a transition
+    -- to succeeded gets a fresh database-authored confirmation time.
     new.confirmed_at := clock_timestamp();
   elsif new.confirmed_at is distinct from old.confirmed_at then
     raise exception 'Provider refund confirmed_at is server-authored and immutable.';

@@ -345,7 +345,7 @@ begin
     begin
       perform c.provider_refund_id from private.claim_provider_refund_submission(v_refund) c;
     exception when raise_exception then
-      if sqlerrm like 'Existing provider refund claim does not match%' then v_blocked := true; else raise; end if;
+      if sqlerrm like 'Refund provider claim requires reconciliation:%' then v_blocked := true; else raise; end if;
     end;
     if not v_blocked then raise exception 'Corrupt provider refund replay invariant % was accepted',v_claim_corrupt_case; end if;
     execute 'reset role';
@@ -702,6 +702,7 @@ begin
         else v_attempt
       end;
 
+      alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
       insert into private.provider_refunds(
         refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
         amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
@@ -709,17 +710,7 @@ begin
         v_refund,v_payment_attempt_id,v_provider,'refund-ci-'||v_case,v_provider_reference,
         v_amount_minor,v_currency,v_exponent,v_status,v_submitted_at,v_confirmed_at
       );
-      -- The insert trigger authors timestamps from the database clock. These
-      -- two legacy-negative shapes are deliberately constructed by the privileged
-      -- rollback harness to verify the processed guard's missing-timestamp branches.
-      if v_case in ('succeeded_unconfirmed','missing_submission') then
-        alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
-        update private.provider_refunds
-           set submitted_at=case when v_case='missing_submission' then null else submitted_at end,
-               confirmed_at=case when v_case='succeeded_unconfirmed' then null else confirmed_at end
-         where refund_id=v_refund;
-        alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
-      end if;
+      alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
     end if;
 
     v_blocked := false;
@@ -786,6 +777,15 @@ begin
     if sqlerrm like 'Provider refund confirmed_at%' then v_blocked := true; else raise; end if;
   end;
   if not v_blocked then raise exception 'Caller mutated server-authored confirmed_at'; end if;
+  v_blocked := false;
+  begin
+    update private.provider_refunds
+       set status='succeeded',confirmed_at='2001-01-01'::timestamptz
+     where refund_id=v_refund;
+  exception when others then
+    if sqlerrm like 'Provider refund confirmed_at may only be authored%' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'Caller spoofed a provider succeeded transition'; end if;
 
   alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
   update private.provider_refunds set confirmed_at=submitted_at-interval '1 second' where refund_id=v_refund;
