@@ -12,12 +12,29 @@ security definer
 set search_path = ''
 as $function$
 begin
-  if new.status = 'processed' then
-    if tg_op = 'INSERT' then
-      new.processed_at := coalesce(new.processed_at, clock_timestamp());
-    elsif old.status is distinct from 'processed' then
-      new.processed_at := coalesce(new.processed_at, clock_timestamp());
+  if tg_op = 'INSERT' then
+    -- A caller may never choose the audit timestamp, including on a direct
+    -- INSERT already marked processed.
+    if new.status = 'processed' then
+      new.processed_at := clock_timestamp();
+    else
+      new.processed_at := null;
     end if;
+    return new;
+  end if;
+
+  if old.status = 'processed' then
+    if new.processed_at is distinct from old.processed_at then
+      raise exception 'Refund processed_at is immutable once processed.';
+    end if;
+    return new;
+  end if;
+
+  if new.status = 'processed' then
+    -- The server owns the transition timestamp; ignore any supplied value.
+    new.processed_at := clock_timestamp();
+  elsif new.processed_at is distinct from old.processed_at then
+    raise exception 'Refund processed_at is server-authored.';
   end if;
   return new;
 end
@@ -27,7 +44,7 @@ revoke all on function private.stamp_refund_processed_at() from public, anon, au
 
 drop trigger if exists refunds_stamp_processed_at on public.refunds;
 create trigger refunds_stamp_processed_at
-before insert or update of status on public.refunds
+before insert or update of status, processed_at on public.refunds
 for each row execute function private.stamp_refund_processed_at();
 
 create or replace function private.audit_processed_refunds(p_refund_id text default null)
@@ -75,8 +92,14 @@ begin
       case
         when e.evidence_count = 0 then 'provider_evidence_missing'
         when e.evidence_count <> 1 then 'provider_evidence_count_not_one'
-        when e.confirmed_at is null or e.processed_at is null
-          then 'provider_confirmation_chronology_missing'
+        when e.processed_at is null
+          then 'refund_processed_timestamp_missing'
+        when e.confirmed_at is null
+          then 'provider_confirmation_timestamp_missing'
+        when e.submitted_at is null
+          then 'provider_submission_timestamp_missing'
+        when e.confirmed_at < e.submitted_at
+          then 'provider_confirmation_before_submission'
         when e.confirmed_at > e.processed_at
           then 'provider_confirmation_after_processing'
         when e.provider <> 'paystack' or e.provider_status <> 'succeeded'
