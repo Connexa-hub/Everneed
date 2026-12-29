@@ -101,6 +101,39 @@ class EmulatorUiaTests(unittest.TestCase):
             uia.onboarding_target(ET.fromstring("<hierarchy />"))
 
     
+    def test_skip_preferred_when_both_onboarding_actions_exist(self):
+        root = ET.fromstring('<hierarchy>'
+            + node("Start shopping", "[200,1800][900,2000]")
+            + node("Skip", "[800,50][1050,160]")
+            + '</hierarchy>')
+        self.assertEqual(uia.onboarding_target(root), "Skip")
+
+    def test_start_shopping_fallback_when_skip_absent(self):
+        root = ET.fromstring('<hierarchy>'
+            + node("Start shopping", "[200,1800][900,2000]")
+            + '</hierarchy>')
+        self.assertEqual(uia.onboarding_target(root), "Start shopping")
+
+    def test_duplicate_and_nonclickable_onboarding_controls_fail_closed(self):
+        duplicate = ET.fromstring('<hierarchy>'
+            + node("Skip", "[0,0][100,100]")
+            + node("Skip", "[100,0][200,100]")
+            + '</hierarchy>')
+        with self.assertRaises(uia.SelectorError):
+            uia.onboarding_target(duplicate)
+        nonclickable = ET.fromstring('<hierarchy>'
+            + node("Start shopping", "[0,0][100,100]", clickable="false")
+            + '</hierarchy>')
+        with self.assertRaises(uia.SelectorError):
+            uia.onboarding_target(nonclickable)
+
+    def test_onboarding_controls_must_clear_before_tabs_are_accepted(self):
+        root = hierarchy(extra=node("Skip", "[800,50][1050,160]"))
+        with self.assertRaises(uia.SelectorError):
+            uia.assert_onboarding_cleared(root)
+        tabs = uia.assert_onboarding_cleared(hierarchy())
+        self.assertEqual([x[0] for x in tabs], ["Home", "Shop", "Cart", "Me"])
+
     def test_current_ui_dump_copy_handles_same_file_and_distinct_files(self):
         helper = pathlib.Path(__file__).with_name("emulator-evidence.sh")
         with tempfile.TemporaryDirectory() as directory:

@@ -8,6 +8,8 @@ on:
       - 'scripts/emulator-test.sh'
       - 'tools/qa/emulator-uia.py'
       - 'tools/qa/test_emulator_uia.py'
+      - 'tools/qa/emulator-onboarding.sh'
+      - 'tools/qa/test_emulator_onboarding.sh'
 
 permissions:
   contents: read
@@ -20,4 +22,5 @@ jobs:
       - name: Run fail-closed UIAutomator selector tests and shell syntax check
         run: |
           python3 -m unittest discover -s tools/qa -p 'test_emulator_uia.py' -v
-          bash -n scripts/emulator-test.sh
+          bash -n scripts/emulator-test.sh tools/qa/emulator-onboarding.sh tools/qa/test_emulator_onboarding.sh
+          bash tools/qa/test_emulator_onboarding.sh
