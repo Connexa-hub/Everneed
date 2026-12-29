@@ -131,7 +131,10 @@ export async function verifyProviderWebhookEnvelope(
       false,
       ["sign"],
     );
-    // Copy into an owned ArrayBuffer so WebCrypto receives a non-shared BufferSource.\n    const bodyBuffer = new ArrayBuffer(rawBody.byteLength);\n    new Uint8Array(bodyBuffer).set(rawBody);\n    const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, bodyBuffer));
+    // Copy into an owned ArrayBuffer so WebCrypto receives a non-shared BufferSource.
+    const bodyBuffer = new ArrayBuffer(rawBody.byteLength);
+    new Uint8Array(bodyBuffer).set(rawBody);
+    const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, bodyBuffer));
     if (!constantTimeEqual(mac, suppliedSignature)) {
       return { accepted: false, rejection: "signature_mismatch" };
     }
