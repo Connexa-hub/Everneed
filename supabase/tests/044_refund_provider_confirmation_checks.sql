@@ -655,7 +655,11 @@ begin
   perform set_config('request.jwt.claims','{"role":"service_role"}',true);
   perform set_config('request.jwt.claim.role','service_role',true);
   execute 'set local role service_role';
-  for v_audit_case in select * from _refund_audit_expected order by case_name loop
+  for v_audit_case in
+    select * from _refund_audit_expected
+     where evidence_kind <> 'spoof_transition'
+     order by case_name
+  loop
     select a.verified,a.reason into v_audit_verified,v_audit_reason
       from private.audit_processed_refunds(v_audit_case.refund_id) a;
     if v_audit_verified is distinct from false
@@ -664,6 +668,15 @@ begin
         v_audit_case.case_name,v_audit_case.expected_reason,v_audit_verified,v_audit_reason;
     end if;
   end loop;
+
+  select a.verified,a.reason into v_audit_verified,v_audit_reason
+    from private.audit_processed_refunds(
+      (select refund_id from _refund_audit_expected where evidence_kind='spoof_transition')
+    ) a;
+  if v_audit_verified is distinct from true
+     or v_audit_reason <> 'provider_confirmation_matches_immutable_order' then
+    raise exception 'Server-authored timestamp spoof fixture did not remain verifiable: %',v_audit_reason;
+  end if;
   select coalesce(jsonb_agg(jsonb_build_object('refund_id',a.refund_id,'verified',a.verified,'reason',a.reason)
                             order by a.refund_id),'[]'::jsonb)
     into v_audit_first
