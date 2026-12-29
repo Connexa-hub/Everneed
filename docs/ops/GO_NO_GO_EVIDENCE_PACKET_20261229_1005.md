@@ -7,8 +7,9 @@
 | Field | Verified value |
 |---|---|
 | Repository / branch | `Connexa-hub/Everneed` / `web-portal` |
-| Exact base commit | `307facd0c2c93f3b61081402f392c0937994157b` |
-| Base commit URL | https://github.com/Connexa-hub/Everneed/commit/307facd0c2c93f3b61081402f392c0937994157b |
+| Historical snapshot base commit (10:05 packet provenance) | `307facd0c2c93f3b61081402f392c0937994157b` |
+| Historical base commit URL | https://github.com/Connexa-hub/Everneed/commit/307facd0c2c93f3b61081402f392c0937994157b |
+| Current `web-portal` tip at this correction | `aa0d564cb18953bf262a8442417973ccba4849a4` (PR #192 merge commit; this is newer than the packet's historical snapshot base) |
 | Manifest path at exact base | `supabase/ops/b1-b15-staging-manifest.json` |
 | Manifest blob | `44b3c9d5a585b9d413710605bc60760014855ca7` |
 | Manifest source pin | `ccb441fb00b760075ce2256476577b15e686f50c` / tree `fab4da591489bbbab7bb5e07e4baa3101fdc96ad` — **not the current base** |
@@ -19,7 +20,7 @@
 | Target PostgreSQL system identifier | `null`; project API does not expose it and a separately authorized session capture is required |
 | Manifest status | `DRAFT_FAIL_CLOSED_NO_GO` |
 
-The manifest is readable at the exact current base, but its internal source provenance still points to the older `ccb441f` snapshot. Do not represent it as refreshed to `307facd`. Its candidate list is not a proven exact pending set.
+The manifest was read at the packet's **historical snapshot base** `307facd0c2c93f3b61081402f392c0937994157b`; it is not represented as read or refreshed at the later current `web-portal` tip `aa0d564cb18953bf262a8442417973ccba4849a4`. Its internal source provenance still points to the older `ccb441f` snapshot. Its candidate list is not a proven exact pending set.
 
 ## 2. Stage register — verified versus unverified
 
@@ -67,7 +68,7 @@ An owner attestation alone does not close D4. Each version requires source prove
 | **#154** commercial fee-policy foundation | OPEN, unmerged; head `958fbd8ac8e13e7602c2d34df8d8a006f358a675`; base `e3e40c77cb08a021106c455aceaaf4f9409c4121` (not current `web-portal`); 13 files. No workflow run/status was returned for this exact head in this capture. | https://github.com/Connexa-hub/Everneed/pull/154. Remains **NO-GO**: no exact-current-base CI/review/merge evidence, no qualified operator recipe authorization, no staging apply. |
 | **#156** atomic checkout fee integration | OPEN, unmerged; head `582eacbe9002cbcd25d698960270cc29c82e31c6`; stacked base `eabfbb0a3f2271693670c277b0b2acf67234ee5d`; 21 files. Historical head runs 49246621672 / 49246621689 succeeded, but those do not certify current-base integration or remove the hold. | https://github.com/Connexa-hub/Everneed/pull/156. Remains **HELD** behind #145/#154 reconciliation, current-base sync, exact-head CI and independent review. |
 | **#184** Android emulator gate | CLOSED / MERGED as `cf2c6e05c9e9d5569fef0ed883af641507b7c3dc`; five emulator-only files. | https://github.com/Connexa-hub/Everneed/pull/184 and #45 comment https://github.com/Connexa-hub/Everneed/issues/45#issuecomment-8179365584. Its PR CI passed, but no emulator workflow dispatch or device evidence occurred. Merged code is not proof of working emulator behavior. |
-| **#192** emulator APK-run binding correction | OPEN / DRAFT / UNMERGED; exact current head `3bf12831aedc07c2021f210a21c2cbfc1adc1c42`; base exactly `307facd0c2c93f3b61081402f392c0937994157b`; one file `.github/workflows/emulator.yml` (+64/-52). | https://github.com/Connexa-hub/Everneed/pull/192. Exact-head run 52483440660: Install and test SUCCESS; selector tests SUCCESS; Database tests FAILURE at `supabase start`; APK SKIPPED; no formal approval/merge. Details: #45 comment https://github.com/Connexa-hub/Everneed/issues/45#issuecomment-8179800209. |
+| **#192** emulator APK-run binding correction | **CLOSED / MERGED** as `aa0d564cb18953bf262a8442417973ccba4849a4` at 2026-12-29 08:50 UTC (09:50 WAT); merged into `web-portal`, now the current tip. PR head `3bf12831aedc07c2021f210a21c2cbfc1adc1c42`; PR base at merge was the then-tip `307facd0c2c93f3b61081402f392c0937994157b`; one file `.github/workflows/emulator.yml` (+64/-52). | https://github.com/Connexa-hub/Everneed/pull/192. Independent exact-head approval: review `6542324780` (https://github.com/Connexa-hub/Everneed/pull/192#pullrequestreview-6542324780). Exact-head CI run `52483440660`, attempt 2, on PR head `3bf12831aedc07c2021f210a21c2cbfc1adc1c42`: Database tests SUCCESS; Install and test SUCCESS; APK SKIPPED. This is historical pre-merge CI evidence for that PR head, not CI for this packet's current head or a current-base revalidation. Merge status is repository integration evidence only; it is not proof of working emulator behavior, and no emulator dispatch/device evidence is claimed. |
 | **#191** D6 decision packet | CLOSED / MERGED into the supplied current base. | Documentation-only; its independent approval was for packet content, not D6. See #45 comment 8179565569. |
 
 ## 6. Exact owner inputs still required
