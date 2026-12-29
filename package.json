@@ -16,11 +16,12 @@
     "@capgo/capacitor-social-login": "^6.0.0"
   },
   "scripts": {
-    "test": "node tools/check.mjs",
+    "test": "node tools/check.mjs && npm run test:b1-b15",
     "tokens": "node tools/build-tokens.mjs && node tools/check-contrast.mjs",
     "qa:budget": "node tools/qa/bundle-budget.mjs --site web",
     "qa:webview": "node tools/qa/legacy-webview-guard.mjs",
-    "qa:smoke": "node tools/qa/smoke.mjs --site web"
+    "qa:smoke": "node tools/qa/smoke.mjs --site web",
+    "test:b1-b15": "node --test supabase/ops/b1-b15-gate.test.mjs supabase/ops/b1-b15-evidence-verifier.test.mjs supabase/ops/b1-b15-evidence-manifest.test.mjs supabase/ops/b1-b15-evidence-state-store.test.mjs"
   },
   "devDependencies": {
     "acorn": "8.18.0",
