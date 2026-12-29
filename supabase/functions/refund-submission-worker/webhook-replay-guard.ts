@@ -1,6 +1,6 @@
 // Offline replay/idempotency decision contract for #208 authenticated events.
-// This module is pure: it reads injected state and clock values but never mutates
-// state, persists an event, dispatches work, or confirms/marks a refund processed.
+// This module consumes injected one-use claims only; it never persists state,
+// dispatches work, marks an event processed, or confirms a refund.
 import {
   isAuthenticatedProviderWebhookEvidence,
   type AuthenticatedProviderWebhookEvidence,
@@ -9,7 +9,7 @@ import {
 
 export type ReplayGuardDecision =
   | { decision: "accept"; event_id: string }
-  | { decision: "duplicate"; reason: "event_id_already_seen" }
+  | { decision: "duplicate"; reason: "event_id_already_claimed" }
   | {
       decision: "stale_or_invalid";
       reason:
@@ -21,27 +21,39 @@ export type ReplayGuardDecision =
         | "expired_event"
         | "future_event"
         | "invalid_clock_or_window"
-        | "invalid_seen_event_state";
+        | "invalid_claim_operation"
+        | "claim_operation_failed"
+        | "invalid_claim_result";
     };
+
+export type ClaimProviderWebhookEventId = (
+  eventId: string,
+) => Promise<unknown>;
 
 export type ReplayGuardInput = {
   evidence: unknown;
   expectedEvent: ExpectedProviderWebhookEvent;
-  seenEventIds: ReadonlySet<string>;
+  /**
+   * Atomic one-use reservation contract. It must resolve to "claimed" only
+   * when this invocation has exclusively reserved eventId, or
+   * "already_claimed" when another invocation has reserved it. The operation
+   * must be atomic at its backing boundary; a read-then-write implementation
+   * is not sufficient. This injected contract does not mark processing done.
+   */
+  claimEventId: ClaimProviderWebhookEventId;
   nowMs: number;
   maxAgeMs: number;
 };
 
 /**
- * Decide whether a genuine #208 authenticated event is eligible to be consumed.
- * "accept" is advisory only: it does not mutate seenEventIds, claim work, mark
- * anything processed, or imply provider refund confirmation. The caller must
- * durably coordinate idempotency separately before any future side effect.
+ * Accept only genuine #208 evidence after the injected atomic one-use claim
+ * succeeds. A successful claim is reservation/eligibility only: it does not
+ * mark an event processed, perform work, or imply provider refund confirmation.
  */
-export function decideAuthenticatedWebhookReplay(
+export async function decideAuthenticatedWebhookReplay(
   input: ReplayGuardInput,
-): ReplayGuardDecision {
-  const { evidence, expectedEvent, seenEventIds, nowMs, maxAgeMs } = input;
+): Promise<ReplayGuardDecision> {
+  const { evidence, expectedEvent, claimEventId, nowMs, maxAgeMs } = input;
 
   // WeakSet identity from #208 is mandatory; structural lookalikes are rejected.
   if (!isAuthenticatedProviderWebhookEvidence(evidence)) {
@@ -63,8 +75,8 @@ export function decideAuthenticatedWebhookReplay(
   if (!Number.isSafeInteger(nowMs) || !Number.isSafeInteger(maxAgeMs) || maxAgeMs <= 0) {
     return { decision: "stale_or_invalid", reason: "invalid_clock_or_window" };
   }
-  if (!(seenEventIds instanceof Set)) {
-    return { decision: "stale_or_invalid", reason: "invalid_seen_event_state" };
+  if (typeof claimEventId !== "function") {
+    return { decision: "stale_or_invalid", reason: "invalid_claim_operation" };
   }
 
   const eventTimeMs = evidence.timestamp_seconds * 1000;
@@ -78,8 +90,20 @@ export function decideAuthenticatedWebhookReplay(
   if (ageMs > maxAgeMs) {
     return { decision: "stale_or_invalid", reason: "expired_event" };
   }
-  if (seenEventIds.has(evidence.event_id)) {
-    return { decision: "duplicate", reason: "event_id_already_seen" };
+
+  // The claim operation, not a stale snapshot read, arbitrates concurrent and
+  // repeated deliveries. Any failure or unrecognized result fails closed.
+  let claimResult: unknown;
+  try {
+    claimResult = await claimEventId(evidence.event_id);
+  } catch {
+    return { decision: "stale_or_invalid", reason: "claim_operation_failed" };
+  }
+  if (claimResult === "already_claimed") {
+    return { decision: "duplicate", reason: "event_id_already_claimed" };
+  }
+  if (claimResult !== "claimed") {
+    return { decision: "stale_or_invalid", reason: "invalid_claim_result" };
   }
 
   return { decision: "accept", event_id: evidence.event_id };
