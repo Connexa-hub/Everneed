@@ -26,7 +26,9 @@ async function sign(body: Uint8Array, secret = fakeSecret): Promise<string> {
     false,
     ["sign"],
   );
-  const bodyBuffer = new ArrayBuffer(body.byteLength);\n  new Uint8Array(bodyBuffer).set(body);\n  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, bodyBuffer));
+  const bodyBuffer = new ArrayBuffer(body.byteLength);
+  new Uint8Array(bodyBuffer).set(body);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, bodyBuffer));
   return [...mac].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
