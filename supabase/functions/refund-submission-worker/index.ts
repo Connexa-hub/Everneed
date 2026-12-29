@@ -24,16 +24,31 @@ export function classifyRefundRecovery(status: unknown): RefundRecoveryDispositi
 
 
 
-// Canonical adapter-output contract only: this validates an already-normalized
-// value and does not authenticate, parse, or trust a raw provider response.
-export type NormalizedProviderRefundResult = {
+// This is deliberately an UNTRUSTED representation of caller-supplied data.
+// Shape validation is not provider authentication, provenance, or correlation.
+export type UntrustedProviderRefundResult = {
+  trust: "untrusted";
   provider_reference: string;
   amount_minor: number;
   currency: string;
-  status: "succeeded" | "pending" | "failed" | "reconciliation_required";
+  provider_reported_status: unknown;
 };
 
-export function normalizeProviderRefundResult(value: unknown): NormalizedProviderRefundResult | null {
+// A trusted confirmation is intentionally opaque. The unique-symbol brand is
+// module-private, and this offline slice exposes no constructor for it.
+// A future adapter may create one only after authenticating provider provenance
+// AND matching the expected provider reference, amount_minor, and currency.
+// No consumer in this worker accepts UntrustedProviderRefundResult as success.
+declare const trustedProviderRefundConfirmationBrand: unique symbol;
+export type TrustedProviderRefundConfirmation = {
+  readonly [trustedProviderRefundConfirmationBrand]: true;
+  readonly provider_reference: string;
+  readonly amount_minor: number;
+  readonly currency: string;
+  readonly status: "succeeded";
+};
+
+export function normalizeProviderRefundResult(value: unknown): UntrustedProviderRefundResult | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const candidate = value as Record<string, unknown>;
   const reference = candidate.provider_reference;
@@ -43,18 +58,15 @@ export function normalizeProviderRefundResult(value: unknown): NormalizedProvide
   if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) return null;
   if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return null;
 
-  let status: NormalizedProviderRefundResult["status"];
-  switch (candidate.status) {
-    case "succeeded":
-    case "pending":
-    case "failed":
-      status = candidate.status;
-      break;
-    default:
-      // Never promote an unknown adapter status into success or failure.
-      status = "reconciliation_required";
-  }
-  return { provider_reference: reference, amount_minor: amount, currency, status };
+  // Preserve provider-reported status as data only. Even "succeeded" remains
+  // untrusted and cannot be used as a trusted refund confirmation.
+  return {
+    trust: "untrusted",
+    provider_reference: reference,
+    amount_minor: amount,
+    currency,
+    provider_reported_status: candidate.status,
+  };
 }
 
 export function refundWorkerResponse(
