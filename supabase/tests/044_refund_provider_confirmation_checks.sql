@@ -540,6 +540,7 @@ begin
     expected_reason text not null,
     evidence_kind text not null
   ) on commit drop;
+  grant select on _refund_audit_expected to service_role;
 
   v_audit_snapshot := jsonb_set(v_snapshot,'{order_id}',to_jsonb(v_audit_snapshot_order),false);
   insert into public.orders(
