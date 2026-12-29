@@ -43,3 +43,6 @@ modify:20261215100000_fin02a_snapshot_quote_time_context.sql
 
 # PR #112: exact-byte CX-04 migration restamp onto the current #103 base; SQL body is unchanged.
 restamp:20261129090000_cx04_public_table_default_privilege_hardening.sql=20261129150000_cx04_public_table_default_privilege_hardening.sql
+
+# PR #203: chronology/timestamp correction to the PR-local audit migration; not merged or applied anywhere.
+modify:20261229170000_fin03_historical_refund_audit.sql
