@@ -53,6 +53,15 @@ declare
   v_legacy_refund text := 'refund-ci-legacy-unverified-' || gen_random_uuid()::text;
   v_audit_verified boolean;
   v_audit_reason text;
+  v_audit_case record;
+  v_audit_snapshot_order text := 'refund-ci-audit-invalid-snapshot-' || gen_random_uuid()::text;
+  v_audit_missing_snapshot_order text := 'refund-ci-audit-missing-snapshot-' || gen_random_uuid()::text;
+  v_audit_snapshot jsonb;
+  v_audit_first jsonb;
+  v_audit_second jsonb;
+  v_audit_state_before jsonb;
+  v_audit_state_after jsonb;
+  v_acl_denied boolean;
 begin
   if not (select prosecdef from pg_proc where oid='private.audit_processed_refunds(text)'::regprocedure)
      or not (select coalesce(array_to_string(proconfig,','),'') like '%search_path=""%' from pg_proc where oid='private.audit_processed_refunds(text)'::regprocedure)
@@ -61,6 +70,24 @@ begin
      or not has_function_privilege('service_role','private.audit_processed_refunds(text)','EXECUTE') then
     raise exception 'Historical refund audit must be SECURITY DEFINER, empty-search-path and service-role-only';
   end if;
+  perform set_config('request.jwt.claims','{"role":"anon"}',true);
+  execute 'set local role anon';
+  v_acl_denied := false;
+  begin
+    perform a.verified from private.audit_processed_refunds(null) a;
+  exception when insufficient_privilege then v_acl_denied := true;
+  end;
+  execute 'reset role';
+  if not v_acl_denied then raise exception 'anon executed the historical refund audit'; end if;
+  perform set_config('request.jwt.claims','{"role":"authenticated","sub":"00000000-0000-0000-0000-000000000001"}',true);
+  execute 'set local role authenticated';
+  v_acl_denied := false;
+  begin
+    perform a.verified from private.audit_processed_refunds(null) a;
+  exception when insufficient_privilege then v_acl_denied := true;
+  end;
+  execute 'reset role';
+  if not v_acl_denied then raise exception 'authenticated executed the historical refund audit'; end if;
   insert into auth.users(
     id,aud,role,email,encrypted_password,email_confirmed_at,
     raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_super_admin
@@ -501,6 +528,133 @@ begin
   end if;
   execute 'reset role';
 
+  -- Independent legacy processed rows exercise every audit failure branch.
+  create temporary table _refund_audit_expected (
+    refund_id text primary key default ('refund-ci-audit-' || gen_random_uuid()::text),
+    case_name text not null,
+    order_id text not null,
+    expected_reason text not null,
+    evidence_kind text not null
+  ) on commit drop;
+
+  v_audit_snapshot := jsonb_set(v_snapshot,'{order_id}',to_jsonb(v_audit_snapshot_order),false);
+  insert into public.orders(
+    id,user_id,items,total,country,pm,cust,status,payment_status,at,currency,
+    discount,offer,delivery_fee,checkout_snapshot_version,checkout_snapshot,checkout_snapshot_hash
+  ) values
+    (v_audit_snapshot_order,v_buyer,'[]'::jsonb,100,'NG','card','{}'::jsonb,
+      'paid','paid',(extract(epoch from now())*1000)::bigint,'NGN',0,null,0,1,v_audit_snapshot,'invalid-hash'),
+    (v_audit_missing_snapshot_order,v_buyer,'[]'::jsonb,100,'NG','card','{}'::jsonb,
+      'paid','paid',(extract(epoch from now())*1000)::bigint,'NGN',0,null,0,null,null,null);
+
+  insert into _refund_audit_expected(case_name,order_id,expected_reason,evidence_kind) values
+    ('amount_mismatch',v_order,'refund_amount_mismatch','amount'),
+    ('currency_mismatch',v_order,'refund_currency_mismatch','currency'),
+    ('missing_provider_evidence',v_order,'provider_evidence_missing','missing'),
+    ('invalid_order_snapshot',v_audit_snapshot_order,'immutable_order_snapshot_invalid','snapshot'),
+    ('missing_order_snapshot',v_audit_missing_snapshot_order,'immutable_order_snapshot_invalid','snapshot'),
+    ('confirmation_after_processing',v_order,'provider_confirmation_after_processing','future'),
+    ('missing_processed_timestamp',v_order,'provider_confirmation_chronology_missing','missing_processed'),
+    ('missing_confirmation_timestamp',v_order,'provider_confirmation_chronology_missing','missing_confirmed');
+
+  for v_audit_case in select * from _refund_audit_expected order by case_name loop
+    insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
+    values(v_audit_case.refund_id,v_audit_case.order_id,null,v_admin,
+      'Historical audit '||v_audit_case.case_name,10,'approved','Legacy audit fixture');
+    if v_audit_case.evidence_kind <> 'missing' then
+      insert into private.provider_refunds(
+        refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
+        amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
+      ) values (
+        v_audit_case.refund_id,
+        case when v_audit_case.evidence_kind='snapshot' then null else v_attempt end,
+        'paystack','refund-ci-audit-'||v_audit_case.case_name||'-'||v_audit_case.refund_id,
+        'paystack-audit-'||v_audit_case.case_name||'-'||v_audit_case.refund_id,
+        case when v_audit_case.evidence_kind='amount' then 999 else 1000 end,
+        case when v_audit_case.evidence_kind='currency' then 'USD' else 'NGN' end,
+        2,'succeeded',now()-interval '2 hours',
+        case when v_audit_case.evidence_kind='future' then now()+interval '1 hour'
+             when v_audit_case.evidence_kind='missing_confirmed' then null
+             else now()-interval '1 hour' end
+      );
+    end if;
+  end loop;
+
+  alter table public.refunds disable trigger refunds_require_provider_confirmation;
+  update public.refunds r set status='processed'
+   where r.id in (select e.refund_id from _refund_audit_expected e);
+  alter table public.refunds enable trigger refunds_require_provider_confirmation;
+  update public.refunds r
+     set processed_at = case
+       when e.evidence_kind='missing_processed' then null
+       when e.evidence_kind='future' then now()
+       else now()-interval '30 minutes'
+     end
+    from _refund_audit_expected e
+   where r.id=e.refund_id;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'refund',to_jsonb(r),
+      'provider',coalesce((select jsonb_agg(to_jsonb(pr) order by pr.id)
+                            from private.provider_refunds pr where pr.refund_id=r.id),'[]'::jsonb),
+      'payment_status',o.payment_status,
+      'ledger',coalesce((select jsonb_agg(to_jsonb(le) order by le.id)
+                          from public.ledger_entries le where le.order_id=o.id),'[]'::jsonb),
+      'notifications',coalesce((select jsonb_agg(to_jsonb(n) order by n.id)
+                                 from public.notifications n where n.data->>'refund_id'=r.id),'[]'::jsonb)
+    ) order by r.id),'[]'::jsonb)
+    into v_audit_state_before
+    from _refund_audit_expected e
+    join public.refunds r on r.id=e.refund_id
+    join public.orders o on o.id=r.order_id;
+
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  perform set_config('request.jwt.claim.role','service_role',true);
+  execute 'set local role service_role';
+  for v_audit_case in select * from _refund_audit_expected order by case_name loop
+    select a.verified,a.reason into v_audit_verified,v_audit_reason
+      from private.audit_processed_refunds(v_audit_case.refund_id) a;
+    if v_audit_verified is distinct from false
+       or v_audit_reason is distinct from v_audit_case.expected_reason then
+      raise exception 'Historical audit case % expected %, got verified=% reason=%',
+        v_audit_case.case_name,v_audit_case.expected_reason,v_audit_verified,v_audit_reason;
+    end if;
+  end loop;
+  select coalesce(jsonb_agg(jsonb_build_object('refund_id',a.refund_id,'verified',a.verified,'reason',a.reason)
+                            order by a.refund_id),'[]'::jsonb)
+    into v_audit_first
+    from private.audit_processed_refunds(null) a
+   where a.refund_id in (select refund_id from _refund_audit_expected);
+  select coalesce(jsonb_agg(jsonb_build_object('refund_id',a.refund_id,'verified',a.verified,'reason',a.reason)
+                            order by a.refund_id),'[]'::jsonb)
+    into v_audit_second
+    from private.audit_processed_refunds(null) a
+   where a.refund_id in (select refund_id from _refund_audit_expected);
+  if v_audit_first is distinct from v_audit_second then
+    raise exception 'Historical refund audit replay returned different classifications';
+  end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims',json_build_object('sub',v_admin,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_admin::text,true);
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+      'refund',to_jsonb(r),
+      'provider',coalesce((select jsonb_agg(to_jsonb(pr) order by pr.id)
+                            from private.provider_refunds pr where pr.refund_id=r.id),'[]'::jsonb),
+      'payment_status',o.payment_status,
+      'ledger',coalesce((select jsonb_agg(to_jsonb(le) order by le.id)
+                          from public.ledger_entries le where le.order_id=o.id),'[]'::jsonb),
+      'notifications',coalesce((select jsonb_agg(to_jsonb(n) order by n.id)
+                                 from public.notifications n where n.data->>'refund_id'=r.id),'[]'::jsonb)
+    ) order by r.id),'[]'::jsonb)
+    into v_audit_state_after
+    from _refund_audit_expected e
+    join public.refunds r on r.id=e.refund_id
+    join public.orders o on o.id=r.order_id;
+  if v_audit_state_after is distinct from v_audit_state_before then
+    raise exception 'Historical refund audit replay mutated fixture financial state';
+  end if;
+
   -- Model a legacy processed row with failed provider evidence, bypassing only the
   -- current transition guard. The report must flag it and must remain read-only.
   insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
@@ -508,7 +662,7 @@ begin
   insert into private.provider_refunds(refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at)
   values(v_legacy_refund,v_attempt,'paystack','refund-ci-legacy-failed-'||v_legacy_refund,
-    'paystack-ref-legacy-failed-'||v_legacy_refund,1000,'NGN',2,'failed',now(),null);
+    'paystack-ref-legacy-failed-'||v_legacy_refund,1000,'NGN',2,'failed',now(),now());
   alter table public.refunds disable trigger refunds_require_provider_confirmation;
   update public.refunds set status='processed' where id=v_legacy_refund;
   alter table public.refunds enable trigger refunds_require_provider_confirmation;
