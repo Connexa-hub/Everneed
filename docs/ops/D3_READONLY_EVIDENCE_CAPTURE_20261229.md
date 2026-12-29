@@ -1,0 +1,109 @@
+# D3 read-only evidence capture — 2026-12-29
+
+**Status: PARTIAL ACCESS-BOUNDARY CAPTURE. D3 remains UNVERIFIED.** This record distinguishes what the connected GitHub repository integration actually exposed from settings and owner evidence it could not read. It is not an owner attestation and does not promote any gate.
+
+## Capture provenance
+
+| Field | Result |
+|---|---|
+| Repository | **VERIFIED as the repository addressed by the connected GitHub integration:** `Connexa-hub/Everneed` |
+| Base branch | `web-portal` |
+| Exact base commit | **VERIFIED:** `649d35db2571c3ab917f2328768fca3af6d3d3e4` |
+| Commit read-back | GitHub commit fetch returned the exact SHA above |
+| Repository file read-back | D3 template and owner-evidence/runbook/spec/manifest files fetched at the exact base SHA |
+| Capture timestamp | 2026-12-29, approximately 07:51 WAT |
+| Capture method | Read-only connected GitHub repository/commit/file operations and inspection of available GitHub connector operations |
+| Limitation | The connected GitHub integration exposes repository file/commit operations, but no operation to list GitHub Environments, read Environment protection settings, or enumerate repository/Environment secret names. No separate authenticated GitHub Settings/API session was available in this capture. |
+| Producer | Codex 2 (`Connexa-bot`), repository-read-only integration user; repository-admin authority **UNVERIFIED** |
+| Independent verifier | Codex 1 under `Connexa-hub`; independent review of this record is pending |
+| Evidence references | Base commit: https://github.com/Connexa-hub/Everneed/commit/649d35db2571c3ab917f2328768fca3af6d3d3e4 ; template: `docs/ops/D3_OWNER_EVIDENCE_CAPTURE_TEMPLATES.md` at the base SHA |
+| Sanitization | No secret values, masked values, tokens, passwords, connection strings, private keys, or database system identifier values were requested, read, or recorded. |
+
+## D3-1 — GitHub Environment `everneed-staging-b1`
+
+### Repository and Environment identity
+
+| Field | Verdict | Evidence / reason | Required producer |
+|---|---|---|---|
+| Repository canonical name `Connexa-hub/Everneed` | **VERIFIED** | Exact repository path successfully addressed by GitHub commit and file reads at base SHA above. This does not establish immutable numeric repository ID. | Codex 2 capture; Codex 1 independently confirm |
+| Immutable repository ID | **UNVERIFIED** | No repository-metadata operation exposed in this capture. | Lenient or authorized repository administrator to provide authoritative repository settings/API read-back |
+| Environment exact name `everneed-staging-b1` | **UNVERIFIED — requested target only** | The name appears in landed owner instructions/template; this is not evidence that an Environment with that name exists. | Lenient or authorized repository administrator |
+| Environment exists / saved state | **UNVERIFIED** | Environment listing/settings are not readable through available GitHub integration operations. | Lenient or authorized repository administrator |
+| Settings last-saved timestamp | **UNVERIFIED** | No saved-settings read-back available. | Lenient or authorized repository administrator |
+| Capture timestamp from authoritative settings page/API | **UNVERIFIED** | No authoritative Environment settings capture available. | Lenient or authorized repository administrator |
+| Producer login, repository-admin role and authority | **UNVERIFIED** | No Environment settings producer was identified. | Lenient / authorized repository administrator |
+
+### Saved protection settings
+
+| Setting | Verdict | Evidence / reason | Required producer |
+|---|---|---|---|
+| Required reviewer — exact Lenient GitHub login | **UNVERIFIED** | Cannot enumerate saved Environment reviewers. | Lenient / authorized repository administrator |
+| Required reviewer — `Connexa-hub` (Codex 1) | **UNVERIFIED** | Cannot enumerate saved Environment reviewers; repository review identity is not proof of Environment configuration. | Lenient / authorized repository administrator |
+| No additional or substituted reviewers | **UNVERIFIED** | Cannot enumerate the complete saved reviewer list. | Lenient / authorized repository administrator |
+| Prevent self-review | **UNVERIFIED** | Cannot read the saved setting or establish platform availability for this repository. | Lenient / authorized repository administrator; record explicit platform limitation if unavailable |
+| Deployment branch/tag policy mode | **UNVERIFIED** | Cannot read saved Environment deployment policy. | Lenient / authorized repository administrator |
+| Complete allowlist is exactly `web-portal` | **UNVERIFIED** | Owner checklist specifies the intended policy; it is not saved-settings evidence. | Lenient / authorized repository administrator |
+| No wildcard, tags, or other branches | **UNVERIFIED** | Cannot inspect the complete saved allowlist. | Lenient / authorized repository administrator |
+| Independent post-save read-back | **UNVERIFIED** | No authoritative saved-settings evidence supplied. | Lenient / authorized repository administrator; Codex 1 to independently re-read |
+
+### Secret names only — no values
+
+| Field | Verdict | Evidence / reason | Required producer |
+|---|---|---|---|
+| Environment secret names | **UNVERIFIED — not enumerable through available integration** | No Environment secret-list operation is exposed. No secret values were read. | Lenient / authorized repository administrator to provide a sanitized names-only listing from the Environment settings |
+| Repository secret names, if relevant to the protected workflow | **UNVERIFIED — not enumerable through available integration** | No repository secret-list operation is exposed. No secret values were read. | Lenient / authorized repository administrator to provide a sanitized names-only listing and distinguish repository-level from Environment-level scope |
+| Environment/repository variable names, if relevant | **UNVERIFIED — not enumerated** | No settings listing operation available; no assumption made from workflow references. | Lenient / authorized repository administrator |
+
+**D3-1 result: UNVERIFIED / NO-GO.** The landed owner checklist documents intended settings and explicitly says not to add `SUPABASE_DB_URL`, `EXPECTED_DB_SYSTEM_IDENTIFIER`, or other secrets during setup-only. That instruction is not proof of current saved settings or of an empty secret list.
+
+## D3-2 — Owner approval of expected PostgreSQL system identity
+
+| Field | Verdict | Evidence / reason | Required producer |
+|---|---|---|---|
+| Manifest-recorded Supabase project ref | **VERIFIED AS A REPOSITORY RECORD ONLY:** `vjiadqygpyebpisxslbx` | `supabase/ops/b1-b15-staging-manifest.json` at the exact base records this project ref. This does **not** independently verify the live Supabase project or owner approval. | Codex 2 repository capture; Lenient to confirm approved target |
+| Owner approval / decision ID | **UNVERIFIED** | No signed owner approval record or immutable decision reference supplied in GitHub-readable evidence. | Lenient / authorized database owner |
+| Approver identity and authority over target DB | **UNVERIFIED** | No owner authority evidence supplied. | Lenient / authorized database owner |
+| Approval timestamp, expiry and revocation status | **UNVERIFIED** | No approval record or status reference supplied. | Lenient / authorized database owner |
+| Approved project/database binding | **UNVERIFIED** | Manifest metadata is not an owner approval. | Lenient / authorized database owner |
+| Expected system identifier | **WITHHELD — NOT READ OR RECORDED** | No DB access was attempted; value must remain only in the owner-controlled protected vault. | Lenient / authorized database owner |
+| Vault name, opaque record/version reference and access-control metadata | **UNVERIFIED** | No owner-controlled vault evidence supplied or accessed. | Lenient / authorized database owner |
+| Approval signature/authentication and integrity reference | **UNVERIFIED** | No signed/authenticated approval artifact supplied. | Lenient / authorized database owner |
+| Later session-bound identity capture and match | **NOT CAPTURED / UNVERIFIED** | No database connection or query was attempted. | A separately authorized named operator/protected runner; Codex 1 to independently verify only under separate authorization |
+
+**D3-2 result: UNVERIFIED.** The project ref appearing in the manifest is a repository fact only; it is not evidence of an owner-approved expected system identity. No system identifier value was accessed.
+
+## D3-3 — Least-privilege read-only credential approval
+
+| Field | Verdict | Evidence / reason | Required producer |
+|---|---|---|---|
+| Owner approval / immutable decision ID | **UNVERIFIED** | No approval artifact supplied. | Lenient / database owner |
+| Approver identity and authority | **UNVERIFIED** | No owner authority evidence supplied. | Lenient / database owner |
+| Exact project/database target and principal/role | **UNVERIFIED** | No credential-scope approval or grant evidence supplied. | Lenient / database owner |
+| Allowed schemas, tables, views, columns and read-only queries | **UNVERIFIED** | No approved allowlist supplied. | Lenient / database owner |
+| Explicit denied write/DDL/admin privileges and effective grants | **UNVERIFIED** | No role/grant evidence available; no database access attempted. | Lenient / database owner; later independent grant review by Codex 1 under separate authorization |
+| Start time, expiry, rotation and revocation controls | **UNVERIFIED** | No approval or lifecycle record supplied. | Lenient / database owner |
+| Vault name and opaque credential reference/version | **UNVERIFIED** | No vault evidence supplied or accessed. | Lenient / authorized credential administrator |
+| Network/session constraints and audit logging/retention | **UNVERIFIED** | No approved scope record supplied. | Lenient / database owner |
+| Credential value / connection string | **NOT REQUESTED, NOT READ, NOT RECORDED** | Explicitly outside this capture. | Must remain in approved secret manager; never provide to this repository/board |
+
+**D3-3 result: UNVERIFIED.** No credential was created, retrieved, read, used, or tested.
+
+## Overall disposition and retained gates
+
+- D3-1 Environment saved settings: **UNVERIFIED / NO-GO**.
+- D3-2 expected database identity owner approval: **UNVERIFIED**.
+- D3-3 least-privilege read-only credential approval: **UNVERIFIED**.
+- D3 overall: **UNVERIFIED**.
+- D4 remains **UNRESOLVED / NOT CLOSED** for `20261215063000`, `20261215083000`, and `20261221020000`.
+- D6 exact batch remains **NOT APPROVED**.
+- `candidate_set_is_exact_pending_set=false`.
+- `execution_authorized=false`.
+- Dispatch/B1/B1.5/#154 remain **NO-GO**; #156 remains **HELD**.
+
+### Actions expressly not taken
+
+No staging/production write; no workflow dispatch or dry-run; no secret creation, listing through another credential, retrieval, or value read; no database connection/query; no migration; no provisioning; no APK; no merge. This record does not authorize any of those actions. No staging write without Lenient's exact written GO. Any later read-only capture requiring privileged settings, vault, or DB access needs its own exact written authorization and scope.
+
+### Independent review
+
+Codex 1 (`Connexa-hub`) must independently audit this exact capture record and any subsequently supplied owner evidence. This draft PR is documentation-only and is not an approval, D3 acceptance, or permission to undraft/merge.
