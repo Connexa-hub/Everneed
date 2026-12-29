@@ -4,7 +4,7 @@ window.Supa=(function(){
   function on(){return!!(U&&K)}
   function setSess(j){if(j&&j.access_token){sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,uid:(j.user&&j.user.id)||(sess&&sess.uid)};S.set("sess",sess)}return j}
   function raw(path,o){o=o||{};var h={apikey:K,"Content-Type":"application/json",Authorization:"Bearer "+((o.anon!==true&&sess&&sess.access_token)||K)};for(var k in (o.h||{}))h[k]=o.h[k];
-    if(!o.quiet)Busy.inc();return fetch(U+path,{method:o.m||"GET",headers:h,body:o.b===undefined?undefined:JSON.stringify(o.b)}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){var er=new Error((j&&(j.msg||j.message||j.error_description||j.error))||"Request failed ("+r.status+")");er.status=r.status;throw er}return j})}).then(function(v){if(!o.quiet)Busy.dec();return v},function(e){if(!o.quiet)Busy.dec();throw e})}
+    var quiet=o.quiet||(!o.m||o.m==="GET"||o.m==="HEAD");if(!quiet)Busy.inc();return fetch(U+path,{method:o.m||"GET",headers:h,body:o.b===undefined?undefined:JSON.stringify(o.b)}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){var er=new Error((j&&(j.msg||j.message||j.error_description||j.error))||"Request failed ("+r.status+")");er.status=r.status;throw er}return j})}).then(function(v){if(!quiet)Busy.dec();return v},function(e){if(!quiet)Busy.dec();throw e})}
   /* Refresh tokens are single use (same rules as shared/supa.js, which the seller workspace uses with the same stored session):
      one refresh at a time, newest stored session first, and only a refusal from the server signs the person out, never being offline. */
   var inflight=null;

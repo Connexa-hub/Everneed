@@ -485,3 +485,5 @@ html.ds-appsh .main{min-height:calc(100vh - 64px);-webkit-overflow-scrolling:tou
 #ds-stores .ds-body{padding:16px}
 html.ds-appsh #ds-stores{grid-template-columns:1fr}
 .ds-storehead{border-radius:22px;overflow:hidden}
+
+@media(pointer:coarse){.actbar.ds-bar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--surface-1)}}

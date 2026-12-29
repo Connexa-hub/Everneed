@@ -7,6 +7,7 @@ h1,h2,h3,.logo,.pr,.tb b,.stat b,.bt h2,.slot b{font-family:var(--font-display);
 /* Glass only on the header bars and the tab pill; a solid colour where backdrop-filter is missing. */
 header,.hd,.tb,nav{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 nav{background:var(--glass)}
+@media(pointer:coarse){header,.hd,.tb,nav{-webkit-backdrop-filter:none;backdrop-filter:none}header,.hd,.tb{background:var(--bg)}nav{background:var(--surface-1)}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){header,.hd,.tb{background:var(--bg)}nav{background:var(--surface-1)}}
 /* Raised surfaces: light mode uses a soft shadow, dark mode a top highlight and a border. */
 .surface,.stat,.note,.opt,.qb,.pick{background:var(--surface-1);border:1px solid var(--border);box-shadow:var(--shadow-1)}
