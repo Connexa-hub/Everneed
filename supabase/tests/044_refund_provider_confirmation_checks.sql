@@ -76,6 +76,7 @@ declare
   v_start_id uuid;
   v_start_status text;
   v_start_submitted_at timestamptz;
+  v_confirmed_at timestamptz;
   v_claim_foreign_attempt uuid := gen_random_uuid();
   v_claim_ambiguous_attempt uuid := gen_random_uuid();
   v_unapproved_refund text := 'refund-ci-unapproved-claim-' || gen_random_uuid()::text;
@@ -808,15 +809,60 @@ begin
   update private.provider_refunds set status='pending_provider',confirmed_at=null where refund_id=v_refund;
   alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
 
-  perform set_config('everneed.provider_refund_confirmation_id',
-    (select id::text from private.provider_refunds where refund_id=v_refund),true);
-  update private.provider_refunds set status='succeeded',confirmed_at='2000-01-01 00:00:00+00'
-   where refund_id=v_refund;
-  if (select confirmed_at from private.provider_refunds where refund_id=v_refund) < v_start_submitted_at
-     or (select confirmed_at from private.provider_refunds where refund_id=v_refund) <= '2020-01-01'::timestamptz then
-    raise exception 'Caller-supplied confirmed_at was not replaced by trusted server time';
+  -- A service-role worker calls the trusted RPC; callers cannot supply time.
+  execute 'set local role service_role';
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.confirm_provider_refund_submission(
+        (select id from private.provider_refunds where refund_id=v_refund),
+        'paystack-confirmed-'||v_refund,999,'NGN',2
+      ) c;
+  exception when raise_exception then
+    if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
+      v_blocked := true;
+    else raise;
+    end if;
+  end;
+  if not v_blocked then raise exception 'Trusted confirmation RPC accepted a mismatched amount'; end if;
+
+  select c.provider_refund_id,c.confirmed_at into v_start_id,v_confirmed_at
+    from private.confirm_provider_refund_submission(
+      (select id from private.provider_refunds where refund_id=v_refund),
+      'paystack-confirmed-'||v_refund,1000,'NGN',2
+    ) c;
+  if v_start_id is distinct from v_claim_first_id or v_confirmed_at is null
+     or v_confirmed_at < v_start_submitted_at
+     or v_confirmed_at <= '2020-01-01'::timestamptz then
+    raise exception 'Service-role confirmation RPC did not database-stamp valid confirmation time';
   end if;
-  perform set_config('everneed.provider_refund_confirmation_id','',true);
+
+  -- Exact duplicate provider evidence is idempotent and preserves first DB time.
+  select c.confirmed_at into v_confirmed_at
+    from private.confirm_provider_refund_submission(
+      (select id from private.provider_refunds where refund_id=v_refund),
+      'paystack-confirmed-'||v_refund,1000,'NGN',2
+    ) c;
+  if v_confirmed_at is distinct from
+       (select confirmed_at from private.provider_refunds where refund_id=v_refund) then
+    raise exception 'Exact confirmation replay changed the original confirmed_at';
+  end if;
+
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.confirm_provider_refund_submission(
+        (select id from private.provider_refunds where refund_id=v_refund),
+        'different-provider-reference',1000,'NGN',2
+      ) c;
+  exception when raise_exception then
+    if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
+      v_blocked := true;
+    else raise;
+    end if;
+  end;
+  if not v_blocked then raise exception 'Confirmation replay accepted a different provider reference'; end if;
+  execute 'reset role';
 
   update public.refunds set status='processed' where id=v_refund;
   if not exists(select 1 from public.refunds where id=v_refund and status='processed') then
