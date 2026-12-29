@@ -810,12 +810,14 @@ begin
   alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
 
   -- A service-role worker calls the trusted RPC; callers cannot supply time.
+  perform set_config('request.jwt.claim.role','service_role',true);
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
   execute 'set local role service_role';
   v_blocked := false;
   begin
     perform c.provider_refund_id
       from private.confirm_provider_refund_submission(
-        (select id from private.provider_refunds where refund_id=v_refund),
+        v_refund,
         'paystack-confirmed-'||v_refund,999,'NGN',2
       ) c;
   exception when raise_exception then
@@ -828,7 +830,7 @@ begin
 
   select c.provider_refund_id,c.confirmed_at into v_start_id,v_confirmed_at
     from private.confirm_provider_refund_submission(
-      (select id from private.provider_refunds where refund_id=v_refund),
+      v_refund,
       'paystack-confirmed-'||v_refund,1000,'NGN',2
     ) c;
   if v_start_id is distinct from v_claim_first_id or v_confirmed_at is null
@@ -840,7 +842,7 @@ begin
   -- Exact duplicate provider evidence is idempotent and preserves first DB time.
   select c.confirmed_at into v_confirmed_at
     from private.confirm_provider_refund_submission(
-      (select id from private.provider_refunds where refund_id=v_refund),
+      v_refund,
       'paystack-confirmed-'||v_refund,1000,'NGN',2
     ) c;
   if v_confirmed_at is distinct from
