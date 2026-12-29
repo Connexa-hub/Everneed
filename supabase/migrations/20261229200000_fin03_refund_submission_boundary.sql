@@ -383,10 +383,7 @@ begin
   end if;
   if p_refund_id is null or btrim(p_refund_id) = '' or p_provider_reference is null
      or btrim(p_provider_reference) = '' or p_amount_minor is null
-     or p_currency is null or p_currency !~ '^[A-Z]{3}
-
-commit;
-
+     or p_currency is null or p_currency !~ '^[A-Z]{3}' or length(p_currency) <> 3
      or p_currency_exponent is null or p_currency_exponent < 0 or p_currency_exponent > 4 then
     raise exception 'Provider refund confirmation evidence is incomplete.';
   end if;
