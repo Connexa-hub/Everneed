@@ -323,12 +323,16 @@ begin
      or v_claim_replayed is distinct from true then
     raise exception 'Refund submission claim replay changed its identity or did not report replay';
   end if;
+  -- The service role intentionally has no direct table SELECT grant. Inspect
+  -- the persisted row only after returning to the privileged rollback-test owner.
+  execute 'reset role';
   if (select count(*) from private.provider_refunds where refund_id=v_refund) <> 1
      or exists(select 1 from private.provider_refunds
                 where refund_id=v_refund and (submitted_at is not null or provider_refund_reference is not null)) then
     raise exception 'Submission claim duplicated a provider row or falsely recorded provider submission';
   end if;
 
+  execute 'set local role service_role';
   v_blocked := false;
   begin
     perform c.provider_refund_id
