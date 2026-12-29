@@ -22,6 +22,41 @@ export function classifyRefundRecovery(status: unknown): RefundRecoveryDispositi
   }
 }
 
+
+
+// Canonical adapter-output contract only: this validates an already-normalized
+// value and does not authenticate, parse, or trust a raw provider response.
+export type NormalizedProviderRefundResult = {
+  provider_reference: string;
+  amount_minor: number;
+  currency: string;
+  status: "succeeded" | "pending" | "failed" | "reconciliation_required";
+};
+
+export function normalizeProviderRefundResult(value: unknown): NormalizedProviderRefundResult | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const candidate = value as Record<string, unknown>;
+  const reference = candidate.provider_reference;
+  const amount = candidate.amount_minor;
+  const currency = candidate.currency;
+  if (typeof reference !== "string" || reference.length < 1 || reference.length > 200 || reference.trim() !== reference) return null;
+  if (typeof amount !== "number" || !Number.isSafeInteger(amount) || amount <= 0) return null;
+  if (typeof currency !== "string" || !/^[A-Z]{3}$/.test(currency)) return null;
+
+  let status: NormalizedProviderRefundResult["status"];
+  switch (candidate.status) {
+    case "succeeded":
+    case "pending":
+    case "failed":
+      status = candidate.status;
+      break;
+    default:
+      // Never promote an unknown adapter status into success or failure.
+      status = "reconciliation_required";
+  }
+  return { provider_reference: reference, amount_minor: amount, currency, status };
+}
+
 export function refundWorkerResponse(
   request: Request,
   serviceRoleKey: string,
