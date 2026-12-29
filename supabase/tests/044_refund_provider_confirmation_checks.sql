@@ -72,6 +72,7 @@ declare
   v_claim_replayed boolean;
   v_claim_first_id uuid;
   v_claim_first_key text;
+  v_claim_corrupt_case text;
   v_claim_foreign_attempt uuid := gen_random_uuid();
   v_claim_ambiguous_attempt uuid := gen_random_uuid();
   v_unapproved_refund text := 'refund-ci-unapproved-claim-' || gen_random_uuid()::text;
@@ -323,12 +324,36 @@ begin
      or v_claim_replayed is distinct from true then
     raise exception 'Refund submission claim replay changed its identity or did not report replay';
   end if;
+  -- Adversarially corrupt persisted replay facts and prove every mismatch fails closed.
+  foreach v_claim_corrupt_case in array array['attempt','amount','currency','exponent','status'] loop
+    alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
+    update private.provider_refunds set
+      payment_attempt_id=case when v_claim_corrupt_case='attempt' then v_other_attempt else v_attempt end,
+      amount_minor=case when v_claim_corrupt_case='amount' then 999 else 1000 end,
+      currency=case when v_claim_corrupt_case='currency' then 'USD' else 'NGN' end,
+      currency_exponent=case when v_claim_corrupt_case='exponent' then 3 else 2 end,
+      status=case when v_claim_corrupt_case='status' then 'eligible' else 'submitting' end
+    where refund_id=v_refund;
+    alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+    v_blocked := false;
+    begin
+      perform c.provider_refund_id from private.claim_provider_refund_submission(v_refund) c;
+    exception when raise_exception then
+      if sqlerrm like 'Existing provider refund claim does not match%' then v_blocked := true; else raise; end if;
+    end;
+    if not v_blocked then raise exception 'Corrupt provider refund replay invariant % was accepted',v_claim_corrupt_case; end if;
+    alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
+    update private.provider_refunds set payment_attempt_id=v_attempt,amount_minor=1000,currency='NGN',
+      currency_exponent=2,status='submitting' where refund_id=v_refund;
+    alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+  end loop;
+
   -- The service role intentionally has no direct table SELECT grant. Inspect
   -- the persisted row only after returning to the privileged rollback-test owner.
   execute 'reset role';
   if (select count(*) from private.provider_refunds where refund_id=v_refund) <> 1
      or exists(select 1 from private.provider_refunds
-                where refund_id=v_refund and (submitted_at is not null or provider_refund_reference is not null)) then
+                where refund_id=v_refund and (submitted_at is null or provider_refund_reference is not null)) then
     raise exception 'Submission claim duplicated a provider row or falsely recorded provider submission';
   end if;
 
@@ -685,8 +710,40 @@ begin
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
   ) values (
     v_refund,v_attempt,'paystack','refund-ci-exact-'||v_refund,'paystack-ref-exact-'||v_refund,
-    1000,'NGN',2,'succeeded',now(),now()
+    1000,'NGN',2,'succeeded','2000-01-01 00:00:00+00','2000-01-01 00:00:00+00'
   );
+  if (select submitted_at from private.provider_refunds where refund_id=v_refund) <= '2020-01-01'::timestamptz
+     or (select confirmed_at from private.provider_refunds where refund_id=v_refund) <= '2020-01-01'::timestamptz then
+    raise exception 'Caller-supplied provider timestamps were not replaced by server time.';
+  end if;
+  v_blocked := false;
+  begin
+    update private.provider_refunds set submitted_at='2001-01-01'::timestamptz where refund_id=v_refund;
+  exception when others then
+    if sqlerrm like 'Provider refund submitted_at%' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'Caller mutated server-authored submitted_at'; end if;
+  v_blocked := false;
+  begin
+    update private.provider_refunds set confirmed_at='2001-01-01'::timestamptz where refund_id=v_refund;
+  exception when others then
+    if sqlerrm like 'Provider refund confirmed_at%' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'Caller mutated server-authored confirmed_at'; end if;
+
+  alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
+  update private.provider_refunds set confirmed_at=submitted_at-interval '1 second' where refund_id=v_refund;
+  alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+  v_blocked := false;
+  begin
+    update public.refunds set status='processed' where id=v_refund;
+  exception when others then
+    if sqlerrm like 'Provider refund confirmation%' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then raise exception 'Processed transition accepted confirmation before submission'; end if;
+  alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
+  update private.provider_refunds set confirmed_at=submitted_at+interval '1 second' where refund_id=v_refund;
+  alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
 
   update public.refunds set status='processed' where id=v_refund;
   if not exists(select 1 from public.refunds where id=v_refund and status='processed') then
