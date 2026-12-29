@@ -27,7 +27,9 @@ Deno.test("worker fails closed when service credential is absent", async () => {
 });
 
 Deno.test("worker rejects missing or non-exact service-role authorization", async () => {
-  for (const authorization of [null, "Bearer wrong", "bearer secret", "Bearer secret "]) {
+  // Headers normalization strips surrounding whitespace, so use an internal
+  // doubled space to exercise a distinct value that survives normalization.
+  for (const authorization of [null, "Bearer wrong", "bearer secret", "Bearer  secret"]) {
     const headers = new Headers();
     if (authorization !== null) headers.set("Authorization", authorization);
     const response = refundWorkerResponse(
