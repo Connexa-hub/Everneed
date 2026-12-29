@@ -16,6 +16,7 @@ declare
   v_order text := 'refund-ci-order-' || gen_random_uuid()::text;
   v_other_order text := 'refund-ci-other-order-' || gen_random_uuid()::text;
   v_seller_order text := 'refund-ci-seller-order-' || gen_random_uuid()::text;
+  v_product text;
   v_attempt uuid := gen_random_uuid();
   v_other_attempt uuid := gen_random_uuid();
   v_snapshot jsonb;
@@ -101,6 +102,15 @@ begin
 
   insert into public.seller_orders(id,order_id,store_id,status,released,subtotal,commission,earning)
   values(v_seller_order,v_order,v_store,'accepted',true,100,0,100);
+
+  -- A reserved order item gives the unauthorized cancellation check real inventory
+  -- state to protect, rather than passing vacuously with an empty seller order.
+  insert into public.products(name,col,price,stock,store_id,status)
+  values('Refund CI Inventory Product','Test',100,4,v_store,'published')
+  returning id into v_product;
+  insert into public.order_items(
+    order_id,seller_order_id,product_id,store_id,name,size,unit_price,qty,line_total,inventory_reserved
+  ) values(v_order,v_seller_order,v_product,v_store,'Refund CI Inventory Product',null,100,1,100,true);
 
   insert into private.payment_attempts(
     id,order_id,user_id,provider,idempotency_key,provider_reference,provider_transaction_id,
