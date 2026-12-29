@@ -372,7 +372,7 @@ begin
     perform c.provider_refund_id
       from private.claim_provider_refund_submission(v_unapproved_refund) c;
   exception when raise_exception then
-    if sqlerrm = 'Refund must be approved or already processed before provider claim replay.' then
+    if sqlerrm = 'Refund must be approved before provider submission.' then
       v_blocked := true;
     else
       raise;
