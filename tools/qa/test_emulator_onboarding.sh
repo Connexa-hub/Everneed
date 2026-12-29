@@ -40,7 +40,7 @@ fi
 }
 echo "PASS Start shopping selector output parsed as label=Start shopping x=550 y=1900"
 
-for malformed in "Skip 925 105" $'Skip\\t925' $'Skip\\t925\\tbad' $'Start\\tshopping\\t550\\t1900'; do
+for malformed in "Skip 925 105" $'Skip\t925' $'Skip\t925\tbad' $'Start\tshopping\t550\t1900'; do
   if parse_onboarding_result "$malformed"; then
     echo "FAIL shell parser accepted malformed selector output: $malformed" >&2
     exit 1

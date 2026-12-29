@@ -147,7 +147,7 @@ def main():
                 x, y = tap_target(root, label)
                 # Tab-delimited fields preserve the two-word "Start shopping"
                 # label as one field for the shell caller.
-                print(f"{label}\\t{x}\\t{y}")
+                print(f"{label}\t{x}\t{y}")
         elif args.action == "verify":
             if not args.label:
                 raise SelectorError("verify requires a label")
