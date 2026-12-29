@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 TAB_ORDER = ("Home", "Shop", "Cart")
 FOURTH_TAB = ("Me", "Settings")
 ONBOARDING_LABELS = ("Skip", "Start shopping")
-BOUNDS_RE = re.compile(r"^\[(\d+),(\d+)\]\[(\d+),(\d+)\]$")
+BOUNDS_RE = re.compile(r"^\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]$")
 
 class SelectorError(ValueError):
     pass
@@ -41,15 +41,15 @@ def is_visible(node):
     return node.get("visible-to-user", "true").lower() != "false"
 
 def candidates(root, label, clickable=True):
-    found = {}
+    found = []
     for node in root.iter("node"):
         if label not in labels(node) or not is_visible(node):
             continue
         if clickable and node.get("clickable", "false").lower() != "true":
             continue
-        rect = bounds(node)
-        found[rect] = node
-    return list(found.values())
+        bounds(node)
+        found.append(node)
+    return found
 
 def unique_clickable(root, label):
     found = candidates(root, label)

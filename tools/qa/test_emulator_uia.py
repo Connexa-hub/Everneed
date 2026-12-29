@@ -61,6 +61,18 @@ class EmulatorUiaTests(unittest.TestCase):
         with self.assertRaises(uia.SelectorError):
             uia.unique_clickable(root, "Shop")
 
+    def test_duplicate_label_at_identical_bounds_fails_closed(self):
+        duplicate_bounds = "[180,2100][450,2300]"
+        root = ET.fromstring(
+            '<hierarchy>'
+            + node("Shop", duplicate_bounds)
+            + node("Shop", duplicate_bounds)
+            + '</hierarchy>'
+        )
+        self.assertEqual(len(uia.candidates(root, "Shop")), 2)
+        with self.assertRaises(uia.SelectorError):
+            uia.unique_clickable(root, "Shop")
+
     def test_tab_coordinates_come_from_live_bounds(self):
         self.assertEqual(uia.tap_target(hierarchy(), "Shop"), (315, 2200))
 
