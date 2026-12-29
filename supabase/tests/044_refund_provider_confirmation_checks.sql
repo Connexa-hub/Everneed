@@ -50,7 +50,17 @@ declare
   v_after_seller_order jsonb;
   v_before_order_items bigint;
   v_after_order_items bigint;
+  v_legacy_refund text := 'refund-ci-legacy-unverified-' || gen_random_uuid()::text;
+  v_audit_verified boolean;
+  v_audit_reason text;
 begin
+  if not (select prosecdef from pg_proc where oid='private.audit_processed_refunds(text)'::regprocedure)
+     or not (select coalesce(array_to_string(proconfig,','),'') like '%search_path=""%' from pg_proc where oid='private.audit_processed_refunds(text)'::regprocedure)
+     or has_function_privilege('anon','private.audit_processed_refunds(text)','EXECUTE')
+     or has_function_privilege('authenticated','private.audit_processed_refunds(text)','EXECUTE')
+     or not has_function_privilege('service_role','private.audit_processed_refunds(text)','EXECUTE') then
+    raise exception 'Historical refund audit must be SECURITY DEFINER, empty-search-path and service-role-only';
+  end if;
   insert into auth.users(
     id,aud,role,email,encrypted_password,email_confirmed_at,
     raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_super_admin
@@ -479,6 +489,43 @@ begin
   update public.refunds set status='processed' where id=v_refund;
   if not exists(select 1 from public.refunds where id=v_refund and status='processed') then
     raise exception 'Exact matching provider confirmation did not process the refund';
+  end if;
+
+  -- Exact legacy evidence is reported verified without changing financial state.
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  perform set_config('request.jwt.claim.role','service_role',true);
+  execute 'set local role service_role';
+  select a.verified,a.reason into v_audit_verified,v_audit_reason from private.audit_processed_refunds(v_refund) a;
+  if v_audit_verified is distinct from true or v_audit_reason<>'provider_confirmation_matches_immutable_order' then
+    raise exception 'Historical audit did not verify exact provider-confirmed refund: %',v_audit_reason;
+  end if;
+  execute 'reset role';
+
+  -- Model a legacy processed row with failed provider evidence, bypassing only the
+  -- current transition guard. The report must flag it and must remain read-only.
+  insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
+  values(v_legacy_refund,v_order,v_seller_order,v_admin,'Legacy audit negative fixture',10,'approved','Legacy fixture');
+  insert into private.provider_refunds(refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
+    amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at)
+  values(v_legacy_refund,v_attempt,'paystack','refund-ci-legacy-failed-'||v_legacy_refund,
+    'paystack-ref-legacy-failed-'||v_legacy_refund,1000,'NGN',2,'failed',now(),null);
+  alter table public.refunds disable trigger refunds_require_provider_confirmation;
+  update public.refunds set status='processed' where id=v_legacy_refund;
+  alter table public.refunds enable trigger refunds_require_provider_confirmation;
+
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  perform set_config('request.jwt.claim.role','service_role',true);
+  execute 'set local role service_role';
+  select a.verified,a.reason into v_audit_verified,v_audit_reason from private.audit_processed_refunds(v_legacy_refund) a;
+  if v_audit_verified is distinct from false or v_audit_reason<>'provider_confirmation_incomplete' then
+    raise exception 'Historical audit did not flag failed provider evidence: %',v_audit_reason;
+  end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims',json_build_object('sub',v_admin,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_admin::text,true);
+  if (select status from public.refunds where id=v_legacy_refund)<>'processed'
+     or (select payment_status from public.orders where id=v_order)<>'paid' then
+    raise exception 'Read-only historical audit changed refund or order payment state';
   end if;
 
   -- Replay the same processed transition: it remains idempotent and creates no
