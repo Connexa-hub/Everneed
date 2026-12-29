@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { classifyRefundRecovery, refundWorkerResponse } from "./index.ts";
+import { classifyRefundRecovery, normalizeProviderRefundResult, refundWorkerResponse } from "./index.ts";
 
 Deno.test("refund recovery never resubmits uncertain provider states", () => {
   assertEquals(classifyRefundRecovery("submitting"), "reconcile_provider_state");
@@ -51,8 +51,6 @@ Deno.test("even authenticated calls cannot activate an unimplemented provider ad
   assertEquals((await response.json()).error, "provider_adapter_not_authorized");
 });
 
-
-import { normalizeProviderRefundResult } from "./index.ts";
 
 Deno.test("normalized provider refund result accepts only complete canonical envelopes", () => {
   assertEquals(normalizeProviderRefundResult({
