@@ -748,6 +748,10 @@ begin
     v_refund,v_attempt,'paystack','everneed-refund-v1:'||v_refund,'paystack-ref-exact-'||v_refund,
     1000::bigint,'NGN',2::smallint,'submitting','2000-01-01 00:00:00+00','2000-01-01 00:00:00+00'
   );
+  -- This replacement fixture has a new row identity; track that row rather than
+  -- the earlier claim deleted above before asserting the service RPC return ID.
+  select id into v_claim_first_id
+    from private.provider_refunds where refund_id=v_refund;
   if (select submitted_at from private.provider_refunds where refund_id=v_refund) is not null
      or (select confirmed_at from private.provider_refunds where refund_id=v_refund) is not null then
     raise exception 'Caller-supplied provider timestamps survived the insert boundary.';
