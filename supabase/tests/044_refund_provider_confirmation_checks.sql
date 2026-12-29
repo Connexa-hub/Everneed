@@ -676,6 +676,17 @@ begin
         v_refund,v_payment_attempt_id,v_provider,'refund-ci-'||v_case,v_provider_reference,
         v_amount_minor,v_currency,v_exponent,v_status,v_submitted_at,v_confirmed_at
       );
+      -- The insert trigger authors timestamps from the database clock. These
+      -- two legacy-negative shapes are deliberately constructed by the privileged
+      -- rollback harness to verify the processed guard's missing-timestamp branches.
+      if v_case in ('succeeded_unconfirmed','missing_submission') then
+        alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
+        update private.provider_refunds
+           set submitted_at=case when v_case='missing_submission' then null else submitted_at end,
+               confirmed_at=case when v_case='succeeded_unconfirmed' then null else confirmed_at end
+         where refund_id=v_refund;
+        alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+      end if;
     end if;
 
     v_blocked := false;
