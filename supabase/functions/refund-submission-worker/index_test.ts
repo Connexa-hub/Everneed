@@ -52,15 +52,35 @@ Deno.test("even authenticated calls cannot activate an unimplemented provider ad
 });
 
 
-Deno.test("normalized provider refund result accepts only complete canonical envelopes", () => {
-  assertEquals(normalizeProviderRefundResult({
+Deno.test("provider result normalization never upgrades arbitrary success-like input to trusted confirmation", () => {
+  const arbitrarySuccessLikeInput = {
     provider_reference: "rf_123", amount_minor: 12500, currency: "NGN", status: "succeeded",
-  }), {
-    provider_reference: "rf_123", amount_minor: 12500, currency: "NGN", status: "succeeded",
+  };
+  const normalized = normalizeProviderRefundResult(arbitrarySuccessLikeInput);
+  assertEquals(normalized, {
+    trust: "untrusted",
+    provider_reference: "rf_123",
+    amount_minor: 12500,
+    currency: "NGN",
+    provider_reported_status: "succeeded",
   });
-  assertEquals(normalizeProviderRefundResult({
+  // The caller-supplied status remains data; no trusted status or confirmation
+  // marker is emitted, even when every field looks success-like.
+  assertEquals(normalized?.trust, "untrusted");
+  assertEquals("status" in (normalized ?? {}), false);
+  assertEquals("trusted_confirmation" in (normalized ?? {}), false);
+  assertEquals(normalized?.provider_reported_status, "succeeded");
+});
+
+Deno.test("provider result normalization preserves unknown status as untrusted data", () => {
+  const normalized = normalizeProviderRefundResult({
     provider_reference: "rf_123", amount_minor: 12500, currency: "NGN", status: "processing",
-  })?.status, "reconciliation_required");
+  });
+  assertEquals(normalized?.trust, "untrusted");
+  assertEquals(normalized?.provider_reported_status, "processing");
+});
+
+Deno.test("provider result normalization rejects malformed envelopes", () => {
   assertEquals(normalizeProviderRefundResult(null), null);
   assertEquals(normalizeProviderRefundResult([]), null);
   assertEquals(normalizeProviderRefundResult({ provider_reference: " ", amount_minor: 1, currency: "NGN", status: "succeeded" }), null);
