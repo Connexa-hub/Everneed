@@ -88,11 +88,11 @@ function obObjects(){
 return '<div class="ob-stage"><img class="ob-photo ob-light" src="data/onboarding-seamless-light.webp" alt="A phone, shea body butter, lamp, sneaker, watch and headphones from stores on Everneed"><img class="ob-photo ob-dark" src="data/onboarding-seamless-dark.webp" alt="" aria-hidden="true"></div>'}
 function welcome(){var L=steps(),o=L[Math.min(ob,L.length-1)],base=ob>=INTRO.length?INTRO.length:0,intro=o.k==="intro",only=intro&&L.length===INTRO.length&&ob===INTRO.length-1;
 if(intro&&ob===0&&!permMode){
-return '<div class="onb onb-hero"><div class="ob-top"><button type="button" class="ob-skip" data-act="obstart">Skip</button></div>'
+return '<div class="onb onb-hero"><div class="ob-top"><button type="button" class="ob-skip" data-act="obstart" aria-label="Skip">Skip</button></div>'
 +obObjects()
 +'<div class="dots" aria-hidden="true">'+INTRO.map(function(x,i){return"<i"+(i===0?' class="on"':"")+"></i>"}).join("")+'</div>'
 +'<h1>One marketplace.<br>Countless stores.</h1><p class="m">Discover trusted Nigerian sellers, from fashion to everyday essentials.</p>'
-+'<div class="act"><button class="btn w ob-cta" data-act="obstart"><span>Start shopping</span><i class="ob-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i></button>'
++'<div class="act"><button class="btn w ob-cta" data-act="obstart" aria-label="Start shopping"><span>Start shopping</span><i class="ob-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i></button>'
 +'<button type="button" class="ob-sell" data-act="obsell">Sell on <b>Everneed</b></button></div></div>'}
 return'<div class="onb"><div class="dots">'+L.slice(base).map(function(x,i){return"<i"+(i===ob-base?' class="on"':"")+"></i>"}).join("")+'</div>'+(window.Motion?Motion.scene(intro?["deliver","country","checkout"][ob%3]:o.k):'<div class="eb big">'+ico(o.ic,52)+"</div>")+"<h1>"+o.t+'</h1><p class="m">'+o.d+'</p><div class="act"><button class="btn w" data-act="obnext">'+(intro?(only?"Get started":"Continue"):o.b)+"</button>"+(intro?"":'<button class="btn o w" data-act="obskip">Not now</button>')+"</div></div>"}
 function hello(){return'<div class="onb">'+(window.Motion?Motion.scene("guest"):'<div class="eb big">'+ico("me",52)+"</div>")+'<h1>You are signed out</h1><p class="m">Sign in to see your orders and check out faster, or keep browsing.</p><div class="act"><a class="btn w" href="#/login">Sign in</a><a class="btn o w" href="#/">Continue browsing</a></div></div>'}
@@ -233,7 +233,7 @@ var tabPrev=null,tabN=null;
 function chrome(v){if(isAdmin()){document.body.className="";$("#fab").className="";$("#tabs").innerHTML=Adm.tabs(cur()[1]);return}document.body.className=["","shop","cart"].indexOf(v)>-1?"":"nonav";var t=tot(),T=[["home","Home","",["","p"]],["shop","Shop","shop",["shop","c","s"]],["cart","Cart","cart",["cart"]],user?["set","Settings","settings",["settings","admin","me"]]:["me","Me","me",["me","settings"]]];
 var ak=null;T.forEach(function(x){if(x[3].indexOf(v)>-1)ak=x[0]});
 var fl=window.ShopperV11?ShopperV11.flags(tabPrev,ak,tabN,t.n):{go:false,pop:false};if(ak)tabPrev=ak;tabN=t.n;
-$("#tabs").innerHTML=T.map(function(x){var on=x[3].indexOf(v)>-1;return'<a href="#/'+x[2]+'"'+(on?' class="on'+(fl.go?" go":"")+'"':"")+"><span>"+(window.ShopperV11?ShopperV11.icon(x[0]):ico(x[0]))+"</span><b>"+x[1]+"</b>"+(x[0]==="cart"&&t.n?"<em"+(fl.pop?' class="pop"':"")+">"+t.n+"</em>":"")+"</a>"}).join("");
+$("#tabs").innerHTML=T.map(function(x){var on=x[3].indexOf(v)>-1;return'<a href="#/'+x[2]+'" aria-label="'+x[1]+'"'+(on?' aria-current="page" class="on'+(fl.go?" go":"")+'"':"")+"><span>"+(window.ShopperV11?ShopperV11.icon(x[0]):ico(x[0]))+"</span><b>"+x[1]+"</b>"+(x[0]==="cart"&&t.n?"<em"+(fl.pop?' class="pop"':"")+">"+t.n+"</em>":"")+"</a>"}).join("");
 var f=$("#fab");f.className=t.n&&v!=="cart"?"on":"";f.innerHTML=ico("cart",24)+(t.n?"<em>"+t.n+"</em>":"")}
 function hdr(){}
 function drawer(){}
