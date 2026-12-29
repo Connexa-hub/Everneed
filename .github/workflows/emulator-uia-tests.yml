@@ -17,5 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Run fail-closed UIAutomator selector tests
-        run: python3 -m unittest discover -s tools/qa -p 'test_emulator_uia.py' -v
+      - name: Run fail-closed UIAutomator selector tests and shell syntax check
+        run: |
+          python3 -m unittest discover -s tools/qa -p 'test_emulator_uia.py' -v
+          bash -n scripts/emulator-test.sh
