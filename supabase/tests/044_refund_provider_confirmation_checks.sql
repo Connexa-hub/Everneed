@@ -760,8 +760,8 @@ begin
     raise exception 'Pre-network boundary did not stamp submitted_at for the confirmation fixture';
   end if;
   if (select submitted_at from private.provider_refunds where refund_id=v_refund) <= '2020-01-01'::timestamptz
-     or (select confirmed_at from private.provider_refunds where refund_id=v_refund) <= '2020-01-01'::timestamptz then
-    raise exception 'Caller-supplied provider timestamps were not replaced by server time.';
+     or (select confirmed_at from private.provider_refunds where refund_id=v_refund) is not null then
+    raise exception 'Caller-supplied provider timestamps were not replaced by the submission boundary.';
   end if;
   v_blocked := false;
   begin

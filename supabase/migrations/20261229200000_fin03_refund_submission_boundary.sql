@@ -1,4 +1,4 @@
--- FIN-03: enforce replay facts and a one-shot server-authored submission boundary.
+-- FIN-03: one-shot submission boundary and server-authored provider timestamps.
 begin;
 create or replace function private.claim_provider_refund_submission(
   p_refund_id text
@@ -155,6 +155,10 @@ begin
      and pa.checkout_snapshot_hash = v_order.checkout_snapshot_hash
    for key share;
 
+  if v_refund.status = 'processed' and not v_existing_found then
+    raise exception 'Refund provider claim requires reconciliation: processed refund has no successful provider execution row.';
+  end if;
+
   if v_existing_found then
     if v_existing.provider is distinct from 'paystack'
        or v_existing.refund_id is distinct from v_refund.id
@@ -193,328 +197,6 @@ begin
 end
 $function$;
 ;
-create or replace function private.guard_refund_provider_confirmation()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare
-  v_order public.orders%rowtype;
-  v_attempt private.payment_attempts%rowtype;
-  v_provider_refund private.provider_refunds%rowtype;
-  v_exponent smallint;
-  v_scale numeric;
-  v_snapshot_total_minor bigint;
-  v_expected_hash text;
-  v_provider_refund_count integer;
-begin
-  if new.status <> 'processed' then
-    return new;
-  end if;
-
-  -- Bind the approved refund to a valid, immutable order snapshot. Legacy orders
-  -- without a verifiable snapshot cannot be represented as provider-processed.
-  select o.*
-    into v_order
-    from public.orders as o
-   where o.id = new.order_id
-   for key share;
-
-  if not found
-     or v_order.checkout_snapshot is null
-     or jsonb_typeof(v_order.checkout_snapshot) <> 'object'
-     or v_order.checkout_snapshot_version is distinct from 1
-     or v_order.checkout_snapshot_hash is null
-     or v_order.currency is null
-     or v_order.currency !~ '^[A-Z]{3}$'
-     or v_order.checkout_snapshot->>'order_id' is distinct from v_order.id
-     or v_order.checkout_snapshot->>'user_id' is distinct from v_order.user_id::text
-     or v_order.checkout_snapshot->>'currency' is distinct from v_order.currency then
-    raise exception 'Refund provider confirmation is not bound to a valid immutable order snapshot.';
-  end if;
-
-  v_exponent := nullif(v_order.checkout_snapshot->>'currency_exponent', '')::smallint;
-  if v_exponent is null or v_exponent < 0 or v_exponent > 4 then
-    raise exception 'Refund provider confirmation has no supported currency exponent.';
-  end if;
-
-  v_scale := power(10::numeric, v_exponent);
-  v_snapshot_total_minor := nullif(v_order.checkout_snapshot #>> '{amounts,total_minor}', '')::bigint;
-  v_expected_hash := encode(
-    extensions.digest(convert_to(v_order.checkout_snapshot::text, 'UTF8'), 'sha256'),
-    'hex'
-  );
-
-  if v_snapshot_total_minor is null
-     or v_snapshot_total_minor <= 0
-     or v_order.checkout_snapshot_hash is distinct from v_expected_hash
-     or v_order.total * v_scale is distinct from v_snapshot_total_minor::numeric then
-    raise exception 'Refund provider confirmation order snapshot amount or hash is invalid.';
-  end if;
-
-  if new.amount * v_scale <> trunc(new.amount * v_scale) then
-    raise exception 'Approved refund amount cannot be represented in the order currency minor units.';
-  end if;
-
-  -- One approved refund maps to exactly one provider refund record here. Partial
-  -- provider executions are intentionally rejected until an explicit aggregate
-  -- reconciliation policy exists; no sum-of-partials shortcut is permitted.
-  select count(*)
-    into v_provider_refund_count
-    from private.provider_refunds as pr
-   where pr.refund_id = new.id;
-
-  if v_provider_refund_count <> 1 then
-    raise exception 'Refund requires exactly one provider confirmation record.';
-  end if;
-
-  select pr.*
-    into v_provider_refund
-    from private.provider_refunds as pr
-   where pr.refund_id = new.id;
-
-  if v_provider_refund.provider <> 'paystack'
-     or v_provider_refund.status <> 'succeeded'
-     or v_provider_refund.confirmed_at is null
-     or v_provider_refund.submitted_at is null
-     or v_provider_refund.confirmed_at < v_provider_refund.submitted_at
-     or nullif(trim(v_provider_refund.provider_refund_reference), '') is null
-     or nullif(trim(v_provider_refund.idempotency_key), '') is null
-     or v_provider_refund.amount_minor::numeric is distinct from new.amount * v_scale
-     or v_provider_refund.currency is distinct from v_order.currency
-     or v_provider_refund.currency_exponent is distinct from v_exponent
-     or v_provider_refund.payment_attempt_id is null then
-    raise exception 'Provider refund confirmation does not exactly match the approved refund.';
-  end if;
-
-  -- The provider refund must be attached to the successful Paystack charge for
-  -- this same order/customer and the exact immutable checkout amount/currency.
-  select pa.*
-    into v_attempt
-    from private.payment_attempts as pa
-   where pa.id = v_provider_refund.payment_attempt_id
-     and pa.order_id = v_order.id
-     and pa.user_id = v_order.user_id
-     and pa.provider = 'paystack'
-     and pa.status = 'succeeded'
-     and pa.provider_transaction_id is not null
-     and pa.verified_at is not null
-     and pa.succeeded_at is not null
-     and pa.amount_minor = v_snapshot_total_minor
-     and pa.currency = v_order.currency
-     and pa.currency_exponent = v_exponent
-     and pa.checkout_snapshot_version = v_order.checkout_snapshot_version
-     and pa.checkout_snapshot_hash = v_order.checkout_snapshot_hash;
-
-  if not found then
-    raise exception 'Provider refund confirmation is not linked to the succeeded Paystack charge for this order.';
-  end if;
-
-  return new;
-end
-$function$;
-;
-create or replace function private.guard_provider_refund_immutable()
-returns trigger language plpgsql set search_path = '' as $$
-begin
-  if tg_op='INSERT' then
-    new.submitted_at := null; new.confirmed_at := null;
-    if new.status in ('submitting','pending_provider','succeeded','reconciliation_required') then
-      new.submitted_at := clock_timestamp();
-    end if;
-    if new.status='succeeded' then new.confirmed_at := clock_timestamp(); end if;
-    return new;
-  end if;
-  if row(new.refund_id,new.payment_attempt_id,new.provider,new.idempotency_key,new.amount_minor,new.currency,new.currency_exponent)
-     is distinct from row(old.refund_id,old.payment_attempt_id,old.provider,old.idempotency_key,old.amount_minor,old.currency,old.currency_exponent) then
-    raise exception 'Provider refund identity and amount fields are immutable.';
-  end if;
-  if old.submitted_at is not null and new.submitted_at is distinct from old.submitted_at then
-    raise exception 'Provider refund submitted_at is immutable once server-authored.';
-  end if;
-  if old.confirmed_at is not null and new.confirmed_at is distinct from old.confirmed_at then
-    raise exception 'Provider refund confirmed_at is immutable once server-authored.';
-  end if;
-  if old.submitted_at is null and new.submitted_at is not null then
-    if new.status not in ('submitting','pending_provider','succeeded','reconciliation_required') then
-      raise exception 'Provider refund submitted_at requires a submission lifecycle state.';
-    end if;
-    new.submitted_at := clock_timestamp();
-  end if;
-  if old.confirmed_at is null and new.confirmed_at is not null then
-    if new.status <> 'succeeded' then raise exception 'Provider refund confirmed_at requires succeeded status.'; end if;
-    new.confirmed_at := clock_timestamp();
-  end if;
-  if old.confirmed_at is null and new.status='succeeded' then new.confirmed_at := clock_timestamp(); end if;
-  return new;
-end $$;
-drop trigger if exists provider_refunds_immutable_fields on private.provider_refunds;
-create trigger provider_refunds_immutable_fields before insert or update on private.provider_refunds
-for each row execute function private.guard_provider_refund_immutable();
-revoke all on function private.guard_provider_refund_immutable() from public,anon,authenticated,service_role;
-commit;;
-create or replace function private.guard_refund_provider_confirmation()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $function$
-declare
-  v_order public.orders%rowtype;
-  v_attempt private.payment_attempts%rowtype;
-  v_provider_refund private.provider_refunds%rowtype;
-  v_exponent smallint;
-  v_scale numeric;
-  v_snapshot_total_minor bigint;
-  v_expected_hash text;
-  v_provider_refund_count integer;
-begin
-  if new.status <> 'processed' then
-    return new;
-  end if;
-
-  -- Bind the approved refund to a valid, immutable order snapshot. Legacy orders
-  -- without a verifiable snapshot cannot be represented as provider-processed.
-  select o.*
-    into v_order
-    from public.orders as o
-   where o.id = new.order_id
-   for key share;
-
-  if not found
-     or v_order.checkout_snapshot is null
-     or jsonb_typeof(v_order.checkout_snapshot) <> 'object'
-     or v_order.checkout_snapshot_version is distinct from 1
-     or v_order.checkout_snapshot_hash is null
-     or v_order.currency is null
-     or v_order.currency !~ '^[A-Z]{3}$'
-     or v_order.checkout_snapshot->>'order_id' is distinct from v_order.id
-     or v_order.checkout_snapshot->>'user_id' is distinct from v_order.user_id::text
-     or v_order.checkout_snapshot->>'currency' is distinct from v_order.currency then
-    raise exception 'Refund provider confirmation is not bound to a valid immutable order snapshot.';
-  end if;
-
-  v_exponent := nullif(v_order.checkout_snapshot->>'currency_exponent', '')::smallint;
-  if v_exponent is null or v_exponent < 0 or v_exponent > 4 then
-    raise exception 'Refund provider confirmation has no supported currency exponent.';
-  end if;
-
-  v_scale := power(10::numeric, v_exponent);
-  v_snapshot_total_minor := nullif(v_order.checkout_snapshot #>> '{amounts,total_minor}', '')::bigint;
-  v_expected_hash := encode(
-    extensions.digest(convert_to(v_order.checkout_snapshot::text, 'UTF8'), 'sha256'),
-    'hex'
-  );
-
-  if v_snapshot_total_minor is null
-     or v_snapshot_total_minor <= 0
-     or v_order.checkout_snapshot_hash is distinct from v_expected_hash
-     or v_order.total * v_scale is distinct from v_snapshot_total_minor::numeric then
-    raise exception 'Refund provider confirmation order snapshot amount or hash is invalid.';
-  end if;
-
-  if new.amount * v_scale <> trunc(new.amount * v_scale) then
-    raise exception 'Approved refund amount cannot be represented in the order currency minor units.';
-  end if;
-
-  -- One approved refund maps to exactly one provider refund record here. Partial
-  -- provider executions are intentionally rejected until an explicit aggregate
-  -- reconciliation policy exists; no sum-of-partials shortcut is permitted.
-  select count(*)
-    into v_provider_refund_count
-    from private.provider_refunds as pr
-   where pr.refund_id = new.id;
-
-  if v_provider_refund_count <> 1 then
-    raise exception 'Refund requires exactly one provider confirmation record.';
-  end if;
-
-  select pr.*
-    into v_provider_refund
-    from private.provider_refunds as pr
-   where pr.refund_id = new.id;
-
-  if v_provider_refund.provider <> 'paystack'
-     or v_provider_refund.status <> 'succeeded'
-     or v_provider_refund.confirmed_at is null
-     or v_provider_refund.submitted_at is null
-     or v_provider_refund.confirmed_at < v_provider_refund.submitted_at
-     or nullif(trim(v_provider_refund.provider_refund_reference), '') is null
-     or nullif(trim(v_provider_refund.idempotency_key), '') is null
-     or v_provider_refund.amount_minor::numeric is distinct from new.amount * v_scale
-     or v_provider_refund.currency is distinct from v_order.currency
-     or v_provider_refund.currency_exponent is distinct from v_exponent
-     or v_provider_refund.payment_attempt_id is null then
-    raise exception 'Provider refund confirmation does not exactly match the approved refund.';
-  end if;
-
-  -- The provider refund must be attached to the successful Paystack charge for
-  -- this same order/customer and the exact immutable checkout amount/currency.
-  select pa.*
-    into v_attempt
-    from private.payment_attempts as pa
-   where pa.id = v_provider_refund.payment_attempt_id
-     and pa.order_id = v_order.id
-     and pa.user_id = v_order.user_id
-     and pa.provider = 'paystack'
-     and pa.status = 'succeeded'
-     and pa.provider_transaction_id is not null
-     and pa.verified_at is not null
-     and pa.succeeded_at is not null
-     and pa.amount_minor = v_snapshot_total_minor
-     and pa.currency = v_order.currency
-     and pa.currency_exponent = v_exponent
-     and pa.checkout_snapshot_version = v_order.checkout_snapshot_version
-     and pa.checkout_snapshot_hash = v_order.checkout_snapshot_hash;
-
-  if not found then
-    raise exception 'Provider refund confirmation is not linked to the succeeded Paystack charge for this order.';
-  end if;
-
-  return new;
-end
-$function$;
-;
-create or replace function private.guard_provider_refund_immutable()
-returns trigger language plpgsql set search_path = '' as $$
-begin
-  if tg_op='INSERT' then
-    new.submitted_at := null; new.confirmed_at := null;
-    if new.status in ('submitting','pending_provider','succeeded','reconciliation_required') then
-      new.submitted_at := clock_timestamp();
-    end if;
-    if new.status='succeeded' then new.confirmed_at := clock_timestamp(); end if;
-    return new;
-  end if;
-  if row(new.refund_id,new.payment_attempt_id,new.provider,new.idempotency_key,new.amount_minor,new.currency,new.currency_exponent)
-     is distinct from row(old.refund_id,old.payment_attempt_id,old.provider,old.idempotency_key,old.amount_minor,old.currency,old.currency_exponent) then
-    raise exception 'Provider refund identity and amount fields are immutable.';
-  end if;
-  if old.submitted_at is not null and new.submitted_at is distinct from old.submitted_at then
-    raise exception 'Provider refund submitted_at is immutable once server-authored.';
-  end if;
-  if old.confirmed_at is not null and new.confirmed_at is distinct from old.confirmed_at then
-    raise exception 'Provider refund confirmed_at is immutable once server-authored.';
-  end if;
-  if old.submitted_at is null and new.submitted_at is not null then
-    if new.status not in ('submitting','pending_provider','succeeded','reconciliation_required') then
-      raise exception 'Provider refund submitted_at requires a submission lifecycle state.';
-    end if;
-    new.submitted_at := clock_timestamp();
-  end if;
-  if old.confirmed_at is null and new.confirmed_at is not null then
-    if new.status <> 'succeeded' then raise exception 'Provider refund confirmed_at requires succeeded status.'; end if;
-    new.confirmed_at := clock_timestamp();
-  end if;
-  if old.confirmed_at is null and new.status='succeeded' then new.confirmed_at := clock_timestamp(); end if;
-  return new;
-end $$;
-drop trigger if exists provider_refunds_immutable_fields on private.provider_refunds;
-create trigger provider_refunds_immutable_fields before insert or update on private.provider_refunds
-for each row execute function private.guard_provider_refund_immutable();
-revoke all on function private.guard_provider_refund_immutable() from public,anon,authenticated,service_role;
-commit;;
 create or replace function private.guard_provider_refund_immutable()
 returns trigger
 language plpgsql
@@ -525,8 +207,6 @@ declare
   v_confirmation_boundary text;
 begin
   if tg_op = 'INSERT' then
-    -- Caller timestamps are never evidence. The submission boundary and
-    -- confirmation transition below are the only ways to author these fields.
     new.submitted_at := null;
     new.confirmed_at := null;
     return new;
@@ -565,8 +245,6 @@ begin
        or old.submitted_at is null then
       raise exception 'Provider refund confirmed_at may only be authored by a trusted confirmation boundary.';
     end if;
-    -- Even if a privileged fixture has a pre-existing timestamp, a transition
-    -- to succeeded gets a fresh database-authored confirmation time.
     new.confirmed_at := clock_timestamp();
   elsif new.confirmed_at is distinct from old.confirmed_at then
     raise exception 'Provider refund confirmed_at is server-authored and immutable.';
@@ -646,15 +324,6 @@ begin
     v_provider_refund.currency,v_provider_refund.currency_exponent,
     v_provider_refund.status,v_provider_refund.submitted_at;
 end
-$function$;
-
-revoke all on function private.start_provider_refund_submission(text)
-  from public,anon,authenticated,service_role;
-grant execute on function private.start_provider_refund_submission(text)
-  to service_role;
-
-comment on function private.start_provider_refund_submission(text) is
-  'Service-only one-shot pre-network boundary. Revalidates the approved refund and verified charge, atomically transitions submitting to pending_provider, and database-stamps submitted_at. The worker must call this immediately before POST /refund; retries after this boundary require reconciliation, never a second submission.';
-
+$function$
 revoke all on function private.guard_provider_refund_immutable() from public,anon,authenticated,service_role;
 commit;
