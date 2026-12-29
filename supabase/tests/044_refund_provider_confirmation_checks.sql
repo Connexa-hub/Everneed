@@ -866,6 +866,9 @@ begin
     ('missing_submission_timestamp',v_order,'provider_submission_timestamp_missing','missing_submitted'),
     ('caller_timestamp_spoof',v_order,'provider_confirmation_matches_immutable_order','spoof_transition');
 
+  -- These rows model legacy persisted provider evidence. Bypass the new
+  -- INSERT timestamp-authoring trigger only while seeding these rollback fixtures.
+  alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
   for v_audit_case in select * from _refund_audit_expected order by case_name loop
     insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,processed_at,status,resolution)
     values(v_audit_case.refund_id,v_audit_case.order_id,null,v_admin,
@@ -891,6 +894,7 @@ begin
       );
     end if;
   end loop;
+  alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
 
   if exists (
     select 1 from public.refunds r
@@ -1017,10 +1021,12 @@ begin
   -- current transition guard. The report must flag it and must remain read-only.
   insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
   values(v_legacy_refund,v_order,v_seller_order,v_admin,'Legacy audit negative fixture',10,'approved','Legacy fixture');
+  alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
   insert into private.provider_refunds(refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at)
   values(v_legacy_refund,v_attempt,'paystack','refund-ci-legacy-failed-'||v_legacy_refund,
     'paystack-ref-legacy-failed-'||v_legacy_refund,1000,'NGN',2,'failed',now(),now());
+  alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
   alter table public.refunds disable trigger refunds_require_provider_confirmation;
   update public.refunds set status='processed' where id=v_legacy_refund;
   alter table public.refunds enable trigger refunds_require_provider_confirmation;
@@ -1059,7 +1065,7 @@ begin
       refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
       amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
     ) values (
-      v_refund,v_attempt,'paystack','refund-ci-exact-'||v_refund,'paystack-ref-duplicate-'||v_refund,
+      v_refund,v_attempt,'paystack','everneed-refund-v1:'||v_refund,'paystack-ref-duplicate-'||v_refund,
       1000,'NGN',2,'succeeded',now(),now()
     );
   exception when unique_violation then
