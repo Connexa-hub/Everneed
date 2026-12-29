@@ -50,3 +50,23 @@ Deno.test("even authenticated calls cannot activate an unimplemented provider ad
   assertEquals(response.status, 503);
   assertEquals((await response.json()).error, "provider_adapter_not_authorized");
 });
+
+
+import { normalizeProviderRefundResult } from "./index.ts";
+
+Deno.test("normalized provider refund result accepts only complete canonical envelopes", () => {
+  assertEquals(normalizeProviderRefundResult({
+    provider_reference: "rf_123", amount_minor: 12500, currency: "NGN", status: "succeeded",
+  }), {
+    provider_reference: "rf_123", amount_minor: 12500, currency: "NGN", status: "succeeded",
+  });
+  assertEquals(normalizeProviderRefundResult({
+    provider_reference: "rf_123", amount_minor: 12500, currency: "NGN", status: "processing",
+  })?.status, "reconciliation_required");
+  assertEquals(normalizeProviderRefundResult(null), null);
+  assertEquals(normalizeProviderRefundResult([]), null);
+  assertEquals(normalizeProviderRefundResult({ provider_reference: " ", amount_minor: 1, currency: "NGN", status: "succeeded" }), null);
+  assertEquals(normalizeProviderRefundResult({ provider_reference: "rf_123", amount_minor: 1.5, currency: "NGN", status: "succeeded" }), null);
+  assertEquals(normalizeProviderRefundResult({ provider_reference: "rf_123", amount_minor: 0, currency: "NGN", status: "succeeded" }), null);
+  assertEquals(normalizeProviderRefundResult({ provider_reference: "rf_123", amount_minor: 1, currency: "ngn", status: "succeeded" }), null);
+});
