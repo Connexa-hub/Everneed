@@ -5,6 +5,7 @@ PKG=com.everneed.store
 OUT=emulator-evidence
 UIA=tools/qa/emulator-uia.py
 source tools/qa/emulator-evidence.sh
+source tools/qa/emulator-onboarding.sh
 if [ "$#" -lt 1 ]; then
   echo "FAIL APK directory argument is required"
   exit 1
@@ -102,38 +103,37 @@ if ! ONBOARDING="$(python3 "$UIA" onboarding "$OUT/launch.xml" 2>"$OUT/onboardin
   cat "$OUT/onboarding-detect-error.txt" | tee -a "$OUT/report.txt"
   exit 1
 fi
-case "$ONBOARDING" in
-  NONE)
-    echo "INFO onboarding absent; canonical shopper tabs positively identified at launch" | tee -a "$OUT/report.txt"
-    ;;
-  Skip|Start\ shopping)
-    read -r LABEL X Y <<< "$ONBOARDING"
-    echo "INFO onboarding detected: $LABEL at live UIA bounds center ($X,$Y)" | tee -a "$OUT/report.txt"
-    adb shell input tap "$X" "$Y"
-    FOUND_HOME=0
-    for attempt in $(seq 1 20); do
-      sleep 1
-      shot "onboarding-after-$attempt"
-      if python3 "$UIA" onboarding "$OUT/onboarding-after-$attempt.xml" > "$OUT/onboarding-state.txt" 2> "$OUT/onboarding-error.txt"; then
-        if [ "$(cat "$OUT/onboarding-state.txt")" = "NONE" ]; then
-          python3 "$UIA" tabs "$OUT/onboarding-after-$attempt.xml" > "$OUT/tabs.txt"
-          FOUND_HOME=1
-          echo "PASS onboarding action $LABEL completed; controls cleared and canonical tabs identified (poll $attempt)" | tee -a "$OUT/report.txt"
-          break
-        fi
-      fi
-    done
-    if [ "$FOUND_HOME" -ne 1 ]; then
-      echo "FAIL onboarding did not transition to identifiable shopper navigation after $LABEL" | tee -a "$OUT/report.txt"
-      cat "$OUT/onboarding-error.txt" 2>/dev/null || true
-      exit 1
-    fi
-    ;;
-  *)
-    echo "FAIL unrecognized onboarding selector result: $ONBOARDING" | tee -a "$OUT/report.txt"
+if [ "$ONBOARDING" = "NONE" ]; then
+  echo "INFO onboarding absent; canonical shopper tabs positively identified at launch" | tee -a "$OUT/report.txt"
+else
+  if ! parse_onboarding_result "$ONBOARDING"; then
+    echo "FAIL malformed onboarding selector result (expected tab-delimited label, x, y): $ONBOARDING" | tee -a "$OUT/report.txt"
     exit 1
-    ;;
-esac
+  fi
+  LABEL="$ONBOARDING_LABEL"
+  X="$ONBOARDING_X"
+  Y="$ONBOARDING_Y"
+  echo "INFO onboarding detected: $LABEL at live UIA bounds center ($X,$Y)" | tee -a "$OUT/report.txt"
+  adb shell input tap "$X" "$Y"
+  FOUND_HOME=0
+  for attempt in $(seq 1 20); do
+    sleep 1
+    shot "onboarding-after-$attempt"
+    if python3 "$UIA" onboarding "$OUT/onboarding-after-$attempt.xml" > "$OUT/onboarding-state.txt" 2> "$OUT/onboarding-error.txt"; then
+      if [ "$(cat "$OUT/onboarding-state.txt")" = "NONE" ]; then
+        python3 "$UIA" tabs "$OUT/onboarding-after-$attempt.xml" > "$OUT/tabs.txt"
+        FOUND_HOME=1
+        echo "PASS onboarding action $LABEL completed; controls cleared and canonical tabs identified (poll $attempt)" | tee -a "$OUT/report.txt"
+        break
+      fi
+    fi
+  done
+  if [ "$FOUND_HOME" -ne 1 ]; then
+    echo "FAIL onboarding did not transition to identifiable shopper navigation after $LABEL" | tee -a "$OUT/report.txt"
+    cat "$OUT/onboarding-error.txt" 2>/dev/null || true
+    exit 1
+  fi
+fi
 
 # Only now require Home / Shop / Cart / Me (or Settings for authenticated users).
 shot current
