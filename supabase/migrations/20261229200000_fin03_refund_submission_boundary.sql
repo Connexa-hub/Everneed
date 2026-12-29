@@ -75,7 +75,7 @@ begin
     if v_existing_found then
       raise exception 'Refund provider claim requires reconciliation: refund is no longer eligible for provider execution.';
     end if;
-    raise exception 'Refund must be approved or already processed before provider claim replay.';
+    raise exception 'Refund must be approved before provider submission.';
   end if;
 
   if v_order.payment_status not in ('paid', 'partially_refunded') then
@@ -93,6 +93,16 @@ begin
      or v_order.checkout_snapshot_hash is null
      or v_order.currency is null
      or v_order.currency !~ '^[A-Z]{3}$'
+     or v_order.checkout_snapshot->>'order_id' is distinct from v_order.id
+     or v_order.checkout_snapshot->>'user_id' is distinct from v_order.user_id::text
+     or v_order.checkout_snapshot->>'currency' is distinct from v_order.currency
+     or coalesce(v_order.checkout_snapshot->>'currency_exponent', '') !~ '^[0-4]$'
+     or coalesce(v_order.checkout_snapshot #>> '{amounts,total_minor}', '') !~ '^[1-9][0-9]*$' then
+    if v_existing_found then
+      raise exception 'Refund provider claim requires reconciliation: immutable order snapshot is no longer valid.';
+    end if;
+    raise exception 'Refund submission requires a valid immutable checkout snapshot.';
+  end if;
 
   v_exponent := (v_order.checkout_snapshot->>'currency_exponent')::smallint;
   v_scale := power(10::numeric, v_exponent);
@@ -204,8 +214,7 @@ begin
            v_existing.idempotency_key, v_existing.amount_minor, v_existing.currency,
            v_existing.currency_exponent, v_existing.status, v_replayed;
 end
-$function$;
-;
+$function$;;
 
 create or replace function private.guard_provider_refund_immutable()
 returns trigger
