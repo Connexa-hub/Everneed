@@ -73,6 +73,9 @@ declare
   v_claim_first_id uuid;
   v_claim_first_key text;
   v_claim_corrupt_case text;
+  v_start_id uuid;
+  v_start_status text;
+  v_start_submitted_at timestamptz;
   v_claim_foreign_attempt uuid := gen_random_uuid();
   v_claim_ambiguous_attempt uuid := gen_random_uuid();
   v_unapproved_refund text := 'refund-ci-unapproved-claim-' || gen_random_uuid()::text;
@@ -326,6 +329,8 @@ begin
   end if;
   -- Adversarially corrupt persisted replay facts and prove every mismatch fails closed.
   foreach v_claim_corrupt_case in array array['attempt','amount','currency','exponent','status'] loop
+    execute 'reset role';
+    execute 'set local role postgres';
     alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
     update private.provider_refunds set
       payment_attempt_id=case when v_claim_corrupt_case='attempt' then v_other_attempt else v_attempt end,
@@ -335,6 +340,7 @@ begin
       status=case when v_claim_corrupt_case='status' then 'eligible' else 'submitting' end
     where refund_id=v_refund;
     alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+    execute 'set local role service_role';
     v_blocked := false;
     begin
       perform c.provider_refund_id from private.claim_provider_refund_submission(v_refund) c;
@@ -342,10 +348,13 @@ begin
       if sqlerrm like 'Existing provider refund claim does not match%' then v_blocked := true; else raise; end if;
     end;
     if not v_blocked then raise exception 'Corrupt provider refund replay invariant % was accepted',v_claim_corrupt_case; end if;
+    execute 'reset role';
+    execute 'set local role postgres';
     alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
     update private.provider_refunds set payment_attempt_id=v_attempt,amount_minor=1000,currency='NGN',
       currency_exponent=2,status='submitting' where refund_id=v_refund;
     alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+    execute 'set local role service_role';
   end loop;
 
   -- The service role intentionally has no direct table SELECT grant. Inspect
@@ -353,7 +362,7 @@ begin
   execute 'reset role';
   if (select count(*) from private.provider_refunds where refund_id=v_refund) <> 1
      or exists(select 1 from private.provider_refunds
-                where refund_id=v_refund and (submitted_at is null or provider_refund_reference is not null)) then
+                where refund_id=v_refund and (submitted_at is not null or provider_refund_reference is not null)) then
     raise exception 'Submission claim duplicated a provider row or falsely recorded provider submission';
   end if;
 
@@ -363,7 +372,7 @@ begin
     perform c.provider_refund_id
       from private.claim_provider_refund_submission(v_unapproved_refund) c;
   exception when raise_exception then
-    if sqlerrm = 'Refund must be approved before provider submission.' then
+    if sqlerrm = 'Only a currently approved refund can cross the provider submission boundary.' then
       v_blocked := true;
     else
       raise;
@@ -376,6 +385,30 @@ begin
   if exists(select 1 from private.provider_refunds where refund_id=v_unapproved_refund) then
     raise exception 'Rejected unapproved refund claim left provider execution state';
   end if;
+
+  -- The distinct pre-network boundary stamps submitted_at only when the worker
+  -- is ready to issue the provider POST. It is one-shot; retries must reconcile.
+  execute 'set local role service_role';
+  select s.provider_refund_id,s.status,s.submitted_at
+    into v_start_id,v_start_status,v_start_submitted_at
+    from private.start_provider_refund_submission(v_refund) s;
+  if v_start_id is distinct from v_claim_first_id
+     or v_start_status is distinct from 'pending_provider'
+     or v_start_submitted_at is null
+     or v_start_submitted_at < transaction_timestamp() - interval '1 minute' then
+    raise exception 'Pre-network submission boundary did not server-stamp the expected claim';
+  end if;
+  v_blocked := false;
+  begin
+    perform s.provider_refund_id from private.start_provider_refund_submission(v_refund) s;
+  exception when raise_exception then
+    if sqlerrm like 'Refund submission already crossed its pre-network boundary%' then
+      v_blocked := true;
+    else raise;
+    end if;
+  end;
+  if not v_blocked then raise exception 'Repeated submission-start boundary was accepted'; end if;
+  execute 'reset role';
 
   -- This round tests only the claim boundary. Remove its staged intent so the
   -- existing confirmation-gate matrix below can build its independent fixtures.
@@ -721,8 +754,20 @@ begin
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
   ) values (
     v_refund,v_attempt,'paystack','refund-ci-exact-'||v_refund,'paystack-ref-exact-'||v_refund,
-    1000,'NGN',2,'succeeded','2000-01-01 00:00:00+00','2000-01-01 00:00:00+00'
+    1000,'NGN',2,'submitting','2000-01-01 00:00:00+00','2000-01-01 00:00:00+00'
   );
+  if (select submitted_at from private.provider_refunds where refund_id=v_refund) is not null
+     or (select confirmed_at from private.provider_refunds where refund_id=v_refund) is not null then
+    raise exception 'Caller-supplied provider timestamps survived the insert boundary.';
+  end if;
+  execute 'set local role service_role';
+  select s.provider_refund_id,s.status,s.submitted_at
+    into v_start_id,v_start_status,v_start_submitted_at
+    from private.start_provider_refund_submission(v_refund) s;
+  execute 'reset role';
+  if v_start_status <> 'pending_provider' or v_start_submitted_at is null then
+    raise exception 'Pre-network boundary did not stamp submitted_at for the confirmation fixture';
+  end if;
   if (select submitted_at from private.provider_refunds where refund_id=v_refund) <= '2020-01-01'::timestamptz
      or (select confirmed_at from private.provider_refunds where refund_id=v_refund) <= '2020-01-01'::timestamptz then
     raise exception 'Caller-supplied provider timestamps were not replaced by server time.';
@@ -755,6 +800,16 @@ begin
   alter table private.provider_refunds disable trigger provider_refunds_immutable_fields;
   update private.provider_refunds set confirmed_at=submitted_at+interval '1 second' where refund_id=v_refund;
   alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
+
+  perform set_config('everneed.provider_refund_confirmation_id',
+    (select id::text from private.provider_refunds where refund_id=v_refund),true);
+  update private.provider_refunds set status='succeeded',confirmed_at='2000-01-01 00:00:00+00'
+   where refund_id=v_refund;
+  if (select confirmed_at from private.provider_refunds where refund_id=v_refund) < v_start_submitted_at
+     or (select confirmed_at from private.provider_refunds where refund_id=v_refund) <= '2020-01-01'::timestamptz then
+    raise exception 'Caller-supplied confirmed_at was not replaced by trusted server time';
+  end if;
+  perform set_config('everneed.provider_refund_confirmation_id','',true);
 
   update public.refunds set status='processed' where id=v_refund;
   if not exists(select 1 from public.refunds where id=v_refund and status='processed') then
