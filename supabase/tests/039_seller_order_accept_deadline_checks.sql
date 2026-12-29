@@ -76,7 +76,7 @@ begin
      or (select amount from public.refunds where id=v_refund_id) <> 100 then
     raise exception 'FAIL: seller cancellation did not create the exact approved refund request';
   end if;
-  if exists(select 1 from private.provider_refunds where pr.refund_id=v_refund_id) then
+  if exists(select 1 from private.provider_refunds pr where pr.refund_id=v_refund_id) then
     raise exception 'FAIL: cancellation fabricated provider refund confirmation';
   end if;
   if exists(select 1 from public.notifications
