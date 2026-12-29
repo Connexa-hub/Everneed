@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import "./webhook-verifier_test.ts";
 import "./webhook-replay-guard_test.ts";
+import "./webhook-handler-composition_test.ts";
 import { classifyRefundRecovery, normalizeProviderRefundResult, refundWorkerResponse } from "./index.ts";
 
 Deno.test("refund recovery never resubmits uncertain provider states", () => {
