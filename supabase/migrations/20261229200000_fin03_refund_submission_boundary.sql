@@ -332,7 +332,15 @@ begin
     v_provider_refund.currency,v_provider_refund.currency_exponent,
     v_provider_refund.status,v_provider_refund.submitted_at;
 end
-$function$
+$function$;
+
+revoke all on function private.start_provider_refund_submission(text)
+  from public,anon,authenticated,service_role;
+grant execute on function private.start_provider_refund_submission(text)
+  to service_role;
+comment on function private.start_provider_refund_submission(text) is
+  'Service-only one-shot pre-network boundary. Revalidates the approved refund and verified charge, atomically transitions submitting to pending_provider, and database-stamps submitted_at. The worker must call this immediately before POST /refund; retries after this boundary require reconciliation, never a second submission.';
+
 revoke all on function private.guard_provider_refund_immutable() from public,anon,authenticated,service_role;
 commit;
 
