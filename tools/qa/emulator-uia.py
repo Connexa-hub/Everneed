@@ -83,12 +83,20 @@ def tap_target(root, label):
     return center(node)
 
 def onboarding_target(root):
-    for label in ONBOARDING_LABELS:
-        if candidates(root, label):
+    """Resolve onboarding before tabs; NONE only when canonical tabs are visible."""
+    for label in ONBOARDING_LABELS:  # Skip first; Start shopping is the fallback.
+        found = candidates(root, label)
+        if found:
             unique_clickable(root, label)
             return label
     tab_nodes(root)
     return "NONE"
+
+def assert_onboarding_cleared(root):
+    remaining = [label for label in ONBOARDING_LABELS if candidates(root, label)]
+    if remaining:
+        raise SelectorError("onboarding controls remain visible after action: " + repr(remaining))
+    return tab_nodes(root)
 
 def verify_selected(root, label):
     node = unique_clickable(root, label)
