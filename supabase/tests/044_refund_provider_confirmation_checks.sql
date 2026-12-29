@@ -165,22 +165,28 @@ begin
     raise exception 'Rejected direct INSERT without evidence left a refund row';
   end if;
 
-  -- provider_refunds.refund_id has an immediate FK to an existing refunds row,
-  -- so evidence for a not-yet-inserted id cannot be staged first. Reuse the
-  -- existing fixture id to reach the INSERT trigger with a failed provider row;
-  -- assert the trigger's exact rejection (before the duplicate-PK check).
-  delete from private.provider_refunds where refund_id=v_refund;
+  -- The production FK is immediate, so provider evidence cannot normally be
+  -- staged before a new refunds row exists. Defer that FK only inside this
+  -- rollback-only test transaction to exercise the INSERT guard with a distinct
+  -- id and an actual failed provider row; restore the original FK immediately.
+  alter table private.provider_refunds
+    drop constraint provider_refunds_refund_id_fkey;
+  alter table private.provider_refunds
+    add constraint provider_refunds_refund_id_fkey
+    foreign key (refund_id) references public.refunds(id)
+    on update restrict on delete restrict deferrable initially deferred;
+
   insert into private.provider_refunds(
     refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
   ) values (
-    v_refund,v_attempt,'paystack','refund-ci-direct-insert-failed-'||v_refund,
-    'paystack-ref-direct-insert-failed-'||v_refund,1000,'NGN',2,'failed',now(),null
+    v_insert_refund,v_attempt,'paystack','refund-ci-direct-insert-failed-'||v_insert_refund,
+    'paystack-ref-direct-insert-failed-'||v_insert_refund,1000,'NGN',2,'failed',now(),null
   );
   v_blocked := false;
   begin
     insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
-    values(v_refund,v_order,v_seller_order,v_admin,'CI direct processed insert with failed evidence',10,
+    values(v_insert_refund,v_order,v_seller_order,v_admin,'CI direct processed insert with failed evidence',10,
       'processed','Direct insert must be blocked');
   exception when others then
     if sqlerrm = 'Provider refund confirmation does not exactly match the approved refund.' then
@@ -192,10 +198,17 @@ begin
   if not v_blocked then
     raise exception 'Direct INSERT did not reject failed provider evidence in the INSERT trigger';
   end if;
-  if not exists(select 1 from public.refunds where id=v_refund and status='approved') then
-    raise exception 'Rejected direct INSERT with failed evidence changed the existing refund';
+  if exists(select 1 from public.refunds where id=v_insert_refund) then
+    raise exception 'Rejected direct INSERT with failed evidence left a refund row';
   end if;
-  delete from private.provider_refunds where refund_id=v_refund;
+  delete from private.provider_refunds where refund_id=v_insert_refund;
+
+  alter table private.provider_refunds
+    drop constraint provider_refunds_refund_id_fkey;
+  alter table private.provider_refunds
+    add constraint provider_refunds_refund_id_fkey
+    foreign key (refund_id) references public.refunds(id)
+    on update restrict on delete restrict;
 
   -- Every invalid evidence shape must fail on the real UPDATE trigger path.
   foreach v_case in array array[
