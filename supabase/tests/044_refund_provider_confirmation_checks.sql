@@ -203,7 +203,7 @@ begin
   end if;
   delete from private.provider_refunds where refund_id=v_insert_refund;
   -- Flush deferred FK events before changing the constraint definition.
-  set constraints provider_refunds_refund_id_fkey immediate;
+  set constraints private.provider_refunds_refund_id_fkey immediate;
 
   alter table private.provider_refunds
     drop constraint provider_refunds_refund_id_fkey;
