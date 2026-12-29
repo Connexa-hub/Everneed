@@ -2,7 +2,7 @@
 
 ## Current decision
 
-**Execution NO-GO. Protected dry-run NO-GO. No dispatch is authorised or performed by this package.** The workflow remains a draft on the Codex 2 branch and must land on `web-portal` only through the normal exact-head CI + independent approval + clean/non-draft + stack-order merge gates.
+**Execution NO-GO. Protected dry-run NO-GO. No dispatch is authorised or performed by this package.** PR #177 merged setup-only at `732ef33a664ee524b274eabdd6193772e25b8a75`; the protected preflight workflow definition is landed on `web-portal`. This landing does not verify or authorize the protected Environment settings/reviewer and branch restrictions, credential or variable authorization, expected database system identifier, designated operator, workflow dispatch, or execution. Those remain **UNVERIFIED / NO-GO**. The workflow definition being present is not evidence that a protected run has occurred or that staging works.
 
 ## What the code now enforces
 
@@ -44,7 +44,7 @@ For each of `20261215063000`, `20261215083000`, `20261221020000`, Muse + Lenient
 6. Separately approve the read-only credential and, later, provide a fresh exact-set execution GO. Neither is granted by this package.
 
 **Muse / designated operator**
-1. After Lenient's Environment and credential approvals, land the workflow through normal review/merge gates; no draft merge shortcut.
+1. After Lenient's Environment and credential approvals, verify the saved Environment policy and separately authorized read-only credential configuration. The #177 workflow definition is already landed; this step is verification/preparation only and does not authorize dispatch, database access, dry-run or execution.
 2. Only after an explicit dispatch GO, run the protected read-only capture and preserve the session identity, complete raw ledger, migration-list and dry-run artifacts.
 3. Supply authoritative source/ledger evidence for the disputed versions and backup/restore evidence before any execution decision.
 
