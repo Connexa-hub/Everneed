@@ -8,6 +8,9 @@ declare
   v_admin uuid := gen_random_uuid();
   v_admin2 uuid := gen_random_uuid();
   v_buyer uuid := gen_random_uuid();
+  v_other_buyer uuid := gen_random_uuid();
+  v_other_seller uuid := gen_random_uuid();
+  v_other_store text := 'refund-ci-other-store-' || gen_random_uuid()::text;
   v_store text := 'refund-ci-store-' || gen_random_uuid()::text;
   v_order text := 'refund-ci-order-' || gen_random_uuid()::text;
   v_other_order text := 'refund-ci-other-order-' || gen_random_uuid()::text;
@@ -42,16 +45,23 @@ begin
   ) values
     (v_admin,'authenticated','authenticated','refund-ci-admin-'||v_admin||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
     (v_admin2,'authenticated','authenticated','refund-ci-admin2-'||v_admin2||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
-    (v_buyer,'authenticated','authenticated','refund-ci-buyer-'||v_buyer||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
+    (v_buyer,'authenticated','authenticated','refund-ci-buyer-'||v_buyer||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+    (v_other_buyer,'authenticated','authenticated','refund-ci-other-buyer-'||v_other_buyer||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false),
+    (v_other_seller,'authenticated','authenticated','refund-ci-other-seller-'||v_other_seller||'@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now(),false);
 
   insert into public.profiles(id,name,email,role) values
     (v_admin,'Refund CI Admin','refund-ci-admin-'||v_admin||'@example.test','admin'),
     (v_admin2,'Refund CI Admin 2','refund-ci-admin2-'||v_admin2||'@example.test','admin'),
-    (v_buyer,'Refund CI Buyer','refund-ci-buyer-'||v_buyer||'@example.test','customer')
+    (v_buyer,'Refund CI Buyer','refund-ci-buyer-'||v_buyer||'@example.test','customer'),
+    (v_other_buyer,'Refund CI Other Buyer','refund-ci-other-buyer-'||v_other_buyer||'@example.test','customer'),
+    (v_other_seller,'Refund CI Other Seller','refund-ci-other-seller-'||v_other_seller||'@example.test','merchant')
   on conflict(id) do update set name=excluded.name,email=excluded.email,role=excluded.role;
 
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
   values(v_store,v_buyer,'refund-ci-'||substr(v_store,1,18),'Refund CI Store','approved','live','NG','Africa/Lagos');
+
+  insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone)
+  values(v_other_store,v_other_seller,'refund-ci-other-'||substr(v_other_store,1,18),'Refund CI Other Store','approved','live','NG','Africa/Lagos');
 
   v_snapshot := jsonb_build_object(
     'schema_version',1,'order_id',v_order,'user_id',v_buyer,'currency','NGN','currency_exponent',2,
@@ -112,6 +122,86 @@ begin
   if exists(select 1 from public.notifications where user_id=v_buyer and kind='refund_processed'
              and data->>'refund_id'=v_refund) then
     raise exception 'public.refund announced provider completion before confirmation';
+  end if;
+
+  -- A different buyer and an unrelated seller must not see this refund through RLS,
+  -- and neither may mutate, approve, or process it. The test runs as the real
+  -- authenticated database role; the transaction is rolled back below.
+  perform set_config('request.jwt.claims',json_build_object('sub',v_other_buyer,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_other_buyer::text,true);
+  execute 'set local role authenticated';
+  if (select count(*) from public.refunds where id=v_refund) <> 0 then
+    raise exception 'Cross-user buyer read another buyer refund through RLS';
+  end if;
+  v_blocked := false;
+  begin
+    update public.refunds set status='processed' where id=v_refund;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'Cross-user buyer mutated another buyer refund';
+  end if;
+  v_blocked := false;
+  begin
+    delete from public.refunds where id=v_refund;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'Cross-user buyer deleted another buyer refund';
+  end if;
+  v_blocked := false;
+  begin
+    perform public.refund(v_order,v_seller_order,1,'CI cross-user buyer approval attempt');
+  exception when others then
+    if sqlerrm = 'Only the EverNeed team can do that.' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then
+    raise exception 'Cross-user buyer approved another buyer refund';
+  end if;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claims',json_build_object('sub',v_other_seller,'role','authenticated')::text,true);
+  perform set_config('request.jwt.claim.sub',v_other_seller::text,true);
+  execute 'set local role authenticated';
+  if (select count(*) from public.refunds where id=v_refund) <> 0 then
+    raise exception 'Unrelated seller read another store refund through RLS';
+  end if;
+  v_blocked := false;
+  begin
+    update public.refunds set status='processed' where id=v_refund;
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'Unrelated seller processed another store refund';
+  end if;
+  v_blocked := false;
+  begin
+    insert into public.refunds(id,order_id,seller_order_id,opened_by,reason,amount,status,resolution)
+    values('refund-ci-cross-user-'||gen_random_uuid()::text,v_order,v_seller_order,v_other_seller,
+      'CI cross-user seller insert',1,'approved','must be denied');
+  exception when insufficient_privilege then
+    v_blocked := true;
+  end;
+  if not v_blocked then
+    raise exception 'Unrelated seller inserted a refund for another buyer order';
+  end if;
+  v_blocked := false;
+  begin
+    perform public.refund(v_order,v_seller_order,1,'CI cross-user seller approval attempt');
+  exception when others then
+    if sqlerrm = 'Only the EverNeed team can do that.' then v_blocked := true; else raise; end if;
+  end;
+  if not v_blocked then
+    raise exception 'Unrelated seller approved another buyer refund';
+  end if;
+  execute 'reset role';
+
+  if not exists(select 1 from public.refunds where id=v_refund and status='approved')
+     or (select payment_status from public.orders where id=v_order) <> 'paid' then
+    raise exception 'Cross-user refund access attempt changed refund or payment state';
   end if;
 
   -- Admin amount ceiling remains enforced; a second admin identity avoids the per-user throttle.
