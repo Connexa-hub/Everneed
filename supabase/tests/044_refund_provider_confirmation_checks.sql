@@ -24,6 +24,7 @@ declare
   v_currency text;
   v_exponent smallint;
   v_status text;
+  v_provider text;
   v_confirmed_at timestamptz;
   v_submitted_at timestamptz;
   v_provider_reference text;
@@ -137,10 +138,15 @@ begin
   end;
   if not v_blocked then raise exception 'public.refund allowed a non-admin caller'; end if;
 
+  -- The table CHECK normally prevents non-Paystack fixtures from being stored.
+  -- Temporarily remove only that CHECK inside this rollback-only test transaction
+  -- so the trigger itself (not merely the table constraint) is proven fail-closed.
+  alter table private.provider_refunds drop constraint provider_refunds_provider_check;
+
   -- Every invalid evidence shape must fail on the real UPDATE trigger path.
   foreach v_case in array array[
     'absent','smaller_amount','wrong_currency','wrong_exponent',
-    'pending','succeeded_unconfirmed','wrong_charge_attempt',
+    'pending','failed','succeeded_unconfirmed','wrong_provider','wrong_charge_attempt',
     'missing_charge_attempt','missing_provider_reference','missing_submission'
   ] loop
     delete from private.provider_refunds where refund_id=v_refund;
@@ -149,7 +155,12 @@ begin
       v_amount_minor := case when v_case='smaller_amount' then 999 else 1000 end;
       v_currency := case when v_case='wrong_currency' then 'USD' else 'NGN' end;
       v_exponent := case when v_case='wrong_exponent' then 3 else 2 end;
-      v_status := case when v_case='pending' then 'pending_provider' else 'succeeded' end;
+      v_status := case
+        when v_case='pending' then 'pending_provider'
+        when v_case='failed' then 'failed'
+        else 'succeeded'
+      end;
+      v_provider := case when v_case='wrong_provider' then 'stripe' else 'paystack' end;
       v_confirmed_at := case when v_case='succeeded_unconfirmed' or v_case='pending' then null else now() end;
       v_submitted_at := case when v_case='missing_submission' then null else now() end;
       v_provider_reference := case when v_case='missing_provider_reference' then null else 'paystack-ref-'||v_case end;
@@ -163,7 +174,7 @@ begin
         refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
         amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
       ) values (
-        v_refund,v_payment_attempt_id,'paystack','refund-ci-'||v_case,v_provider_reference,
+        v_refund,v_payment_attempt_id,v_provider,'refund-ci-'||v_case,v_provider_reference,
         v_amount_minor,v_currency,v_exponent,v_status,v_submitted_at,v_confirmed_at
       );
     end if;
@@ -187,6 +198,11 @@ begin
       raise exception 'Rejected evidence case % changed refund status',v_case;
     end if;
   end loop;
+
+  -- Restore the production provider allowlist before continuing; the enclosing
+  -- transaction rolls the temporary DDL back even if this test aborts.
+  alter table private.provider_refunds
+    add constraint provider_refunds_provider_check check (provider in ('paystack'));
 
   -- Exact amount/currency/exponent + exact successful charge identity is accepted.
   delete from private.provider_refunds where refund_id=v_refund;
