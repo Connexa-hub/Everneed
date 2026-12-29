@@ -829,6 +829,34 @@ begin
   end;
   if not v_blocked then raise exception 'Trusted confirmation RPC accepted a mismatched amount'; end if;
 
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.confirm_provider_refund_submission(
+        v_refund,'paystack-confirmed-'||v_refund,1000,'USD',2
+      ) c;
+  exception when raise_exception then
+    if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
+      v_blocked := true;
+    else raise;
+    end if;
+  end;
+  if not v_blocked then raise exception 'Trusted confirmation RPC accepted a mismatched currency'; end if;
+
+  v_blocked := false;
+  begin
+    perform c.provider_refund_id
+      from private.confirm_provider_refund_submission(
+        v_refund,'paystack-confirmed-'||v_refund,1000,'NGN',3
+      ) c;
+  exception when raise_exception then
+    if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
+      v_blocked := true;
+    else raise;
+    end if;
+  end;
+  if not v_blocked then raise exception 'Trusted confirmation RPC accepted a mismatched currency exponent'; end if;
+
   select c.provider_refund_id,c.confirmed_at into v_start_id,v_confirmed_at
     from private.confirm_provider_refund_submission(
       v_refund,
