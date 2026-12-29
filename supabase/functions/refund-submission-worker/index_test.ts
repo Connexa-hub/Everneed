@@ -88,3 +88,86 @@ Deno.test("provider result normalization rejects malformed envelopes", () => {
   assertEquals(normalizeProviderRefundResult({ provider_reference: "rf_123", amount_minor: 0, currency: "NGN", status: "succeeded" }), null);
   assertEquals(normalizeProviderRefundResult({ provider_reference: "rf_123", amount_minor: 1, currency: "ngn", status: "succeeded" }), null);
 });
+
+
+import {
+  compareProviderRefundCorrelation,
+  resolveProviderRefundConfirmation,
+} from "./index.ts";
+
+const expectedRefund = {
+  provider_reference: "rf_expected",
+  amount_minor: 12500,
+  currency: "NGN",
+};
+
+Deno.test("raw success-like provider object cannot become a confirmed refund", () => {
+  const raw = {
+    provider_reference: "rf_expected",
+    amount_minor: 12500,
+    currency: "NGN",
+    status: "succeeded",
+  };
+  assertEquals(resolveProviderRefundConfirmation(expectedRefund, raw), {
+    disposition: "reconciliation_required",
+    reason: "untrusted_evidence",
+  });
+});
+
+Deno.test("normalized untrusted provider output cannot become confirmed success", () => {
+  const normalized = normalizeProviderRefundResult({
+    ...expectedRefund,
+    status: "succeeded",
+  });
+  assertEquals(normalized?.trust, "untrusted");
+  assertEquals(resolveProviderRefundConfirmation(expectedRefund, normalized), {
+    disposition: "reconciliation_required",
+    reason: "untrusted_evidence",
+  });
+});
+
+Deno.test("caller-forged brand-like properties cannot establish runtime trust", () => {
+  const forged = {
+    ...expectedRefund,
+    status: "succeeded",
+    trust: "trusted",
+    trustedProviderRefundConfirmationBrand: true,
+  };
+  assertEquals(resolveProviderRefundConfirmation(expectedRefund, forged), {
+    disposition: "reconciliation_required",
+    reason: "untrusted_evidence",
+  });
+});
+
+Deno.test("provider correlation rejects a mismatched reference", () => {
+  assertEquals(compareProviderRefundCorrelation(expectedRefund, {
+    ...expectedRefund, provider_reference: "rf_other", status: "succeeded",
+  }), { matched: false, reason: "provider_reference_mismatch" });
+});
+
+Deno.test("provider correlation rejects a mismatched amount_minor", () => {
+  assertEquals(compareProviderRefundCorrelation(expectedRefund, {
+    ...expectedRefund, amount_minor: 12501, status: "succeeded",
+  }), { matched: false, reason: "amount_minor_mismatch" });
+});
+
+Deno.test("provider correlation rejects a mismatched currency", () => {
+  assertEquals(compareProviderRefundCorrelation(expectedRefund, {
+    ...expectedRefund, currency: "USD", status: "succeeded",
+  }), { matched: false, reason: "currency_mismatch" });
+});
+
+Deno.test("matching fields alone do not establish provider trust", () => {
+  const shapeOnly = { ...expectedRefund, status: "succeeded" };
+  assertEquals(compareProviderRefundCorrelation(expectedRefund, shapeOnly), { matched: true });
+  assertEquals(resolveProviderRefundConfirmation(expectedRefund, shapeOnly), {
+    disposition: "reconciliation_required",
+    reason: "untrusted_evidence",
+  });
+});
+
+Deno.test("provider correlation rejects non-success status", () => {
+  assertEquals(compareProviderRefundCorrelation(expectedRefund, {
+    ...expectedRefund, status: "processing",
+  }), { matched: false, reason: "status_not_succeeded" });
+});
