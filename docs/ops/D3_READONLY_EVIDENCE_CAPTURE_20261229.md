@@ -1,6 +1,6 @@
 # D3 read-only evidence capture — 2026-12-29
 
-**Status: PARTIAL ACCESS-BOUNDARY CAPTURE. D3 remains UNVERIFIED.** This record distinguishes what the connected GitHub repository integration actually exposed from settings and owner evidence it could not read. It is not an owner attestation and does not promote any gate.
+**Status: PARTIAL ACCESS-BOUNDARY CAPTURE. D3 remains UNVERIFIED.** This record distinguishes repository data returned by the connected GitHub repository integration from settings and owner evidence not returned by the repository/commit/file operations available in this capture. It is not an owner attestation and does not promote any gate.
 
 ## Capture provenance
 
@@ -28,7 +28,7 @@
 | Repository canonical name `Connexa-hub/Everneed` | **VERIFIED** | Exact repository path successfully addressed by GitHub commit and file reads at base SHA above. This does not establish immutable numeric repository ID. | Codex 2 capture; Codex 1 independently confirm |
 | Immutable repository ID | **UNVERIFIED** | The repository metadata available to Codex 2 in this capture did not include an immutable numeric repository ID. | Lenient or authorized repository administrator to provide authoritative repository settings/API read-back |
 | Environment exact name `everneed-staging-b1` | **UNVERIFIED — requested target only** | The name appears in landed owner instructions/template; this is not evidence that an Environment with that name exists. | Lenient or authorized repository administrator |
-| Environment exists / saved state | **UNVERIFIED** | Environment listing/settings are not readable through available GitHub integration operations. | Lenient or authorized repository administrator |
+| Environment exists / saved state | **UNVERIFIED** | The connected GitHub integration operations available to Codex 2 in this repository-read-only capture do not expose or return an Environment listing or saved-state read-back. | Lenient or authorized repository administrator |
 | Settings last-saved timestamp | **UNVERIFIED** | The materials available to Codex 2 in this capture contain no saved-settings read-back. | Lenient or authorized repository administrator |
 | Capture timestamp from authoritative settings page/API | **UNVERIFIED** | The materials available to Codex 2 in this capture contain no authoritative Environment-settings capture. | Lenient or authorized repository administrator |
 | Producer login, repository-admin role and authority | **UNVERIFIED** | The materials available to Codex 2 in this capture do not identify an Environment-settings producer. | Lenient / authorized repository administrator |
