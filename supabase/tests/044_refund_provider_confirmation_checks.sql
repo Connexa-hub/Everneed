@@ -219,6 +219,9 @@ begin
     raise exception 'Unrelated seller read another store refund through RLS';
   end if;
 
+  -- Capture privileged before/after state outside the authenticated role so RLS
+  -- cannot make the side-effect assertions vacuously empty.
+  execute 'reset role';
   -- Snapshot every affected domain before exercising the actual seller RPC route.
   select coalesce(jsonb_agg(to_jsonb(le) order by le.id),'[]'::jsonb) into v_before_ledger_rows
     from public.ledger_entries le where le.order_id=v_order or le.store_id=v_store;
@@ -229,6 +232,8 @@ begin
     from public.notifications n where n.user_id in (v_buyer,v_seller,v_other_seller,v_admin,v_admin2);
   select to_jsonb(so) into v_before_seller_order from public.seller_orders so where so.id=v_seller_order;
 
+  -- Re-enter the actual caller role for the RPC; the JWT subject remains v_other_seller.
+  execute 'set local role authenticated';
   -- This public RPC is the real authenticated entry point to private.cancel_so().
   -- An unrelated seller must be rejected before any cancellation/refund side effect.
   v_blocked := false;
@@ -242,6 +247,8 @@ begin
     raise exception 'Unrelated seller invoked seller_transition cancellation against another seller order';
   end if;
 
+  -- Inspect resulting state as the privileged test owner, not through the caller's RLS view.
+  execute 'reset role';
   select count(*) into v_after_refunds from public.refunds where order_id=v_order;
   select coalesce(jsonb_agg(to_jsonb(le) order by le.id),'[]'::jsonb) into v_after_ledger_rows
     from public.ledger_entries le where le.order_id=v_order or le.store_id=v_store;
