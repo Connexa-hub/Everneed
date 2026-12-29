@@ -70,5 +70,5 @@ wait "$B_PID"; B_RC=$?; B_PID=""
 set -e
 if [[ "$A_RC" -ne 0 || "$B_RC" -ne 0 ]]; then echo "FAIL: lock holder/contender session failed"; cat "$TMP/holder.log" "$TMP/contender.log"; exit 1; fi
 STATE="$(psql "$DB_URL" -Atc "select so.status||':'||o.payment_status from public.seller_orders so join public.orders o on o.id=so.order_id where so.id='$SO'")"
-if [[ "$STATE" != "cancelled:refunded" ]]; then echo "FAIL: late lock-waiting acceptance should cancel/refund; observed $STATE"; cat "$TMP/holder.log" "$TMP/contender.log"; exit 1; fi
-echo "PASS: two independent PostgreSQL sessions; contender observed waiting on row lock; deadline elapsed before lock acquisition; late acceptance cancelled/refunded ($STATE)."
+if [[ "$STATE" != "cancelled:paid" ]]; then echo "FAIL: late lock-waiting acceptance should cancel fulfilment but retain paid status pending provider refund; observed $STATE"; cat "$TMP/holder.log" "$TMP/contender.log"; exit 1; fi
+echo "PASS: two independent PostgreSQL sessions; contender observed waiting on row lock; deadline elapsed before lock acquisition; fulfilment cancelled while captured payment remains paid pending provider confirmation ($STATE)."
