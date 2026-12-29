@@ -1,0 +1,73 @@
+name: Android emulator gate
+
+# Manual only. Tests the exact APK from a specified Build Android app run on an emulator.
+# Uses the ephemeral GitHub token for read-only Actions artifact retrieval; no app secrets,
+# staging or production credentials are supplied to the emulator script.
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run_id:
+        description: "Run ID of the Build Android app run whose everneed-apk artifact to test"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: emulator-${{ github.event.inputs.apk_run_id }}
+  cancel-in-progress: false
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fail-closed UIAutomator selectors
+        run: python3 -m unittest discover -s tools/qa -p 'test_emulator_uia.py' -v
+      - name: Download the exact APK from that run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.inputs.apk_run_id }}
+        run: |
+          case "$RUN_ID" in ''|*[!0-9]*) echo "::error::apk_run_id must be digits only"; exit 1;; esac
+          mkdir -p apk
+          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json headSha,headBranch,conclusion,workflowName --jq '"run \(.workflowName) branch=\(.headBranch) sha=\(.headSha) conclusion=\(.conclusion)"' | tee apk/source.txt
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name everneed-apk --dir apk
+          test -f apk/app-debug.apk
+          {
+            echo "### Emulator gate input"
+            echo "APK from run $RUN_ID: $(cat apk/source.txt)"
+            echo "APK SHA-256: $(sha256sum apk/app-debug.apk | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the emulator gate
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/emulator-test.sh apk
+      - name: Summarise the report
+        if: always()
+        run: |
+          if [ -f emulator-evidence/report.txt ]; then
+            { echo "### Emulator report"; cat emulator-evidence/report.txt; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Emulator report: none produced" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-evidence
+          path: emulator-evidence
+          if-no-files-found: warn
