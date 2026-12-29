@@ -21,6 +21,7 @@ declare
   v_stored_line_total_kes numeric;
   v_restored_stock integer;
   v_delete_blocked boolean := false;
+  v_missing_variant_blocked boolean := false;
 begin
   insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,is_super_admin)
   values
@@ -46,6 +47,26 @@ begin
   insert into public.product_variants(product_id,store_id,sku,option_values,price,stock,track_stock,allow_backorder,active)
   values(v_product_id,v_store_id,'VAR-CORRECTIVE',jsonb_build_object('Size','M'),100.505,5,true,false,true)
   returning id into v_variant_id;
+
+  -- An active variant makes variant_id mandatory. A legacy-shaped item must fail
+  -- before checkout can reserve stock or create an order for the product-level price.
+  begin
+    perform public.create_order(
+      v_buyer,
+      jsonb_build_array(jsonb_build_object('id',v_product_id,'qty',1)),
+      'NG','bank',
+      jsonb_build_object('name','CI buyer','phone','0000000000','city','Lagos','state','Lagos','street','CI address'),
+      1,'NGN',0,null,0,null
+    );
+  exception when others then
+    if sqlerrm not like 'Choose an option for % before checkout.' then
+      raise;
+    end if;
+    v_missing_variant_blocked := true;
+  end;
+  if not v_missing_variant_blocked then
+    raise exception 'FAIL: checkout accepted a product with active variants but no variant_id';
+  end if;
 
   v_checkout := public.create_order(
     v_buyer,
