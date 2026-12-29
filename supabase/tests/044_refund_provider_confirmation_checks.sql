@@ -645,7 +645,7 @@ begin
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
   ) values (
     v_insert_refund,v_attempt,'paystack','refund-ci-direct-insert-failed-'||v_insert_refund,
-    'paystack-ref-direct-insert-failed-'||v_insert_refund,1000,'NGN',2,'failed',now(),null
+    'paystack-ref-direct-insert-failed-'||v_insert_refund,1000::bigint,'NGN',2::smallint,'failed',now(),null
   );
   v_blocked := false;
   begin
@@ -746,7 +746,7 @@ begin
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
   ) values (
     v_refund,v_attempt,'paystack','everneed-refund-v1:'||v_refund,'paystack-ref-exact-'||v_refund,
-    1000,'NGN',2,'submitting','2000-01-01 00:00:00+00','2000-01-01 00:00:00+00'
+    1000::bigint,'NGN',2::smallint,'submitting','2000-01-01 00:00:00+00','2000-01-01 00:00:00+00'
   );
   if (select submitted_at from private.provider_refunds where refund_id=v_refund) is not null
      or (select confirmed_at from private.provider_refunds where refund_id=v_refund) is not null then
@@ -818,7 +818,7 @@ begin
     perform c.provider_refund_id
       from private.confirm_provider_refund_submission(
         v_refund,
-        'paystack-confirmed-'||v_refund,999,'NGN',2
+        'paystack-confirmed-'||v_refund,999::bigint,'NGN',2::smallint
       ) c;
   exception when raise_exception then
     if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
@@ -832,7 +832,7 @@ begin
   begin
     perform c.provider_refund_id
       from private.confirm_provider_refund_submission(
-        v_refund,'paystack-confirmed-'||v_refund,1000,'USD',2
+        v_refund,'paystack-confirmed-'||v_refund,1000::bigint,'USD',2::smallint
       ) c;
   exception when raise_exception then
     if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
@@ -846,7 +846,7 @@ begin
   begin
     perform c.provider_refund_id
       from private.confirm_provider_refund_submission(
-        v_refund,'paystack-confirmed-'||v_refund,1000,'NGN',3
+        v_refund,'paystack-confirmed-'||v_refund,1000::bigint,'NGN',3::smallint
       ) c;
   exception when raise_exception then
     if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
@@ -859,7 +859,7 @@ begin
   select c.provider_refund_id,c.confirmed_at into v_start_id,v_confirmed_at
     from private.confirm_provider_refund_submission(
       v_refund,
-      'paystack-confirmed-'||v_refund,1000,'NGN',2
+      'paystack-confirmed-'||v_refund,1000::bigint,'NGN',2::smallint
     ) c;
   if v_start_id is distinct from v_claim_first_id or v_confirmed_at is null
      or v_confirmed_at < v_start_submitted_at
@@ -872,7 +872,7 @@ begin
   select c.confirmed_at into v_confirmed_at
     from private.confirm_provider_refund_submission(
       v_refund,
-      'paystack-confirmed-'||v_refund,1000,'NGN',2
+      'paystack-confirmed-'||v_refund,1000::bigint,'NGN',2::smallint
     ) c;
   if v_confirmed_at is distinct from v_confirmed_at_first then
     raise exception 'Exact confirmation replay changed the original confirmed_at';
@@ -883,7 +883,7 @@ begin
     perform c.provider_refund_id
       from private.confirm_provider_refund_submission(
         v_refund,
-        'different-provider-reference',1000,'NGN',2
+        'different-provider-reference',1000::bigint,'NGN',2::smallint
       ) c;
   exception when raise_exception then
     if sqlerrm like 'Provider refund confirmation requires reconciliation:%' then
@@ -1101,7 +1101,7 @@ begin
   insert into private.provider_refunds(refund_id,payment_attempt_id,provider,idempotency_key,provider_refund_reference,
     amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at)
   values(v_legacy_refund,v_attempt,'paystack','refund-ci-legacy-failed-'||v_legacy_refund,
-    'paystack-ref-legacy-failed-'||v_legacy_refund,1000,'NGN',2,'failed',now(),now());
+    'paystack-ref-legacy-failed-'||v_legacy_refund,1000::bigint,'NGN',2::smallint,'failed',now(),now());
   alter table private.provider_refunds enable trigger provider_refunds_immutable_fields;
   alter table public.refunds disable trigger refunds_require_provider_confirmation;
   update public.refunds set status='processed' where id=v_legacy_refund;
@@ -1142,7 +1142,7 @@ begin
       amount_minor,currency,currency_exponent,status,submitted_at,confirmed_at
     ) values (
       v_refund,v_attempt,'paystack','everneed-refund-v1:'||v_refund,'paystack-ref-duplicate-'||v_refund,
-      1000,'NGN',2,'succeeded',now(),now()
+      1000::bigint,'NGN',2::smallint,'succeeded',now(),now()
     );
   exception when unique_violation then
     v_blocked := true;
