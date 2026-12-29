@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { verifyEvidenceBundle, createImmutableEvidenceResolver, parseJsonNoDuplicateKeys, validateSourceInventoryClasses, verifyPinnedSourceInventory, normalizeSourceInventoryV2 } from "./b1-b15-evidence-verifier.mjs";
 
 const REQUIRED_DISPUTED_VERSIONS = ["20261215063000", "20261215083000", "20261221020000"];
 const fail = message => { throw new Error("NO-GO: " + message); };
-const readJson = path => JSON.parse(readFileSync(path, "utf8"));
+const readJson = path => parseJsonNoDuplicateKeys(readFileSync(path, "utf8"));
 const sha256 = value => createHash("sha256").update(value).digest("hex");
 const canonical = value => Array.isArray(value)
   ? "[" + value.map(canonical).join(",") + "]"
@@ -62,6 +63,17 @@ export function validateIdentity(capture, manifest, env = process.env) {
 }
 
 export function validateLedger(capture, manifest, inventory, expectedCheckoutSha = process.env.GITHUB_SHA) {
+  if (inventory?.schema === "everneed.b1-b15.source-inventory.v2") {
+    validateSourceInventoryClasses(inventory);
+    if (inventory.source_commit !== manifest.source?.commit || inventory.source_tree !== manifest.source?.tree) {
+      fail("v2 inventory differs from exact manifest source commit/tree");
+    }
+    verifyPinnedSourceInventory(inventory, {
+      expectedCommit: manifest.source.commit,
+      expectedTree: manifest.source.tree
+    });
+    inventory = normalizeSourceInventoryV2(inventory, expectedCheckoutSha);
+  }
   if (capture?.schema !== "everneed.b1-b15.raw-ledger-capture.v2" ||
       capture.complete !== true || !Array.isArray(capture.migrations) ||
       !Number.isInteger(capture.row_count) || capture.migrations.length !== capture.row_count) {
@@ -184,6 +196,8 @@ export function validateLedger(capture, manifest, inventory, expectedCheckoutSha
   return {
     status: "PASS_COMPLETE_BIDIRECTIONAL_SOURCE_INVENTORY",
     source_count: sourceInventory.length,
+    legacy_count: Array.isArray(inventory.legacy_files) ? inventory.legacy_files.length : 0,
+    total_source_file_count: sourceInventory.length + (Array.isArray(inventory.legacy_files) ? inventory.legacy_files.length : 0),
     source_commit: inventory.source_commit,
     source_tree: inventory.source_tree,
     ledger_count: capture.migrations.length,
@@ -201,7 +215,18 @@ function parseVersionNames(output) {
   for (const match of output.matchAll(re)) rows.push({ version: match[1], name: match[2].replace(/[_-]+$/, "") });
   return rows;
 }
-export function validateMigrationList(output, inventory, capture) {
+export function validateMigrationList(output, inventory, capture, expectedSource) {
+  if (inventory?.schema === "everneed.b1-b15.source-inventory.v2") {
+    if (!expectedSource || inventory.source_commit !== expectedSource.commit || inventory.source_tree !== expectedSource.tree) {
+      fail("v2 migration-list inventory differs from independently pinned manifest source commit/tree");
+    }
+    verifyPinnedSourceInventory(inventory, {
+      expectedCommit: expectedSource.commit,
+      expectedTree: expectedSource.tree,
+      repositoryRoot: expectedSource.repositoryRoot
+    });
+    inventory = normalizeSourceInventoryV2(inventory, inventory.source_commit);
+  }
   if (capture?.schema !== "everneed.b1-b15.raw-ledger-capture.v2" || capture.complete !== true ||
       !Array.isArray(capture.migrations) || !Number.isInteger(capture.row_count) ||
       capture.migrations.length !== capture.row_count) {
@@ -314,15 +339,33 @@ if (process.argv[1] && import.meta.url === new URL("file://" + process.argv[1]).
       const capture = readJson(options.ledger);
       const identity = validateIdentity(capture, manifest);
       const source = readJson(options.inventory || "source-inventory.json");
+      if (manifest.candidate_set_is_exact_pending_set !== true) fail("candidate_set_is_exact_pending_set is false or unreviewed");
+      if (source?.schema !== "everneed.b1-b15.source-inventory.v2") fail("operational ledger CLI requires the complete v2 timestamped-plus-legacy inventory");
       const ledger = validateLedger(capture, manifest, source, process.env.GITHUB_SHA);
+      const evidenceBundle = readJson(options["evidence-bundle"] || "evidence-bundle.json");
+      const evidenceStore = options["evidence-store"] || "evidence-store";
+      const evidenceValidation = await verifyEvidenceBundle(evidenceBundle, {
+        expectedScope: {
+          repository: manifest.source.repository,
+          commit: manifest.source.commit,
+          tree: manifest.source.tree,
+          environment: "everneed-staging-b1",
+          target: manifest.target.project_ref
+        },
+        resolveArtifact: createImmutableEvidenceResolver(evidenceStore),
+        stateStore: undefined
+      });
+      if (evidenceValidation.status !== "EVIDENCE_VALIDATED_ONLY") fail("authenticated evidence validation did not pass");
+
       requireExecutionReady(manifest, ledger, ledger);
-      writeFileSync("ledger-reconciliation.json", JSON.stringify({ identity, ledger }, null, 2) + "\n");
+      writeFileSync("ledger-reconciliation.json", JSON.stringify({ identity, ledger, evidenceValidation }, null, 2) + "\n");
       writeFileSync("pending-set.json", JSON.stringify({ migrations: ledger.pending }, null, 2) + "\n");
     }
     if (options["migration-list"]) {
       const source = readJson(options.inventory || "source-inventory.json");
+      if (source?.schema !== "everneed.b1-b15.source-inventory.v2") fail("operational migration-list CLI requires the complete v2 timestamped-plus-legacy inventory");
       const capture = readJson(options.ledger || "live-ledger.json");
-      const result = validateMigrationList(readFileSync(options["migration-list"], "utf8"), source, capture);
+      const result = validateMigrationList(readFileSync(options["migration-list"], "utf8"), source, capture, manifest.source);
       writeFileSync("migration-list-reconciliation.json", JSON.stringify(result, null, 2) + "\n");
     }
     if (options["dry-run"]) {
