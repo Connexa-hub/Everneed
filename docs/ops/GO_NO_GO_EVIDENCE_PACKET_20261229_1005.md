@@ -80,9 +80,9 @@ Supply a current, sanitized, timestamped capture bound to `Connexa-hub/Everneed`
 4. Environment and relevant repository **secret names and variable names only**; do not disclose, retrieve, paste, hash, or otherwise expose values.
 5. Separately: owner-approved expected database system identity bound to project ref `vjiadqygpyebpisxslbx`, and the approved least-privilege read-only credential scope/authority. Actual session-bound identity capture requires a separately authorized named operator; do not perform it as part of this packet.
 
-Codex 1 must independently verify the evidence. A checklist, screenshot of intended settings, repository reviewer identity, or project display metadata is not enough.
+A designated independent Connexa reviewer must independently verify the evidence. A checklist, screenshot of intended settings, repository reviewer identity, or project display metadata is not enough.
 
-### D4 — Lenient, with Muse supplying authoritative source/ledger records
+### D4 — designated evidence owner, with authoritative source/ledger records supplied through the approved Connexa process
 For each of the three versions, provide:
 1. Exact source filename/path and retrievable source bytes with source authority, commit/tree, Git blob SHA-1, exact-byte SHA-256 and byte length; **or** a bounded, authoritative proof of source absence covering designated repositories/registries and relevant historical/deleted refs.
 2. Complete session-bound raw ledger export with native checksum/semantics and exact row, or complete-export proof of absence; include immutable target identity, export boundary, pagination/continuity and integrity evidence.
