@@ -48,10 +48,10 @@ window.Auth=(function(){
   }
 
   function pasteBtn(){return '<button type="button" class="lnk" data-act="apaste">Paste code</button>'}
-  var lastCodeAt=0,coolTimer=null;
+  var lastCodeAt=0;
   function coolLeft(){return Math.max(0,60-Math.floor((Date.now()-lastCodeAt)/1000))}
   function resendBtn(act,label){var left=coolLeft();return '<button class="lnk" data-act="'+act+'" data-resend="1"'+(left?' disabled':'')+'>'+(left?label+' ('+left+'s)':label)+'</button>'}
-  function startCooldown(){lastCodeAt=Date.now();clearInterval(coolTimer);coolTimer=setInterval(function(){var left=coolLeft();document.querySelectorAll("[data-resend]").forEach(function(b){b.disabled=!!left;b.textContent=left?b.textContent.replace(/ \(\d+s\)$/,"")+" ("+left+"s)":b.textContent.replace(/ \(\d+s\)$/,"")});if(!left)clearInterval(coolTimer)},1000)}
+  function startCooldown(){lastCodeAt=Date.now();(function tick(){var left=coolLeft();(document.querySelectorAll?document.querySelectorAll("[data-resend]"):[]).forEach(function(b){b.disabled=!!left;b.textContent=left?b.textContent.replace(/ \(\d+s\)$/,"")+" ("+left+"s)":b.textContent.replace(/ \(\d+s\)$/,"")});if(left&&typeof setTimeout==="function")setTimeout(tick,1000)})()}
   function cooled(){if(coolLeft()){notify("Please wait "+coolLeft()+" seconds before asking for another code.");return true}startCooldown();return false}
   function page(){var a=A.au(),c=A.ctx();
     if(a.step==="confirmed")return shell("mail","Account confirmed","Your Everneed account is ready.",'<button class="btn w" data-act="aweb">Continue</button>');
@@ -74,7 +74,7 @@ window.Auth=(function(){
   /* Signed in by an emailed code: finish the profile if it is incomplete, otherwise go in. */
   function finishAfterCode(email){return Supa.profile().then(function(p){if(p.name&&p.dob)return A.authed();A.au({step:"profile",email:email,name:p.name||""});A.refresh()})}
   /* Recovery request. The answer never says whether the email has an account: only a network failure is reported. */
-  function recover(em,quiet){var t0=Date.now();return Supa.recoverOtp(em).then(function(){return 1},function(e){if(/network|fetch|offline|timeout|failed to/i.test(String(e&&e.message||e))){A.netErr(e);return 0}return 1}).then(function(ok){var wait=Math.max(0,800-(Date.now()-t0));return new Promise(function(r){setTimeout(function(){r(ok)},wait)})}).then(function(ok){if(!ok)return;A.au({step:"rcode",email:em});A.refresh();if(!quiet)notify("If that email has an account, a code is on its way.")})}
+  function recover(em,quiet){var t0=Date.now();return Supa.recoverOtp(em).then(function(){return 1},function(e){if(/network|fetch|offline|timeout|failed to/i.test(String(e&&e.message||e))){A.netErr(e);return 0}return 1}).then(function(ok){var wait=Math.max(0,800-(Date.now()-t0));return new Promise(function(r){if(typeof setTimeout==="function")setTimeout(function(){r(ok)},wait);else r(ok)})}).then(function(ok){if(!ok)return;A.au({step:"rcode",email:em});A.refresh();if(!quiet)notify("If that email has an account, a code is on its way.")})}
   function submit(k,f,d){
     var a=A.au();
     if(k==="aemail"){var em=(d.email||"").trim().toLowerCase();if(!/.+@.+\..+/.test(em)){notify("Enter a valid email address.","err");return true}

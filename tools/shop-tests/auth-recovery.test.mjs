@@ -18,7 +18,7 @@ await t('an unknown email gets exactly the same screen (server refusal is swallo
 await t('a network failure is reported and the screen does not change',async()=>{
   const x=auth({recover:()=>Promise.reject(new Error('Failed to fetch'))});x.Auth.act('aforgot');await tick();assert.equal(x.au.step,'pass');assert.ok(x.toasts.some(m=>/^net:/.test(m)))});
 await t('recoverOtp never creates an account (create_user:false) and setPassword is an authenticated PUT',()=>{
-  const s=fs.readFileSync('js/supa.js','utf8');assert.match(s,/recoverOtp:function\(email\)\{return raw\("\/auth\/v1\/otp",\{m:"POST",b:\{email:email,create_user:false\}/);
+  const s=fs.readFileSync('js/supa.js','utf8');assert.match(s,/recoverOtp:function\(email,captcha\)\{var b=\{email:email,create_user:false\};if\(captcha\)b\.gotrue_meta_security=\{captcha_token:captcha\};return raw\("\/auth\/v1\/otp",\{m:"POST",b:b/);
   assert.match(s,/setPassword:function\(pw\)\{return api\("\/auth\/v1\/user",\{m:"PUT",b:\{password:pw\}\}\)/)});
 await t('a short code is refused before any request; a wrong code says so plainly',async()=>{
   let x=auth();x.au;x.A.au({step:'rcode',email:'a@b.co'});x.Auth.submit('arcode',{},{code:'123'});assert.ok(!x.calls.some(c=>/^verify/.test(c)));assert.ok(x.toasts.some(m=>/6-digit/.test(m)));
