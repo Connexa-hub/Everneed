@@ -9,6 +9,11 @@ import {
   type TrustedAuthenticatedRefundClaim,
 } from "./trusted-evidence-replay-contract.ts";
 
+export type ExpectedRefundAllocation = ExpectedRefundCorrelation & Readonly<{
+  event_id: string;
+  event_type: string;
+}>;
+
 export type AllocationCorrelationResult =
   | { matched: true }
   | {
@@ -24,9 +29,13 @@ export type AllocationCorrelationResult =
         | "status_not_succeeded";
     };
 
-function validExpected(value: ExpectedRefundCorrelation): boolean {
+function validExpected(value: ExpectedRefundAllocation): boolean {
   return value !== null && typeof value === "object" &&
     value.provider_id === "paystack" &&
+    typeof value.event_id === "string" && value.event_id.length > 0 && value.event_id.length <= 200 &&
+    value.event_id.trim() === value.event_id &&
+    typeof value.event_type === "string" && value.event_type.length > 0 && value.event_type.length <= 100 &&
+    value.event_type.trim() === value.event_type &&
     typeof value.provider_reference === "string" &&
     value.provider_reference.length > 0 && value.provider_reference.length <= 200 &&
     value.provider_reference.trim() === value.provider_reference &&
@@ -39,7 +48,7 @@ function validExpected(value: ExpectedRefundCorrelation): boolean {
 
 /** Pure exact-tuple comparison; this alone is NOT an authorization decision. */
 export function compareRefundAllocationCorrelation(
-  expected: ExpectedRefundCorrelation,
+  expected: ExpectedRefundAllocation,
   candidate: unknown,
 ): AllocationCorrelationResult {
   if (!validExpected(expected)) return { matched: false, reason: "invalid_expected_correlation" };
@@ -48,6 +57,9 @@ export function compareRefundAllocationCorrelation(
   }
   const value = candidate as Record<string, unknown>;
   if (value.provider_id !== expected.provider_id) return { matched: false, reason: "provider_mismatch" };
+  if (value.event_id !== expected.event_id || value.event_type !== expected.event_type) {
+    return { matched: false, reason: "provider_reference_mismatch" };
+  }
   if (value.provider_reference !== expected.provider_reference) return { matched: false, reason: "provider_reference_mismatch" };
   if (value.amount_minor !== expected.amount_minor || !Number.isSafeInteger(value.amount_minor)) {
     return { matched: false, reason: "amount_minor_mismatch" };
@@ -87,7 +99,7 @@ export type RefundAllocationDecision =
  */
 export function decideRefundAllocationEligibility(input: {
   trustedEvidence: unknown;
-  expected: ExpectedRefundCorrelation;
+  expected: ExpectedRefundAllocation;
   replayClaimOutcome: unknown;
 }): RefundAllocationDecision {
   if (input.replayClaimOutcome === undefined || input.replayClaimOutcome === null) {
