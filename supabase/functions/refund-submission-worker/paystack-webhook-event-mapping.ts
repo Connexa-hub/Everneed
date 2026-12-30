@@ -28,9 +28,12 @@ export type PaystackWebhookEventMapping =
         | "invalid_provider_event_id"
         | "missing_event_type"
         | "invalid_event_type"
+        | "ambiguous_event_type"
         | "missing_provider_timestamp"
         | "invalid_provider_timestamp";
     };
+
+const mappedPaystackEvents = new WeakSet<object>();
 
 function boundedText(value: unknown, maxLength: number): value is string {
   return typeof value === "string" &&
@@ -62,10 +65,13 @@ export function mapPaystackWebhookEvent(value: unknown): PaystackWebhookEventMap
   if (!boundedText(envelope.event_id, 200)) {
     return { mapped: false, reason: "invalid_provider_event_id" };
   }
-  if (envelope.event === undefined || envelope.event === null) {
+  if (Object.prototype.hasOwnProperty.call(envelope, "event")) {
+    return { mapped: false, reason: "ambiguous_event_type" };
+  }
+  if (envelope.event_type === undefined || envelope.event_type === null) {
     return { mapped: false, reason: "missing_event_type" };
   }
-  if (!boundedText(envelope.event, 100)) {
+  if (!boundedText(envelope.event_type, 100)) {
     return { mapped: false, reason: "invalid_event_type" };
   }
   if (envelope.timestamp === undefined || envelope.timestamp === null) {
@@ -78,14 +84,21 @@ export function mapPaystackWebhookEvent(value: unknown): PaystackWebhookEventMap
     return { mapped: false, reason: "invalid_provider_timestamp" };
   }
 
-  return Object.freeze({
+  const mapping = Object.freeze({
     mapped: true as const,
     provider_id: "paystack" as const,
     expectedEvent: Object.freeze({
       event_id: envelope.event_id,
-      event_type: envelope.event,
+      event_type: envelope.event_type,
     }),
     timestamp_seconds: envelope.timestamp,
     trust: "untrusted_until_raw_signature_verified" as const,
   });
+  mappedPaystackEvents.add(mapping);
+  return mapping;
+}
+
+/** Runtime identity guard: caller-forged mapping-shaped objects are rejected. */
+export function isMappedPaystackWebhookEvent(value: unknown): value is Extract<PaystackWebhookEventMapping, { mapped: true }> {
+  return value !== null && typeof value === "object" && mappedPaystackEvents.has(value);
 }
