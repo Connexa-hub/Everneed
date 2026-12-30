@@ -3,7 +3,7 @@ import { mapPaystackWebhookEvent } from "./paystack-webhook-event-mapping.ts";
 
 const mappedEnvelope = {
   event_id: "evt_paystack_001",
-  event: "refund.processed",
+  event_type: "refund.processed",
   timestamp: 1_798_675_200,
   data: { id: 987654, reference: "rf_paystack_001" },
 };
@@ -25,14 +25,14 @@ Deno.test("current handler-style event key inputs do not masquerade as provider 
   assertEquals(mapPaystackWebhookEvent({
     event: "refund.processed",
     data: { id: 987654, reference: "rf_paystack_001" },
-  }), { mapped: false, reason: "missing_provider_event_id" });
+  }), { mapped: false, reason: "ambiguous_event_type" });
 });
 
 Deno.test("transaction IDs, refund references, and local event keys are not fallback event IDs", () => {
   for (const value of [
-    { event: "refund.processed", timestamp: 1_798_675_200, data: { id: 987654 } },
-    { event: "refund.processed", timestamp: 1_798_675_200, data: { reference: "rf_001" } },
-    { event: "refund.processed", timestamp: 1_798_675_200, event_key: "refund.processed:987654" },
+    { event_type: "refund.processed", timestamp: 1_798_675_200, data: { id: 987654 } },
+    { event_type: "refund.processed", timestamp: 1_798_675_200, data: { reference: "rf_001" } },
+    { event_type: "refund.processed", timestamp: 1_798_675_200, event_key: "refund.processed:987654" },
   ]) {
     assertEquals(mapPaystackWebhookEvent(value), {
       mapped: false, reason: "missing_provider_event_id",
@@ -43,7 +43,7 @@ Deno.test("transaction IDs, refund references, and local event keys are not fall
 Deno.test("missing provider timestamp fails closed without using local time or created_at", () => {
   assertEquals(mapPaystackWebhookEvent({
     event_id: "evt_001",
-    event: "refund.processed",
+    event_type: "refund.processed",
     created_at: "2026-12-30T00:00:00Z",
   }), { mapped: false, reason: "missing_provider_timestamp" });
 });
@@ -51,7 +51,7 @@ Deno.test("missing provider timestamp fails closed without using local time or c
 Deno.test("malformed identity, event type, and timestamp fail closed", () => {
   const invalid = [
     [{ ...mappedEnvelope, event_id: " " }, "invalid_provider_event_id"],
-    [{ ...mappedEnvelope, event: "refund.processed" + String.fromCharCode(10) + "forged" }, "invalid_event_type"],
+    [{ ...mappedEnvelope, event_type: "refund.processed" + String.fromCharCode(10) + "forged" }, "invalid_event_type"],
     [{ ...mappedEnvelope, timestamp: "1798675200" }, "invalid_provider_timestamp"],
     [{ ...mappedEnvelope, timestamp: 0 }, "invalid_provider_timestamp"],
     [{ ...mappedEnvelope, timestamp: Number.MAX_SAFE_INTEGER }, "invalid_provider_timestamp"],
