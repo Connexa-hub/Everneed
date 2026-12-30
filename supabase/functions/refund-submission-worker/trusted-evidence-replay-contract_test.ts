@@ -27,7 +27,7 @@ const expected: ExpectedRefundCorrelation = {
 };
 const payload = {
   event_id: "evt_trusted_001",
-  event: "refund.processed",
+  event_type: "refund.processed",
   timestamp: Math.floor(nowMs / 1000),
   data: {
     provider_reference: expected.provider_reference,
@@ -52,12 +52,43 @@ async function sign(body: Uint8Array): Promise<string> {
   return [...mac].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+
+Deno.test("event contract is event_type only; legacy event and dual-field envelopes fail closed", async () => {
+  const canonical = { ...payload };
+  assertEquals(mapPaystackWebhookEvent(canonical).mapped, true);
+  assertEquals(mapPaystackWebhookEvent({
+    event_id: payload.event_id,
+    event: payload.event_type,
+    timestamp: payload.timestamp,
+  }), { mapped: false, reason: "ambiguous_event_type" });
+  assertEquals(mapPaystackWebhookEvent({
+    ...canonical,
+    event: payload.event_type,
+  }), { mapped: false, reason: "ambiguous_event_type" });
+
+  const legacyRaw = new TextEncoder().encode(JSON.stringify({
+    event_id: payload.event_id,
+    event: payload.event_type,
+    timestamp: payload.timestamp,
+    data: payload.data,
+  }));
+  const legacyResult = await verifyProviderWebhookEnvelope(
+    legacyRaw,
+    await sign(legacyRaw),
+    { event_id: payload.event_id, event_type: payload.event_type },
+    secret,
+    nowMs,
+    5 * 60 * 1000,
+  );
+  assertEquals(legacyResult, { accepted: false, rejection: "ambiguous_event_type" });
+});
+
 async function verifiedFixture(value: unknown = payload) {
   const raw = new TextEncoder().encode(JSON.stringify(value));
   const verified = await verifyProviderWebhookEnvelope(
     raw,
     await sign(raw),
-    { event_id: payload.event_id, event_type: payload.event },
+    { event_id: payload.event_id, event_type: payload.event_type },
     secret,
     nowMs,
     5 * 60 * 1000,
@@ -220,7 +251,7 @@ Deno.test("raw, mapped-but-unverified and arbitrary caller objects cannot forge 
     kind: "authenticated_provider_refund_claim",
     trust: "authenticated_raw_webhook",
     event_id: payload.event_id,
-    event_type: payload.event,
+    event_type: payload.event_type,
     timestamp_seconds: payload.timestamp,
     ...expected,
     provider_reported_status: "succeeded",
