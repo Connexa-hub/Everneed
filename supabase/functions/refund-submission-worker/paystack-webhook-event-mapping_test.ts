@@ -23,7 +23,11 @@ Deno.test("explicit provider event ID/type/timestamp map without becoming truste
 
 Deno.test("legacy handler-style event key is rejected as ambiguous", () => {
   assertEquals(mapPaystackWebhookEvent({
+    // Satisfy higher-priority identity/time requirements so this fixture
+    // reaches the legacy-field ambiguity guard rather than failing earlier.
+    event_id: "evt_legacy_should_reject",
     event: "refund.processed",
+    timestamp: 1_798_675_200,
     data: { id: 987654, reference: "rf_paystack_001" },
   }), { mapped: false, reason: "ambiguous_event_type" });
 });
