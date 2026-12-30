@@ -5,6 +5,27 @@ import "./webhook-handler-composition_test.ts";
 import "./provider-provenance-contract_test.ts";
 import "./paystack-webhook-event-mapping_test.ts";
 import "./trusted-evidence-replay-contract_test.ts";
+import "./refund-allocation-decision-contract_test.ts";
+import "./refund-journal-reconciliation-contract_test.ts";
+import "./refund-journal-adapter-capability-contract_test.ts";
+import "./refund-journal-adapter-invocation-contract_test.ts";
+import "./refund-journal-adapter-execution-result-contract_test.ts";
+import "./refund-journal-adapter-reconciliation-decision-contract_test.ts";
+import "./refund-manual-operator-review-decision-contract_test.ts";
+import "./refund-operator-review-evidence-packet-contract_test.ts";
+import "./refund-operator-attestation-request-contract_test.ts";
+import "./refund-operator-attestation-receipt-verification-contract_test.ts";
+import "./refund-operator-attestation-acceptance-contract_test.ts";
+import "./refund-submission-authorization-contract_test.ts";
+import "./refund-submission-dispatch-denial-contract_test.ts";
+import "./refund-submission-dispatch-denial-receipt-verification-contract_test.ts";
+import "./refund-submission-dispatch-denial-receipt-acceptance-contract_test.ts";
+import "./refund-submission-dispatch-denial-manual-reconciliation-contract_test.ts";
+import "./refund-submission-dispatch-denial-manual-reconciliation-evidence-packet-contract_test.ts";
+import "./refund-submission-manual-reconciliation-review-disposition-contract_test.ts";
+import "./refund-submission-manual-reconciliation-operator-response-verification-contract_test.ts";
+import "./refund-submission-manual-reconciliation-operator-response-receipt-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-operator-response-auth-assignment-decision-contract_test.ts";
 import { classifyRefundRecovery, normalizeProviderRefundResult, refundWorkerResponse } from "./index.ts";
 
 Deno.test("refund recovery never resubmits uncertain provider states", () => {
