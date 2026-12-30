@@ -36,7 +36,7 @@ window.Supa=(function(){
     rpc:function(fn,args){return raw("/rest/v1/rpc/"+fn,{m:"POST",b:args,anon:true})},
     rpcAuth:function(fn,args){return api("/rest/v1/rpc/"+fn,{m:"POST",b:args})},
     /* Password recovery by email code (APP-03). create_user:false so a recovery request never creates an account. */
-    recoverOtp:function(email,captcha){var b={email:email,create_user:false};if(captcha)b.gotrue_meta_security={captcha_token:captcha};return raw("/auth/v1/otp",{m:"POST",b:b,anon:true})},
+    recoverOtp:function(email){return raw("/auth/v1/otp",{m:"POST",b:{email:email,create_user:false},anon:true})},
     /* Sets the password of the signed-in person (used right after the recovery code signs them in). */
     setPassword:function(pw){return api("/auth/v1/user",{m:"PUT",b:{password:pw}})},
     emailOtp:function(email,captcha){var b={email:email,create_user:true};if(captcha)b.gotrue_meta_security={captcha_token:captcha};return raw("/auth/v1/otp",{m:"POST",b:b,anon:true})},
