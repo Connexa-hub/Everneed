@@ -51,29 +51,45 @@ export function compareRefundAllocationCorrelation(
   expected: ExpectedRefundAllocation,
   candidate: unknown,
 ): AllocationCorrelationResult {
-  if (!validExpected(expected)) return { matched: false, reason: "invalid_expected_correlation" };
-  if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate)) {
+  try {
+    if (!validExpected(expected)) return { matched: false, reason: "invalid_expected_correlation" };
+    if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate)) {
+      return { matched: false, reason: "invalid_candidate" };
+    }
+    const value = candidate as Record<string, unknown>;
+    if (value.provider_id !== expected.provider_id) return { matched: false, reason: "provider_mismatch" };
+    if (value.event_id !== expected.event_id || value.event_type !== expected.event_type) {
+      return { matched: false, reason: "provider_reference_mismatch" };
+    }
+    if (value.provider_reference !== expected.provider_reference) return { matched: false, reason: "provider_reference_mismatch" };
+    if (value.amount_minor !== expected.amount_minor || !Number.isSafeInteger(value.amount_minor)) {
+      return { matched: false, reason: "amount_minor_mismatch" };
+    }
+    if (value.currency !== expected.currency) return { matched: false, reason: "currency_mismatch" };
+    if (value.currency_exponent !== expected.currency_exponent) {
+      return { matched: false, reason: "currency_exponent_mismatch" };
+    }
+    if (value.provider_reported_status !== "succeeded") return { matched: false, reason: "status_not_succeeded" };
+    return { matched: true };
+  } catch {
     return { matched: false, reason: "invalid_candidate" };
   }
-  const value = candidate as Record<string, unknown>;
-  if (value.provider_id !== expected.provider_id) return { matched: false, reason: "provider_mismatch" };
-  if (value.event_id !== expected.event_id || value.event_type !== expected.event_type) {
-    return { matched: false, reason: "provider_reference_mismatch" };
-  }
-  if (value.provider_reference !== expected.provider_reference) return { matched: false, reason: "provider_reference_mismatch" };
-  if (value.amount_minor !== expected.amount_minor || !Number.isSafeInteger(value.amount_minor)) {
-    return { matched: false, reason: "amount_minor_mismatch" };
-  }
-  if (value.currency !== expected.currency) return { matched: false, reason: "currency_mismatch" };
-  if (value.currency_exponent !== expected.currency_exponent) {
-    return { matched: false, reason: "currency_exponent_mismatch" };
-  }
-  if (value.provider_reported_status !== "succeeded") return { matched: false, reason: "status_not_succeeded" };
-  return { matched: true };
 }
 
 export type RefundAllocationDecision =
-  | { eligible: true; limitation: "eligibility_only_not_allocation_or_confirmation" }
+  | {
+      eligible: true;
+      limitation: "eligibility_only_not_allocation_or_confirmation";
+      correlation: Readonly<{
+        provider_id: "paystack";
+        event_id: string;
+        event_type: string;
+        provider_reference: string;
+        amount_minor: number;
+        currency: string;
+        currency_exponent: number;
+      }>;
+    }
   | {
       eligible: false;
       reason:
@@ -93,6 +109,16 @@ export type RefundAllocationDecision =
         | "status_not_succeeded";
     };
 
+// Positive decisions are runtime capabilities, not caller-forgeable structural data.
+const trustedRefundAllocationDecisions = new WeakSet<object>();
+
+export function isTrustedRefundAllocationDecision(
+  value: unknown,
+): value is Extract<RefundAllocationDecision, { eligible: true }> {
+  return value !== null && typeof value === "object" &&
+    trustedRefundAllocationDecisions.has(value as object);
+}
+
 type RefundAllocationEligibilityInput = {
   trustedEvidence: unknown;
   expected: ExpectedRefundAllocation;
@@ -107,30 +133,50 @@ type RefundAllocationEligibilityInput = {
 export function decideRefundAllocationEligibility(
   input: RefundAllocationEligibilityInput | null | undefined | unknown,
 ): RefundAllocationDecision {
-  if (input === null || typeof input !== "object" || Array.isArray(input)) {
+  try {
+    if (input === null || typeof input !== "object" || Array.isArray(input)) {
+      return { eligible: false, reason: "invalid_input" };
+    }
+    const decisionInput = input as RefundAllocationEligibilityInput;
+    const replayClaimOutcome = decisionInput.replayClaimOutcome;
+    if (replayClaimOutcome === undefined || replayClaimOutcome === null) {
+      return { eligible: false, reason: "replay_claim_missing" };
+    }
+    if (replayClaimOutcome === "already_claimed" || replayClaimOutcome === "duplicate") {
+      return { eligible: false, reason: "replay_claim_duplicate" };
+    }
+    if (replayClaimOutcome !== "claimed") {
+      return { eligible: false, reason: "replay_claim_ambiguous" };
+    }
+    const trustedEvidence = decisionInput.trustedEvidence;
+    if (!isTrustedAuthenticatedRefundClaim(trustedEvidence)) {
+      return { eligible: false, reason: "untrusted_or_missing_evidence" };
+    }
+    const evidence = trustedEvidence as TrustedAuthenticatedRefundClaim;
+    if (evidence.replay_reservation !== "durable_atomic_one_use_claimed") {
+      return { eligible: false, reason: "replay_claim_not_granted" };
+    }
+    const correlation = compareRefundAllocationCorrelation(decisionInput.expected, evidence);
+    if (!correlation.matched) {
+      return { eligible: false, reason: correlation.reason };
+    }
+    const decision = Object.freeze({
+      eligible: true as const,
+      limitation: "eligibility_only_not_allocation_or_confirmation" as const,
+      correlation: Object.freeze({
+        provider_id: evidence.provider_id,
+        event_id: evidence.event_id,
+        event_type: evidence.event_type,
+        provider_reference: evidence.provider_reference,
+        amount_minor: evidence.amount_minor,
+        currency: evidence.currency,
+        currency_exponent: evidence.currency_exponent,
+      }),
+    });
+    trustedRefundAllocationDecisions.add(decision);
+    return decision;
+  } catch {
+    // Hostile getters, revoked proxies and proxy traps are malformed input.
     return { eligible: false, reason: "invalid_input" };
   }
-  const decisionInput = input as RefundAllocationEligibilityInput;
-  if (decisionInput.replayClaimOutcome === undefined || decisionInput.replayClaimOutcome === null) {
-    return { eligible: false, reason: "replay_claim_missing" };
-  }
-  if (decisionInput.replayClaimOutcome === "already_claimed" || decisionInput.replayClaimOutcome === "duplicate") {
-    return { eligible: false, reason: "replay_claim_duplicate" };
-  }
-  if (decisionInput.replayClaimOutcome !== "claimed") {
-    return { eligible: false, reason: "replay_claim_ambiguous" };
-  }
-  if (!isTrustedAuthenticatedRefundClaim(decisionInput.trustedEvidence)) {
-    return { eligible: false, reason: "untrusted_or_missing_evidence" };
-  }
-
-  const evidence = decisionInput.trustedEvidence as TrustedAuthenticatedRefundClaim;
-  if (evidence.replay_reservation !== "durable_atomic_one_use_claimed") {
-    return { eligible: false, reason: "replay_claim_not_granted" };
-  }
-  const correlation = compareRefundAllocationCorrelation(decisionInput.expected, evidence);
-  if (!correlation.matched) {
-    return { eligible: false, reason: correlation.reason };
-  }
-  return { eligible: true, limitation: "eligibility_only_not_allocation_or_confirmation" };
 }
