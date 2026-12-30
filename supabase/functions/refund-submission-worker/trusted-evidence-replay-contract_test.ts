@@ -109,7 +109,7 @@ function durableStore(result: unknown = "claimed", calls: string[] = []): Durabl
   };
 }
 
-Deno.test("trusted authenticated claim requires raw HMAC evidence, mapped identity, full tuple and durable claim", async () => {
+Deno.test("verified raw evidence and canonical mapping execute; unregistered structural store cannot issue claim", async () => {
   const { evidence, mapped } = await verifiedFixture();
   assertEquals(isAuthenticatedProviderWebhookEvidence(evidence), true);
   assertEquals(isMappedPaystackWebhookEvent(mapped), true);
@@ -120,17 +120,9 @@ Deno.test("trusted authenticated claim requires raw HMAC evidence, mapped identi
     expected,
     replayClaimStore: durableStore("claimed", calls),
   });
-  assertEquals(result.issued, true);
-  assertEquals(calls, ["paystack:evt_trusted_001"]);
-  if (!result.issued) throw new Error("Expected trusted authenticated claim.");
-  assertEquals(isTrustedAuthenticatedRefundClaim(result.evidence), true);
-  assertEquals(result.evidence.provider_reported_status, "succeeded");
-  assertEquals(result.evidence.currency_exponent, 2);
-  assertEquals(result.evidence.limitation, "claim_is_not_refund_confirmation_or_processing");
-  assertEquals("refund_confirmed" in result.evidence, false);
-  assertEquals("processed" in result.evidence, false);
-  assertEquals("allocated" in result.evidence, false);
-  assertEquals("journalled" in result.evidence, false);
+  assertEquals(result, { issued: false, reason: "replay_claim_store_not_durable" });
+  assertEquals(calls, []);
+  assertEquals(isTrustedAuthenticatedRefundClaim({}), false);
 });
 
 Deno.test("unverified mapping-shaped object is rejected even with genuine HMAC evidence", async () => {
@@ -195,7 +187,7 @@ Deno.test("correlation mismatch in reference amount currency exponent or status 
   }
 });
 
-Deno.test("duplicate durable atomic one-use claim issues no evidence", async () => {
+Deno.test("duplicate-shaped caller store is not a registered durable capability and issues no evidence", async () => {
   const { evidence, mapped } = await verifiedFixture();
   const result = await issueTrustedAuthenticatedRefundClaim({
     authenticatedEvidence: evidence,
@@ -203,7 +195,7 @@ Deno.test("duplicate durable atomic one-use claim issues no evidence", async () 
     expected,
     replayClaimStore: durableStore("already_claimed"),
   });
-  assertEquals(result, { issued: false, reason: "replay_claim_duplicate" });
+  assertEquals(result, { issued: false, reason: "replay_claim_store_not_durable" });
 });
 
 Deno.test("unavailable, erroring and ambiguous durable claim stores fail closed", async () => {
@@ -221,12 +213,12 @@ Deno.test("unavailable, erroring and ambiguous durable claim stores fail closed"
   assertEquals(await issueTrustedAuthenticatedRefundClaim({
     ...common,
     replayClaimStore: throwing,
-  }), { issued: false, reason: "replay_claim_store_error" });
+  }), { issued: false, reason: "replay_claim_store_not_durable" });
 
   assertEquals(await issueTrustedAuthenticatedRefundClaim({
     ...common,
     replayClaimStore: durableStore("maybe"),
-  }), { issued: false, reason: "replay_claim_store_ambiguous" });
+  }), { issued: false, reason: "replay_claim_store_not_durable" });
 });
 
 Deno.test("process-local in-memory claim store is explicitly non-production and rejected", async () => {
@@ -241,6 +233,41 @@ Deno.test("process-local in-memory claim store is explicitly non-production and 
     expected,
     replayClaimStore: memoryStore,
   }), { issued: false, reason: "replay_claim_store_not_durable" });
+});
+
+
+Deno.test("forged durable-tagged in-memory and non-atomic stores are rejected before invocation", async () => {
+  const { evidence, mapped } = await verifiedFixture();
+  let memoryCalled = false;
+  let nonAtomicCalled = false;
+  const forgedMemory = {
+    kind: "durable_atomic_one_use",
+    async claimOnce() {
+      memoryCalled = true;
+      return "claimed";
+    },
+    localClaims: new Set<string>(),
+  };
+  const forgedNonAtomic = {
+    kind: "durable_atomic_one_use",
+    async claimOnce() {
+      nonAtomicCalled = true;
+      // Deliberately models a read-then-write/local process check, not an atomic claim.
+      return "claimed";
+    },
+    async hasSeen() { return false; },
+    async insertSeen() { return true; },
+  };
+  for (const replayClaimStore of [forgedMemory, forgedNonAtomic]) {
+    assertEquals(await issueTrustedAuthenticatedRefundClaim({
+      authenticatedEvidence: evidence,
+      mappedEvent: mapped,
+      expected,
+      replayClaimStore,
+    }), { issued: false, reason: "replay_claim_store_not_durable" });
+  }
+  assertEquals(memoryCalled, false);
+  assertEquals(nonAtomicCalled, false);
 });
 
 Deno.test("raw, mapped-but-unverified and arbitrary caller objects cannot forge trusted evidence", async () => {
