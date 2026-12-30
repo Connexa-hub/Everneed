@@ -14,6 +14,8 @@ export type AuthenticatedProviderWebhookEvidence = Readonly<{
   event_id: string;
   event_type: string;
   timestamp_seconds: number;
+  /** Immutable parsed snapshot of the exact raw bytes covered by the HMAC. */
+  payload: Readonly<Record<string, unknown>>;
 }>;
 
 export type ProviderWebhookVerificationResult =
@@ -36,6 +38,16 @@ export type ProviderWebhookVerificationResult =
 // Runtime identity, not caller-supplied fields or a forgeable structural type,
 // is required by downstream code to recognize evidence created by this verifier.
 const authenticatedEvidence = new WeakSet<object>();
+
+function deepFreezeJson(value: unknown): unknown {
+  if (value !== null && typeof value === "object") {
+    for (const child of Object.values(value as Record<string, unknown>)) {
+      deepFreezeJson(child);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
 
 function decodeHexSignature(signature: string): Uint8Array | null {
   // HMAC-SHA512 produces exactly 64 bytes / 128 lowercase-or-uppercase hex chars.
@@ -142,11 +154,15 @@ export async function verifyProviderWebhookEnvelope(
     return { accepted: false, rejection: "invalid_secret" };
   }
 
+  // The payload snapshot is the parsed content of the exact bytes just HMAC-
+  // verified. Freeze recursively so downstream correlation cannot be changed.
+  deepFreezeJson(envelope);
   const evidence = Object.freeze({
     kind: "authenticated_event" as const,
     event_id: envelope.event_id,
     event_type: envelope.event_type,
     timestamp_seconds: envelope.timestamp,
+    payload: envelope as Readonly<Record<string, unknown>>,
   });
   authenticatedEvidence.add(evidence);
   return { accepted: true, evidence };
