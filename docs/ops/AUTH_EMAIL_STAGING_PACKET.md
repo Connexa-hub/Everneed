@@ -61,13 +61,18 @@ Authentication → Rate Limits: emails/hour ≤ provider-safe (start 30, raise w
 **Email OTP: length 6, expiry 600 seconds (10 minutes, as templates state), verify
 attempts limited by Supabase Auth rate limits — do not leave the 3600s default.**
 **CAPTCHA: do NOT enable Turnstile in Supabase Auth yet.** Web auth now sends a
-Turnstile token when configured on staging, and every app/web auth caller accepts a
-captcha token, but the Android app has no Turnstile widget yet — enabling CAPTCHA
+Turnstile token when configured on staging. App auth wrappers accept a captcha
+token parameter, but no app caller sends one and the Android app has no Turnstile
+widget yet — enabling CAPTCHA
 server-side before the app widget is built and verified would fail app signup/OTP/
 recovery. Enable only after app+web tokens are proven on staging.
 Production project: only after staging E2E + owner exact approval.
 
 ## Flows in code
+Date of birth is DD/MM/YYYY (8 digits) in the app signup/profile forms
+(`fixDob` in `js/auth.js`, the only DOB formatter; web has no DOB field).
+An OTP-length edit had capped it at 6 digits (DD/MM/YY), which `dob()`
+rejects; restored to 8 with an executing test (`12051990` → `12/05/1990`).
 Email+password sign-in/up; signup OTP + link + resend (60s client cooldown with
 countdown in app and web); passwordless email OTP (create_user:true) without duplicate
 for same verified email; recovery OTP (create_user:false, anti-enumeration copy +
@@ -94,13 +99,15 @@ filter for `connexahub.dpdns.org` and `staging.connexahub.dpdns.org` path
 `/.well-known/assetlinks.json` listing the installed build's **SHA-256** fingerprint.
 - Staging: deploy `docs/ops/assetlinks.staging.json` (staging keystore SHA-256
   `49:45:48:36:BA:69:96:2A:02:F6:EF:EF:A3:5C:88:67:7B:49:AC:F4:10:F5:7C:9B:58:74:88:BD:C4:30:B4:99`,
-  computed from the staging cert and cross-checked against its known SHA-1) at
+  computed from the staging cert; not yet cross-checked against a CI artifact's
+  `apksigner --print-certs` SHA-256, which the build does not print yet) at
   `https://staging.connexahub.dpdns.org/.well-known/assetlinks.json` only.
   **Never publish the debug/staging fingerprint on the production domain.**
 - Production: `web/.well-known/assetlinks.json` intentionally has an empty
   fingerprint list — an explicit blocker, not a placeholder to ship. Fill it with
-  the release / Play App Signing SHA-256 before any production deploy; a preflight
-  must fail a production build while the list is empty. Until then https links open
+  the release / Play App Signing SHA-256 before any production deploy. No
+  production preflight exists yet to fail a build while the list is empty —
+  building one is required before production, it is not in this PR. Until then https links open
   the web confirm page, which is the honest fallback.
 After web confirmation: Continue on web by role (admin/seller portal, shopper
 account) vs Get app badge cards. Deferred context (`everneed_deferred_auth` +

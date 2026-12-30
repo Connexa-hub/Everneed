@@ -54,6 +54,16 @@ t('packet: OTP 600s/6, CAPTCHA do-not-enable, SHA-256, rollback',()=>{
   assert.match(s,/expiry 600 seconds/);assert.match(s,/do NOT enable Turnstile/);
   assert.match(s,/SHA-256/);assert.match(s,/rollback is pasting them back/);
   assert.match(s,/not built and not promised/)});
+
+t('fixDob executes: 12051990 -> 12/05/1990 accepted, invalid day clamped',()=>{
+  const src=read('js/auth.js');
+  const m=src.match(/function fixDob[\s\S]*?\n  document\.addEventListener/);
+  assert.ok(m,'fixDob found');
+  const fixDob=new Function(m[0].replace(/\n  document\.addEventListener$/,'')+';return fixDob')();
+  assert.equal(fixDob('12051990',false),'12/05/1990');
+  assert.equal(fixDob('15051990',false),'15/05/1990');
+  assert.equal(fixDob('31021990',false),'28/02/1990');
+  assert.ok(!/slice\(0,6\)/.test(m[0]),'no 6-digit cap in fixDob')});
 // Behavioural: load js/supa.js with stubbed fetch and inspect request bodies.
 function loadSupa(file,extra){
   const calls=[];

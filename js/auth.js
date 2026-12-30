@@ -120,10 +120,10 @@ window.Auth=(function(){
     if(k==="aweb"){finishAfterCode(A.au().email).catch(A.netErr);return true}
     if(k==="apaste"){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){var i=document.querySelector("input.otp");if(i&&t){i.value=String(t).replace(/\D/g,"").slice(0,6);i.focus()}}).catch(function(){notify("Long-press the code box to paste.","err")});else notify("Long-press the code box to paste.","err");return true}
     return false}
-  function fixDob(v,del){var d=v.replace(/\D/g,"").slice(0,6);
-    if(d.length&&+d[0]>3)d=("0"+d).slice(0,6);
+  function fixDob(v,del){var d=v.replace(/\D/g,"").slice(0,8);
+    if(d.length&&+d[0]>3)d=("0"+d).slice(0,8);
     if(d.length>=2){var dd=+d.slice(0,2);if(dd>31)d="31"+d.slice(2);else if(dd===0)d="01"+d.slice(2)}
-    if(d.length>=3&&+d[2]>1)d=(d.slice(0,2)+"0"+d.slice(2)).slice(0,6);
+    if(d.length>=3&&+d[2]>1)d=(d.slice(0,2)+"0"+d.slice(2)).slice(0,8);
     if(d.length>=4){var mm=+d.slice(2,4);if(mm>12)d=d.slice(0,2)+"12"+d.slice(4);else if(mm===0)d=d.slice(0,2)+"01"+d.slice(4)}
     if(d.length>=5&&"12".indexOf(d[4])<0)d=d.slice(0,4);
     if(d.length===8){var mx=new Date(+d.slice(4),+d.slice(2,4),0).getDate();if(+d.slice(0,2)>mx)d=("0"+mx).slice(-2)+d.slice(2)}
