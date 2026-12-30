@@ -32,6 +32,7 @@ export type ProviderWebhookVerificationResult =
         | "invalid_body"
         | "event_id_mismatch"
         | "event_type_mismatch"
+        | "ambiguous_event_type"
         | "signature_mismatch";
     };
 
@@ -111,6 +112,9 @@ export async function verifyProviderWebhookEnvelope(
     return { accepted: false, rejection: "invalid_body" };
   }
 
+  if (Object.prototype.hasOwnProperty.call(envelope, "event")) {
+    return { accepted: false, rejection: "ambiguous_event_type" };
+  }
   if (typeof envelope.event_id !== "string" || envelope.event_id.length === 0 ||
       typeof envelope.event_type !== "string" || envelope.event_type.length === 0 ||
       typeof envelope.timestamp !== "number" || !Number.isSafeInteger(envelope.timestamp)) {
