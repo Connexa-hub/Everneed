@@ -71,6 +71,7 @@ export type RefundAllocationDecision =
         | "replay_claim_not_granted"
         | "untrusted_or_missing_evidence"
         | "invalid_expected_correlation"
+        | "invalid_candidate"
         | "provider_mismatch"
         | "provider_reference_mismatch"
         | "amount_minor_mismatch"
