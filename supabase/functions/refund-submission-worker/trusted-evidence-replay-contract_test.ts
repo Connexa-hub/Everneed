@@ -243,3 +243,14 @@ Deno.test("authenticated raw payload snapshot is immutable", async () => {
   assertEquals(Object.isFrozen(evidence.payload), true);
   assertEquals(Object.isFrozen(evidence.payload.data), true);
 });
+
+Deno.test("mapped-but-unverified event alone cannot be used as authenticated raw evidence", async () => {
+  const { mapped } = await verifiedFixture();
+  assertEquals(isMappedPaystackWebhookEvent(mapped), true);
+  assertEquals(await issueTrustedAuthenticatedRefundClaim({
+    authenticatedEvidence: mapped,
+    mappedEvent: mapped,
+    expected,
+    replayClaimStore: durableStore(),
+  }), { issued: false, reason: "unverified_raw_webhook" });
+});
