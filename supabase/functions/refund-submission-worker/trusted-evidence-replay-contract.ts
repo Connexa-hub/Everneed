@@ -61,6 +61,10 @@ export type TrustedAuthenticatedRefundClaim = Readonly<{
 }>;
 
 const issuedClaims = new WeakSet<object>();
+// Closed runtime capability registry. No registration API is exported: until a
+// reviewed production adapter is implemented inside this module, no caller-
+// supplied object (including one tagged durable_atomic_one_use) is trusted.
+const registeredDurableReplayStores = new WeakSet<object>();
 
 export type TrustedRefundClaimIssueResult =
   | { issued: true; evidence: TrustedAuthenticatedRefundClaim }
@@ -109,11 +113,13 @@ function readAuthenticatedRefundTuple(
  * 1) require verifier-created runtime evidence (exact raw bytes + valid HMAC);
  * 2) require mapper-created runtime evidence and exact event ID/type/time match;
  * 3) read full refund correlation ONLY from the immutable verified payload;
- * 4) require an explicitly durable atomic one-use claim store;
+ * 4) require a runtime-registered durable atomic one-use store capability;
  * 5) issue evidence only after an unambiguous "claimed" response.
  *
- * No store implementation is included. Missing, process-local, duplicate,
- * ambiguous, or failing stores all fail closed and issue no evidence.
+ * No store implementation or public registration path is included. A structural
+ * tag is never a capability. Until a reviewed adapter is registered internally,
+ * all caller-supplied stores fail closed; missing, duplicate, ambiguous, or
+ * failing stores can never issue evidence.
  */
 export async function issueTrustedAuthenticatedRefundClaim(input: {
   authenticatedEvidence: unknown;
@@ -156,7 +162,8 @@ export async function issueTrustedAuthenticatedRefundClaim(input: {
   }
   if (typeof store !== "object" ||
       store.kind !== "durable_atomic_one_use" ||
-      typeof store.claimOnce !== "function") {
+      typeof store.claimOnce !== "function" ||
+      !registeredDurableReplayStores.has(store as object)) {
     return { issued: false, reason: "replay_claim_store_not_durable" };
   }
 
