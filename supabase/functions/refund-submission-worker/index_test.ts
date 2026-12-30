@@ -5,6 +5,7 @@ import "./webhook-handler-composition_test.ts";
 import "./provider-provenance-contract_test.ts";
 import "./paystack-webhook-event-mapping_test.ts";
 import "./trusted-evidence-replay-contract_test.ts";
+import "./refund-allocation-decision-contract_test.ts";
 import { classifyRefundRecovery, normalizeProviderRefundResult, refundWorkerResponse } from "./index.ts";
 
 Deno.test("refund recovery never resubmits uncertain provider states", () => {
