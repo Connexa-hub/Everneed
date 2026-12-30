@@ -47,8 +47,7 @@ window.Auth=(function(){
     }).catch(function(e){notify("Could not start secure Google sign-in. Please try again.","err");A.netErr(e)});
   }
 
-  /* Official store badge artwork only (owner correction 2026-12-30): never redraw or recolour.
-     Links stay empty until a real listing exists; pre-listing the Connexa Store card is shown. */
+  /* Official store badge artwork only; links empty until a real listing exists. */
   function storeBadges(){var c=(CFG.authEmail||{}),h='<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:14px 0">';
     if(c.playStoreUrl)h+='<a href="'+esc(c.playStoreUrl)+'" aria-label="Get it on Google Play"><img alt="Get it on Google Play" height="48" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"></a>';
     if(c.appStoreUrl)h+='<a href="'+esc(c.appStoreUrl)+'" aria-label="Download on the App Store"><img alt="Download on the App Store" height="48" src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us?size=250x83"></a>';
