@@ -77,6 +77,7 @@ export type RefundAllocationDecision =
   | {
       eligible: false;
       reason:
+        | "invalid_input"
         | "replay_claim_missing"
         | "replay_claim_duplicate"
         | "replay_claim_ambiguous"
@@ -92,34 +93,42 @@ export type RefundAllocationDecision =
         | "status_not_succeeded";
     };
 
+type RefundAllocationEligibilityInput = {
+  trustedEvidence: unknown;
+  expected: ExpectedRefundAllocation;
+  replayClaimOutcome: unknown;
+};
+
 /**
  * Decide eligibility only. A successful result means the #213 runtime-issued
  * claim carries a granted one-use replay reservation and exactly matches the
  * expected minor-unit refund tuple. It is not refund confirmation or processing.
  */
-export function decideRefundAllocationEligibility(input: {
-  trustedEvidence: unknown;
-  expected: ExpectedRefundAllocation;
-  replayClaimOutcome: unknown;
-}): RefundAllocationDecision {
-  if (input.replayClaimOutcome === undefined || input.replayClaimOutcome === null) {
+export function decideRefundAllocationEligibility(
+  input: RefundAllocationEligibilityInput | null | undefined | unknown,
+): RefundAllocationDecision {
+  if (input === null || typeof input !== "object" || Array.isArray(input)) {
+    return { eligible: false, reason: "invalid_input" };
+  }
+  const decisionInput = input as RefundAllocationEligibilityInput;
+  if (decisionInput.replayClaimOutcome === undefined || decisionInput.replayClaimOutcome === null) {
     return { eligible: false, reason: "replay_claim_missing" };
   }
-  if (input.replayClaimOutcome === "already_claimed" || input.replayClaimOutcome === "duplicate") {
+  if (decisionInput.replayClaimOutcome === "already_claimed" || decisionInput.replayClaimOutcome === "duplicate") {
     return { eligible: false, reason: "replay_claim_duplicate" };
   }
-  if (input.replayClaimOutcome !== "claimed") {
+  if (decisionInput.replayClaimOutcome !== "claimed") {
     return { eligible: false, reason: "replay_claim_ambiguous" };
   }
-  if (!isTrustedAuthenticatedRefundClaim(input.trustedEvidence)) {
+  if (!isTrustedAuthenticatedRefundClaim(decisionInput.trustedEvidence)) {
     return { eligible: false, reason: "untrusted_or_missing_evidence" };
   }
 
-  const evidence = input.trustedEvidence as TrustedAuthenticatedRefundClaim;
+  const evidence = decisionInput.trustedEvidence as TrustedAuthenticatedRefundClaim;
   if (evidence.replay_reservation !== "durable_atomic_one_use_claimed") {
     return { eligible: false, reason: "replay_claim_not_granted" };
   }
-  const correlation = compareRefundAllocationCorrelation(input.expected, evidence);
+  const correlation = compareRefundAllocationCorrelation(decisionInput.expected, evidence);
   if (!correlation.matched) {
     return { eligible: false, reason: correlation.reason };
   }
