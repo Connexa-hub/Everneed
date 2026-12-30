@@ -25,6 +25,7 @@ import "./refund-submission-dispatch-denial-manual-reconciliation-evidence-packe
 import "./refund-submission-manual-reconciliation-review-disposition-contract_test.ts";
 import "./refund-submission-manual-reconciliation-operator-response-verification-contract_test.ts";
 import "./refund-submission-manual-reconciliation-operator-response-receipt-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-operator-response-auth-assignment-decision-contract_test.ts";
 import { classifyRefundRecovery, normalizeProviderRefundResult, refundWorkerResponse } from "./index.ts";
 
 Deno.test("refund recovery never resubmits uncertain provider states", () => {
