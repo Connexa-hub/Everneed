@@ -32,6 +32,8 @@ export type PaystackWebhookEventMapping =
         | "invalid_provider_timestamp";
     };
 
+const mappedPaystackEvents = new WeakSet<object>();
+
 function boundedText(value: unknown, maxLength: number): value is string {
   return typeof value === "string" &&
     value.length > 0 &&
@@ -78,7 +80,7 @@ export function mapPaystackWebhookEvent(value: unknown): PaystackWebhookEventMap
     return { mapped: false, reason: "invalid_provider_timestamp" };
   }
 
-  return Object.freeze({
+  const mapping = Object.freeze({
     mapped: true as const,
     provider_id: "paystack" as const,
     expectedEvent: Object.freeze({
@@ -88,4 +90,11 @@ export function mapPaystackWebhookEvent(value: unknown): PaystackWebhookEventMap
     timestamp_seconds: envelope.timestamp,
     trust: "untrusted_until_raw_signature_verified" as const,
   });
+  mappedPaystackEvents.add(mapping);
+  return mapping;
+}
+
+/** Runtime identity guard: caller-forged mapping-shaped objects are rejected. */
+export function isMappedPaystackWebhookEvent(value: unknown): value is Extract<PaystackWebhookEventMapping, { mapped: true }> {
+  return value !== null && typeof value === "object" && mappedPaystackEvents.has(value);
 }
