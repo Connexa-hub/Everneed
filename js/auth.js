@@ -46,11 +46,22 @@ window.Auth=(function(){
       else location.href=url;
     }).catch(function(e){notify("Could not start secure Google sign-in. Please try again.","err");A.netErr(e)});
   }
+
+  /* Official store badge artwork only (owner correction 2026-12-30): never redraw or recolour.
+     Links stay empty until a real listing exists; pre-listing the Connexa Store card is shown. */
+  function storeBadges(){var c=(CFG.authEmail||{}),h='<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:14px 0">';
+    if(c.playStoreUrl)h+='<a href="'+esc(c.playStoreUrl)+'" aria-label="Get it on Google Play"><img alt="Get it on Google Play" height="48" src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png"></a>';
+    if(c.appStoreUrl)h+='<a href="'+esc(c.appStoreUrl)+'" aria-label="Download on the App Store"><img alt="Download on the App Store" height="48" src="https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us?size=250x83"></a>';
+    if(!c.playStoreUrl&&!c.appStoreUrl)h+='<a class="btn w" href="'+esc(c.connexaStoreUrl||"https://connexahub.dpdns.org")+'">Get the Everneed app</a>';
+    return h+'</div>'}
+  function pasteBtn(){return '<button type="button" class="lnk" data-act="apaste">Paste code</button>'}
   function page(){var a=A.au(),c=A.ctx();
-    if(a.step==="code")return shell("mail","Check your email","We sent a 6-digit code to <b>"+esc(a.email)+"</b>.",googleButton()+'<form class="act" data-form="acode" novalidate><input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······"><button class="btn w">Verify</button></form><button class="lnk" data-act="aresend">Resend code</button><button class="lnk" data-act="apw">Use a password instead</button>'+back);
+    if(a.step==="confirmed")return shell("mail","Account confirmed","How do you want to continue?",storeBadges()+'<p class="m sm">Shoppers: get the app for the full shopping experience, then log in and confirm it is you with a fresh code.</p><button class="btn o w" data-act="aweb">Continue on web</button><p class="m sm">Sellers and admin can continue into the web portal.</p>');
+    if(a.step==="signupcode")return shell("mail","Confirm your account","Enter the 6-digit code we sent to <b>"+esc(a.email)+"</b>, or tap Confirm in app in the email.",'<form class="act" data-form="asignupcode" novalidate><input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······"><button class="btn w">Confirm account</button></form>'+pasteBtn()+'<button class="lnk" data-act="asignupresend">Resend code</button>'+back);
+    if(a.step==="code")return shell("mail","Check your email","We sent a 6-digit code to <b>"+esc(a.email)+"</b>.",googleButton()+'<form class="act" data-form="acode" novalidate><input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······"><button class="btn w">Verify</button></form><button class="lnk" data-act="aresend">Resend code</button>'+pasteBtn()+'<button class="lnk" data-act="apw">Use a password instead</button>'+back);
     if(a.step==="rcode")return shell("mail","Check your email","If <b>"+esc(a.email)+"</b> has an account, we sent a 6-digit code to it. Enter it to choose a new password.",'<form class="act" data-form="arcode" novalidate><input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="······"><button class="btn w">Continue</button></form><button class="lnk" data-act="arresend">Send the code again</button><button class="lnk" data-act="apw">Back to sign in</button>');
     if(a.step==="newpw")return shell("lock","Choose a new password","You are signed in. Set a new password for next time.",'<form class="act" data-form="anewpw" novalidate><input name="password" type="password" placeholder="New password (6+ characters)" autocomplete="new-password"><input name="again" type="password" placeholder="Type it again" autocomplete="new-password"><button class="btn w">Save password</button></form><button class="lnk" data-act="askip">Not now</button>');
-    if(a.step==="pass")return shell("lock","Sign in","Enter your password to continue.",googleButton()+'<form class="act" data-form="apass" novalidate><input name="password" type="password" placeholder="Password" autocomplete="current-password"><button class="btn w">Sign in</button></form><button class="lnk" data-act="aforgot">Forgot your password?</button><button class="lnk" data-act="anew">New here? Create an account</button>'+back);
+    if(a.step==="pass")return shell("lock","Sign in","Enter your password to continue.",googleButton()+'<form class="act" data-form="apass" novalidate><input name="password" type="password" placeholder="Password" autocomplete="current-password"><button class="btn w">Sign in</button></form><button class="lnk" data-act="aforgot">Forgot your password?</button><button class="lnk" data-act="acodeinstead">Email me a sign-in code instead</button><button class="lnk" data-act="asetpw">This email uses Google — set a password instead</button><button class="lnk" data-act="anew">New here? Create an account</button>'+back);
     if(a.step==="create")return shell("lock","Create your account","Set a password and tell us a little about you.",googleButton()+'<form class="act" data-form="acreate" novalidate><input name="name" placeholder="Full name" autocomplete="name"><input name="dob" placeholder="Date of birth (DD/MM/YYYY)" inputmode="numeric"><input name="password" type="password" placeholder="Password (6+ characters)" autocomplete="new-password">'+A.field("country","Country",c.code)+A.fileBtn("Add a photo (optional)")+'<button class="btn w">Create account</button></form>'+back);
     if(a.step==="profile")return shell("me","Tell us about you","A few details to finish your account.",'<form class="act" data-form="aprof" novalidate><input name="name" placeholder="Full name" autocomplete="name" value="'+esc(a.name||"")+'"><input name="dob" placeholder="Date of birth (DD/MM/YYYY)" inputmode="numeric">'+A.field("country","Country",c.code)+A.fileBtn("Add a photo (optional)")+'<button class="btn w">Finish</button></form>');
     var phone=c.auth.indexOf("phone")>-1&&Supa.on();
@@ -77,6 +88,8 @@ window.Auth=(function(){
       if(pw!==(d.again||"")){notify("The two passwords are not the same.","err");return true}
       if(busy)return true;busy=true;
       Supa.setPassword(pw).then(function(){notify("Password saved.");return finishAfterCode(a.email)}).catch(function(e){var m=String(e&&e.message||e);if(/network|fetch|offline|timeout|failed to/i.test(m))return A.netErr(e);notify(/same|different|weak|short|least/i.test(m)?m:"We could not save that password. Try a different one.","err")}).then(function(){busy=false});return true}
+    if(k==="asignupcode"){var sc=(d.code||"").trim();if(sc.length<6){notify("Enter the 6-digit code from your email.","err");return true}
+      Supa.verifySignup(a.email,sc).then(function(){A.au({step:"confirmed",email:a.email});A.refresh()}).catch(function(e){var m=String(e&&e.message||e);if(/network|fetch|offline|timeout|failed to/i.test(m))return A.netErr(e);notify("That code is not right, or it has expired. Send a new one.","err")});return true}
     if(k==="acode"){var cd=(d.code||"").trim();if(cd.length<6){notify("Enter the 6-digit code from your email.","err");return true}
       Supa.verifyEmail(a.email,cd).then(function(){return Supa.profile()}).then(function(p){if(p.name&&p.dob)return A.authed();A.au({step:"profile",email:a.email,name:p.name||""});A.refresh()}).catch(A.netErr);return true}
     if(k==="acreate"){var n2=(d.name||"").trim(),b2=dob(d.dob),m2=CFG.minAge||18;
@@ -85,7 +98,7 @@ window.Auth=(function(){
       if(b2.age<m2){notify("You must be "+m2+" or older to create an account.","err");return true}
       if((d.password||"").length<6){notify("Use at least 6 characters for the password.","err");return true}
       if(busy)return true;busy=true;
-      var f2=f.file.files[0],g2=function(ph){Ctx.set(d.country);Supa.signUp(a.email,d.password,{name:n2,country:d.country}).then(function(r){if(r&&r.confirm){notify("Check your email to confirm your account, then sign in.");return}var p={name:n2,dob:b2.iso,country:d.country};if(ph)p.photo=ph;return Supa.patchProfile(p).then(A.authed)}).catch(function(e){var m=String(e&&e.message||e);if(/network|fetch|offline|timeout|failed to/i.test(m))return A.netErr(e);notify("We could not create that account. Check your details, or sign in if you already have one.","err")}).then(function(){busy=false})};
+      var f2=f.file.files[0],g2=function(ph){Ctx.set(d.country);Supa.signUp(a.email,d.password,{name:n2,country:d.country}).then(function(r){if(r&&r.confirm){A.au({step:"signupcode",email:a.email});A.refresh();notify("Check your email for your confirmation code.");return}var p={name:n2,dob:b2.iso,country:d.country};if(ph)p.photo=ph;return Supa.patchProfile(p).then(A.authed)}).catch(function(e){var m=String(e&&e.message||e);if(/network|fetch|offline|timeout|failed to/i.test(m))return A.netErr(e);notify("We could not create that account. Check your details, or sign in if you already have one.","err")}).then(function(){busy=false})};
       f2?A.shrink(f2,200,g2):g2("");return true}
     if(k==="aprof"){var n=(d.name||"").trim(),b=dob(d.dob),min=CFG.minAge||18;
       if(!n){notify("Enter your full name.","err");return true}
@@ -103,6 +116,11 @@ window.Auth=(function(){
     if(k==="arresend"){recover(A.au().email,true);notify("If that email has an account, a new code is on its way.");return true}
     if(k==="askip"){finishAfterCode(A.au().email).catch(A.netErr);return true}
     if(k==="apw"){A.au({step:"pass",email:A.au().email});A.refresh();return true}
+    if(k==="acodeinstead"){send(A.au().email);return true}
+    if(k==="asetpw"){recover(A.au().email);return true}
+    if(k==="asignupresend"){Supa.resendSignup(A.au().email).then(function(){notify("If that email needs confirming, a new code is on its way.")}).catch(A.netErr);return true}
+    if(k==="aweb"){finishAfterCode(A.au().email).catch(A.netErr);return true}
+    if(k==="apaste"){if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(function(t){var i=document.querySelector("input.otp");if(i&&t){i.value=String(t).replace(/\D/g,"").slice(0,8);i.focus()}}).catch(function(){notify("Long-press the code box to paste.","err")});else notify("Long-press the code box to paste.","err");return true}
     return false}
   function fixDob(v,del){var d=v.replace(/\D/g,"").slice(0,8);
     if(d.length&&+d[0]>3)d=("0"+d).slice(0,8);

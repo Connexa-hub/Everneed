@@ -8,7 +8,7 @@ var branch=(window.BUILD&&window.BUILD.branch)||"local",env=branch==="main"?"liv
 window.CFG={
   name:"EverNeed",adminEmail:"",minAge:18,env:env,googleWebClientId:"659136945947-dlum233ke4ruu48uk9ir0bli0nvfcs60.apps.googleusercontent.com",
   ads:{enabled:false,test:true,appId:"ca-app-pub-3940256099942544~3347511713",bannerId:"ca-app-pub-3940256099942544/6300978111"},
-  baseCurrency:"NGN",emailCodes:false,supabase:env==="live"?LIVE:STAGING,defaultCountry:"NG",
+  baseCurrency:"NGN",emailCodes:false,authEmail:{senderName:"Everneed by Connexa",sender:"account@connexahub.dpdns.org",support:"support@connexahub.dpdns.org",confirmUrl:"https://connexahub.dpdns.org/auth/confirm",connexaStoreUrl:"https://connexahub.dpdns.org",playStoreUrl:"",appStoreUrl:"",newDeviceCode:false,captchaSiteKey:""},supabase:env==="live"?LIVE:STAGING,defaultCountry:"NG",
   collections:["Groceries","Electricals","Accessories","Skincare"],
   countries:{
     NG:C("Nigeria","₦","en-NG","+234",["Africa/Lagos"],["email","phone"],"NGN"),
