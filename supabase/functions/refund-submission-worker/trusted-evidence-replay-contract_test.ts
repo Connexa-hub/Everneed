@@ -219,7 +219,6 @@ Deno.test("raw, mapped-but-unverified and arbitrary caller objects cannot forge 
   const arbitrary = {
     kind: "authenticated_provider_refund_claim",
     trust: "authenticated_raw_webhook",
-    provider_id: "paystack",
     event_id: payload.event_id,
     event_type: payload.event,
     timestamp_seconds: payload.timestamp,
