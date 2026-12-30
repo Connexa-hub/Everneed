@@ -51,7 +51,7 @@ Deno.test("missing provider timestamp fails closed without using local time or c
 Deno.test("malformed identity, event type, and timestamp fail closed", () => {
   const invalid = [
     [{ ...mappedEnvelope, event_id: " " }, "invalid_provider_event_id"],
-    [{ ...mappedEnvelope, event: "refund.processed\\nforged" }, "invalid_event_type"],
+    [{ ...mappedEnvelope, event: "refund.processed" + String.fromCharCode(10) + "forged" }, "invalid_event_type"],
     [{ ...mappedEnvelope, timestamp: "1798675200" }, "invalid_provider_timestamp"],
     [{ ...mappedEnvelope, timestamp: 0 }, "invalid_provider_timestamp"],
     [{ ...mappedEnvelope, timestamp: Number.MAX_SAFE_INTEGER }, "invalid_provider_timestamp"],
