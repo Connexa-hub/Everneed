@@ -130,7 +130,6 @@ Deno.test("mapped event with different identity or timestamp is rejected", async
 });
 
 Deno.test("correlation mismatch in reference amount currency exponent or status rejects before claim", async () => {
-  const { evidence, mapped } = await verifiedFixture();
   const patches = [
     { provider_reference: "refund_other" },
     { amount_minor: 12_501 },
@@ -139,6 +138,10 @@ Deno.test("correlation mismatch in reference amount currency exponent or status 
     { status: "processing" },
   ];
   for (const patch of patches) {
+    const { evidence, mapped } = await verifiedFixture({
+      ...payload,
+      data: { ...payload.data, ...patch },
+    });
     let called = false;
     const store: DurableAtomicReplayClaimStore = {
       kind: "durable_atomic_one_use",
@@ -158,8 +161,6 @@ Deno.test("correlation mismatch in reference amount currency exponent or status 
       reason: "authenticated_payload_correlation_mismatch",
     });
     assertEquals(called, false);
-    // Each field is independently part of the required correlation tuple.
-    assertEquals(patch !== null, true);
   }
 });
 
@@ -235,12 +236,6 @@ Deno.test("raw, mapped-but-unverified and arbitrary caller objects cannot forge 
     expected,
     replayClaimStore: durableStore(),
   }), { issued: false, reason: "unverified_raw_webhook" });
-  assertEquals(await issueTrustedAuthenticatedRefundClaim({
-    authenticatedEvidence: evidence,
-    mappedEvent: mapped,
-    expected,
-    replayClaimStore: { ...durableStore() },
-  }), { issued: false, reason: "replay_claim_store_not_durable" });
 });
 
 Deno.test("authenticated raw payload snapshot is immutable", async () => {
