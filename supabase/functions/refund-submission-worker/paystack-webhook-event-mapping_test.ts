@@ -21,7 +21,7 @@ Deno.test("explicit provider event ID/type/timestamp map without becoming truste
   });
 });
 
-Deno.test("current handler-style event key inputs do not masquerade as provider event ID or timestamp", () => {
+Deno.test("legacy handler-style event key is rejected as ambiguous", () => {
   assertEquals(mapPaystackWebhookEvent({
     event: "refund.processed",
     data: { id: 987654, reference: "rf_paystack_001" },
