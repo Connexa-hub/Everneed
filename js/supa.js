@@ -35,7 +35,7 @@ window.Supa=(function(){
     patchProfile:function(p){return api("/rest/v1/profiles?id=eq."+sess.uid,{m:"PATCH",b:p})},
     rpc:function(fn,args){return raw("/rest/v1/rpc/"+fn,{m:"POST",b:args,anon:true})},
     rpcAuth:function(fn,args){return api("/rest/v1/rpc/"+fn,{m:"POST",b:args})},
-    /* Password recovery by email code (APP-03). create_user:false so a recovery request never creates an account. */
+    /* Password recovery by email code (APP-03) via /recover: never creates an account. */
     /* Reset codes go through /recover so the reset-password template (code + type=recovery link to set-password) is sent, not magic-link. */
     recoverOtp:function(email,captcha){var b={email:email};if(captcha)b.gotrue_meta_security={captcha_token:captcha};return raw("/auth/v1/recover",{m:"POST",b:b,anon:true})},
     verifyRecovery:function(email,code){return raw("/auth/v1/verify",{m:"POST",b:{type:"recovery",email:email,token:String(code).replace(/\s/g,"")},anon:true}).then(setSess)},
