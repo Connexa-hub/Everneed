@@ -58,7 +58,8 @@
     verifySignup:function(e,token){return raw("/auth/v1/verify",{m:"POST",b:{type:"signup",email:e,token:String(token).replace(/\s/g,"")},anon:1}).then(save)},
     resendSignup:function(e,captcha){return raw("/auth/v1/resend",{m:"POST",b:cap({type:"signup",email:e},captcha),anon:1})},
     emailOtp:function(e,captcha){return raw("/auth/v1/otp",{m:"POST",b:cap({email:e,create_user:true},captcha),anon:1})},
-    recoverOtp:function(e,captcha){return raw("/auth/v1/otp",{m:"POST",b:cap({email:e,create_user:false},captcha),anon:1})},
+    /* Reset via /recover: reset-password template, type=recovery (not magic-link). */
+    recoverOtp:function(e,captcha){return raw("/auth/v1/recover",{m:"POST",b:cap({email:e},captcha),anon:1})},
     recoverPassword:function(e,redirect,captcha){var b={email:e};if(captcha)b.gotrue_meta_security={captcha_token:captcha};return raw("/auth/v1/recover"+(redirect?"?redirect_to="+encodeURIComponent(redirect):""),{m:"POST",b:b,anon:1})},
     verifyEmail:function(e,token){return raw("/auth/v1/verify",{m:"POST",b:{type:"email",email:e,token:String(token).replace(/\s/g,"")},anon:1}).then(save)},
     verifyRecovery:function(e,token){return raw("/auth/v1/verify",{m:"POST",b:{type:"recovery",email:e,token:String(token).replace(/\s/g,"")},anon:1}).then(save)},

@@ -1,6 +1,6 @@
 // Auth email lane (owner approved 2026-12-30; Claude A/B review fixes).
 // Run from repository root: node tools/shop-tests/auth-email.test.mjs
-import fs from 'node:fs';import assert from 'node:assert/strict';import vm from 'node:vm';
+import fs from 'node:fs';import assert from 'node:assert/strict';import vm from 'node:vm';import{execFileSync}from'node:child_process';import{mkdtempSync,readFileSync}from'node:fs';import{tmpdir}from'node:os';import{join}from'node:path';
 let pass=0,fail=0;const t=(n,f)=>{try{f();pass++;console.log('PASS',n)}catch(e){fail++;console.log('FAIL',n,e.message);process.exitCode=1}};
 const ta=async(n,f)=>{try{await f();pass++;console.log('PASS',n)}catch(e){fail++;console.log('FAIL',n,e.message);process.exitCode=1}};
 const read=p=>fs.readFileSync(p,'utf8');
@@ -26,13 +26,45 @@ t('confirm page: tap-to-verify, badges always, continue by role, app route',()=>
   assert.ok(!/verifyTokenHash\([^)]*\)\s*;?\s*\}\)\(\);/.test(h.replace(/\s+/g,' '))||h.includes('go.onclick'),'verify only on tap');
   assert.match(h,/go\.onclick/);assert.match(h,/Google Play/);assert.match(h,/App Store/);
   assert.match(h,/connexaStoreUrl/);assert.match(h,/Continue on web/);
-  assert.match(h,/com\.everneed\.store:\/\/auth\/confirm/);assert.match(h,/everneed_deferred_auth/)});
+  assert.match(h,/com\.everneed\.store:\/\/auth\/confirm/);assert.match(h,/everneed_deferred_auth/);
+  // S2 official badges: local files, App Store first, no hand-drawn SVG/text badge
+  assert.match(h,/\/assets\/badges\/app-store\.svg/);assert.match(h,/\/assets\/badges\/google-play\.png/);
+  assert.ok(h.indexOf('app-store.svg')<h.indexOf('google-play.png'),'App Store badge first');
+  assert.ok(!/<svg/.test(h),'no hand-drawn badge SVG');assert.ok(!/GET IT ON|Download on the</.test(h),'no redrawn badge text');
+  assert.match(h,/alt="Download on the App Store"/);assert.match(h,/alt="Get it on Google Play"/);
+  // S6 token hygiene
+  assert.match(h,/name="referrer" content="no-referrer"/);assert.match(h,/history\.replaceState/)});
+t('badge fetch script: official Apple/Google hosts only, fail closed',()=>{
+  const s=read('tools/fetch-store-badges.mjs');
+  assert.match(s,/developer\.apple\.com\/assets\/elements\/badges\/download-on-the-app-store\.svg/);
+  assert.match(s,/play\.google\.com\/intl\/en_us\/badges/);
+  assert.match(s,/process\.exit\(1\)/);assert.match(read('.github/workflows/cloudflare-pages-package.yml'),/fetch-store-badges/)});
+t('S4 custom-scheme login-CSRF guard + S5 recovery route + S6 password/delay',()=>{
+  const app=read('js/app.js');
+  assert.match(app,/Login-CSRF guard/);assert.match(app,/au\.step===pending/);assert.match(app,/confirm-link-go/);
+  assert.match(app,/httpsLink\|\|\(pending/);
+  const auth=read('js/auth.js');
+  assert.match(auth,/Supa\.verifyRecovery\(a\.email,rc\)/);assert.ok(!/6\+ characters|at least 6 characters/.test(auth),'password min 8 in app');
+  assert.ok(!/password reset code, this is that code/.test(read('supabase/templates/auth/magic-link.html')),'magic-link is sign-in only');
+  const site=read('web/assets/js/site.js');
+  assert.match(site,/800-\(Date\.now\(\)-t0\)/,'web recovery minimum delay');
+  assert.match(read('docs/ops/AUTH_EMAIL_STAGING_PACKET.md'),/Password minimum: 8/)});
+t('S3 assetlinks preflight executes: staging publishes, production fails empty',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'assetlinks-'));
+  execFileSync(process.execPath,['tools/assetlinks-preflight.mjs','--env','staging','--out',dir],{stdio:'pipe'});
+  const published=JSON.parse(readFileSync(join(dir,'.well-known','assetlinks.json'),'utf8'));
+  assert.match(published[0].target.sha256_cert_fingerprints[0],/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  let failed=false;try{execFileSync(process.execPath,['tools/assetlinks-preflight.mjs','--env','production'],{stdio:'pipe'})}catch(e){failed=true;assert.match(String(e.stdout)+String(e.stderr),/EMPTY/)}
+  assert.ok(failed,'production preflight must fail while fingerprints empty');
+  assert.match(read('tools/check.mjs'),/assetlinks-preflight.*production/);
+  assert.match(read('.github/workflows/build.yml'),/certificate SHA-256 digest/);
+  assert.match(read('.github/workflows/build.yml'),/assetlinks\.staging\.json/)});
 t('manifest: https autoVerify confirm + custom scheme confirm/callback',()=>{
   const m=read('android/app/src/main/AndroidManifest.xml');
   assert.match(m,/autoVerify="true"/);assert.match(m,/connexahub\.dpdns\.org/);
   assert.match(m,/staging\.connexahub\.dpdns\.org/);assert.match(m,/pathPrefix="\/auth\/confirm"/);
   assert.match(m,/android:path="\/confirm"/);assert.match(m,/android:path="\/callback"/)});
-t('assetlinks: staging SHA-256 separate, production empty blocker documented',()=>{
+t('assetlinks: staging SHA-256 separate, production empty until release fingerprint (preflight blocks live)',()=>{
   const staging=JSON.parse(read('docs/ops/assetlinks.staging.json'));
   assert.equal(staging[0].target.package_name,'com.everneed.store');
   assert.match(staging[0].target.sha256_cert_fingerprints[0],/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
@@ -84,14 +116,16 @@ await ta('app supa bodies: captcha threaded, recover create_user:false, token_ha
   await Supa.recoverOtp('a@b.co','tok3');
   await Supa.emailOtp('a@b.co','tok4');
   await Supa.resendSignup('a@b.co','tok5');
+  await Supa.verifyRecovery('a@b.co','123456');
   await Supa.verifyTokenHash('hash123','signup');
   assert.equal(calls[0].body.gotrue_meta_security.captcha_token,'tok1');
   assert.equal(calls[1].body.gotrue_meta_security.captcha_token,'tok2');
-  assert.equal(calls[2].body.create_user,false);
+  assert.ok(calls[2].url.includes('/auth/v1/recover'),'reset via /recover');assert.equal(calls[2].body.create_user,undefined);
   assert.equal(calls[2].body.gotrue_meta_security.captcha_token,'tok3');
   assert.equal(calls[3].body.create_user,true);
   assert.equal(calls[4].body.type,'signup');
-  assert.deepEqual(calls[5].body,{type:'signup',token_hash:'hash123'});
+  assert.deepEqual(calls[5].body,{type:'recovery',email:'a@b.co',token:'123456'});
+  assert.deepEqual(calls[6].body,{type:'signup',token_hash:'hash123'});
   assert.ok(!JSON.stringify(calls).includes('483920'))});
 await ta('web supa bodies: captcha threaded, no dead aliases',async()=>{
   const{Supa,calls}=loadSupa('shared/supa.js');
@@ -100,6 +134,11 @@ await ta('web supa bodies: captcha threaded, no dead aliases',async()=>{
   await Supa.recoverOtp('a@b.co','tok2');
   await Supa.verifyTokenHash('hash123','recovery');
   assert.equal(calls[0].body.gotrue_meta_security.captcha_token,'tok1');
-  assert.equal(calls[1].body.create_user,false);
+  assert.ok(calls[1].url.includes('/auth/v1/recover'),'web reset via /recover');assert.equal(calls[1].body.create_user,undefined);
   assert.deepEqual(calls[2].body,{type:'recovery',token_hash:'hash123'})});
+t('CAPTCHA guard: app has no widget, packet do-not-enable stays',()=>{
+  const auth=read('js/auth.js');
+  assert.ok(!/captcha/i.test(auth),'app callers send no captcha token yet');
+  assert.match(read('docs/ops/AUTH_EMAIL_STAGING_PACKET.md'),/do NOT enable Turnstile in Supabase Auth yet/);
+  assert.match(read('docs/ops/AUTH_EMAIL_STAGING_PACKET.md'),/no app caller sends one/)});
 console.log(pass+' passed, '+fail+' failed');

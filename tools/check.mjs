@@ -211,6 +211,19 @@ for (const m of readFileSync('css/fonts.css', 'utf8').matchAll(/url\(\.\.\/(font
 try { execFileSync(process.execPath, ['tools/check-contrast.mjs'], { stdio: 'pipe' }); console.log('ok  contrast (18 themes)'); }
 catch (e) { fail('contrast check failed\n' + e.stdout + e.stderr); }
 
+// 4e. Assetlinks: staging file must always be valid; a live/main build must
+// fail while production fingerprints are empty or carry the staging fingerprint.
+try {
+  execFileSync(process.execPath, ['tools/assetlinks-preflight.mjs', '--env', 'staging'], { stdio: 'pipe' });
+  console.log('ok  staging assetlinks');
+} catch (e) { fail('staging assetlinks preflight\n' + e.stdout + e.stderr); }
+if (process.env.EVERNEED_ENV === 'live' || process.env.EVERNEED_ENV === 'production' || process.env.GITHUB_REF_NAME === 'main') {
+  try {
+    execFileSync(process.execPath, ['tools/assetlinks-preflight.mjs', '--env', 'production'], { stdio: 'pipe' });
+    console.log('ok  production assetlinks');
+  } catch (e) { fail('production assetlinks preflight (live/main build blocked)\n' + e.stdout + e.stderr); }
+}
+
 if (failed) {
   console.error(failed + ' check(s) failed');
   process.exit(1);

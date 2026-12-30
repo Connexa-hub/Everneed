@@ -184,7 +184,7 @@ return bar("Manage store")+'<p class="m">'+(Supa.on()?"Live for every customer."
 +'<div class="sec"><h3>Banners</h3></div>'+(bl.length?bl.map(function(b){return'<div class="rw"><span><b>'+esc(b.title)+"</b><small>"+esc(b.type)+" · "+esc(b.scope)+" · priority "+b.priority+'</small></span><button class="btn s o" data-act="delb" data-id="'+b.id+'">Delete</button></div>'}).join(""):'<p class="m">None yet. Collections still get banners generated from their products.</p>')
 +'<div class="sec"><h3>Orders</h3></div>'+(ol.length?ol.map(function(o){return'<div class="rw"><span><b>'+o.total+" · "+esc(o.cust.name)+"</b><small>"+esc(o.cust.phone)+" · "+(ST[o.status]||o.status)+"<br>"+o.items.map(function(i){return i.qty+" x "+esc(i.name)}).join(", ")+"</small></span></div>"}).join(""):'<p class="m">No orders yet.</p>')}
 function loginForm(why){var c=ctx(),R=Supa.on(),N={phone:"Phone number (SMS code)",google:"Google",nin:"NIN verification"};
-return'<p class="m">'+(why||"We detected your region. Confirm it to see the right products, prices and offers.")+'</p><form data-form="signin" novalidate>'+field("country","Country",c.code)+'<input name="name" placeholder="Full name" autocomplete="name"><input name="email" type="email" placeholder="Email" autocomplete="email">'+(R?'<input name="password" type="password" placeholder="Password (6+ characters)" autocomplete="current-password">':"")+'<input name="phone" placeholder="Phone number (optional)" inputmode="tel" autocomplete="tel">'+fileBtn("Add a photo (optional)")+(R?'<button class="btn w" value="up">Create account</button><button class="btn o w" value="in">Sign in</button>':'<button class="btn w">Continue</button>')+'</form><p class="m" style="margin-top:10px">'+legal()+'</p><div class="sec"><h3>More ways to sign in</h3></div>'+c.auth.filter(function(a){return a!=="email"}).map(function(a){return R&&a==="phone"?'<div class="rw" data-act="otp" role="button" tabindex="0"><span><b>'+N[a]+"</b><small>Get a code by SMS</small></span><span>›</span></div>":'<div class="rw dis"><span><b>'+N[a]+"</b><small>"+(R?"Coming in Stage 2b":"Needs Stage 2 setup")+"</small></span><span>›</span></div>"}).join("")}
+return'<p class="m">'+(why||"We detected your region. Confirm it to see the right products, prices and offers.")+'</p><form data-form="signin" novalidate>'+field("country","Country",c.code)+'<input name="name" placeholder="Full name" autocomplete="name"><input name="email" type="email" placeholder="Email" autocomplete="email">'+(R?'<input name="password" type="password" placeholder="Password (8+ characters for a new account)" autocomplete="current-password">':"")+'<input name="phone" placeholder="Phone number (optional)" inputmode="tel" autocomplete="tel">'+fileBtn("Add a photo (optional)")+(R?'<button class="btn w" value="up">Create account</button><button class="btn o w" value="in">Sign in</button>':'<button class="btn w">Continue</button>')+'</form><p class="m" style="margin-top:10px">'+legal()+'</p><div class="sec"><h3>More ways to sign in</h3></div>'+c.auth.filter(function(a){return a!=="email"}).map(function(a){return R&&a==="phone"?'<div class="rw" data-act="otp" role="button" tabindex="0"><span><b>'+N[a]+"</b><small>Get a code by SMS</small></span><span>›</span></div>":'<div class="rw dis"><span><b>'+N[a]+"</b><small>"+(R?"Coming in Stage 2b":"Needs Stage 2 setup")+"</small></span><span>›</span></div>"}).join("")}
 function login(why,next){after=next||null;au={step:"email"};location.hash="#/login"}
 function loginPage(){return user?meBody():Auth.page()}
 var busy=false,netErr=function(er){if(/fetch|network|load failed/i.test(er.message))offline(true);else notify(er.message,"err")};
@@ -197,14 +197,25 @@ Supa.oauthExchange(code,pk.verifier).then(function(){return Supa.profile().then(
 if(!pr.dob){if(!pr.name)Supa.patchProfile({name:nm,email:pr.email||"",photo:pr.photo||""}).catch(function(){});if(pr.country)Ctx.set(pr.country);location.hash="#/login";A.au({step:"profile",email:pr.email||"",name:nm,country:pr.country||Ctx.get().code});refresh();notify("One last step: confirm your date of birth.");return}
 return authed()})}).catch(function(e){oauthHandled=false;netErr(e)})}
 function confirmComplete(url){var u;try{u=new URL(url)}catch(e){return false}
-var isConfirm=(u.protocol==="https:"&&(u.hostname==="connexahub.dpdns.org"||u.hostname==="staging.connexahub.dpdns.org")&&u.pathname.indexOf("/auth/confirm")===0)||(u.protocol==="com.everneed.store:"&&u.hostname==="auth"&&u.pathname==="/confirm");
-if(!isConfirm)return false;
+var httpsLink=u.protocol==="https:"&&(u.hostname==="connexahub.dpdns.org"||u.hostname==="staging.connexahub.dpdns.org")&&u.pathname.indexOf("/auth/confirm")===0;
+var schemeLink=u.protocol==="com.everneed.store:"&&u.hostname==="auth"&&u.pathname==="/confirm";
+if(!httpsLink&&!schemeLink)return false;
 var hash=u.searchParams.get("token_hash"),type=u.searchParams.get("type")||"signup";
 if(!hash||["signup","magiclink","recovery","email_change","invite","email"].indexOf(type)<0){notify("That confirmation link is incomplete. Request a new code.","err");return true}
-Supa.verifyTokenHash(hash,type).then(function(){
+var verify=function(){Supa.verifyTokenHash(hash,type).then(function(){
   if(type==="recovery"){location.hash="#/login";A.au({step:"newpw",email:""});refresh();notify("Choose a new password.");return}
   return authed();
-}).catch(function(){notify("That link has expired or was already used. Request a new code.","err")});
+}).catch(function(){notify("That link has expired or was already used. Request a new code.","err")})};
+/* Login-CSRF guard (Claude A S4): the verified https App Link may act at once.
+   The custom scheme can be fired by any app on the phone with someone else's
+   token, so it acts automatically only when this device already has the same
+   flow pending (signupcode/rcode/code); otherwise the user must tap Confirm
+   on a sheet that says what is about to happen. */
+var pending={signup:"signupcode",recovery:"rcode",magiclink:"code",email:"code"}[type];
+if(httpsLink||(pending&&au&&au.step===pending)){verify();return true}
+sheet('<button class="x" data-act="close" aria-label="Close">\u2715</button><h3>Confirm it is you</h3><p class="m">An email confirmation link opened Everneed. Tap Confirm only if you just asked for this email. If you did not, close this and nothing happens.</p><button class="btn w" id="confirm-link-go">Confirm</button><button class="btn o w" data-act="close">Not me</button>');
+var goBtn=document.getElementById("confirm-link-go");
+if(goBtn)goBtn.onclick=function(){sheet(null);verify()};
 return true}
 function setupOAuthLinks(){var AP=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(!AP)return;
 if(AP.addListener)AP.addListener("appUrlOpen",function(e){if(e&&e.url&&!confirmComplete(e.url))oauthComplete(e.url)});
@@ -213,7 +224,7 @@ if(AP.getLaunchUrl)AP.getLaunchUrl().then(function(r){if(r&&r.url&&!confirmCompl
 function remoteSignin(f,d,sb){var up=!(sb&&sb.value==="in");
 if(miss(d,up?["name","email","password"]:["email","password"]))return;
 if(!/.+@.+\..+/.test(d.email)){notify("Enter a valid email address.","err");return}
-if(d.password.length<6){notify("Use at least 6 characters for the password.","err");return}
+if(up&&d.password.length<8){notify("Use at least 8 characters for the password.","err");return}
 var fl=f.file.files[0],go=function(ph){if(busy)return;busy=true;Ctx.set(d.country);(up?Supa.signUp(d.email.trim(),d.password,{name:d.name.trim(),country:d.country}):Supa.signIn(d.email.trim(),d.password)).then(function(r){if(r&&r.confirm){notify("Check your email to confirm your account, then sign in.");return}return up?Supa.patchProfile({name:d.name.trim(),phone:d.phone.trim(),photo:ph,country:d.country}).then(authed):authed()}).catch(netErr).then(function(){busy=false})};
 fl?shrink(fl,200,go):go("")}
 function otpSheet(){sheet('<button class="x" data-act="close" aria-label="Close">✕</button><h3>Sign in with your phone</h3><p class="m">We will text you a code.</p><form data-form="otp1" novalidate><input name="phone" placeholder="Phone with country code, e.g. '+ctx().dial+'" inputmode="tel" autocomplete="tel"><button class="btn w">Send code</button></form>')}

@@ -2,17 +2,23 @@
 
 Status: code/templates in repo. **Not verified working.** No SMTP signup, DNS change,
 Supabase production change, staging DB write or migration apply is authorised by this packet.
-Execution NO-GO stands. Claude A review 6565093590 + Claude B re-review 6565167866
-(CHANGES REQUESTED at 72cab332) fixes are in this branch; fresh CI + fresh approval required.
+Execution NO-GO stands. Claude A reviews 6565093590/6565616796 + Claude B re-review 6565167866
+(CHANGES REQUESTED) fixes S1-S6 are in this branch; fresh CI + fresh approval required.
 
 ## Design (approved preview, built exactly)
 Everneed by Connexa header/logo, dark green/gold on cream, large selectable OTP,
 Confirm in app primary button, promo cards as a static fluid table (Gmail/Outlook clip
 horizontal scroll, so no overflow-x carousel), Continue on web vs Get app on the web
-confirm page, Google Play / App Store logo badge cards **always shown** there. Pre-listing
-the badges link to the Connexa Store download/waitlist with `?ref=auth_confirm` context —
-no fake store listing URLs; swap `playStoreUrl`/`appStoreUrl` in shared/config.js to the
-real listings when published. In the app, a confirmed account shows a single Continue.
+confirm page, Google Play / App Store logo badge cards **always shown** there.
+Badges are the **official Apple/Google artwork only, never redrawn or hotlinked**:
+`tools/fetch-store-badges.mjs` downloads them from developer.apple.com /
+play.google.com at package time into `web/assets/badges/` (App Store first, both
+44px) and the Cloudflare Pages package step runs it, failing closed. They are not
+committed (badge licence redistribution limits + text-only connector push), so a
+deploy that skips the package step would show broken badge images — never deploy
+`web/` raw. Pre-listing the badges link to the Connexa Store download/waitlist
+with `?ref=auth_confirm` context — no fake store listing URLs; swap
+`playStoreUrl`/`appStoreUrl` in shared/config.js to the real listings when published. In the app, a confirmed account shows a single Continue.
 
 Templates: `supabase/templates/auth/` — confirm-signup, magic-link, reset-password,
 change-email, reauthentication, invite. Subjects: Confirm your Everneed account /
@@ -25,8 +31,9 @@ https://supabase.com/docs/guides/auth/auth-email-templates): reauthentication ca
 `{{ .Token }}` only (code-only template, no button); invite is link-only (no code box);
 change-email uses `{{ .Token }}` + `{{ .NewEmail }}`; other templates use `{{ .Token }}`
 plus a `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=...` link
-(types signup/magiclink/recovery/email_change/invite). Recovery codes sent via
-`/auth/v1/otp` use the magic-link template, which says so. Turn OFF email tracking in
+(types signup/magiclink/recovery/email_change/invite). Recovery codes are sent via `/auth/v1/recover`, so the reset-password template
+(code + `type=recovery` link) is used and the link path prompts for a new
+password; the magic-link template is sign-in only and says so. Turn OFF email tracking in
 the provider — rewritten links do not work.
 
 ## Free transactional SMTP choice (verified 2026-12-30)
@@ -60,6 +67,8 @@ Authentication → Rate Limits: emails/hour ≤ provider-safe (start 30, raise w
 100/day free cap); per-user resend cooldown 60s. Confirm email ON.
 **Email OTP: length 6, expiry 600 seconds (10 minutes, as templates state), verify
 attempts limited by Supabase Auth rate limits — do not leave the 3600s default.**
+**Password minimum: 8 characters** in Supabase Auth settings, matching app and web
+new-password checks (existing shorter passwords still sign in).
 **CAPTCHA: do NOT enable Turnstile in Supabase Auth yet.** Web auth now sends a
 Turnstile token when configured on staging. App auth wrappers accept a captcha
 token parameter, but no app caller sends one and the Android app has no Turnstile
@@ -93,22 +102,32 @@ served by `web/auth/confirm/index.html`. The page never verifies on GET — the 
 taps Confirm, so mail-scanner prefetch cannot burn the single-use token. It also
 offers "Open in the Everneed app" (`com.everneed.store://auth/confirm?...`), and the
 app handles both that scheme and the https link (`confirmComplete` in js/app.js,
-`verifyTokenHash` in js/supa.js). AndroidManifest has an `autoVerify` https intent
+`verifyTokenHash` in js/supa.js). Login-CSRF guard: the verified https App Link
+acts at once; the custom scheme (fireable by any app) acts automatically only
+when the same flow is already pending on this device (signupcode/rcode/code),
+otherwise a confirmation sheet must be tapped. The confirm page strips
+`token_hash` from the address bar/history (`history.replaceState`) and sends
+`Referrer-Policy: no-referrer` via meta. AndroidManifest has an `autoVerify` https intent
 filter for `connexahub.dpdns.org` and `staging.connexahub.dpdns.org` path
 `/auth/confirm`; verification only passes once that host serves
 `/.well-known/assetlinks.json` listing the installed build's **SHA-256** fingerprint.
 - Staging: deploy `docs/ops/assetlinks.staging.json` (staging keystore SHA-256
-  `49:45:48:36:BA:69:96:2A:02:F6:EF:EF:A3:5C:88:67:7B:49:AC:F4:10:F5:7C:9B:58:74:88:BD:C4:30:B4:99`,
-  computed from the staging cert; not yet cross-checked against a CI artifact's
-  `apksigner --print-certs` SHA-256, which the build does not print yet) at
-  `https://staging.connexahub.dpdns.org/.well-known/assetlinks.json` only.
+  `49:45:48:36:BA:69:96:2A:02:F6:EF:EF:A3:5C:88:67:7B:49:AC:F4:10:F5:7C:9B:58:74:88:BD:C4:30:B4:99`)
+  is published by the Pages package step
+  (`node tools/assetlinks-preflight.mjs --env staging --out web`) so
+  `https://staging.connexahub.dpdns.org/.well-known/assetlinks.json` serves it.
+  The APK job prints `apksigner --print-certs` SHA-1 **and SHA-256**, compares
+  both with the keystore, and fails if the staging assetlinks file does not list
+  the artifact SHA-256 — that CI run is the cross-check; it has not run on this
+  head yet, so the fingerprint is still unverified against a real artifact.
   **Never publish the debug/staging fingerprint on the production domain.**
 - Production: `web/.well-known/assetlinks.json` intentionally has an empty
   fingerprint list — an explicit blocker, not a placeholder to ship. Fill it with
-  the release / Play App Signing SHA-256 before any production deploy. No
-  production preflight exists yet to fail a build while the list is empty —
-  building one is required before production, it is not in this PR. Until then https links open
-  the web confirm page, which is the honest fallback.
+  the release / Play App Signing SHA-256 before any production deploy.
+  `tools/assetlinks-preflight.mjs --env production` fails while the list is
+  empty/malformed or contains the staging fingerprint, and `tools/check.mjs`
+  runs it on live/production/`main` builds. Until then https links open the web
+  confirm page, which is the honest fallback.
 After web confirmation: Continue on web by role (admin/seller portal, shopper
 account) vs Get app badge cards. Deferred context (`everneed_deferred_auth` +
 `?ref=auth_confirm`) is preserved on web; Play Install Referrer / iOS Universal

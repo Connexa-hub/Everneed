@@ -132,8 +132,9 @@
           var tok;try{tok=formEl.__captcha()}catch(e2){C.toast(e2.message,true);return}
           if(!resend)state.flow=e.target.closest("[data-auth-forgot]")?"recovery":"email";
           state.coolUntil=Date.now()+60000;
+          var t0=Date.now();
           (state.flow==="recovery"?Supa.recoverOtp(state.email,tok):state.flow==="email"?Supa.emailOtp(state.email,tok):Supa.resendSignup(state.email,tok))
-          .catch(function(){return null}).then(function(){if(state.ts)state.ts.reset();state.verifying=true;formEl.setAttribute("data-mode","verify");render();C.toast("If that email has an account, a code is on its way.");setTimeout(render,60000)});return}
+          .catch(function(){return null}).then(function(){var wait=state.flow==="recovery"?Math.max(0,800-(Date.now()-t0)):0;return new Promise(function(r){setTimeout(r,wait)})}).then(function(){if(state.ts)state.ts.reset();state.verifying=true;formEl.setAttribute("data-mode","verify");render();C.toast("If that email has an account, a code is on its way.");setTimeout(render,60000)});return}
         if(next){
           var el=stage.querySelector("#auth-current"),value=el.value.trim();
           if(!el.reportValidity())return;
