@@ -18,6 +18,7 @@ import "./refund-operator-attestation-receipt-verification-contract_test.ts";
 import "./refund-operator-attestation-acceptance-contract_test.ts";
 import "./refund-submission-authorization-contract_test.ts";
 import "./refund-submission-dispatch-denial-contract_test.ts";
+import "./refund-submission-dispatch-denial-receipt-verification-contract_test.ts";
 import { classifyRefundRecovery, normalizeProviderRefundResult, refundWorkerResponse } from "./index.ts";
 
 Deno.test("refund recovery never resubmits uncertain provider states", () => {
