@@ -11,17 +11,17 @@
 </td></tr>
 <tr><td style="padding:26px 28px;color:#102018">
 <h1 style="font-size:24px;margin:0 0 10px">Your sign-in code</h1>
-<p style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#405448">Use this code to sign in to Everneed, or tap below to sign in in one tap:</p>
+<p style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#405448">Enter this code to sign in, or tap below. If you asked for a password reset code, this is that code too — you will choose a new password after it verifies:</p>
 <div style="font-family:Arial,sans-serif;font-size:38px;letter-spacing:10px;font-weight:900;text-align:center;background:#EAF3EC;border:2px dashed #176B4D;color:#0B3D2A;border-radius:16px;padding:18px 6px;margin:18px 0;-webkit-user-select:all;user-select:all">{{ .Token }}</div>
-<p style="text-align:center;font-family:Arial,sans-serif;font-size:13px;color:#68796D">Tap or long-press the code to copy it. Expires soon — never share it.</p>
-<p style="text-align:center;margin:20px 0"><a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#0B3D2A;color:#FFF8E7;font-family:Arial,sans-serif;font-weight:700;text-decoration:none;border-radius:999px;padding:15px 30px">Sign in to Everneed</a></p>
-
-<div style="margin-top:26px"><div style="font-size:19px;font-weight:900">A first look inside Everneed</div>
-<div style="overflow-x:auto;white-space:nowrap;padding:12px 0">
-<span style="display:inline-block;width:220px;white-space:normal;vertical-align:top;background:#123B2A;color:#FFF8E7;border-radius:16px;padding:18px;margin-right:10px;font-family:Arial,sans-serif"><b style="font-family:Georgia,serif;font-size:20px">Deals first</b><br><small>Fresh deals daily from independent sellers</small></span>
-<span style="display:inline-block;width:220px;white-space:normal;vertical-align:top;background:#176B4D;color:#FFF8E7;border-radius:16px;padding:18px;margin-right:10px;font-family:Arial,sans-serif"><b style="font-family:Georgia,serif;font-size:20px">Stores near you</b><br><small>Shop local, live global</small></span>
-<span style="display:inline-block;width:220px;white-space:normal;vertical-align:top;background:#5B3A12;color:#FFF8E7;border-radius:16px;padding:18px;font-family:Arial,sans-serif"><b style="font-family:Georgia,serif;font-size:20px">Sell on Everneed</b><br><small>Open your store: products, orders, growth</small></span>
-</div></div>
+<p style="text-align:center;font-family:Arial,sans-serif;font-size:13px;color:#68796D">Tap or long-press the code to copy it. It expires in 10 minutes — never share it.</p><p style="text-align:center;margin:20px 0"><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=magiclink" style="display:inline-block;background:#0B3D2A;color:#FFF8E7;font-family:Arial,sans-serif;font-weight:700;text-decoration:none;border-radius:999px;padding:15px 30px">Confirm in app</a></p>
+<p style="text-align:center;font-family:Arial,sans-serif;font-size:13px;color:#68796D">The link opens Everneed and asks you to tap once more to confirm, so mail scanners cannot use it up. It expires in 10 minutes.</p>
+<div style="margin-top:26px"><div style="font-size:19px;font-weight:900">A first look inside Everneed</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px"><tr>
+<td width="33%" style="background:#123B2A;color:#FFF8E7;border-radius:14px;padding:14px;font-family:Arial,sans-serif;vertical-align:top"><b style="font-family:Georgia,serif;font-size:17px">Deals first</b><br><small>Fresh deals daily from independent sellers</small></td>
+<td width="8"></td>
+<td width="33%" style="background:#176B4D;color:#FFF8E7;border-radius:14px;padding:14px;font-family:Arial,sans-serif;vertical-align:top"><b style="font-family:Georgia,serif;font-size:17px">Stores near you</b><br><small>Shop local, live global</small></td>
+<td width="8"></td>
+<td width="33%" style="background:#5B3A12;color:#FFF8E7;border-radius:14px;padding:14px;font-family:Arial,sans-serif;vertical-align:top"><b style="font-family:Georgia,serif;font-size:17px">Sell on Everneed</b><br><small>Open your store: products, orders, growth</small></td>
+</tr></table></div>
 </td></tr>
 <tr><td style="background:#07120E;color:#C9D8CC;font-family:Arial,sans-serif;font-size:12px;line-height:1.7;padding:20px 28px">
 <b style="color:#D9B45B">Everneed</b> is part of <b style="color:#D9B45B">Connexa</b>. One Connexa profile will soon work across Everneed and other Connexa apps.<br>

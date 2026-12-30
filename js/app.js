@@ -196,9 +196,19 @@ if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser&&Capacitor.get
 Supa.oauthExchange(code,pk.verifier).then(function(){return Supa.profile().then(function(pr){var nm=pr.name||pr.email||"Customer";
 if(!pr.dob){if(!pr.name)Supa.patchProfile({name:nm,email:pr.email||"",photo:pr.photo||""}).catch(function(){});if(pr.country)Ctx.set(pr.country);location.hash="#/login";A.au({step:"profile",email:pr.email||"",name:nm,country:pr.country||Ctx.get().code});refresh();notify("One last step: confirm your date of birth.");return}
 return authed()})}).catch(function(e){oauthHandled=false;netErr(e)})}
+function confirmComplete(url){var u;try{u=new URL(url)}catch(e){return false}
+var isConfirm=(u.protocol==="https:"&&(u.hostname==="connexahub.dpdns.org"||u.hostname==="staging.connexahub.dpdns.org")&&u.pathname.indexOf("/auth/confirm")===0)||(u.protocol==="com.everneed.store:"&&u.hostname==="auth"&&u.pathname==="/confirm");
+if(!isConfirm)return false;
+var hash=u.searchParams.get("token_hash"),type=u.searchParams.get("type")||"signup";
+if(!hash||["signup","magiclink","recovery","email_change","invite","email"].indexOf(type)<0){notify("That confirmation link is incomplete. Request a new code.","err");return true}
+Supa.verifyTokenHash(hash,type).then(function(){
+  if(type==="recovery"){location.hash="#/login";A.au({step:"newpw",email:""});refresh();notify("Choose a new password.");return}
+  return authed();
+}).catch(function(){notify("That link has expired or was already used. Request a new code.","err")});
+return true}
 function setupOAuthLinks(){var AP=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(!AP)return;
-if(AP.addListener)AP.addListener("appUrlOpen",function(e){if(e&&e.url)oauthComplete(e.url)});
-if(AP.getLaunchUrl)AP.getLaunchUrl().then(function(r){if(r&&r.url)oauthComplete(r.url)}).catch(function(){});
+if(AP.addListener)AP.addListener("appUrlOpen",function(e){if(e&&e.url&&!confirmComplete(e.url))oauthComplete(e.url)});
+if(AP.getLaunchUrl)AP.getLaunchUrl().then(function(r){if(r&&r.url&&!confirmComplete(r.url))oauthComplete(r.url)}).catch(function(){});
 }
 function remoteSignin(f,d,sb){var up=!(sb&&sb.value==="in");
 if(miss(d,up?["name","email","password"]:["email","password"]))return;
