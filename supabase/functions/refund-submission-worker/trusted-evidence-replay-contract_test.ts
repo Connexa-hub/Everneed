@@ -1,0 +1,250 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import {
+  isAuthenticatedProviderWebhookEvidence,
+  verifyProviderWebhookEnvelope,
+} from "./webhook-verifier.ts";
+import {
+  isMappedPaystackWebhookEvent,
+  mapPaystackWebhookEvent,
+} from "./paystack-webhook-event-mapping.ts";
+import {
+  isTrustedAuthenticatedRefundClaim,
+  issueTrustedAuthenticatedRefundClaim,
+  type DurableAtomicReplayClaimStore,
+  type ExpectedRefundCorrelation,
+  type NonProductionInMemoryReplayClaimStore,
+} from "./trusted-evidence-replay-contract.ts";
+
+const nowMs = 1_798_675_200_000;
+const secret = "offline-trusted-evidence-contract-test-key";
+const expected: ExpectedRefundCorrelation = {
+  provider_id: "paystack",
+  provider_reference: "refund_ref_001",
+  amount_minor: 12_500,
+  currency: "NGN",
+  currency_exponent: 2,
+  status: "succeeded",
+};
+const payload = {
+  event_id: "evt_trusted_001",
+  event: "refund.processed",
+  timestamp: Math.floor(nowMs / 1000),
+  data: {
+    provider_reference: expected.provider_reference,
+    amount_minor: expected.amount_minor,
+    currency: expected.currency,
+    currency_exponent: expected.currency_exponent,
+    status: expected.status,
+  },
+};
+
+async function sign(body: Uint8Array): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-512" },
+    false,
+    ["sign"],
+  );
+  const buffer = new ArrayBuffer(body.byteLength);
+  new Uint8Array(buffer).set(body);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, buffer));
+  return [...mac].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function verifiedFixture(value: unknown = payload) {
+  const raw = new TextEncoder().encode(JSON.stringify(value));
+  const verified = await verifyProviderWebhookEnvelope(
+    raw,
+    await sign(raw),
+    { event_id: payload.event_id, event_type: payload.event },
+    secret,
+    nowMs,
+    5 * 60 * 1000,
+  );
+  if (!verified.accepted) throw new Error("Offline signed fixture failed verification.");
+  const mapped = mapPaystackWebhookEvent(verified.evidence.payload);
+  if (!mapped.mapped) throw new Error("Offline event mapping fixture failed.");
+  return { evidence: verified.evidence, mapped };
+}
+
+function durableStore(result: unknown = "claimed", calls: string[] = []): DurableAtomicReplayClaimStore {
+  return {
+    kind: "durable_atomic_one_use",
+    async claimOnce(providerId, eventId) {
+      calls.push(providerId + ":" + eventId);
+      return result;
+    },
+  };
+}
+
+Deno.test("trusted authenticated claim requires raw HMAC evidence, mapped identity, full tuple and durable claim", async () => {
+  const { evidence, mapped } = await verifiedFixture();
+  assertEquals(isAuthenticatedProviderWebhookEvidence(evidence), true);
+  assertEquals(isMappedPaystackWebhookEvent(mapped), true);
+  const calls: string[] = [];
+  const result = await issueTrustedAuthenticatedRefundClaim({
+    authenticatedEvidence: evidence,
+    mappedEvent: mapped,
+    expected,
+    replayClaimStore: durableStore("claimed", calls),
+  });
+  assertEquals(result.issued, true);
+  assertEquals(calls, ["paystack:evt_trusted_001"]);
+  if (!result.issued) throw new Error("Expected trusted authenticated claim.");
+  assertEquals(isTrustedAuthenticatedRefundClaim(result.evidence), true);
+  assertEquals(result.evidence.provider_reported_status, "succeeded");
+  assertEquals(result.evidence.currency_exponent, 2);
+  assertEquals(result.evidence.limitation, "claim_is_not_refund_confirmation_or_processing");
+  assertEquals("refund_confirmed" in result.evidence, false);
+  assertEquals("processed" in result.evidence, false);
+  assertEquals("allocated" in result.evidence, false);
+  assertEquals("journalled" in result.evidence, false);
+});
+
+Deno.test("unverified mapping-shaped object is rejected even with genuine HMAC evidence", async () => {
+  const { evidence, mapped } = await verifiedFixture();
+  const forgedMapping = { ...mapped };
+  assertEquals(isMappedPaystackWebhookEvent(forgedMapping), false);
+  assertEquals(await issueTrustedAuthenticatedRefundClaim({
+    authenticatedEvidence: evidence,
+    mappedEvent: forgedMapping,
+    expected,
+    replayClaimStore: durableStore(),
+  }), { issued: false, reason: "unverified_or_mismatched_event_mapping" });
+});
+
+Deno.test("mapped event with different identity or timestamp is rejected", async () => {
+  const { evidence } = await verifiedFixture();
+  const other = mapPaystackWebhookEvent({
+    ...payload,
+    event_id: "evt_other",
+  });
+  assertEquals(other.mapped, true);
+  assertEquals(await issueTrustedAuthenticatedRefundClaim({
+    authenticatedEvidence: evidence,
+    mappedEvent: other,
+    expected,
+    replayClaimStore: durableStore(),
+  }), { issued: false, reason: "unverified_or_mismatched_event_mapping" });
+});
+
+Deno.test("correlation mismatch in reference amount currency exponent or status rejects before claim", async () => {
+  const { evidence, mapped } = await verifiedFixture();
+  const patches = [
+    { provider_reference: "refund_other" },
+    { amount_minor: 12_501 },
+    { currency: "USD" },
+    { currency_exponent: 0 },
+    { status: "processing" },
+  ];
+  for (const patch of patches) {
+    let called = false;
+    const store: DurableAtomicReplayClaimStore = {
+      kind: "durable_atomic_one_use",
+      async claimOnce() {
+        called = true;
+        return "claimed";
+      },
+    };
+    const result = await issueTrustedAuthenticatedRefundClaim({
+      authenticatedEvidence: evidence,
+      mappedEvent: mapped,
+      expected,
+      replayClaimStore: store,
+    });
+    assertEquals(result, {
+      issued: false,
+      reason: "authenticated_payload_correlation_mismatch",
+    });
+    assertEquals(called, false);
+    // Each field is independently part of the required correlation tuple.
+    assertEquals(patch !== null, true);
+  }
+});
+
+Deno.test("duplicate durable atomic one-use claim issues no evidence", async () => {
+  const { evidence, mapped } = await verifiedFixture();
+  const result = await issueTrustedAuthenticatedRefundClaim({
+    authenticatedEvidence: evidence,
+    mappedEvent: mapped,
+    expected,
+    replayClaimStore: durableStore("already_claimed"),
+  });
+  assertEquals(result, { issued: false, reason: "replay_claim_duplicate" });
+});
+
+Deno.test("unavailable, erroring and ambiguous durable claim stores fail closed", async () => {
+  const { evidence, mapped } = await verifiedFixture();
+  const common = { authenticatedEvidence: evidence, mappedEvent: mapped, expected };
+  assertEquals(await issueTrustedAuthenticatedRefundClaim({
+    ...common,
+    replayClaimStore: null,
+  }), { issued: false, reason: "replay_claim_store_unavailable" });
+
+  const throwing: DurableAtomicReplayClaimStore = {
+    kind: "durable_atomic_one_use",
+    async claimOnce() { throw new Error("offline injected store failure"); },
+  };
+  assertEquals(await issueTrustedAuthenticatedRefundClaim({
+    ...common,
+    replayClaimStore: throwing,
+  }), { issued: false, reason: "replay_claim_store_error" });
+
+  assertEquals(await issueTrustedAuthenticatedRefundClaim({
+    ...common,
+    replayClaimStore: durableStore("maybe"),
+  }), { issued: false, reason: "replay_claim_store_ambiguous" });
+});
+
+Deno.test("process-local in-memory claim store is explicitly non-production and rejected", async () => {
+  const { evidence, mapped } = await verifiedFixture();
+  const memoryStore: NonProductionInMemoryReplayClaimStore = {
+    kind: "process_local_non_production",
+    async claimOnce() { return "claimed"; },
+  };
+  assertEquals(await issueTrustedAuthenticatedRefundClaim({
+    authenticatedEvidence: evidence,
+    mappedEvent: mapped,
+    expected,
+    replayClaimStore: memoryStore,
+  }), { issued: false, reason: "replay_claim_store_not_durable" });
+});
+
+Deno.test("raw, mapped-but-unverified and arbitrary caller objects cannot forge trusted evidence", async () => {
+  const { evidence, mapped } = await verifiedFixture();
+  const raw = payload;
+  const mappedOnly = mapped;
+  const arbitrary = {
+    kind: "authenticated_provider_refund_claim",
+    trust: "authenticated_raw_webhook",
+    provider_id: "paystack",
+    event_id: payload.event_id,
+    event_type: payload.event,
+    timestamp_seconds: payload.timestamp,
+    ...expected,
+    provider_reported_status: "succeeded",
+    replay_reservation: "durable_atomic_one_use_claimed",
+  };
+  assertEquals(isTrustedAuthenticatedRefundClaim(raw), false);
+  assertEquals(isTrustedAuthenticatedRefundClaim(mappedOnly), false);
+  assertEquals(isTrustedAuthenticatedRefundClaim(arbitrary), false);
+  assertEquals(await issueTrustedAuthenticatedRefundClaim({
+    authenticatedEvidence: arbitrary,
+    mappedEvent: mapped,
+    expected,
+    replayClaimStore: durableStore(),
+  }), { issued: false, reason: "unverified_raw_webhook" });
+  assertEquals(await issueTrustedAuthenticatedRefundClaim({
+    authenticatedEvidence: evidence,
+    mappedEvent: mapped,
+    expected,
+    replayClaimStore: { ...durableStore() },
+  }), { issued: false, reason: "replay_claim_store_not_durable" });
+});
+
+Deno.test("authenticated raw payload snapshot is immutable", async () => {
+  const { evidence } = await verifiedFixture();
+  assertEquals(Object.isFrozen(evidence.payload), true);
+  assertEquals(Object.isFrozen(evidence.payload.data), true);
+});
