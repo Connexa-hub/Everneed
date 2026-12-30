@@ -1,0 +1,83 @@
+# Operator workflow patch for PR #215 (Claude A S2/S3).
+# The GitHub App used by the coordinator has no workflows permission
+# (push returns 403 Resource not accessible by integration), so these two
+# workflow edits could not be pushed on the PR branch. An operator with
+# Contents+Workflows write must apply this patch verbatim on the PR branch
+# (git apply) and push, then fresh CI + fresh approval on the new head.
+# Until then: badge fetch + staging assetlinks publish do not run in the
+# Pages package, and the APK job does not print/compare SHA-256.
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -265,19 +265,22 @@
+             exit 1
+           fi
+           KS_SHA1=$(keytool -list -v -keystore "$KS_FILE" -storepass android -alias androiddebugkey 2>/dev/null | sed -n 's/^[[:space:]]*SHA1:[[:space:]]*//p' | head -1)
++          KS_SHA256=$(keytool -list -v -keystore "$KS_FILE" -storepass android -alias androiddebugkey 2>/dev/null | sed -n 's/^[[:space:]]*SHA256:[[:space:]]*//p' | head -1)
+           echo "KS_SHA1=$KS_SHA1" >> "$GITHUB_ENV"
++          echo "KS_SHA256=$KS_SHA256" >> "$GITHUB_ENV"
+           echo "Using the repository's stable test signing key (SHA-1 $KS_SHA1)."
+           {
+             echo "### Signing key"
+             echo "Keystore: repository secret (stable test key)"
+             echo "Signing certificate SHA-1: \`$KS_SHA1\`"
++            echo "Signing certificate SHA-256: \`$KS_SHA256\`"
+           } >> "$GITHUB_STEP_SUMMARY"
+       - name: Build installable APK
+         working-directory: android
+         run: |
+           chmod +x gradlew
+           ./gradlew assembleDebug
+-      - name: Confirm the APK carries the expected signing SHA-1
++      - name: Confirm the APK carries the expected signing SHA-1 and SHA-256
+         run: |
+           APKSIGNER=$(ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
+           if [ -z "$APKSIGNER" ]; then
+@@ -286,12 +289,22 @@
+           fi
+           APK_SHA1=$("$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | sed -n 's/.*certificate SHA-1 digest: //p' | head -1)
+           APK_SHA1_UP=$(printf '%s' "$APK_SHA1" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
++          APK_SHA256=$("$APKSIGNER" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
++          APK_SHA256_UP=$(printf '%s' "$APK_SHA256" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
+           echo "APK signing certificate SHA-1: $APK_SHA1_UP"
++          echo "APK signing certificate SHA-256: $APK_SHA256_UP"
+           echo "APK signing certificate SHA-1: \`$APK_SHA1_UP\`" >> "$GITHUB_STEP_SUMMARY"
+-          if [ "$APK_SHA1_UP" != "$KS_SHA1" ]; then
++          echo "APK signing certificate SHA-256: \`$APK_SHA256_UP\`" >> "$GITHUB_STEP_SUMMARY"
++          if [ "$APK_SHA1_UP" != "$KS_SHA1" ] || [ "$APK_SHA256_UP" != "$KS_SHA256" ]; then
+             echo "::error title=APK signed with a different key::The APK certificate does not match the repository keystore."
+             exit 1
+           fi
++          # Cross-check the staging assetlinks fingerprint against the real artifact (Claude A S3).
++          if ! grep -q "$APK_SHA256_UP" docs/ops/assetlinks.staging.json; then
++            echo "::error title=Staging assetlinks fingerprint mismatch::docs/ops/assetlinks.staging.json does not list the APK SHA-256 $APK_SHA256_UP; App Links would not verify on staging."
++            exit 1
++          fi
++          echo "Staging assetlinks SHA-256 matches the APK certificate." >> "$GITHUB_STEP_SUMMARY"
+       - uses: actions/upload-artifact@v4
+         with:
+           name: everneed-apk
+--- a/.github/workflows/cloudflare-pages-package.yml
++++ b/.github/workflows/cloudflare-pages-package.yml
+@@ -25,6 +25,22 @@
+         with:
+           ref: web-portal
+ 
++      - uses: actions/setup-node@v4
++        with:
++          node-version: 20
++
++      # Official store badges, fetched from Apple/Google at package time and
++      # served locally (never redrawn, never hotlinked). Fails closed.
++      - name: Fetch official store badges
++        run: node tools/fetch-store-badges.mjs
++
++      # This package is the staging site: publish the staging assetlinks so
++      # staging.connexahub.dpdns.org/.well-known/assetlinks.json actually serves
++      # the staging fingerprint. Production packaging must instead pass
++      # --env production, which fails while fingerprints are empty.
++      - name: Publish staging assetlinks
++        run: node tools/assetlinks-preflight.mjs --env staging --out web
++
+       - name: Prepare Pages output
+         shell: bash
+         run: |

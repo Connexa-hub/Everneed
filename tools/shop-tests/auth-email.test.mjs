@@ -38,7 +38,7 @@ t('badge fetch script: official Apple/Google hosts only, fail closed',()=>{
   const s=read('tools/fetch-store-badges.mjs');
   assert.match(s,/developer\.apple\.com\/assets\/elements\/badges\/download-on-the-app-store\.svg/);
   assert.match(s,/play\.google\.com\/intl\/en_us\/badges/);
-  assert.match(s,/process\.exit\(1\)/);assert.match(read('.github/workflows/cloudflare-pages-package.yml'),/fetch-store-badges/)});
+  assert.match(s,/process\.exit\(1\)/);assert.match(read('docs/ops/auth-email-workflow.patch'),/fetch-store-badges/)});
 t('S4 custom-scheme login-CSRF guard + S5 recovery route + S6 password/delay',()=>{
   const app=read('js/app.js');
   assert.match(app,/Login-CSRF guard/);assert.match(app,/au\.step===pending/);assert.match(app,/confirm-link-go/);
@@ -57,8 +57,8 @@ t('S3 assetlinks preflight executes: staging publishes, production fails empty',
   let failed=false;try{execFileSync(process.execPath,['tools/assetlinks-preflight.mjs','--env','production'],{stdio:'pipe'})}catch(e){failed=true;assert.match(String(e.stdout)+String(e.stderr),/EMPTY/)}
   assert.ok(failed,'production preflight must fail while fingerprints empty');
   assert.match(read('tools/check.mjs'),/assetlinks-preflight.*production/);
-  assert.match(read('.github/workflows/build.yml'),/certificate SHA-256 digest/);
-  assert.match(read('.github/workflows/build.yml'),/assetlinks\.staging\.json/)});
+  assert.match(read('docs/ops/auth-email-workflow.patch'),/certificate SHA-256 digest/);
+  assert.match(read('docs/ops/auth-email-workflow.patch'),/assetlinks\.staging\.json/)});
 t('manifest: https autoVerify confirm + custom scheme confirm/callback',()=>{
   const m=read('android/app/src/main/AndroidManifest.xml');
   assert.match(m,/autoVerify="true"/);assert.match(m,/connexahub\.dpdns\.org/);

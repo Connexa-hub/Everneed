@@ -13,7 +13,10 @@ confirm page, Google Play / App Store logo badge cards **always shown** there.
 Badges are the **official Apple/Google artwork only, never redrawn or hotlinked**:
 `tools/fetch-store-badges.mjs` downloads them from developer.apple.com /
 play.google.com at package time into `web/assets/badges/` (App Store first, both
-44px) and the Cloudflare Pages package step runs it, failing closed. They are not
+44px) and the Cloudflare Pages package step must run it, failing closed — that
+workflow edit is in `docs/ops/auth-email-workflow.patch` awaiting an operator
+with Workflows write (coordinator GitHub App push returns 403); until applied,
+run the fetch script manually before any staging deploy. They are not
 committed (badge licence redistribution limits + text-only connector push), so a
 deploy that skips the package step would show broken badge images — never deploy
 `web/` raw. Pre-listing the badges link to the Connexa Store download/waitlist
@@ -113,10 +116,12 @@ filter for `connexahub.dpdns.org` and `staging.connexahub.dpdns.org` path
 `/.well-known/assetlinks.json` listing the installed build's **SHA-256** fingerprint.
 - Staging: deploy `docs/ops/assetlinks.staging.json` (staging keystore SHA-256
   `49:45:48:36:BA:69:96:2A:02:F6:EF:EF:A3:5C:88:67:7B:49:AC:F4:10:F5:7C:9B:58:74:88:BD:C4:30:B4:99`)
-  is published by the Pages package step
-  (`node tools/assetlinks-preflight.mjs --env staging --out web`) so
+  is published by the Pages package step in the operator workflow patch
+  (`node tools/assetlinks-preflight.mjs --env staging --out web`; run manually
+  until that patch lands) so
   `https://staging.connexahub.dpdns.org/.well-known/assetlinks.json` serves it.
-  The APK job prints `apksigner --print-certs` SHA-1 **and SHA-256**, compares
+  The operator workflow patch makes the APK job print `apksigner --print-certs`
+  SHA-1 **and SHA-256**, compare
   both with the keystore, and fails if the staging assetlinks file does not list
   the artifact SHA-256 — that CI run is the cross-check; it has not run on this
   head yet, so the fingerprint is still unverified against a real artifact.
