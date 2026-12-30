@@ -6,6 +6,8 @@ import {
 
 const expected = {
   provider_id: "paystack" as const,
+  event_id: "evt_trusted_001",
+  event_type: "refund.processed",
   provider_reference: "refund_ref_001",
   amount_minor: 12_500,
   currency: "NGN",
@@ -14,6 +16,8 @@ const expected = {
 };
 const matchingTuple = {
   provider_id: "paystack",
+  event_id: "evt_trusted_001",
+  event_type: "refund.processed",
   provider_reference: "refund_ref_001",
   amount_minor: 12_500,
   currency: "NGN",
@@ -34,6 +38,8 @@ Deno.test("exact tuple comparison refuses reference, amount, currency, exponent,
     [{ ...matchingTuple, currency_exponent: 0 }, "currency_exponent_mismatch"],
     [{ ...matchingTuple, provider_reported_status: "processing" }, "status_not_succeeded"],
     [{ ...matchingTuple, provider_id: "other" }, "provider_mismatch"],
+    [{ ...matchingTuple, event_id: "evt_other" }, "provider_reference_mismatch"],
+    [{ ...matchingTuple, event_type: "refund.failed" }, "provider_reference_mismatch"],
   ] as const;
   for (const [candidate, reason] of cases) {
     assertEquals(compareRefundAllocationCorrelation(expected, candidate), { matched: false, reason });
