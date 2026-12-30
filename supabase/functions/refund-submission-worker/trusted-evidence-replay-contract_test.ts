@@ -112,7 +112,16 @@ function durableStore(result: unknown = "claimed", calls: string[] = []): Durabl
 Deno.test("verified raw evidence and canonical mapping execute; unregistered structural store cannot issue claim", async () => {
   const { evidence, mapped } = await verifiedFixture();
   assertEquals(isAuthenticatedProviderWebhookEvidence(evidence), true);
+  assertEquals(evidence.event_id, payload.event_id);
+  assertEquals(evidence.event_type, payload.event_type);
+  assertEquals(evidence.timestamp_seconds, payload.timestamp);
+  assertEquals(evidence.payload.data, payload.data);
   assertEquals(isMappedPaystackWebhookEvent(mapped), true);
+  assertEquals(mapped.expectedEvent, {
+    event_id: payload.event_id,
+    event_type: payload.event_type,
+  });
+  assertEquals(mapped.timestamp_seconds, payload.timestamp);
   const calls: string[] = [];
   const result = await issueTrustedAuthenticatedRefundClaim({
     authenticatedEvidence: evidence,
@@ -198,7 +207,7 @@ Deno.test("duplicate-shaped caller store is not a registered durable capability 
   assertEquals(result, { issued: false, reason: "replay_claim_store_not_durable" });
 });
 
-Deno.test("unavailable, erroring and ambiguous durable claim stores fail closed", async () => {
+Deno.test("unavailable store and forged throwing or ambiguous stores fail closed", async () => {
   const { evidence, mapped } = await verifiedFixture();
   const common = { authenticatedEvidence: evidence, mappedEvent: mapped, expected };
   assertEquals(await issueTrustedAuthenticatedRefundClaim({
