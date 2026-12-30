@@ -51,6 +51,19 @@ Deno.test("invalid expected amounts and malformed candidates fail closed", () =>
     matched: false, reason: "invalid_expected_correlation",
   });
   assertEquals(compareRefundAllocationCorrelation(expected, null), { matched: false, reason: "invalid_candidate" });
+  assertEquals(compareRefundAllocationCorrelation(expected, undefined), { matched: false, reason: "invalid_candidate" });
+  assertEquals(compareRefundAllocationCorrelation(expected, []), { matched: false, reason: "invalid_candidate" });
+  assertEquals(compareRefundAllocationCorrelation(null as never, matchingTuple), {
+    matched: false, reason: "invalid_expected_correlation",
+  });
+  assertEquals(compareRefundAllocationCorrelation(undefined as never, matchingTuple), {
+    matched: false, reason: "invalid_expected_correlation",
+  });
+});
+
+Deno.test("decision rejects null and undefined top-level inputs without throwing", () => {
+  assertEquals(decideRefundAllocationEligibility(null), { eligible: false, reason: "invalid_input" });
+  assertEquals(decideRefundAllocationEligibility(undefined), { eligible: false, reason: "invalid_input" });
 });
 
 Deno.test("decision refuses missing, duplicate and ambiguous replay outcomes", () => {
