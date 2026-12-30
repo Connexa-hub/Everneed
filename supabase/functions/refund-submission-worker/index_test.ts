@@ -10,6 +10,7 @@ import "./refund-journal-reconciliation-contract_test.ts";
 import "./refund-journal-adapter-capability-contract_test.ts";
 import "./refund-journal-adapter-invocation-contract_test.ts";
 import "./refund-journal-adapter-execution-result-contract_test.ts";
+import "./refund-journal-adapter-reconciliation-decision-contract_test.ts";
 import { classifyRefundRecovery, normalizeProviderRefundResult, refundWorkerResponse } from "./index.ts";
 
 Deno.test("refund recovery never resubmits uncertain provider states", () => {
