@@ -3,7 +3,9 @@
 // The current Paystack handler derives a local event key from event type and
 // data.id/reference (or a random UUID); that key is not a provider event ID.
 // The current handler also does not establish a signed top-level Unix timestamp.
-// This mapper therefore accepts only explicit provider-native top-level fields.
+// This mapper accepts only explicit top-level candidate fields. The current
+// handler does not establish that Paystack actually emits them; this contract
+// does not assert provider documentation or live payload support.
 // It never falls back to transaction IDs, references, local keys, or wall time.
 //
 // Mapping is not signature verification. The caller must verify the exact raw
@@ -39,7 +41,8 @@ function boundedText(value: unknown, maxLength: number): value is string {
 }
 
 /**
- * Map only explicit top-level Paystack event identity/time fields.
+ * Map only explicit top-level candidate Paystack event identity/time fields.
+ * Their presence in an arbitrary payload is not proof that Paystack issues them.
  *
  * Deliberately rejected as substitutes:
  * - data.id (transaction ID, not a webhook event ID);
