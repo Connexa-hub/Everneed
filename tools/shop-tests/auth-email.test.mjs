@@ -51,7 +51,7 @@ t('B2 tap-always login-CSRF guard (https + custom scheme) + S5 recovery route + 
   assert.match(read('docs/ops/AUTH_EMAIL_STAGING_PACKET.md'),/Password minimum: 8/)});
 t('S3 assetlinks preflight executes: staging publishes, production fails empty',()=>{
   const dir=mkdtempSync(join(tmpdir(),'assetlinks-'));
-  execFileSync(process.execPath,['tools/assetlinks-preflight.mjs','--env','staging','--out',dir],{stdio:'pipe'});
+  execFileSync(process.execPath,['tools/assetlinks-preflight.mjs','--env','staging','--out',dir,'--host','staging.connexahub.dpdns.org'],{stdio:'pipe'});
   const published=JSON.parse(readFileSync(join(dir,'.well-known','assetlinks.json'),'utf8'));
   assert.match(published[0].target.sha256_cert_fingerprints[0],/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   let failed=false;try{execFileSync(process.execPath,['tools/assetlinks-preflight.mjs','--env','production'],{stdio:'pipe'})}catch(e){failed=true;assert.match(String(e.stdout)+String(e.stderr),/EMPTY/)}
