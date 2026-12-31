@@ -160,7 +160,13 @@ export function decideCustodyAttestationReplayLedgerTemporalConsistency(
   const observedAt = epoch(ledger.observedAt as number | string);
   const consumedAt = ledger.consumedAt === null ? null : epoch(ledger.consumedAt as number | string);
   const expiresAt = ledger.expiresAt === null ? null : epoch(ledger.expiresAt as number | string);
-  if (observedAt < attestedAt || (expiresAt !== null && expiresAt < observedAt) ||
+  // Equality policy: replay observation must be strictly before attestation
+  // validUntil and revokedAt. Equality at either boundary is denied; null means
+  // that particular upper bound is absent (not inferred).
+  if (observedAt < attestedAt ||
+      (validUntil !== null && observedAt >= validUntil) ||
+      (revokedAt !== null && observedAt >= revokedAt) ||
+      (expiresAt !== null && expiresAt < observedAt) ||
       (ledger.claimState === "consumed") !== (consumedAt !== null) ||
       (consumedAt !== null && (consumedAt < observedAt || (expiresAt !== null && consumedAt > expiresAt))) ||
       (ledger.claimState === "expired" && expiresAt === null)) {
