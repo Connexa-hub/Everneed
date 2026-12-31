@@ -110,3 +110,19 @@ Deno.test("non-dense links arrays with extra own properties fail closed",()=>{
   Object.defineProperty(extra,"linksMetadata",{value:true,enumerable:false});
   check("malformed_or_hostile_input",extra);
 });
+
+Deno.test("260-character source-version string is accepted at the total-length boundary",()=>{
+  const component="1".repeat(64);
+  const next="2".repeat(64);
+  const atLimit="v"+[component,component,component,component].join(".");
+  const advancing="v"+[component,component,component,next].join(".");
+  assertEquals(atLimit.length,260);
+  assertEquals(advancing.length,260);
+  check("provenance_chain_authority_not_verified",withVersions(atLimit,advancing));
+});
+Deno.test("261-character source-version string fails closed beyond the total-length boundary",()=>{
+  const component="1".repeat(64);
+  const overLimit="v"+[component,component,component,"1".repeat(65)].join(".");
+  assertEquals(overLimit.length,261);
+  check("malformed_or_hostile_input",withVersions("v1",overLimit));
+});
