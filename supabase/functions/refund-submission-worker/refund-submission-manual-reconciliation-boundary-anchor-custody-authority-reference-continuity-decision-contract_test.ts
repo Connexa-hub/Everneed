@@ -9,7 +9,7 @@ const prior = {
   rootCustodyAttestationChronologyCompared: true, terminalCustodyAttestationChronologyCompared: true,
   crossAnchorIdentityDistinctnessCompared: true, custodyAttestationConsistencyChecked: true,
   provenanceCustodyConsistency: "unverified", provenanceTrusted: false, custodyTrusted: false,
-  custodyAttestationTrusted: false, observationTimeTrusted: true, authorityVerified: false, evidenceAccepted: false,
+  custodyAttestationTrusted: false, observationTimeTrusted: false, authorityVerified: false, evidenceAccepted: false,
   snapshotTrusted: false, settlementAuthorized: false, settlementAllowed: false, closureAllowed: false,
   evidenceReadAllowed: false, evidenceDisclosureAllowed: false, evidencePersistenceAllowed: false,
   receiptIssueAllowed: false, receiptAcceptanceAllowed: false, replayConsumptionAllowed: false, queueingAllowed: false,
@@ -100,23 +100,36 @@ Deno.test("extra symbol keys are rejected and telemetry never claims skipped com
   assertEquals(terminalMismatch.terminalAuthorityReferenceCompared,false);
 });
 
-Deno.test("prior observation-time trust must be exactly true", () => {
-  for (const value of [false, 0, "false", null]) {
+Deno.test("canonical prior requires observationTimeTrusted false; all other values fail closed", () => {
+  for (const value of [true, 0, "false", null]) {
     const x=run(undefined,undefined,undefined,undefined,{...prior,observationTimeTrusted:value});
     assertDenied(x);
     assertEquals(x.reason,"malformed_or_hostile_input");
     assertEquals(x.priorProvenanceCustodyConsistencyDecisionChecked,false);
     assertEquals(x.rootAuthorityEvidenceShapeChecked,false);
+    assertEquals(x.terminalAuthorityEvidenceShapeChecked,false);
+    assertEquals(x.rootCustodyAttestationShapeChecked,false);
+    assertEquals(x.terminalCustodyAttestationShapeChecked,false);
+    assertEquals(x.rootAuthorityReferenceCompared,false);
+    assertEquals(x.terminalAuthorityReferenceCompared,false);
+    assertEquals(x.rootCustodianReferenceCompared,false);
+    assertEquals(x.terminalCustodianReferenceCompared,false);
+    assertEquals(x.authorityReferenceContinuityChecked,false);
   }
   const missing={...prior} as Record<string, unknown>;
   delete missing.observationTimeTrusted;
-  const x=run(undefined,undefined,undefined,undefined,missing);
-  assertDenied(x);
-  assertEquals(x.reason,"malformed_or_hostile_input");
-  assertEquals(x.priorProvenanceCustodyConsistencyDecisionChecked,false);
-  const valid=run();
-  assertDenied(valid);
-  assertEquals(valid.reason,"boundary_anchor_custody_authority_reference_continuity_not_verified");
-  assertEquals(valid.priorProvenanceCustodyConsistencyDecisionChecked,true);
-  assertEquals(valid.authorityReferenceContinuityChecked,true);
+  const absent=run(undefined,undefined,undefined,undefined,missing);
+  assertDenied(absent);
+  assertEquals(absent.reason,"malformed_or_hostile_input");
+  assertEquals(absent.priorProvenanceCustodyConsistencyDecisionChecked,false);
+  assertEquals(absent.rootAuthorityEvidenceShapeChecked,false);
+  assertEquals(absent.authorityReferenceContinuityChecked,false);
+
+  const canonical=run();
+  assertDenied(canonical);
+  assertEquals(canonical.reason,"boundary_anchor_custody_authority_reference_continuity_not_verified");
+  assertEquals(canonical.priorProvenanceCustodyConsistencyDecisionChecked,true);
+  assertEquals(canonical.authorityReferenceContinuityChecked,true);
+  assertEquals(canonical.rootAuthorityReferenceCompared,true);
+  assertEquals(canonical.terminalAuthorityReferenceCompared,true);
 });
