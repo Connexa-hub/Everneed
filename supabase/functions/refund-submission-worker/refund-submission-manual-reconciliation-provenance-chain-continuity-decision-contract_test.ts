@@ -46,3 +46,17 @@ Deno.test("source identity must remain stable and version plus digest must advan
 Deno.test("transition must equal successor effective time and chronology must increase",()=>{let c=valid();c[1].lifecycle.effectiveAt=131;check("provenance_chain_discontinuous",c);c=valid();c[1].provenance.recordedAt=100;check("provenance_chain_discontinuous",c);});
 Deno.test("duplicate provenance or lifecycle identities fail closed",()=>{const c=valid();c[1].provenance.provenanceIdentity="p1";c[1].provenance.predecessorIdentity="p1";check("provenance_chain_discontinuous",c);});
 Deno.test("unverified or malformed prior decision cannot be promoted",()=>{check("malformed_or_hostile_input",valid(),null);check("malformed_or_hostile_input",valid(),{...prior,dispatchAllowed:true});});
+
+const withVersions=(before:string,after:string)=>{const c=valid();c[0].provenance.sourceVersion=before;c[0].lifecycle.sourceVersion=before;c[1].provenance.sourceVersion=after;c[1].lifecycle.sourceVersion=after;return c;};
+Deno.test("large adjacent source versions compare exactly above MAX_SAFE_INTEGER",()=>{
+  check("provenance_chain_authority_not_verified",withVersions("v9007199254740991","v9007199254740992"));
+  check("provenance_chain_authority_not_verified",withVersions("v9007199254740992","v9007199254740993"));
+});
+Deno.test("equal adjacent large source versions fail closed without numeric collapse",()=>{
+  check("provenance_chain_discontinuous",withVersions("v9007199254740993","v9007199254740993"));
+  check("provenance_chain_discontinuous",withVersions("v9007199254740992","v9007199254740992"));
+});
+Deno.test("large predecessor and out-of-order source versions fail closed",()=>{
+  check("provenance_chain_discontinuous",withVersions("v9007199254740993","v9007199254740992"));
+  check("provenance_chain_discontinuous",withVersions("v9007199254740992","v9007199254740991"));
+});
