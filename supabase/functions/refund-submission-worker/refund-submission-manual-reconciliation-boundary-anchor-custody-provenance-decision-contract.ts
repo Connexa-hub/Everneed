@@ -127,7 +127,7 @@ export function decideBoundaryAnchorCustodyProvenance(
   }
   if (boundary.provenanceChainBoundaryAnchorDecision !== "provenance_chain_boundary_anchor_manual_deny" ||
       boundary.reason !== "provenance_chain_authority_not_verified" || boundary.execution !== "not_attempted" ||
-      boundaryKeys.filter(k => typeof boundary[k] === "boolean").some(k => boundary[k] !== false)) {
+      boundaryKeys.filter(k => !["provenanceChainBoundaryAnchorDecision", "execution", "reason"].includes(k)).some(k => boundary[k] !== false)) {
     return deny("malformed_or_hostile_input");
   }
   if (root.anchorKind !== "root" || terminal.anchorKind !== "terminal" ||
