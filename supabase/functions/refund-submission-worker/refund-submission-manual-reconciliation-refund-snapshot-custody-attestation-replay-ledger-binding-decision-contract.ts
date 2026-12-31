@@ -83,7 +83,13 @@ function exact(value: unknown, keys: readonly string[]): Obj | null {
   } catch { return null; }
 }
 const str = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.trim() === v;
-const time = (v: unknown): v is number | string => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0) || str(v);
+const time = (v: unknown): v is number | string => {
+  if (typeof v === "number") return Number.isSafeInteger(v) && v >= 0;
+  if (typeof v !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$/.test(v)) return false;
+  const parsed = Date.parse(v);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString() === (v.length === 20 ? v.replace("Z", ".000Z") : v);
+};
+const oneOf = (v: unknown, allowed: readonly string[]): v is string => typeof v === "string" && allowed.includes(v);
 const allFalse = (o: Obj, keys: readonly string[]) => keys.every(k => o[k] === false);
 const capabilityKeys = [
   "evidenceAccepted", "snapshotTrusted", "settlementAuthorized", "settlementAllowed",
@@ -139,7 +145,7 @@ export function decideRefundSnapshotCustodyAttestationReplayLedgerBinding(
       !(att.revokedAt === null || time(att.revokedAt)) ||
       ![ledger.ledgerIdentity, ledger.snapshotIdentity, ledger.evidenceIdentity, ledger.evidenceDigest, ledger.custodyEventIdentity, ledger.replayKey,
        ledger.replayClaimIdentity, ledger.ledgerEntryIdentity, ledger.claimState, ledger.ledgerBindingState].every(str) ||
-      !time(ledger.observedAt) ||
+      !time(ledger.observedAt) ||\n      !oneOf(ledger.claimState, ["pending", "consumed", "rejected", "expired"]) ||\n      !oneOf(ledger.ledgerBindingState, ["present", "incomplete", "conflicted", "revoked"]) ||
       !(ledger.ledgerSequence !== null && typeof ledger.ledgerSequence === "number" &&
         Number.isSafeInteger(ledger.ledgerSequence) && ledger.ledgerSequence >= 0) ||
       !(ledger.consumedAt === null || time(ledger.consumedAt)) ||
