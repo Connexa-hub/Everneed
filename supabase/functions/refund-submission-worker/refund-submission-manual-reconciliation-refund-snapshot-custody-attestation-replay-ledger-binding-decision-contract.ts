@@ -60,11 +60,11 @@ const priorKeys = [
 ] as const;
 const attestationKeys = [
   "attestationIdentity", "snapshotIdentity", "evidenceIdentity", "evidenceDigest",
-  "custodyEventIdentity", "custodianIdentity", "authorityReference", "attestedAt",
+  "custodyEventIdentity", "custodianIdentity", "authorityReference", "replayKey", "attestedAt",
   "validFrom", "validUntil", "revokedAt", "attestationState",
 ] as const;
 const ledgerKeys = [
-  "ledgerIdentity", "snapshotIdentity", "evidenceIdentity", "replayKey",
+  "ledgerIdentity", "snapshotIdentity", "evidenceIdentity", "evidenceDigest", "custodyEventIdentity", "replayKey",
   "replayClaimIdentity", "ledgerEntryIdentity", "ledgerSequence", "claimState",
   "observedAt", "consumedAt", "expiresAt", "ledgerBindingState",
 ] as const;
@@ -133,11 +133,11 @@ export function decideRefundSnapshotCustodyAttestationReplayLedgerBinding(
     return deny("malformed_or_hostile_input");
   }
   if (![att.attestationIdentity, att.snapshotIdentity, att.evidenceIdentity, att.evidenceDigest,
-       att.custodyEventIdentity, att.custodianIdentity, att.authorityReference, att.attestationState].every(str) ||
+       att.custodyEventIdentity, att.custodianIdentity, att.authorityReference, att.replayKey, att.attestationState].every(str) ||
       ![att.attestedAt, att.validFrom].every(time) ||
       !(att.validUntil === null || time(att.validUntil)) ||
       !(att.revokedAt === null || time(att.revokedAt)) ||
-      ![ledger.ledgerIdentity, ledger.snapshotIdentity, ledger.evidenceIdentity, ledger.replayKey,
+      ![ledger.ledgerIdentity, ledger.snapshotIdentity, ledger.evidenceIdentity, ledger.evidenceDigest, ledger.custodyEventIdentity, ledger.replayKey,
        ledger.replayClaimIdentity, ledger.ledgerEntryIdentity, ledger.claimState, ledger.ledgerBindingState].every(str) ||
       !time(ledger.observedAt) ||
       !(ledger.ledgerSequence !== null && typeof ledger.ledgerSequence === "number" &&
@@ -146,10 +146,10 @@ export function decideRefundSnapshotCustodyAttestationReplayLedgerBinding(
       !(ledger.expiresAt === null || time(ledger.expiresAt))) {
     return deny("malformed_or_hostile_input");
   }
-  if (att.snapshotIdentity !== ledger.snapshotIdentity || att.evidenceIdentity !== ledger.evidenceIdentity) {
+  if (att.snapshotIdentity !== ledger.snapshotIdentity || att.evidenceIdentity !== ledger.evidenceIdentity ||\n      att.evidenceDigest !== ledger.evidenceDigest || att.custodyEventIdentity !== ledger.custodyEventIdentity) {
     return deny("custody_attestation_binding_mismatch");
   }
-  if (att.custodyEventIdentity.length === 0 || ledger.replayKey.length === 0 ||
+  if (att.replayKey !== ledger.replayKey || ledger.replayKey.length === 0 ||
       ledger.replayClaimIdentity.length === 0 || ledger.ledgerEntryIdentity.length === 0) {
     return deny("replay_ledger_binding_mismatch");
   }
