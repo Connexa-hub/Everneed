@@ -88,6 +88,12 @@ function exact(value: unknown, keys: readonly string[]): Obj | null {
   } catch { return null; }
 }
 const nonempty = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.trim() === v;
+function epoch(v: unknown): number | null {
+  if (typeof v === "number") return Number.isSafeInteger(v) && v >= 0 ? v : null;
+  if (typeof v !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$/.test(v)) return null;
+  const n = Date.parse(v);
+  return Number.isFinite(n) && new Date(n).toISOString() === (v.length === 20 ? v.replace("Z", ".000Z") : v) ? n : null;
+}
 export function decideBoundaryAnchorCustodyProvenance(
   priorBoundaryDecision: unknown,
   rootAnchorInput: unknown,
@@ -136,6 +142,13 @@ export function decideBoundaryAnchorCustodyProvenance(
         terminal.anchorIdentity, terminal.provenanceIdentity, terminal.sourceIdentity, terminal.sourceDigest,
         terminal.sourceVersion, terminal.evidenceIdentity, terminal.evidenceDigest].every(nonempty)) {
     return deny("malformed_or_hostile_input");
+  }
+  const bindingFields = ["anchorKind", "anchorIdentity", "provenanceIdentity", "sourceIdentity",
+    "sourceDigest", "sourceVersion", "observedAt", "evidenceIdentity", "evidenceDigest"] as const;
+  for (const [anchor, bound] of [[root, boundRoot], [terminal, boundTerminal]] as const) {
+    if (bindingFields.some(key => anchor[key] !== bound[key])) {
+      return deny("boundary_anchor_evidence_provenance_inconsistent");
+    }
   }
   const anchorPairs = [[root, rootAttestation, rootLedger], [terminal, terminalAttestation, terminalLedger]] as const;
   for (const [anchor, att, ledger] of anchorPairs) {
