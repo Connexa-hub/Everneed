@@ -137,13 +137,28 @@ Deno.test("boundary decision is recomputed from supplied chain and both anchors"
   const c=chain();
   c[0].provenance.predecessorIdentity="substituted-root";
   check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
-    pairedTerminal,prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
+    terminal(),prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
   const terminalChain=chain();
   terminalChain[1].provenance.successorIdentity="substituted-terminal";
   check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
     terminal(),prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,terminalChain);
 });
 
+function chainForCanonicalTimestamps() {
+  const c=chain();
+  const first=Date.parse("2026-12-31T00:00:00.000Z");
+  const transition=Date.parse("2026-12-31T12:00:00.000Z");
+  const second=Date.parse("2027-01-01T00:00:00.000Z");
+  const terminalTransition=Date.parse("2027-01-01T12:00:00.000Z");
+  c[0].provenance.recordedAt=first;
+  c[0].provenance.transitionAt=transition;
+  c[1].lifecycle.effectiveAt=transition;
+  c[1].provenance.recordedAt=second;
+  c[1].provenance.transitionAt=terminalTransition;
+  c[0].lifecycle.expiresAt=Date.parse("2028-01-01T00:00:00.000Z");
+  c[1].lifecycle.expiresAt=Date.parse("2028-01-01T00:00:00.000Z");
+  return c;
+}
 Deno.test("root and terminal observedAt reject hostile and noncanonical epochs but accept canonical UTC",()=>{
   const invalid:unknown[]=[null,{},NaN,-1,Number.MAX_SAFE_INTEGER+1,"not-a-time",
     "2026-01-01T00:00:00Z","2026-01-01T00:00:00.000+00:00","2026-02-30T00:00:00.000Z"];
@@ -152,9 +167,12 @@ Deno.test("root and terminal observedAt reject hostile and noncanonical epochs b
     check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
       {...terminal(),observedAt:value});
   }
-  check("boundary_anchor_custody_authority_not_verified",{...root(),observedAt:"2026-12-31T00:00:00.000Z"});
-  check("boundary_anchor_custody_authority_not_verified",root(),prior("root"),att("root"),ledger("root"),
-    {...terminal(),observedAt:"2026-12-31T00:00:00.000Z"});
+  check("boundary_anchor_custody_authority_not_verified",{...root(),observedAt:"2026-12-30T00:00:00.000Z"},
+    prior("root"),att("root"),ledger("root"),{...terminal(),observedAt:"2027-01-02T00:00:00.000Z"},
+    prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,chainForCanonicalTimestamps());
+  check("boundary_anchor_custody_authority_not_verified",{...root(),observedAt:"2026-12-30T00:00:00.000Z"},
+    prior("root"),att("root"),ledger("root"),{...terminal(),observedAt:"2027-01-02T00:00:00.000Z"},
+    prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,chainForCanonicalTimestamps());
 });
 Deno.test("root and terminal anchor substitutions are recomputed with their matching chain boundary inputs",()=>{
   const rootPairs:Array<[string,unknown]>=[
@@ -171,7 +189,7 @@ Deno.test("root and terminal anchor substitutions are recomputed with their matc
     if(key==="sourceIdentity") for(const e of c){e.provenance.sourceIdentity=value as string;e.lifecycle.sourceIdentity=value as string;}
     const expected=key==="evidenceIdentity"||key==="evidenceDigest"?"boundary_anchor_evidence_provenance_inconsistent":"boundary_anchor_custody_authority_not_verified";
     check(expected,r,prior("root"),att("root"),ledger("root"),
-      terminal(),prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
+      pairedTerminal,prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
   }
   const terminalPairs:Array<[string,unknown]>=[
     ["anchorIdentity","terminal-anchor-substituted"],["provenanceIdentity","p3-substituted"],
