@@ -91,7 +91,7 @@ function exact(value: unknown, keys: readonly string[]): Obj | null {
 const nonempty = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.trim() === v;
 function epoch(v: unknown): number | null {
   if (typeof v === "number") return Number.isSafeInteger(v) && v >= 0 ? v : null;
-  if (typeof v !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$/.test(v)) return null;
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(v)) return null;
   const n = Date.parse(v);
   return Number.isFinite(n) && new Date(n).toISOString() === (v.length === 20 ? v.replace("Z", ".000Z") : v) ? n : null;
 }
@@ -131,8 +131,7 @@ export function decideBoundaryAnchorCustodyProvenance(
   const terminalAttestation = exact(terminalAttestationInput, attestationKeys);
   const rootLedger = exact(rootLedgerInput, ledgerKeys);
   const terminalLedger = exact(terminalLedgerInput, ledgerKeys);
-  if (!boundary || !root || !terminal || !rootAttestation || !terminalAttestation || !rootLedger || !terminalLedger ||
-      false) {
+  if (!boundary || !root || !terminal || !rootAttestation || !terminalAttestation || !rootLedger || !terminalLedger) {
     return deny("malformed_or_hostile_input");
   }
   if (boundary.provenanceChainBoundaryAnchorDecision !== "provenance_chain_boundary_anchor_manual_deny" ||
