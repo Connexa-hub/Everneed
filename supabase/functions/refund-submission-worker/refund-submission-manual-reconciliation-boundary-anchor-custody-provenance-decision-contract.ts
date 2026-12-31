@@ -1,6 +1,7 @@
 // FIN-03 offline deny-only boundary-anchor evidence provenance and custody-attestation consistency.
 // Structural consistency is not proof of custody, signer authority, or replay-ledger completeness.
 import { decideCustodyAttestationReplayLedgerTemporalConsistency } from "./refund-submission-manual-reconciliation-custody-attestation-replay-ledger-temporal-consistency-decision-contract.ts";
+import { decideProvenanceChainBoundaryAnchors } from "./refund-submission-manual-reconciliation-provenance-chain-boundary-anchor-decision-contract.ts";
 
 type Obj = Record<string, unknown>;
 type Reason = "malformed_or_hostile_input" | "boundary_anchor_evidence_provenance_inconsistent" |
@@ -95,7 +96,8 @@ function epoch(v: unknown): number | null {
   return Number.isFinite(n) && new Date(n).toISOString() === (v.length === 20 ? v.replace("Z", ".000Z") : v) ? n : null;
 }
 export function decideBoundaryAnchorCustodyProvenance(
-  priorBoundaryDecision: unknown,
+  priorTemporalDecision: unknown,
+  provenanceChainInput: unknown,
   rootAnchorInput: unknown,
   rootPriorCustodyDecision: unknown,
   rootAttestationInput: unknown,
@@ -104,7 +106,6 @@ export function decideBoundaryAnchorCustodyProvenance(
   terminalPriorCustodyDecision: unknown,
   terminalAttestationInput: unknown,
   terminalLedgerInput: unknown,
-  boundaryEvidenceBindingInput: unknown,
 ): BoundaryAnchorCustodyProvenanceDecision {
   const deny = (reason: Reason): BoundaryAnchorCustodyProvenanceDecision => Object.freeze({
     boundaryAnchorCustodyProvenanceDecision: "boundary_anchor_custody_provenance_manual_deny",
@@ -122,19 +123,16 @@ export function decideBoundaryAnchorCustodyProvenance(
     retryAllowed: false, automaticReconciliationAllowed: false, migrationAllowed: false,
     stagingWriteAllowed: false, productionWriteAllowed: false, execution: "not_attempted", reason,
   });
-  const boundary = exact(priorBoundaryDecision, boundaryKeys);
+  const computedBoundary = decideProvenanceChainBoundaryAnchors(priorTemporalDecision, provenanceChainInput, rootAnchorInput, terminalAnchorInput);
+  const boundary = exact(computedBoundary, boundaryKeys);
   const root = exact(rootAnchorInput, anchorKeys);
   const terminal = exact(terminalAnchorInput, anchorKeys);
   const rootAttestation = exact(rootAttestationInput, attestationKeys);
   const terminalAttestation = exact(terminalAttestationInput, attestationKeys);
   const rootLedger = exact(rootLedgerInput, ledgerKeys);
   const terminalLedger = exact(terminalLedgerInput, ledgerKeys);
-  const binding = exact(boundaryEvidenceBindingInput, ["boundaryDecision", "rootAnchor", "terminalAnchor"]);
-  const boundRoot = binding ? exact(binding.rootAnchor, anchorKeys) : null;
-  const boundTerminal = binding ? exact(binding.terminalAnchor, anchorKeys) : null;
   if (!boundary || !root || !terminal || !rootAttestation || !terminalAttestation || !rootLedger || !terminalLedger ||
-      !binding || binding.boundaryDecision !== priorBoundaryDecision || !boundRoot || !boundTerminal || !Object.isFrozen(boundaryEvidenceBindingInput) ||
-      !Object.isFrozen(binding.rootAnchor) || !Object.isFrozen(binding.terminalAnchor)) {
+      false) {
     return deny("malformed_or_hostile_input");
   }
   if (boundary.provenanceChainBoundaryAnchorDecision !== "provenance_chain_boundary_anchor_manual_deny" ||
@@ -149,13 +147,6 @@ export function decideBoundaryAnchorCustodyProvenance(
         terminal.sourceVersion, terminal.evidenceIdentity, terminal.evidenceDigest].every(nonempty) ||
       epoch(root.observedAt) === null || epoch(terminal.observedAt) === null) {
     return deny("malformed_or_hostile_input");
-  }
-  const bindingFields = ["anchorKind", "anchorIdentity", "provenanceIdentity", "sourceIdentity",
-    "sourceDigest", "sourceVersion", "observedAt", "evidenceIdentity", "evidenceDigest"] as const;
-  for (const [anchor, bound] of [[root, boundRoot], [terminal, boundTerminal]] as const) {
-    if (bindingFields.some(key => anchor[key] !== bound[key])) {
-      return deny("boundary_anchor_evidence_provenance_inconsistent");
-    }
   }
   const anchorPairs = [[root, rootAttestation, rootLedger], [terminal, terminalAttestation, terminalLedger]] as const;
   for (const [anchor, att, ledger] of anchorPairs) {
