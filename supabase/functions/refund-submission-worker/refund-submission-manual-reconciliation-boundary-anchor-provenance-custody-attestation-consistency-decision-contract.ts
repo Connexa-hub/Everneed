@@ -176,38 +176,135 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
     const terminalAuthorityAttested = instant(terminalAttestation.authorityAttestedAt);
     const terminalAttested = instant(terminalAttestation.attestedAt), terminalFrom = instant(terminalAttestation.validFrom),
       terminalUntil = instant(terminalAttestation.validUntil);
-    if (root.provenanceState !== "active" || rootAttestation.revokedAt !== null ||
-        rootAttestation.attestationState !== "active") {
+    // Evaluate lifecycle predicates one at a time; never let a grouped OR hide an unrun member.
+    if (root.provenanceState !== "active") {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...shapes, rootCustodyAttestationLifecycleCompared: true,
+      });
+    }
+    if (rootAttestation.revokedAt !== null) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...shapes, rootCustodyAttestationLifecycleCompared: true,
+      });
+    }
+    if (rootAttestation.attestationState !== "active") {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
         ...shapes, rootCustodyAttestationLifecycleCompared: true,
       });
     }
     const rootLifecycleChecks: Checks = { ...shapes, rootCustodyAttestationLifecycleCompared: true };
-    if (terminal.provenanceState !== "active" || terminalAttestation.revokedAt !== null ||
-        terminalAttestation.attestationState !== "active") {
+    if (terminal.provenanceState !== "active") {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootLifecycleChecks, terminalCustodyAttestationLifecycleCompared: true,
+      });
+    }
+    if (terminalAttestation.revokedAt !== null) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootLifecycleChecks, terminalCustodyAttestationLifecycleCompared: true,
+      });
+    }
+    if (terminalAttestation.attestationState !== "active") {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
         ...rootLifecycleChecks, terminalCustodyAttestationLifecycleCompared: true,
       });
     }
     const lifecycleChecks: Checks = { ...rootLifecycleChecks, terminalCustodyAttestationLifecycleCompared: true };
-    if ([rootObserved, rootAuthorityAttested, rootAttested, rootFrom, rootUntil].some(v => v === null)) {
+
+    // Parse each anchor's chronology inputs independently, then evaluate each comparison
+    // separately so a short-circuit cannot imply that a later comparison ran.
+    if (rootObserved === null || rootAuthorityAttested === null || rootAttested === null ||
+        rootFrom === null || rootUntil === null) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", lifecycleChecks);
     }
+    if (rootAuthorityAttested < rootObserved) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (rootAttested < rootAuthorityAttested) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (rootAttested < rootFrom) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (rootAttested > rootUntil) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (rootObserved > observed) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (rootAttested > observed) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (observed > rootUntil) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (observed < rootFrom) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+      });
+    }
     const rootChronologyChecks: Checks = { ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true };
-    if (rootAuthorityAttested! < rootObserved! || rootAttested! < rootAuthorityAttested! ||
-        rootAttested! < rootFrom! || rootAttested! > rootUntil! || rootObserved! > observed ||
-        rootAttested! > observed || observed > rootUntil! || observed < rootFrom!) {
+
+    if (terminalObserved === null || terminalAuthorityAttested === null || terminalAttested === null ||
+        terminalFrom === null || terminalUntil === null) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", rootChronologyChecks);
     }
-    if ([terminalObserved, terminalAuthorityAttested, terminalAttested, terminalFrom, terminalUntil].some(v => v === null)) {
-      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", rootChronologyChecks);
+    if (terminalAuthorityAttested < terminalObserved) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+      });
     }
-    const chronologyChecks: Checks = { ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true };
-    if (terminalAuthorityAttested! < terminalObserved! || terminalAttested! < terminalAuthorityAttested! ||
-        terminalAttested! < terminalFrom! || terminalAttested! > terminalUntil! || terminalObserved! > observed ||
-        terminalAttested! > observed || observed > terminalUntil! || observed < terminalFrom!) {
-      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", chronologyChecks);
+    if (terminalAttested < terminalAuthorityAttested) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+      });
     }
+    if (terminalAttested < terminalFrom) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (terminalAttested > terminalUntil) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (terminalObserved > observed) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (terminalAttested > observed) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (observed > terminalUntil) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+      });
+    }
+    if (observed < terminalFrom) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+      });
+    }
+    const chronologyChecks: Checks = {
+      ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+    };
     if (root.evidenceIdentity !== rootAttestation.evidenceIdentity ||
         root.evidenceDigest !== rootAttestation.evidenceDigest ||
         root.custodianIdentity !== rootAttestation.custodianIdentity) {
