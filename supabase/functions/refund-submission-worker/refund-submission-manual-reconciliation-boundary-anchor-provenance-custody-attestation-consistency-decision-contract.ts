@@ -60,7 +60,7 @@ const priorKeys = [
 const provenanceKeys = ["anchorKind", "provenanceIdentity", "evidenceIdentity", "evidenceDigest",
   "custodianIdentity", "observedAt", "provenanceState"] as const;
 const attestationKeys = ["anchorKind", "attestationIdentity", "evidenceIdentity", "evidenceDigest",
-  "custodyEventIdentity", "custodianIdentity", "authorityReference", "attestedAt", "validFrom",
+  "custodyEventIdentity", "custodianIdentity", "authorityReference", "authorityAttestedAt", "attestedAt", "validFrom",
   "validUntil", "revokedAt", "attestationState"] as const;
 const priorCapabilities = ["trustedObservationTime", "authorityFreshnessVerified", "authorityVerified",
   "delegationVerified", "authorityEvidenceAccepted", "provenanceTrusted", "custodyTrusted", "evidenceAccepted",
@@ -143,9 +143,11 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
           terminalAttestation.custodyEventIdentity, terminalAttestation.custodianIdentity,
           terminalAttestation.authorityReference].every(nonempty)) return deny("malformed_or_hostile_input");
     const rootObserved = instant(root.observedAt), terminalObserved = instant(terminal.observedAt);
-    const rootAttested = instant(rootAttestation.attestedAt), rootFrom = instant(rootAttestation.validFrom),
+    const rootAuthorityAttested = instant(rootAttestation.authorityAttestedAt),
+      rootAttested = instant(rootAttestation.attestedAt), rootFrom = instant(rootAttestation.validFrom),
       rootUntil = instant(rootAttestation.validUntil);
-    const terminalAttested = instant(terminalAttestation.attestedAt), terminalFrom = instant(terminalAttestation.validFrom),
+    const terminalAuthorityAttested = instant(terminalAttestation.authorityAttestedAt),
+      terminalAttested = instant(terminalAttestation.attestedAt), terminalFrom = instant(terminalAttestation.validFrom),
       terminalUntil = instant(terminalAttestation.validUntil);
     if ([rootObserved, terminalObserved, rootAttested, rootFrom, rootUntil,
       terminalAttested, terminalFrom, terminalUntil].some(v => v === null) ||
