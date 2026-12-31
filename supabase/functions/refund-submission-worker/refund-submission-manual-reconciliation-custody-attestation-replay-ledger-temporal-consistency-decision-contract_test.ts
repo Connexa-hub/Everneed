@@ -74,3 +74,21 @@ Deno.test("consumed claim state requires a valid consumption timestamp",()=>{che
 Deno.test("expired replay claim requires an expiry timestamp",()=>check("replay_claim_lifecycle_inconsistent",priorDecision,attestation,{...ledger,claimState:"expired",expiresAt:null}));
 Deno.test("malformed timestamps and lifecycle states fail closed",()=>{check("malformed_or_hostile_input",priorDecision,{...attestation,attestedAt:"not-a-time"});check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,claimState:"unknown"});});
 Deno.test("getters and hostile or revoked proxies fail closed",()=>{const getter=Object.defineProperty({...attestation},"attestationIdentity",{get(){throw Error("getter invoked");}});const hostile=new Proxy({...ledger},{ownKeys(){throw Error("hostile ownKeys");}});check("malformed_or_hostile_input",priorDecision,getter);check("malformed_or_hostile_input",priorDecision,attestation,hostile);const revoked=Proxy.revocable({...attestation},{});revoked.revoke();check("malformed_or_hostile_input",priorDecision,revoked.proxy);});
+
+Deno.test("replay observation is strictly before attestation validUntil (equality denied)",()=>{
+  check("custody_attestation_or_replay_ledger_authority_not_verified",priorDecision,{...attestation,validUntil:112},{...ledger,observedAt:111});
+  check("replay_claim_lifecycle_inconsistent",priorDecision,{...attestation,validUntil:111},{...ledger,observedAt:111});
+  check("replay_claim_lifecycle_inconsistent",priorDecision,{...attestation,validUntil:110},{...ledger,observedAt:111});
+});
+Deno.test("replay observation is strictly before revocation (equality denied)",()=>{
+  const revoked={...attestation,attestationState:"revoked",revokedAt:150};
+  check("custody_attestation_or_replay_ledger_authority_not_verified",priorDecision,revoked,{...ledger,observedAt:149});
+  check("replay_claim_lifecycle_inconsistent",priorDecision,revoked,{...ledger,observedAt:150});
+  check("replay_claim_lifecycle_inconsistent",priorDecision,revoked,{...ledger,observedAt:151});
+});
+Deno.test("null validity and revocation bounds are not invented",()=>{
+  check("custody_attestation_or_replay_ledger_authority_not_verified",priorDecision,{...attestation,validUntil:null,revokedAt:null},{...ledger,observedAt:500});
+  const revoked={...attestation,attestationState:"revoked",revokedAt:150,validUntil:null};
+  check("custody_attestation_or_replay_ledger_authority_not_verified",priorDecision,revoked,{...ledger,observedAt:149});
+  check("replay_claim_lifecycle_inconsistent",priorDecision,revoked,{...ledger,observedAt:150});
+});
