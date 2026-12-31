@@ -159,6 +159,12 @@ export function decideRefundSnapshotCustodyAttestationReplayLedgerBinding(
       att.evidenceDigest !== ledger.evidenceDigest || att.custodyEventIdentity !== ledger.custodyEventIdentity) {
     return deny("custody_attestation_binding_mismatch");
   }
+  // Keep explicit runtime guards here: the structural string predicate above is
+  // intentionally opaque to TypeScript control-flow analysis.
+  if (typeof ledger.replayKey !== "string" || typeof ledger.replayClaimIdentity !== "string" ||
+      typeof ledger.ledgerEntryIdentity !== "string") {
+    return deny("malformed_or_hostile_input");
+  }
   if (att.replayKey !== ledger.replayKey || ledger.replayKey.length === 0 ||
       ledger.replayClaimIdentity.length === 0 || ledger.ledgerEntryIdentity.length === 0) {
     return deny("replay_ledger_binding_mismatch");

@@ -42,7 +42,7 @@ const ledger = {
   ledgerSequence:7,claimState:"pending",observedAt:111,consumedAt:null,expiresAt:200,
   ledgerBindingState:"present",
 };
-function check(reason:string,p=priorDecision,a:unknown=attestation,l:unknown=ledger) {
+function check(reason:string,p:unknown=priorDecision,a:unknown=attestation,l:unknown=ledger) {
   const out=decide(p,a,l);
   assertEquals(out.reason,reason);
   assertEquals(out.refundSnapshotCustodyAttestationReplayLedgerDecision,"refund_snapshot_custody_attestation_replay_ledger_manual_deny");
@@ -62,5 +62,5 @@ Deno.test("ledger-side replay key mismatch fails closed",()=>check("replay_ledge
 Deno.test("attestation time format and state are explicit",()=>{check("malformed_or_hostile_input",priorDecision,{...attestation,attestedAt:"yesterday"});check("malformed_or_hostile_input",priorDecision,{...attestation,attestedAt:"2026-02-30T12:00:00Z"});check("malformed_or_hostile_input",priorDecision,{...attestation,attestationState:"maybe"});});
 Deno.test("ledger time format and claim/binding states are explicit",()=>{check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,observedAt:"soon"});check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,claimState:"unknown"});check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,ledgerBindingState:"maybe"});});
 Deno.test("malformed ledger sequence and replay state fail closed",()=>{check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,ledgerSequence:-1});check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,consumedAt:{}});check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,ledgerBindingState:""});});
-Deno.test("upstream custody decision with a positive capability is rejected",()=>{check("malformed_or_hostile_input",{...priorDecision,evidenceAccepted:true});});
+Deno.test("upstream custody decision with a positive capability is rejected",()=>{const positiveCapability:Record<string,unknown>={...priorDecision,evidenceAccepted:true};check("malformed_or_hostile_input",positiveCapability);});
 Deno.test("getters and hostile proxies fail closed without reading accessors",()=>{const getter=Object.defineProperty({...attestation},"attestationIdentity",{get(){throw Error("getter invoked");}});const hostile=new Proxy({...ledger},{ownKeys(){throw Error("hostile ownKeys");}});check("malformed_or_hostile_input",priorDecision,getter);check("malformed_or_hostile_input",priorDecision,attestation,hostile);const revoked=Proxy.revocable({...attestation},{});revoked.revoke();check("malformed_or_hostile_input",priorDecision,revoked.proxy);});
