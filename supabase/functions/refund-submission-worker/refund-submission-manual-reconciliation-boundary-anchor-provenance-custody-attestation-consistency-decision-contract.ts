@@ -17,6 +17,7 @@ export type BoundaryAnchorProvenanceCustodyAttestationConsistencyDecision = Read
   rootCustodyAttestationLifecycleCompared: boolean;
   terminalCustodyAttestationLifecycleCompared: boolean;
   crossAnchorIdentityDistinctnessCompared: boolean;
+  custodyAttestationConsistencyChecked: boolean;
   provenanceCustodyConsistency: "unverified";
   provenanceTrusted: false;
   custodyTrusted: false;
@@ -97,16 +98,28 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
   terminalCustodyAttestationInput: unknown,
   observationInstantInput: unknown,
 ): BoundaryAnchorProvenanceCustodyAttestationConsistencyDecision {
-  const deny = (reason: Reason, checked = false): BoundaryAnchorProvenanceCustodyAttestationConsistencyDecision =>
+  type Checks = Partial<Pick<BoundaryAnchorProvenanceCustodyAttestationConsistencyDecision,
+    "priorObservationWindowDecisionChecked" | "rootProvenanceShapeChecked" | "terminalProvenanceShapeChecked" |
+    "rootCustodyAttestationShapeChecked" | "terminalCustodyAttestationShapeChecked" |
+    "rootProvenanceCustodyBindingCompared" | "terminalProvenanceCustodyBindingCompared" |
+    "rootCustodyAttestationLifecycleCompared" | "terminalCustodyAttestationLifecycleCompared" |
+    "crossAnchorIdentityDistinctnessCompared" | "custodyAttestationConsistencyChecked">>;
+  const deny = (reason: Reason, checks: Checks = {}): BoundaryAnchorProvenanceCustodyAttestationConsistencyDecision =>
     Object.freeze({
       boundaryAnchorProvenanceCustodyAttestationConsistencyDecision:
         "boundary_anchor_provenance_custody_attestation_consistency_manual_deny",
-      priorObservationWindowDecisionChecked: checked,
-      rootProvenanceShapeChecked: checked, terminalProvenanceShapeChecked: checked,
-      rootCustodyAttestationShapeChecked: checked, terminalCustodyAttestationShapeChecked: checked,
-      rootProvenanceCustodyBindingCompared: checked, terminalProvenanceCustodyBindingCompared: checked,
-      rootCustodyAttestationLifecycleCompared: checked, terminalCustodyAttestationLifecycleCompared: checked,
-      crossAnchorIdentityDistinctnessCompared: checked, provenanceCustodyConsistency: "unverified",
+      priorObservationWindowDecisionChecked: checks.priorObservationWindowDecisionChecked ?? false,
+      rootProvenanceShapeChecked: checks.rootProvenanceShapeChecked ?? false,
+      terminalProvenanceShapeChecked: checks.terminalProvenanceShapeChecked ?? false,
+      rootCustodyAttestationShapeChecked: checks.rootCustodyAttestationShapeChecked ?? false,
+      terminalCustodyAttestationShapeChecked: checks.terminalCustodyAttestationShapeChecked ?? false,
+      rootProvenanceCustodyBindingCompared: checks.rootProvenanceCustodyBindingCompared ?? false,
+      terminalProvenanceCustodyBindingCompared: checks.terminalProvenanceCustodyBindingCompared ?? false,
+      rootCustodyAttestationLifecycleCompared: checks.rootCustodyAttestationLifecycleCompared ?? false,
+      terminalCustodyAttestationLifecycleCompared: checks.terminalCustodyAttestationLifecycleCompared ?? false,
+      crossAnchorIdentityDistinctnessCompared: checks.crossAnchorIdentityDistinctnessCompared ?? false,
+      custodyAttestationConsistencyChecked: checks.custodyAttestationConsistencyChecked ?? false,
+      provenanceCustodyConsistency: "unverified",
       provenanceTrusted: false, custodyTrusted: false, custodyAttestationTrusted: false, observationTimeTrusted: false,
       authorityVerified: false, evidenceAccepted: false, snapshotTrusted: false, settlementAuthorized: false,
       settlementAllowed: false, closureAllowed: false, evidenceReadAllowed: false, evidenceDisclosureAllowed: false,
@@ -117,9 +130,8 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
     });
   try {
     const prior = exact(priorObservationWindowDecision, priorKeys);
-    if (!prior ||
-        prior.boundaryAnchorAuthorityObservationWindowDecision !==
-          "boundary_anchor_authority_observation_window_manual_deny" ||
+    if (!prior || prior.boundaryAnchorAuthorityObservationWindowDecision !==
+        "boundary_anchor_authority_observation_window_manual_deny" ||
         prior.reason !== "authority_observation_window_not_verified" ||
         prior.authorityObservationWindow !== "unverified" || prior.execution !== "not_attempted" ||
         prior.priorAuthorityTemporalContainmentDecisionChecked !== true ||
@@ -127,13 +139,22 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
         prior.observationInstantParsed !== true || prior.observationWithinRootWindowCompared !== true ||
         prior.observationWithinTerminalWindowCompared !== true ||
         priorCapabilities.some(key => prior[key] !== false)) return deny("malformed_or_hostile_input");
+    const priorChecks: Checks = { priorObservationWindowDecisionChecked: true };
+
     const root = exact(rootProvenanceInput, provenanceKeys);
+    if (!root) return deny("malformed_or_hostile_input", priorChecks);
+    const rootChecks: Checks = { ...priorChecks, rootProvenanceShapeChecked: true };
     const terminal = exact(terminalProvenanceInput, provenanceKeys);
+    if (!terminal) return deny("malformed_or_hostile_input", rootChecks);
+    const terminalChecks: Checks = { ...rootChecks, terminalProvenanceShapeChecked: true };
     const rootAttestation = exact(rootCustodyAttestationInput, attestationKeys);
+    if (!rootAttestation) return deny("malformed_or_hostile_input", terminalChecks);
+    const rootAttestationChecks: Checks = { ...terminalChecks, rootCustodyAttestationShapeChecked: true };
     const terminalAttestation = exact(terminalCustodyAttestationInput, attestationKeys);
+    if (!terminalAttestation) return deny("malformed_or_hostile_input", rootAttestationChecks);
+    const shapes: Checks = { ...rootAttestationChecks, terminalCustodyAttestationShapeChecked: true };
     const observed = instant(observationInstantInput);
-    if (!root || !terminal || !rootAttestation || !terminalAttestation || observed === null ||
-        root.anchorKind !== "root" || terminal.anchorKind !== "terminal" ||
+    if (observed === null || root.anchorKind !== "root" || terminal.anchorKind !== "terminal" ||
         rootAttestation.anchorKind !== "root" || terminalAttestation.anchorKind !== "terminal" ||
         ![root.provenanceIdentity, root.evidenceIdentity, root.evidenceDigest, root.custodianIdentity,
           terminal.provenanceIdentity, terminal.evidenceIdentity, terminal.evidenceDigest, terminal.custodianIdentity,
@@ -141,23 +162,27 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
           rootAttestation.custodyEventIdentity, rootAttestation.custodianIdentity, rootAttestation.authorityReference,
           terminalAttestation.attestationIdentity, terminalAttestation.evidenceIdentity, terminalAttestation.evidenceDigest,
           terminalAttestation.custodyEventIdentity, terminalAttestation.custodianIdentity,
-          terminalAttestation.authorityReference].every(nonempty)) return deny("malformed_or_hostile_input");
+          terminalAttestation.authorityReference].every(nonempty)) return deny("malformed_or_hostile_input", shapes);
+
     const rootObserved = instant(root.observedAt), terminalObserved = instant(terminal.observedAt);
-    const rootAuthorityAttested = instant(rootAttestation.authorityAttestedAt),
-      rootAttested = instant(rootAttestation.attestedAt), rootFrom = instant(rootAttestation.validFrom),
+    const rootAuthorityAttested = instant(rootAttestation.authorityAttestedAt);
+    const rootAttested = instant(rootAttestation.attestedAt), rootFrom = instant(rootAttestation.validFrom),
       rootUntil = instant(rootAttestation.validUntil);
-    const terminalAuthorityAttested = instant(terminalAttestation.authorityAttestedAt),
-      terminalAttested = instant(terminalAttestation.attestedAt), terminalFrom = instant(terminalAttestation.validFrom),
+    const terminalAuthorityAttested = instant(terminalAttestation.authorityAttestedAt);
+    const terminalAttested = instant(terminalAttestation.attestedAt), terminalFrom = instant(terminalAttestation.validFrom),
       terminalUntil = instant(terminalAttestation.validUntil);
     if ([rootObserved, terminalObserved, rootAuthorityAttested, rootAttested, rootFrom, rootUntil,
       terminalAuthorityAttested, terminalAttested, terminalFrom, terminalUntil].some(v => v === null) ||
       root.provenanceState !== "active" || terminal.provenanceState !== "active" ||
       rootAttestation.revokedAt !== null || terminalAttestation.revokedAt !== null ||
       rootAttestation.attestationState !== "active" || terminalAttestation.attestationState !== "active") {
-      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", true);
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...shapes, rootCustodyAttestationLifecycleCompared: true, terminalCustodyAttestationLifecycleCompared: true,
+        custodyAttestationConsistencyChecked: true,
+      });
     }
-    // Require provenance observation -> authority attestation -> custody attestation chronology.
-    // These caller-supplied instants remain untrusted; this comparison grants no authority.
+    const lifecycleChecks: Checks = { ...shapes, rootCustodyAttestationLifecycleCompared: true,
+      terminalCustodyAttestationLifecycleCompared: true, custodyAttestationConsistencyChecked: true };
     if (rootAuthorityAttested! < rootObserved! || rootAttested! < rootAuthorityAttested! ||
         terminalAuthorityAttested! < terminalObserved! || terminalAttested! < terminalAuthorityAttested! ||
         rootAttested! < rootFrom! || rootAttested! > rootUntil! ||
@@ -166,24 +191,35 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
         rootAttested! > observed || terminalAttested! > observed ||
         observed > rootUntil! || observed > terminalUntil! ||
         observed < rootFrom! || observed < terminalFrom!) {
-      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", true);
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", lifecycleChecks);
     }
     if (root.evidenceIdentity !== rootAttestation.evidenceIdentity ||
         root.evidenceDigest !== rootAttestation.evidenceDigest ||
-        root.custodianIdentity !== rootAttestation.custodianIdentity ||
-        terminal.evidenceIdentity !== terminalAttestation.evidenceIdentity ||
+        root.custodianIdentity !== rootAttestation.custodianIdentity) {
+      return deny("boundary_anchor_provenance_custody_binding_inconsistent", {
+        ...lifecycleChecks, rootProvenanceCustodyBindingCompared: true,
+      });
+    }
+    const rootBindingChecks: Checks = { ...lifecycleChecks, rootProvenanceCustodyBindingCompared: true };
+    if (terminal.evidenceIdentity !== terminalAttestation.evidenceIdentity ||
         terminal.evidenceDigest !== terminalAttestation.evidenceDigest ||
         terminal.custodianIdentity !== terminalAttestation.custodianIdentity) {
-      return deny("boundary_anchor_provenance_custody_binding_inconsistent", true);
+      return deny("boundary_anchor_provenance_custody_binding_inconsistent", {
+        ...rootBindingChecks, terminalProvenanceCustodyBindingCompared: true,
+      });
     }
+    const bindingChecks: Checks = { ...rootBindingChecks, terminalProvenanceCustodyBindingCompared: true };
     if (new Set([root.provenanceIdentity, terminal.provenanceIdentity, root.evidenceIdentity,
       terminal.evidenceIdentity, rootAttestation.attestationIdentity, terminalAttestation.attestationIdentity,
       rootAttestation.custodyEventIdentity, terminalAttestation.custodyEventIdentity]).size !== 8) {
-      return deny("boundary_anchor_provenance_custody_binding_inconsistent", true);
+      return deny("boundary_anchor_provenance_custody_binding_inconsistent", {
+        ...bindingChecks, crossAnchorIdentityDistinctnessCompared: true,
+      });
     }
-    // Matching identities and lifecycle windows remain caller-supplied, unauthenticated evidence.
-    return deny("boundary_anchor_provenance_custody_consistency_not_verified", true);
-  } catch {
+    return deny("boundary_anchor_provenance_custody_consistency_not_verified", {
+      ...bindingChecks, crossAnchorIdentityDistinctnessCompared: true,
+    });
+catch {
     return deny("malformed_or_hostile_input");
   }
 }
