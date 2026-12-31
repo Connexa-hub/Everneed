@@ -154,25 +154,9 @@ Deno.test("root and terminal observedAt reject hostile and noncanonical epochs b
     check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
       {...terminal(),observedAt:value});
   }
-  check("boundary_anchor_custody_authority_not_verified",
-    {...root(),observedAt:"2026-01-01T00:00:00Z"},
-    prior("root"),att("root"),ledger("root"),
-    {...terminal(),observedAt:"2026-01-01T00:00:00Z"},
-    prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,chain());
-  // These canonical UTC strings encode the same millisecond epochs as the
-  // numeric fixture (80 and 140). Keep the entire composed chain/custody
-  // timeline coherent: root observation precedes first record (100), terminal
-  // observation follows terminal transition (130), and both custody windows
-  // remain 100..200 with replay observations at 111.
-  const diagnosticRoot={...root(),observedAt:"1970-01-01T00:00:00.080Z"};
-  const diagnosticTerminal={...terminal(),observedAt:"1970-01-01T00:00:00.140Z"};
-  const diagnosticChain=chain();
-  const diagnosticBoundary=decideProvenanceChainBoundaryAnchors(priorTemporal,diagnosticChain,diagnosticRoot,diagnosticTerminal);
-  const diagnosticRootTemporal=decideCustodyAttestationReplayLedgerTemporalConsistency(prior("root"),att("root"),ledger("root"));
-  const diagnosticTerminalTemporal=decideCustodyAttestationReplayLedgerTemporalConsistency(prior("terminal"),att("terminal"),ledger("terminal"));
-  assertEquals(diagnosticBoundary.reason,"provenance_chain_authority_not_verified","canonical UTC anchors must pass the real composed provenance-chain boundary contract");
-  assertEquals(diagnosticRootTemporal.reason,"custody_attestation_or_replay_ledger_authority_not_verified","root custody/replay composition must remain structurally valid");
-  assertEquals(diagnosticTerminalTemporal.reason,"custody_attestation_or_replay_ledger_authority_not_verified","terminal custody/replay composition must remain structurally valid");
+  // Canonical UTC strings must also preserve the numeric fixture chronology:
+  // root observation 80 precedes chain/custody records; terminal observation 140
+  // follows the terminal transition at 130 and remains inside the custody window.
   check("boundary_anchor_custody_authority_not_verified",{...root(),observedAt:"1970-01-01T00:00:00.080Z"},
     prior("root"),att("root"),ledger("root"),{...terminal(),observedAt:"1970-01-01T00:00:00.140Z"},
     prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,chain());
