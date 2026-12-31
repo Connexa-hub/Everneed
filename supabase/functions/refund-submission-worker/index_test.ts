@@ -48,6 +48,7 @@ import "./refund-submission-manual-reconciliation-refund-snapshot-evidence-custo
 import "./refund-submission-manual-reconciliation-refund-snapshot-custody-attestation-replay-ledger-binding-decision-contract_test.ts";
 import "./refund-submission-manual-reconciliation-custody-attestation-replay-ledger-temporal-consistency-decision-contract_test.ts";
 import "./refund-submission-manual-reconciliation-provenance-lifecycle-consistency-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-provenance-chain-continuity-decision-contract_test.ts";
 import { classifyRefundRecovery, normalizeProviderRefundResult, refundWorkerResponse } from "./index.ts";
 
 Deno.test("refund recovery never resubmits uncertain provider states", () => {
