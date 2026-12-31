@@ -74,6 +74,21 @@ Deno.test("attestation must be active and contain its attestation and observatio
     provenance("terminal", "t"), attestation("terminal", "t"), prior, "2026-01-01T00:00:00.050Z").reason,
     "boundary_anchor_custody_attestation_lifecycle_inconsistent");
 });
+Deno.test("provenance observation must precede authority attestation, which must precede custody attestation", () => {
+  const root = provenance("root", "r");
+  const rootCustody = attestation("root", "r");
+  const terminal = provenance("terminal", "t");
+  const terminalCustody = attestation("terminal", "t");
+  assertEquals(run(root, { ...rootCustody, authorityAttestedAt: "2026-01-01T00:00:00.050Z" }).reason,
+    "boundary_anchor_custody_attestation_lifecycle_inconsistent");
+  assertEquals(run(root, { ...rootCustody, attestedAt: "2026-01-01T00:00:00.125Z" }).reason,
+    "boundary_anchor_custody_attestation_lifecycle_inconsistent");
+  assertEquals(run({ ...root, observedAt: "2026-01-01T00:00:00.250Z" }, rootCustody).reason,
+    "boundary_anchor_custody_attestation_lifecycle_inconsistent");
+  assertEquals(run(root, rootCustody, terminal,
+    { ...terminalCustody, authorityAttestedAt: "2026-01-02T00:00:00.050Z" }).reason,
+    "boundary_anchor_custody_attestation_lifecycle_inconsistent");
+});
 Deno.test("cross-anchor provenance, attestation, and custody event identities cannot be reused", () => {
   const reused = { ...attestation("terminal", "t"), attestationIdentity: "r-attestation" };
   assertEquals(run(provenance("root", "r"), attestation("root", "r"),
