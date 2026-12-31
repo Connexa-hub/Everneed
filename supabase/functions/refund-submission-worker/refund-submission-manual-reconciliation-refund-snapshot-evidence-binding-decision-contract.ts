@@ -56,15 +56,28 @@ function isRecord(value: unknown): value is EvidenceRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-// Read only own data properties. Accessors, proxies, missing fields and hostile
-// traps are caught and become a manual-deny result; getters are never invoked.
-function readDataFields(value: unknown): Record<string, unknown> | null {
+const upstreamFields = [
+  "refundSnapshotProvenanceVersionLineageDecision", "snapshotProvenanceVerified",
+  "snapshotVersionLineageVerified", "snapshotAccepted", "lineageAccepted",
+  "refundSnapshotTrusted",
+] as const;
+
+// Accept exactly the contract's declared own data fields. Unknown string or
+// symbol keys, accessors, missing keys and hostile proxy traps are malformed.
+// Inherited properties are not consulted; getters are never invoked.
+function readDataFields(
+  value: unknown,
+  allowedFields: readonly string[],
+): Record<string, unknown> | null {
   try {
     if (!isRecord(value)) return null;
+    const ownKeys = Reflect.ownKeys(value);
+    if (ownKeys.length !== allowedFields.length ||
+        ownKeys.some((key) => typeof key !== "string" || !allowedFields.includes(key))) return null;
     const result: Record<string, unknown> = Object.create(null);
-    for (const key of requiredFields) {
+    for (const key of allowedFields) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      if (!descriptor || !("value" in descriptor)) return null;
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return null;
       result[key] = descriptor.value;
     }
     return result;
@@ -114,27 +127,19 @@ export function decideRefundSnapshotEvidenceBinding(
     execution: "not_attempted" as const, reason,
   });
 
-  const snapshot = readDataFields(immutableSnapshot);
-  const evidence = readDataFields(snapshotEvidence);
-  if (!snapshot || !evidence) return deny("malformed_or_hostile_input");
+  const snapshot = readDataFields(immutableSnapshot, requiredFields);
+  const evidence = readDataFields(snapshotEvidence, requiredFields);
+  const upstream = readDataFields(provenanceLineageDecision, upstreamFields);
+  if (!snapshot || !evidence || !upstream) return deny("malformed_or_hostile_input");
 
   // Require the exact #252 pending contract marker and explicitly unverified
   // provenance/lineage status. No caller-supplied approval marker is trusted.
-  try {
-    if (!isRecord(provenanceLineageDecision)) return deny("malformed_or_hostile_input");
-    const marker = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "refundSnapshotProvenanceVersionLineageDecision");
-    const provenance = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "snapshotProvenanceVerified");
-    const lineage = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "snapshotVersionLineageVerified");
-    const snapshotAccepted = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "snapshotAccepted");
-    const lineageAccepted = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "lineageAccepted");
-    const trusted = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "refundSnapshotTrusted");
-    if (!marker || !("value" in marker) || marker.value !== "refund_snapshot_provenance_version_lineage_pending" ||
-        !provenance || !("value" in provenance) || provenance.value !== false ||
-        !lineage || !("value" in lineage) || lineage.value !== false ||
-        !snapshotAccepted || !("value" in snapshotAccepted) || snapshotAccepted.value !== false ||
-        !lineageAccepted || !("value" in lineageAccepted) || lineageAccepted.value !== false ||
-        !trusted || !("value" in trusted) || trusted.value !== false) return deny("malformed_or_hostile_input");
-  } catch { return deny("malformed_or_hostile_input"); }
+  if (upstream.refundSnapshotProvenanceVersionLineageDecision !== "refund_snapshot_provenance_version_lineage_pending" ||
+      upstream.snapshotProvenanceVerified !== false ||
+      upstream.snapshotVersionLineageVerified !== false ||
+      upstream.snapshotAccepted !== false ||
+      upstream.lineageAccepted !== false ||
+      upstream.refundSnapshotTrusted !== false) return deny("malformed_or_hostile_input");
 
   const identity = ["snapshotIdentity", "sourceRecordIdentity"] as const;
   const versions = ["snapshotVersion", "sourceRecordVersion"] as const;
