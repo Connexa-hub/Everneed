@@ -52,15 +52,6 @@ export type BoundaryAnchorAuthorityEvidenceConsistencyDecision = Readonly<{
 const keys = ["anchorKind", "authorityEvidenceIdentity", "custodianIdentity", "signerIdentity",
   "authorityReference", "delegationScope", "evidenceDigest", "issuedAt", "validFrom",
   "validUntil", "revokedAt", "authorityState"] as const;
-const caps = ["independentCustodyAuthorityVerified", "independentSignerAuthorityVerified",
-  "delegationAuthorityVerified", "authorityFreshnessVerified", "authorityRevocationStatusVerified",
-  "authorityEvidenceAccepted", "provenanceTrusted", "custodyTrusted", "evidenceAccepted",
-  "snapshotTrusted", "settlementAuthorized", "settlementAllowed", "reconciliationClosureAllowed",
-  "closureAllowed", "evidenceReadAllowed", "evidenceDisclosureAllowed", "evidencePersistenceAllowed",
-  "receiptIssueAllowed", "receiptAcceptanceAllowed", "replayConsumptionAllowed", "queueingAllowed",
-  "notificationAllowed", "dispatchAllowed", "providerCallAllowed", "settlementSubmissionAllowed",
-  "settlementReleaseAllowed", "journalWriteAllowed", "releaseAllowed", "retryAllowed",
-  "automaticReconciliationAllowed", "migrationAllowed", "stagingWriteAllowed", "productionWriteAllowed"] as const;
 function exact(value: unknown): Obj | null {
   try {
     if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
