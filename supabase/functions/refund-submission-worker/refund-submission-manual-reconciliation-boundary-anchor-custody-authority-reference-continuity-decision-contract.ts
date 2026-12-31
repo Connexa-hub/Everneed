@@ -68,7 +68,7 @@ function exact(value: unknown, keys: readonly string[]): Obj | null {
 }
 const nonempty = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.trim() === v;
 function instant(v: unknown): number | null {
-  if (typeof v !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(v)) return null;
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(v)) return null;
   const parsed = Date.parse(v);
   return Number.isFinite(parsed) && new Date(parsed).toISOString() === v ? parsed : null;
 }
