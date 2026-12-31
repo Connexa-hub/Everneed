@@ -151,23 +151,36 @@ Deno.test("telemetry reports only stages reached before each deny boundary", () 
   assertEquals(terminalAttestationBlocked.rootBinding, false);
   const rootChronologyBlocked = flags(run(provenance("root", "r"),
     { ...attestation("root", "r"), attestedAt: "2026-01-01T00:00:00.125Z" }));
-  assertEquals(rootChronologyBlocked.rootChronology, true);
+  assertEquals(rootChronologyBlocked.rootChronology, false);
   assertEquals(rootChronologyBlocked.terminalChronology, false);
   const terminalChronologyBlocked = flags(run(provenance("root", "r"), attestation("root", "r"),
     provenance("terminal", "t"), { ...attestation("terminal", "t"), attestedAt: "2026-01-02T00:00:00.125Z" }));
   assertEquals(terminalChronologyBlocked.rootChronology, true);
-  assertEquals(terminalChronologyBlocked.terminalChronology, true);
+  assertEquals(terminalChronologyBlocked.terminalChronology, false);
   const terminalLifecycleBlocked = flags(run(provenance("root", "r"), attestation("root", "r"),
     provenance("terminal", "t"), attestation("terminal", "t", { attestationState: "revoked" })));
   assertEquals(terminalLifecycleBlocked.rootLifecycle, true);
-  assertEquals(terminalLifecycleBlocked.terminalLifecycle, true);
+  assertEquals(terminalLifecycleBlocked.terminalLifecycle, false);
   assertEquals(terminalLifecycleBlocked.rootChronology, false);
   assertEquals(terminalLifecycleBlocked.terminalChronology, false);
   const rootLifecycleBlocked = flags(run(provenance("root", "r"),
     attestation("root", "r", { attestationState: "revoked" })));
-  assertEquals(rootLifecycleBlocked.rootLifecycle, true);
+  assertEquals(rootLifecycleBlocked.rootLifecycle, false);
   assertEquals(rootLifecycleBlocked.terminalLifecycle, false);
   assertEquals(rootLifecycleBlocked.rootChronology, false);
+  const inactiveAndRevoked = flags(run(
+    { ...provenance("root", "r"), provenanceState: "inactive" },
+    attestation("root", "r", { revokedAt: "2026-01-02T00:00:00.000Z", attestationState: "revoked" })));
+  assertEquals(inactiveAndRevoked.rootLifecycle, false);
+  assertEquals(inactiveAndRevoked.terminalLifecycle, false);
+  const rootTimestampMalformed = flags(run(
+    { ...provenance("root", "r"), observedAt: "not-a-time" }));
+  assertEquals(rootTimestampMalformed.rootChronology, false);
+  assertEquals(rootTimestampMalformed.terminalChronology, false);
+  const terminalTimestampMalformed = flags(run(provenance("root", "r"), attestation("root", "r"),
+    { ...provenance("terminal", "t"), observedAt: "not-a-time" }));
+  assertEquals(terminalTimestampMalformed.rootChronology, true);
+  assertEquals(terminalTimestampMalformed.terminalChronology, false);
   const bindingBlocked = flags(run({ ...provenance("root", "r"), evidenceDigest: "wrong" }));
   assertEquals(bindingBlocked.rootLifecycle, true);
   assertEquals(bindingBlocked.rootBinding, true);
