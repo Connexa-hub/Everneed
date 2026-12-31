@@ -212,10 +212,10 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
         root.evidenceDigest !== rootAttestation.evidenceDigest ||
         root.custodianIdentity !== rootAttestation.custodianIdentity) {
       return deny("boundary_anchor_provenance_custody_binding_inconsistent", {
-        ...lifecycleChecks, rootProvenanceCustodyBindingCompared: true,
+        ...chronologyChecks, rootProvenanceCustodyBindingCompared: true,
       });
     }
-    const rootBindingChecks: Checks = { ...lifecycleChecks, rootProvenanceCustodyBindingCompared: true };
+    const rootBindingChecks: Checks = { ...chronologyChecks, rootProvenanceCustodyBindingCompared: true };
     if (terminal.evidenceIdentity !== terminalAttestation.evidenceIdentity ||
         terminal.evidenceDigest !== terminalAttestation.evidenceDigest ||
         terminal.custodianIdentity !== terminalAttestation.custodianIdentity) {
