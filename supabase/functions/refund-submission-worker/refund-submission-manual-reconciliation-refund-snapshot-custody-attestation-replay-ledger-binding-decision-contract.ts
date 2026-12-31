@@ -149,8 +149,6 @@ export function decideRefundSnapshotCustodyAttestationReplayLedgerBinding(
       !time(ledger.observedAt) ||
       !oneOf(ledger.claimState, ["pending", "consumed", "rejected", "expired"]) ||
       !oneOf(ledger.ledgerBindingState, ["present", "incomplete", "conflicted", "revoked"]) ||
-      !oneOf(ledger.claimState, ["pending", "consumed", "rejected", "expired"]) ||
-      !oneOf(ledger.ledgerBindingState, ["present", "incomplete", "conflicted", "revoked"]) ||
       !(ledger.ledgerSequence !== null && typeof ledger.ledgerSequence === "number" &&
         Number.isSafeInteger(ledger.ledgerSequence) && ledger.ledgerSequence >= 0) ||
       !(ledger.consumedAt === null || time(ledger.consumedAt)) ||
