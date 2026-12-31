@@ -178,11 +178,10 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
       rootAttestation.attestationState !== "active" || terminalAttestation.attestationState !== "active") {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
         ...shapes, rootCustodyAttestationLifecycleCompared: true, terminalCustodyAttestationLifecycleCompared: true,
-        custodyAttestationConsistencyChecked: true,
       });
     }
     const lifecycleChecks: Checks = { ...shapes, rootCustodyAttestationLifecycleCompared: true,
-      terminalCustodyAttestationLifecycleCompared: true, custodyAttestationConsistencyChecked: true };
+      terminalCustodyAttestationLifecycleCompared: true };
     if (rootAuthorityAttested! < rootObserved! || rootAttested! < rootAuthorityAttested! ||
         terminalAuthorityAttested! < terminalObserved! || terminalAttested! < terminalAuthorityAttested! ||
         rootAttested! < rootFrom! || rootAttested! > rootUntil! ||
@@ -219,7 +218,7 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
     return deny("boundary_anchor_provenance_custody_consistency_not_verified", {
       ...bindingChecks, crossAnchorIdentityDistinctnessCompared: true,
     });
-catch {
+  } catch {
     return deny("malformed_or_hostile_input");
   }
 }
