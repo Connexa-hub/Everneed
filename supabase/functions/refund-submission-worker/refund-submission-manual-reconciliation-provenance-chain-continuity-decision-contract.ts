@@ -82,6 +82,20 @@ function denseArray(value: unknown): unknown[] | null {
   } catch { return null; }
 }
 const nonempty = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.trim() === v;
+const version = (v: unknown): number[] | null => {
+  if (typeof v !== "string" || !/^(?:v)?(?:0|[1-9]\\d*)(?:\\.(?:0|[1-9]\\d*)){0,3}$/.test(v)) return null;
+  return v.replace(/^v/, "").split(".").map(Number);
+};
+const advances = (before: unknown, after: unknown): boolean => {
+  const a = version(before), b = version(after);
+  if (!a || !b) return false;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] ?? 0, y = b[i] ?? 0;
+    if (y > x) return true;
+    if (y < x) return false;
+  }
+  return false;
+};
 const time = (v: unknown): number | null => {
   if (typeof v === "number") return Number.isSafeInteger(v) && v >= 0 ? v : null;
   if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(v)) return null;
@@ -160,7 +174,7 @@ export function decideProvenanceChainContinuity(
       if (previous.p.successorIdentity !== p.provenanceIdentity ||
           p.predecessorIdentity !== previous.p.provenanceIdentity ||
           previous.p.sourceIdentity !== p.sourceIdentity ||
-          previous.p.sourceVersion === p.sourceVersion || previous.p.sourceDigest === p.sourceDigest ||
+          !advances(previous.p.sourceVersion, p.sourceVersion) || previous.p.sourceDigest === p.sourceDigest ||
           previous.transition !== current.effective || current.recorded <= previous.recorded ||
           current.effective < previous.recorded) {
         return deny("provenance_chain_discontinuous");
