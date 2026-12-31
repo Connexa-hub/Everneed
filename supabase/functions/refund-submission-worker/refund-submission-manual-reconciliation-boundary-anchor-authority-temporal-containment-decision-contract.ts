@@ -58,18 +58,22 @@ function exactEvidence(value: unknown): Evidence | null {
     return out as Evidence;
   } catch { return null; }
 }
+const priorKeys = [
+  "boundaryAnchorAuthorityEvidenceConsistencyDecision", "execution", "reason",
+  "authorityEvidenceIntegrity", "authorityEvidenceAccepted", "stagingWriteAllowed",
+  "productionWriteAllowed",
+] as const;
 function exactPrior(value: unknown): boolean {
   try {
     if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
-    const tag = Object.getOwnPropertyDescriptor(value, "boundaryAnchorAuthorityEvidenceConsistencyDecision");
-    const execution = Object.getOwnPropertyDescriptor(value, "execution");
-    const reason = Object.getOwnPropertyDescriptor(value, "reason");
-    const integrity = Object.getOwnPropertyDescriptor(value, "authorityEvidenceIntegrity");
-    const accepted = Object.getOwnPropertyDescriptor(value, "authorityEvidenceAccepted");
-    const staging = Object.getOwnPropertyDescriptor(value, "stagingWriteAllowed");
-    const production = Object.getOwnPropertyDescriptor(value, "productionWriteAllowed");
-    if ([tag, execution, reason, integrity, accepted, staging, production].some(d => !d || !("value" in d) || !d.enumerable)) return false;
+    const own = Reflect.ownKeys(value);
+    if (own.length !== priorKeys.length ||
+        own.some(key => typeof key !== "string" || !priorKeys.includes(key as typeof priorKeys[number]))) return false;
+    const descriptors = priorKeys.map(key => Object.getOwnPropertyDescriptor(value, key));
+    if (descriptors.some(d => !d || !("value" in d) || !d.enumerable)) return false;
+    // structuredClone rejects Proxy instances after the exact own-key and data-descriptor checks.
     structuredClone(value);
+    const [tag, execution, reason, integrity, accepted, staging, production] = descriptors;
     return tag!.value === "boundary_anchor_authority_evidence_consistency_manual_deny" &&
       execution!.value === "not_attempted" && reason!.value === "authority_evidence_consistency_not_verified" &&
       integrity!.value === "unverified" && accepted!.value === false && staging!.value === false && production!.value === false;
