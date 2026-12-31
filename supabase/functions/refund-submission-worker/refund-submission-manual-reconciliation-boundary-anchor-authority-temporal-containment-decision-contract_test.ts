@@ -69,3 +69,27 @@ Deno.test("getters and proxies are rejected without invoking evidence getters", 
   assertEquals(decide(prior, evidence("root", "r"), proxy).reason, "malformed_or_hostile_input");
   assertEquals(reads, 0);
 });
+
+Deno.test("prior authority decision rejects unexpected string and symbol own keys", () => {
+  const extraString = { ...prior, unexpected: false };
+  const extraSymbol = { ...prior, [Symbol("unexpected")]: false };
+  assertEquals(decide(extraString, evidence("root", "r"), evidence("terminal", "t")).reason,
+    "malformed_or_hostile_input");
+  assertEquals(decide(extraSymbol, evidence("root", "r"), evidence("terminal", "t")).reason,
+    "malformed_or_hostile_input");
+});
+Deno.test("prior authority decision rejects accessor and proxy objects", () => {
+  let reads = 0;
+  const accessor = Object.defineProperty({ ...prior }, "reason", {
+    get() { reads++; throw new Error("prior getter must not run"); },
+    enumerable: true,
+  });
+  const proxy = new Proxy({ ...prior }, {
+    ownKeys(target) { return Reflect.ownKeys(target); },
+    getOwnPropertyDescriptor(target, key) { return Reflect.getOwnPropertyDescriptor(target, key); },
+  });
+  const root = evidence("root", "r"), terminal = evidence("terminal", "t");
+  assertEquals(decide(accessor, root, terminal).reason, "malformed_or_hostile_input");
+  assertEquals(decide(proxy, root, terminal).reason, "malformed_or_hostile_input");
+  assertEquals(reads, 0);
+});
