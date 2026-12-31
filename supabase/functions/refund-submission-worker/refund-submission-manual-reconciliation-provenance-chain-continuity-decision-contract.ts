@@ -82,9 +82,10 @@ function denseArray(value: unknown): unknown[] | null {
   } catch { return null; }
 }
 const nonempty = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.trim() === v;
-const version = (v: unknown): number[] | null => {
+const version = (v: unknown): bigint[] | null => {
   if (typeof v !== "string" || !/^(?:v)?(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){0,3}$/.test(v)) return null;
-  return v.replace(/^v/, "").split(".").map(Number);
+  try { return v.replace(/^v/, "").split(".").map(part => BigInt(part)); }
+  catch { return null; }
 };
 const advances = (before: unknown, after: unknown): boolean => {
   const a = version(before), b = version(after);
