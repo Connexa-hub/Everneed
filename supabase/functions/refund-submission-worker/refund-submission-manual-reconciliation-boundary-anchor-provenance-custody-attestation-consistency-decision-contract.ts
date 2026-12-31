@@ -179,33 +179,33 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
     // Evaluate lifecycle predicates one at a time; never let a grouped OR hide an unrun member.
     if (root.provenanceState !== "active") {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...shapes, rootCustodyAttestationLifecycleCompared: true,
+        ...shapes, 
       });
     }
     if (rootAttestation.revokedAt !== null) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...shapes, rootCustodyAttestationLifecycleCompared: true,
+        ...shapes, 
       });
     }
     if (rootAttestation.attestationState !== "active") {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...shapes, rootCustodyAttestationLifecycleCompared: true,
+        ...shapes, 
       });
     }
     const rootLifecycleChecks: Checks = { ...shapes, rootCustodyAttestationLifecycleCompared: true };
     if (terminal.provenanceState !== "active") {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootLifecycleChecks, terminalCustodyAttestationLifecycleCompared: true,
+        ...rootLifecycleChecks, 
       });
     }
     if (terminalAttestation.revokedAt !== null) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootLifecycleChecks, terminalCustodyAttestationLifecycleCompared: true,
+        ...rootLifecycleChecks, 
       });
     }
     if (terminalAttestation.attestationState !== "active") {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootLifecycleChecks, terminalCustodyAttestationLifecycleCompared: true,
+        ...rootLifecycleChecks, 
       });
     }
     const lifecycleChecks: Checks = { ...rootLifecycleChecks, terminalCustodyAttestationLifecycleCompared: true };
@@ -218,42 +218,42 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
     }
     if (rootAuthorityAttested < rootObserved) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+        ...lifecycleChecks, 
       });
     }
     if (rootAttested < rootAuthorityAttested) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+        ...lifecycleChecks, 
       });
     }
     if (rootAttested < rootFrom) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+        ...lifecycleChecks, 
       });
     }
     if (rootAttested > rootUntil) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+        ...lifecycleChecks, 
       });
     }
     if (rootObserved > observed) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+        ...lifecycleChecks, 
       });
     }
     if (rootAttested > observed) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+        ...lifecycleChecks, 
       });
     }
     if (observed > rootUntil) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+        ...lifecycleChecks, 
       });
     }
     if (observed < rootFrom) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true,
+        ...lifecycleChecks, 
       });
     }
     const rootChronologyChecks: Checks = { ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true };
@@ -264,46 +264,46 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
     }
     if (terminalAuthorityAttested < terminalObserved) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+        ...rootChronologyChecks, 
       });
     }
     if (terminalAttested < terminalAuthorityAttested) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+        ...rootChronologyChecks, 
       });
     }
     if (terminalAttested < terminalFrom) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+        ...rootChronologyChecks, 
       });
     }
     if (terminalAttested > terminalUntil) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+        ...rootChronologyChecks, 
       });
     }
     if (terminalObserved > observed) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+        ...rootChronologyChecks, 
       });
     }
     if (terminalAttested > observed) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+        ...rootChronologyChecks, 
       });
     }
     if (observed > terminalUntil) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+        ...rootChronologyChecks, 
       });
     }
     if (observed < terminalFrom) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+        ...rootChronologyChecks, 
       });
     }
     const chronologyChecks: Checks = {
-      ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true,
+      ...rootChronologyChecks, 
     };
     if (root.evidenceIdentity !== rootAttestation.evidenceIdentity ||
         root.evidenceDigest !== rootAttestation.evidenceDigest ||
