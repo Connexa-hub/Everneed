@@ -9,7 +9,7 @@ const prior = {
   rootCustodyAttestationChronologyCompared: true, terminalCustodyAttestationChronologyCompared: true,
   crossAnchorIdentityDistinctnessCompared: true, custodyAttestationConsistencyChecked: true,
   provenanceCustodyConsistency: "unverified", provenanceTrusted: false, custodyTrusted: false,
-  custodyAttestationTrusted: false, observationTimeTrusted: false, authorityVerified: false, evidenceAccepted: false,
+  custodyAttestationTrusted: false, observationTimeTrusted: true, authorityVerified: false, evidenceAccepted: false,
   snapshotTrusted: false, settlementAuthorized: false, settlementAllowed: false, closureAllowed: false,
   evidenceReadAllowed: false, evidenceDisclosureAllowed: false, evidencePersistenceAllowed: false,
   receiptIssueAllowed: false, receiptAcceptanceAllowed: false, replayConsumptionAllowed: false, queueingAllowed: false,
@@ -98,4 +98,25 @@ Deno.test("extra symbol keys are rejected and telemetry never claims skipped com
     attestation("terminal","t",{authorityReference:"bad"}));
   assertEquals(terminalMismatch.rootAuthorityReferenceCompared,true);
   assertEquals(terminalMismatch.terminalAuthorityReferenceCompared,false);
+});
+
+Deno.test("prior observation-time trust must be exactly true", () => {
+  for (const value of [false, 0, "false", null]) {
+    const x=run(undefined,undefined,undefined,undefined,{...prior,observationTimeTrusted:value});
+    assertDenied(x);
+    assertEquals(x.reason,"malformed_or_hostile_input");
+    assertEquals(x.priorProvenanceCustodyConsistencyDecisionChecked,false);
+    assertEquals(x.rootAuthorityEvidenceShapeChecked,false);
+  }
+  const missing={...prior} as Record<string, unknown>;
+  delete missing.observationTimeTrusted;
+  const x=run(undefined,undefined,undefined,undefined,missing);
+  assertDenied(x);
+  assertEquals(x.reason,"malformed_or_hostile_input");
+  assertEquals(x.priorProvenanceCustodyConsistencyDecisionChecked,false);
+  const valid=run();
+  assertDenied(valid);
+  assertEquals(valid.reason,"boundary_anchor_custody_authority_reference_continuity_not_verified");
+  assertEquals(valid.priorProvenanceCustodyConsistencyDecisionChecked,true);
+  assertEquals(valid.authorityReferenceContinuityChecked,true);
 });
