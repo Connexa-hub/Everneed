@@ -111,7 +111,8 @@ export function decideBoundaryAnchorCustodyAuthorityReferenceContinuity(
     if (!prior || prior.boundaryAnchorProvenanceCustodyAttestationConsistencyDecision !==
         "boundary_anchor_provenance_custody_attestation_consistency_manual_deny" ||
         prior.reason !== "boundary_anchor_provenance_custody_consistency_not_verified" ||
-        prior.provenanceCustodyConsistency !== "unverified" || prior.execution !== "not_attempted" ||
+        prior.provenanceCustodyConsistency !== "unverified" || prior.observationTimeTrusted !== true ||
+        prior.execution !== "not_attempted" ||
         prior.priorObservationWindowDecisionChecked !== true || prior.rootProvenanceShapeChecked !== true ||
         prior.terminalProvenanceShapeChecked !== true || prior.rootCustodyAttestationShapeChecked !== true ||
         prior.terminalCustodyAttestationShapeChecked !== true || prior.rootProvenanceCustodyBindingCompared !== true ||
