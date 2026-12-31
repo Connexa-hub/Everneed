@@ -74,12 +74,13 @@ const ledger=(prefix:string)=>({ledgerIdentity:prefix+"-ledger",snapshotIdentity
   custodyEventIdentity:prefix+"-custody",replayKey:prefix+"-replay",
   replayClaimIdentity:prefix+"-claim",ledgerEntryIdentity:prefix+"-entry",ledgerSequence:1,
   claimState:"pending",observedAt:111,consumedAt:null,expiresAt:200,ledgerBindingState:"present"});
-function evidenceBinding(r:unknown=root(),t:unknown=terminal()) {
-  return Object.freeze({rootAnchor:Object.freeze({...r as object}),terminalAnchor:Object.freeze({...t as object})});
+function evidenceBinding(r:unknown=root(),t:unknown=terminal(),b:unknown=boundary) {
+  return Object.freeze({boundaryDecision:b,rootAnchor:Object.freeze({...r as object}),
+    terminalAnchor:Object.freeze({...t as object})});
 }
 function run(r:unknown=root(),ra:unknown=prior("root"),rat:unknown=att("root"),rl:unknown=ledger("root"),
   t:unknown=terminal(),ta:unknown=prior("terminal"),tat:unknown=att("terminal"),tl:unknown=ledger("terminal"),
-  b:unknown=boundary, binding:unknown=evidenceBinding(r,t)) {
+  b:unknown=boundary, binding:unknown=evidenceBinding(r,t,b)) {
   return decide(b,r,ra,rat,rl,t,ta,tat,tl,binding);
 }
 function check(reason:string,...args:Parameters<typeof run>) {
@@ -158,5 +159,5 @@ Deno.test("immutable boundary evidence binding rejects substituted anchors and i
   check("boundary_anchor_evidence_provenance_inconsistent",root(),prior("root"),att("root"),ledger("root"),
     substitutedTerminal,prior("terminal"),att("terminal"),ledger("terminal"));
   check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),terminal(),
-    prior("terminal"),att("terminal"),ledger("terminal"),boundary,{rootAnchor:root(),terminalAnchor:terminal()});
+    prior("terminal"),att("terminal"),ledger("terminal"),boundary,{boundaryDecision:{...boundary},rootAnchor:root(),terminalAnchor:terminal()});
 });
