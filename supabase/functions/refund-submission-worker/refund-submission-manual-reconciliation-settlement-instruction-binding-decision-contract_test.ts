@@ -55,10 +55,7 @@ function assertPending(evidence: unknown, instruction: unknown) {
   assertEquals(result, pending);
   assertEquals(Object.isFrozen(result), true);
   for (const [key, value] of Object.entries(result)) {
-    if (key.endsWith("Allowed") || key.startsWith("settlementInstruction")) {
-      if (key === "settlementInstructionBindingDecision") continue;
-      assertEquals(value, false, key);
-    }
+    if (typeof value === "boolean") assertEquals(value, false, key);
   }
 }
 
