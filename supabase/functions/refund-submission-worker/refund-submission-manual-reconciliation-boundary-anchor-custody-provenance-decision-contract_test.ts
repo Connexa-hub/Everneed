@@ -170,13 +170,10 @@ Deno.test("root and terminal observedAt reject hostile and noncanonical epochs b
   check("boundary_anchor_custody_authority_not_verified",{...root(),observedAt:"2026-12-30T00:00:00.000Z"},
     prior("root"),att("root"),ledger("root"),{...terminal(),observedAt:"2027-01-02T00:00:00.000Z"},
     prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,chainForCanonicalTimestamps());
-  check("boundary_anchor_custody_authority_not_verified",{...root(),observedAt:"2026-12-30T00:00:00.000Z"},
-    prior("root"),att("root"),ledger("root"),{...terminal(),observedAt:"2027-01-02T00:00:00.000Z"},
-    prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,chainForCanonicalTimestamps());
 });
 Deno.test("root and terminal anchor substitutions are recomputed with their matching chain boundary inputs",()=>{
   const rootPairs:Array<[string,unknown]>=[
-    ["anchorIdentity","root-anchor-substituted"],["provenanceIdentity","p0-substituted"],
+    ["anchorKind","not-root"],["anchorIdentity","root-anchor-substituted"],["provenanceIdentity","p0-substituted"],
     ["sourceIdentity","source-2"],["sourceDigest","root-digest-substituted"],
     ["sourceVersion","v0.5"],["observedAt",81],
     ["evidenceIdentity","root-evidence-substituted"],["evidenceDigest","root-evidence-digest-substituted"],
@@ -187,12 +184,12 @@ Deno.test("root and terminal anchor substitutions are recomputed with their matc
     const c=chain();
     if(key==="provenanceIdentity") c[0].provenance.predecessorIdentity=value as string;
     if(key==="sourceIdentity") for(const e of c){e.provenance.sourceIdentity=value as string;e.lifecycle.sourceIdentity=value as string;}
-    const expected=key==="evidenceIdentity"||key==="evidenceDigest"?"boundary_anchor_evidence_provenance_inconsistent":"boundary_anchor_custody_authority_not_verified";
+    const expected=key==="evidenceIdentity"||key==="evidenceDigest"?"boundary_anchor_evidence_provenance_inconsistent":key==="anchorKind"?"malformed_or_hostile_input":"boundary_anchor_custody_authority_not_verified";
     check(expected,r,prior("root"),att("root"),ledger("root"),
       pairedTerminal,prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
   }
   const terminalPairs:Array<[string,unknown]>=[
-    ["anchorIdentity","terminal-anchor-substituted"],["provenanceIdentity","p3-substituted"],
+    ["anchorKind","not-terminal"],["anchorIdentity","terminal-anchor-substituted"],["provenanceIdentity","p3-substituted"],
     ["sourceIdentity","source-3"],["sourceDigest","terminal-digest-substituted"],
     ["sourceVersion","v4"],["observedAt",139],
     ["evidenceIdentity","terminal-evidence-substituted"],["evidenceDigest","terminal-evidence-digest-substituted"],
