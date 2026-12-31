@@ -160,6 +160,7 @@ export function decideProvenanceChainContinuity(
     if (![p.provenanceIdentity, p.sourceIdentity, p.sourceDigest, p.sourceVersion,
       p.predecessorIdentity, p.successorIdentity, l.lifecycleIdentity].every(nonempty) ||
       recorded === null || transition === null || effective === null ||
+      version(p.sourceVersion) === null ||
       p.provenanceState !== "superseded" || l.lifecycleState !== "superseded") {
       return deny("malformed_or_hostile_input");
     }
