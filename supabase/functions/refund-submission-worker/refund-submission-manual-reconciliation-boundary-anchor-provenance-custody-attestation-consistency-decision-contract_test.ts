@@ -157,6 +157,12 @@ Deno.test("telemetry reports only stages reached before each deny boundary", () 
     provenance("terminal", "t"), { ...attestation("terminal", "t"), attestedAt: "2026-01-02T00:00:00.125Z" }));
   assertEquals(terminalChronologyBlocked.rootChronology, true);
   assertEquals(terminalChronologyBlocked.terminalChronology, true);
+  const terminalLifecycleBlocked = flags(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), attestation("terminal", "t", { attestationState: "revoked" })));
+  assertEquals(terminalLifecycleBlocked.rootLifecycle, true);
+  assertEquals(terminalLifecycleBlocked.terminalLifecycle, true);
+  assertEquals(terminalLifecycleBlocked.rootChronology, false);
+  assertEquals(terminalLifecycleBlocked.terminalChronology, false);
   const rootLifecycleBlocked = flags(run(provenance("root", "r"),
     attestation("root", "r", { attestationState: "revoked" })));
   assertEquals(rootLifecycleBlocked.rootLifecycle, true);
