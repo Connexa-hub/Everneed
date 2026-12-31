@@ -150,13 +150,14 @@ function chainForCanonicalTimestamps() {
   const transition=Date.parse("2026-12-31T12:00:00.000Z");
   const second=Date.parse("2027-01-01T00:00:00.000Z");
   const terminalTransition=Date.parse("2027-01-01T12:00:00.000Z");
+  c[0].lifecycle.effectiveAt=Date.parse("2026-12-30T00:00:00.000Z");
+  c[0].lifecycle.expiresAt=Date.parse("2028-01-01T00:00:00.000Z");
   c[0].provenance.recordedAt=first;
   c[0].provenance.transitionAt=transition;
   c[1].lifecycle.effectiveAt=transition;
+  c[1].lifecycle.expiresAt=Date.parse("2028-01-01T00:00:00.000Z");
   c[1].provenance.recordedAt=second;
   c[1].provenance.transitionAt=terminalTransition;
-  c[0].lifecycle.expiresAt=Date.parse("2028-01-01T00:00:00.000Z");
-  c[1].lifecycle.expiresAt=Date.parse("2028-01-01T00:00:00.000Z");
   return c;
 }
 Deno.test("root and terminal observedAt reject hostile and noncanonical epochs but accept canonical UTC",()=>{
@@ -171,7 +172,7 @@ Deno.test("root and terminal observedAt reject hostile and noncanonical epochs b
     prior("root"),att("root"),ledger("root"),{...terminal(),observedAt:"2027-01-02T00:00:00.000Z"},
     prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,chainForCanonicalTimestamps());
 });
-Deno.test("root and terminal anchor substitutions are recomputed with their matching chain boundary inputs",()=>{
+Deno.test("root and terminal anchor substitutions are recomputed; malformed terminal anchorKind fails closed",()=>{
   const rootPairs:Array<[string,unknown]>=[
     ["anchorKind","not-root"],["anchorIdentity","root-anchor-substituted"],["provenanceIdentity","p0-substituted"],
     ["sourceIdentity","source-2"],["sourceDigest","root-digest-substituted"],
@@ -200,7 +201,8 @@ Deno.test("root and terminal anchor substitutions are recomputed with their matc
     const c=chain();
     if(key==="provenanceIdentity") c[1].provenance.successorIdentity=value as string;
     if(key==="sourceIdentity") for(const e of c){e.provenance.sourceIdentity=value as string;e.lifecycle.sourceIdentity=value as string;}
-    const expected=key==="evidenceIdentity"||key==="evidenceDigest"?"boundary_anchor_evidence_provenance_inconsistent":"boundary_anchor_custody_authority_not_verified";
+    const expected=key==="anchorKind"?"malformed_or_hostile_input":
+      key==="evidenceIdentity"||key==="evidenceDigest"?"boundary_anchor_evidence_provenance_inconsistent":"boundary_anchor_custody_authority_not_verified";
     check(expected,pairedRoot,prior("root"),att("root"),ledger("root"),
       t,prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
   }
