@@ -85,7 +85,7 @@ function exact(value: unknown, keys: readonly string[]): Obj | null {
 const str = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.trim() === v;
 const time = (v: unknown): v is number | string => {
   if (typeof v === "number") return Number.isSafeInteger(v) && v >= 0;
-  if (typeof v !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{3})?Z$/.test(v)) return false;
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(v)) return false;
   const parsed = Date.parse(v);
   return Number.isFinite(parsed) && new Date(parsed).toISOString() === (v.length === 20 ? v.replace("Z", ".000Z") : v);
 };
@@ -143,16 +143,22 @@ export function decideRefundSnapshotCustodyAttestationReplayLedgerBinding(
       ![att.attestedAt, att.validFrom].every(time) ||
       !(att.validUntil === null || time(att.validUntil)) ||
       !(att.revokedAt === null || time(att.revokedAt)) ||
+      !oneOf(att.attestationState, ["active", "revoked", "expired", "superseded"]) ||
       ![ledger.ledgerIdentity, ledger.snapshotIdentity, ledger.evidenceIdentity, ledger.evidenceDigest, ledger.custodyEventIdentity, ledger.replayKey,
        ledger.replayClaimIdentity, ledger.ledgerEntryIdentity, ledger.claimState, ledger.ledgerBindingState].every(str) ||
-      !time(ledger.observedAt) ||\n      !oneOf(ledger.claimState, ["pending", "consumed", "rejected", "expired"]) ||\n      !oneOf(ledger.ledgerBindingState, ["present", "incomplete", "conflicted", "revoked"]) ||
+      !time(ledger.observedAt) ||
+      !oneOf(ledger.claimState, ["pending", "consumed", "rejected", "expired"]) ||
+      !oneOf(ledger.ledgerBindingState, ["present", "incomplete", "conflicted", "revoked"]) ||
+      !oneOf(ledger.claimState, ["pending", "consumed", "rejected", "expired"]) ||
+      !oneOf(ledger.ledgerBindingState, ["present", "incomplete", "conflicted", "revoked"]) ||
       !(ledger.ledgerSequence !== null && typeof ledger.ledgerSequence === "number" &&
         Number.isSafeInteger(ledger.ledgerSequence) && ledger.ledgerSequence >= 0) ||
       !(ledger.consumedAt === null || time(ledger.consumedAt)) ||
       !(ledger.expiresAt === null || time(ledger.expiresAt))) {
     return deny("malformed_or_hostile_input");
   }
-  if (att.snapshotIdentity !== ledger.snapshotIdentity || att.evidenceIdentity !== ledger.evidenceIdentity ||\n      att.evidenceDigest !== ledger.evidenceDigest || att.custodyEventIdentity !== ledger.custodyEventIdentity) {
+  if (att.snapshotIdentity !== ledger.snapshotIdentity || att.evidenceIdentity !== ledger.evidenceIdentity ||
+      att.evidenceDigest !== ledger.evidenceDigest || att.custodyEventIdentity !== ledger.custodyEventIdentity) {
     return deny("custody_attestation_binding_mismatch");
   }
   if (att.replayKey !== ledger.replayKey || ledger.replayKey.length === 0 ||
