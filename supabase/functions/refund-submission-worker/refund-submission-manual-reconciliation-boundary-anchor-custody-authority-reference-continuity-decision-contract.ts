@@ -67,6 +67,11 @@ function exact(value: unknown, keys: readonly string[]): Obj | null {
   } catch { return null; }
 }
 const nonempty = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.trim() === v;
+function instant(v: unknown): number | null {
+  if (typeof v !== "string" || !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(v)) return null;
+  const parsed = Date.parse(v);
+  return Number.isFinite(parsed) && new Date(parsed).toISOString() === v ? parsed : null;
+}
 export function decideBoundaryAnchorCustodyAuthorityReferenceContinuity(
   priorConsistencyDecision: unknown, rootAuthorityInput: unknown, rootAttestationInput: unknown,
   terminalAuthorityInput: unknown, terminalAttestationInput: unknown,
@@ -129,11 +134,30 @@ export function decideBoundaryAnchorCustodyAuthorityReferenceContinuity(
     const terminalAtt = exact(terminalAttestationInput, attestationKeys);
     if (!terminalAtt) return deny("malformed_or_hostile_input", ra);
     const shapes: Checks = { ...ra, terminalCustodyAttestationShapeChecked: true };
+    const rootIssued = instant(root.issuedAt), rootFrom = instant(root.validFrom), rootUntil = instant(root.validUntil);
+    const terminalIssued = instant(terminal.issuedAt), terminalFrom = instant(terminal.validFrom),
+      terminalUntil = instant(terminal.validUntil);
+    const rootAuthorityAt = instant(rootAtt.authorityAttestedAt), rootAttestedAt = instant(rootAtt.attestedAt),
+      rootAttFrom = instant(rootAtt.validFrom), rootAttUntil = instant(rootAtt.validUntil);
+    const terminalAuthorityAt = instant(terminalAtt.authorityAttestedAt), terminalAttestedAt = instant(terminalAtt.attestedAt),
+      terminalAttFrom = instant(terminalAtt.validFrom), terminalAttUntil = instant(terminalAtt.validUntil);
     if (root.anchorKind !== "root" || terminal.anchorKind !== "terminal" ||
         rootAtt.anchorKind !== "root" || terminalAtt.anchorKind !== "terminal" ||
-        ![root.authorityReference, root.custodianIdentity, terminal.authorityReference, terminal.custodianIdentity,
-          rootAtt.authorityReference, rootAtt.custodianIdentity, terminalAtt.authorityReference,
-          terminalAtt.custodianIdentity].every(nonempty) ||
+        ![root.authorityEvidenceIdentity, root.custodianIdentity, root.signerIdentity, root.authorityReference,
+          root.delegationScope, root.evidenceDigest, terminal.authorityEvidenceIdentity, terminal.custodianIdentity,
+          terminal.signerIdentity, terminal.authorityReference, terminal.delegationScope, terminal.evidenceDigest,
+          rootAtt.attestationIdentity, rootAtt.evidenceIdentity, rootAtt.evidenceDigest, rootAtt.custodyEventIdentity,
+          rootAtt.custodianIdentity, rootAtt.authorityReference, terminalAtt.attestationIdentity,
+          terminalAtt.evidenceIdentity, terminalAtt.evidenceDigest, terminalAtt.custodyEventIdentity,
+          terminalAtt.custodianIdentity, terminalAtt.authorityReference].every(nonempty) ||
+        [rootIssued, rootFrom, rootUntil, terminalIssued, terminalFrom, terminalUntil, rootAuthorityAt,
+          rootAttestedAt, rootAttFrom, rootAttUntil, terminalAuthorityAt, terminalAttestedAt,
+          terminalAttFrom, terminalAttUntil].some(v => v === null) ||
+        rootIssued! < rootFrom! || rootIssued! > rootUntil! || terminalIssued! < terminalFrom! ||
+        terminalIssued! > terminalUntil! || rootAuthorityAt! > rootAttestedAt! ||
+        rootAttestedAt! < rootAttFrom! || rootAttestedAt! > rootAttUntil! ||
+        terminalAuthorityAt! > terminalAttestedAt! || terminalAttestedAt! < terminalAttFrom! ||
+        terminalAttestedAt! > terminalAttUntil! ||
         root.revokedAt !== null || terminal.revokedAt !== null || root.authorityState !== "active" ||
         terminal.authorityState !== "active" || rootAtt.revokedAt !== null || terminalAtt.revokedAt !== null ||
         rootAtt.attestationState !== "active" || terminalAtt.attestationState !== "active") {
