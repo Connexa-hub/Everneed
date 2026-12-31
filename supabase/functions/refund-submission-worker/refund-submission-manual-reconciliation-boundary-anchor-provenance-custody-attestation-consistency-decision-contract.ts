@@ -149,14 +149,18 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
     const terminalAuthorityAttested = instant(terminalAttestation.authorityAttestedAt),
       terminalAttested = instant(terminalAttestation.attestedAt), terminalFrom = instant(terminalAttestation.validFrom),
       terminalUntil = instant(terminalAttestation.validUntil);
-    if ([rootObserved, terminalObserved, rootAttested, rootFrom, rootUntil,
-      terminalAttested, terminalFrom, terminalUntil].some(v => v === null) ||
+    if ([rootObserved, terminalObserved, rootAuthorityAttested, rootAttested, rootFrom, rootUntil,
+      terminalAuthorityAttested, terminalAttested, terminalFrom, terminalUntil].some(v => v === null) ||
       root.provenanceState !== "active" || terminal.provenanceState !== "active" ||
       rootAttestation.revokedAt !== null || terminalAttestation.revokedAt !== null ||
       rootAttestation.attestationState !== "active" || terminalAttestation.attestationState !== "active") {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", true);
     }
-    if (rootAttested! < rootFrom! || rootAttested! > rootUntil! ||
+    // Require provenance observation -> authority attestation -> custody attestation chronology.
+    // These caller-supplied instants remain untrusted; this comparison grants no authority.
+    if (rootAuthorityAttested! < rootObserved! || rootAttested! < rootAuthorityAttested! ||
+        terminalAuthorityAttested! < terminalObserved! || terminalAttested! < terminalAuthorityAttested! ||
+        rootAttested! < rootFrom! || rootAttested! > rootUntil! ||
         terminalAttested! < terminalFrom! || terminalAttested! > terminalUntil! ||
         rootObserved! > observed || terminalObserved! > observed ||
         rootAttested! > observed || terminalAttested! > observed ||
