@@ -129,11 +129,11 @@ export function decideBoundaryAnchorCustodyProvenance(
   const terminalAttestation = exact(terminalAttestationInput, attestationKeys);
   const rootLedger = exact(rootLedgerInput, ledgerKeys);
   const terminalLedger = exact(terminalLedgerInput, ledgerKeys);
-  const binding = exact(boundaryEvidenceBindingInput, ["rootAnchor", "terminalAnchor"]);
+  const binding = exact(boundaryEvidenceBindingInput, ["boundaryDecision", "rootAnchor", "terminalAnchor"]);
   const boundRoot = binding ? exact(binding.rootAnchor, anchorKeys) : null;
   const boundTerminal = binding ? exact(binding.terminalAnchor, anchorKeys) : null;
   if (!boundary || !root || !terminal || !rootAttestation || !terminalAttestation || !rootLedger || !terminalLedger ||
-      !binding || !boundRoot || !boundTerminal || !Object.isFrozen(boundaryEvidenceBindingInput) ||
+      !binding || binding.boundaryDecision !== priorBoundaryDecision || !boundRoot || !boundTerminal || !Object.isFrozen(boundaryEvidenceBindingInput) ||
       !Object.isFrozen(binding.rootAnchor) || !Object.isFrozen(binding.terminalAnchor)) {
     return deny("malformed_or_hostile_input");
   }
