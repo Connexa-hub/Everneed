@@ -114,14 +114,14 @@ export function decideRefundSnapshotEvidenceBinding(
     execution: "not_attempted" as const, reason,
   });
 
-  const upstream = readDataFields(provenanceLineageDecision);
   const snapshot = readDataFields(immutableSnapshot);
   const evidence = readDataFields(snapshotEvidence);
-  if (!upstream || !snapshot || !evidence) return deny("malformed_or_hostile_input");
+  if (!snapshot || !evidence) return deny("malformed_or_hostile_input");
 
   // Require the exact #252 pending contract marker and explicitly unverified
   // provenance/lineage status. No caller-supplied approval marker is trusted.
   try {
+    if (!isRecord(provenanceLineageDecision)) return deny("malformed_or_hostile_input");
     const marker = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "refundSnapshotProvenanceVersionLineageDecision");
     const provenance = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "snapshotProvenanceVerified");
     const lineage = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "snapshotVersionLineageVerified");
