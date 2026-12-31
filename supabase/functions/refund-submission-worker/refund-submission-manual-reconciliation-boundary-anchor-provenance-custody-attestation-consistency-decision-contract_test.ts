@@ -150,13 +150,13 @@ Deno.test("telemetry reports only stages reached before each deny boundary", () 
   assertEquals(bindingBlocked.rootBinding, true);
   assertEquals(bindingBlocked.terminalBinding, false);
   assertEquals(bindingBlocked.distinct, false);
-  assertEquals(bindingBlocked.consistency, true);
+  assertEquals(bindingBlocked.consistency, false);
   const distinctBlocked = flags(run(provenance("root", "r"), attestation("root", "r"),
     provenance("terminal", "t"), { ...attestation("terminal", "t"), attestationIdentity: "r-attestation" }));
   assertEquals(distinctBlocked.rootBinding, true);
   assertEquals(distinctBlocked.terminalBinding, true);
   assertEquals(distinctBlocked.distinct, true);
-  assertEquals(distinctBlocked.consistency, true);
+  assertEquals(distinctBlocked.consistency, false);
 });
 Deno.test("extra string and symbol keys and accessors are rejected without getter invocation", () => {
   let reads = 0;
