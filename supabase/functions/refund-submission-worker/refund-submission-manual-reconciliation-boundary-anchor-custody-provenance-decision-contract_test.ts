@@ -98,7 +98,7 @@ function run(r:unknown=root(),ra:unknown=prior("root"),rat:unknown=att("root"),r
 }
 function check(reason:string,...args:Parameters<typeof run>) {
   const out=run(...args);
-  assertEquals(reason === "malformed_or_hostile_input" ? out.reason.startsWith("malformed_gate_") : out.reason === reason,true,`expected ${reason}, got ${out.reason}`);
+  assertEquals(out.reason,reason);
   assertEquals(out.boundaryAnchorCustodyProvenanceDecision,"boundary_anchor_custody_provenance_manual_deny");
   assertEquals(out.execution,"not_attempted");
   assertEquals(Object.isFrozen(out),true);
@@ -148,12 +148,17 @@ Deno.test("boundary decision is recomputed from supplied chain and both anchors"
 
 Deno.test("root and terminal observedAt reject hostile and noncanonical epochs but accept canonical UTC",()=>{
   const invalid:unknown[]=[null,{},NaN,-1,Number.MAX_SAFE_INTEGER+1,"not-a-time",
-    "2026-01-01T00:00:00Z","2026-01-01T00:00:00.000+00:00","2026-02-30T00:00:00.000Z"];
+    "2026-01-01T00:00:00.000+00:00","2026-02-30T00:00:00.000Z"];
   for(const value of invalid) {
     check("malformed_or_hostile_input",{...root(),observedAt:value});
     check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
       {...terminal(),observedAt:value});
   }
+  check("boundary_anchor_custody_authority_not_verified",
+    {...root(),observedAt:"2026-01-01T00:00:00Z"},
+    prior("root"),att("root"),ledger("root"),
+    {...terminal(),observedAt:"2026-01-01T00:00:00Z"},
+    prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,chain());
   // These canonical UTC strings encode the same millisecond epochs as the
   // numeric fixture (80 and 140). Keep the entire composed chain/custody
   // timeline coherent: root observation precedes first record (100), terminal
