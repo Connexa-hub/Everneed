@@ -216,7 +216,7 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
       });
     }
     return deny("boundary_anchor_provenance_custody_consistency_not_verified", {
-      ...bindingChecks, crossAnchorIdentityDistinctnessCompared: true,
+      ...bindingChecks, crossAnchorIdentityDistinctnessCompared: true, custodyAttestationConsistencyChecked: true,
     });
   } catch {
     return deny("malformed_or_hostile_input");
