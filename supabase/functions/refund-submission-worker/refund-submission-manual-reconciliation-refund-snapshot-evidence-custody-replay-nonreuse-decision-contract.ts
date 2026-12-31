@@ -65,7 +65,7 @@ const bindingFields = [
 ] as const;
 const custodyFields = [
   "snapshotIdentity", "evidenceIdentity", "evidenceDigest", "custodyEventIdentity",
-  "custodianIdentity", "custodianAuthorityReference", "priorCustodyEventIdentity",
+  "custodianIdentity", "custodianAuthorityReference", "replayKey", "priorCustodyEventIdentity",
   "nextCustodyEventIdentity", "custodySequence", "observedAt", "recordedAt",
   "revokedAt",
 ] as const;
