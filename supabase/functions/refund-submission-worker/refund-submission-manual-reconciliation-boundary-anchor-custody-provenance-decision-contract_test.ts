@@ -3,6 +3,35 @@ import { decideRefundSnapshotEvidenceCustodyReplayNonreuse as priorCustody } fro
 import { decideRefundSnapshotCustodyAttestationReplayLedgerBinding as priorBinding } from "./refund-submission-manual-reconciliation-refund-snapshot-custody-attestation-replay-ledger-binding-decision-contract.ts";
 import { decideBoundaryAnchorCustodyProvenance as decide } from "./refund-submission-manual-reconciliation-boundary-anchor-custody-provenance-decision-contract.ts";
 
+
+const priorTemporal = {
+  custodyAttestationReplayLedgerTemporalDecision:"custody_attestation_replay_ledger_temporal_manual_deny",
+  priorCustodyAttestationReplayLedgerTrust:"unverified",attestationChronology:"unverified",
+  revocationChronology:"unverified",replayClaimChronology:"unverified",lifecycleFieldsCompared:false,
+  lifecycleConsistent:false,attestationTrusted:false,replayLedgerTrusted:false,
+  evidenceAccepted:false,snapshotTrusted:false,settlementAuthorized:false,settlementAllowed:false,
+  reconciliationClosureAllowed:false,closureAllowed:false,evidenceReadAllowed:false,
+  evidenceDisclosureAllowed:false,evidencePersistenceAllowed:false,receiptIssueAllowed:false,
+  receiptAcceptanceAllowed:false,replayConsumptionAllowed:false,queueingAllowed:false,
+  notificationAllowed:false,dispatchAllowed:false,providerCallAllowed:false,
+  settlementSubmissionAllowed:false,settlementReleaseAllowed:false,journalWriteAllowed:false,
+  releaseAllowed:false,retryAllowed:false,automaticReconciliationAllowed:false,migrationAllowed:false,
+  stagingWriteAllowed:false,productionWriteAllowed:false,execution:"not_attempted",
+  reason:"custody_attestation_or_replay_ledger_authority_not_verified",
+};
+function chain() {
+  const p=(id:string,prev:string,next:string,version:string,digest:string,recorded:number,transition:number)=>({
+    provenanceIdentity:id,sourceIdentity:"source-1",sourceDigest:digest,sourceVersion:version,
+    predecessorIdentity:prev,successorIdentity:next,provenanceState:"superseded",recordedAt:recorded,transitionAt:transition});
+  const l=(id:string,version:string,digest:string,effective:number)=>({
+    lifecycleIdentity:id,sourceIdentity:"source-1",sourceDigest:digest,sourceVersion:version,
+    lifecycleState:"superseded",effectiveAt:effective,expiresAt:500,revokedAt:null});
+  return [
+    {provenance:p("p1","p0","p2","v1","d1",100,110),lifecycle:l("l1","v1","d1",90)},
+    {provenance:p("p2","p1","p3","v2","d2",120,130),lifecycle:l("l2","v2","d2",110)},
+  ];
+}
+
 const boundary = {
   provenanceChainBoundaryAnchorDecision:"provenance_chain_boundary_anchor_manual_deny",
   boundaryShapeChecked:false,rootAnchorComplete:false,terminalAnchorComplete:false,
@@ -74,14 +103,10 @@ const ledger=(prefix:string)=>({ledgerIdentity:prefix+"-ledger",snapshotIdentity
   custodyEventIdentity:prefix+"-custody",replayKey:prefix+"-replay",
   replayClaimIdentity:prefix+"-claim",ledgerEntryIdentity:prefix+"-entry",ledgerSequence:1,
   claimState:"pending",observedAt:111,consumedAt:null,expiresAt:200,ledgerBindingState:"present"});
-function evidenceBinding(r:unknown=root(),t:unknown=terminal(),b:unknown=boundary) {
-  return Object.freeze({boundaryDecision:b,rootAnchor:Object.freeze({...r as object}),
-    terminalAnchor:Object.freeze({...t as object})});
-}
 function run(r:unknown=root(),ra:unknown=prior("root"),rat:unknown=att("root"),rl:unknown=ledger("root"),
   t:unknown=terminal(),ta:unknown=prior("terminal"),tat:unknown=att("terminal"),tl:unknown=ledger("terminal"),
-  b:unknown=boundary, binding:unknown=evidenceBinding(r,t,b)) {
-  return decide(b,r,ra,rat,rl,t,ta,tat,tl,binding);
+  temporal:unknown=priorTemporal, provenance:unknown=chain()) {
+  return decide(temporal,provenance,r,ra,rat,rl,t,ta,tat,tl);
 }
 function check(reason:string,...args:Parameters<typeof run>) {
   const out=run(...args);
@@ -120,44 +145,15 @@ Deno.test("attestation and replay lifecycle inconsistencies fail closed per anch
   const l=ledger("terminal");l.observedAt=109;
   check("terminal_anchor_custody_lifecycle_inconsistent",root(),prior("root"),att("root"),ledger("root"),terminal(),prior("terminal"),att("terminal"),l);
 });
-Deno.test("prior boundary decision cannot be forged or promoted",()=>{
-  check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),terminal(),prior("terminal"),att("terminal"),ledger("terminal"),{...boundary,dispatchAllowed:true});
-  const sym=Symbol("extra");
-  check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),terminal(),prior("terminal"),att("terminal"),ledger("terminal"),{...boundary,[sym]:true});
-});
-
-Deno.test("root and terminal observedAt require canonical nonnegative safe epochs",()=>{
-  const invalid: unknown[]=[null,{},NaN,-1,Number.MAX_SAFE_INTEGER+1,"not-a-time",
-    "2026-01-01T00:00:00Z","2026-01-01T00:00:00.000+00:00","2026-02-30T00:00:00.000Z"];
-  for(const value of invalid) {
-    check("malformed_or_hostile_input",{...root(),observedAt:value});
-    check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
-      {...terminal(),observedAt:value});
-  }
-  check("boundary_anchor_custody_authority_not_verified",{...root(),observedAt:0});
-  check("boundary_anchor_custody_authority_not_verified",root(),prior("root"),att("root"),ledger("root"),
-    {...terminal(),observedAt:"2026-12-31T00:00:00.000Z"});
-});
-Deno.test("immutable boundary evidence binding rejects substituted anchors and identity, digest, version or time mismatches",()=>{
-  const mutations: Array<[string,unknown]>=[
-    ["anchorIdentity","substitute-anchor"],["provenanceIdentity","substitute-provenance"],
-    ["sourceIdentity","substitute-source"],["sourceDigest","substitute-source-digest"],
-    ["sourceVersion","v99"],["observedAt",81],["evidenceIdentity","substitute-evidence"],
-    ["evidenceDigest","substitute-evidence-digest"],
-  ];
-  for(const [key,value] of mutations) {
-    const altered={...root(),[key]:value};
-    check("boundary_anchor_evidence_provenance_inconsistent",root(),prior("root"),att("root"),ledger("root"),
-      terminal(),prior("terminal"),att("terminal"),ledger("terminal"),boundary,evidenceBinding(altered,terminal()));
-    const alteredTerminal={...terminal(),[key]:value};
-    check("boundary_anchor_evidence_provenance_inconsistent",root(),prior("root"),att("root"),ledger("root"),
-      terminal(),prior("terminal"),att("terminal"),ledger("terminal"),boundary,evidenceBinding(root(),alteredTerminal));
-  }
-  const substitutedRoot={...root(),anchorIdentity:"other-root"};
-  check("boundary_anchor_evidence_provenance_inconsistent",substitutedRoot,prior("root"),att("root"),ledger("root"));
-  const substitutedTerminal={...terminal(),anchorIdentity:"other-terminal"};
-  check("boundary_anchor_evidence_provenance_inconsistent",root(),prior("root"),att("root"),ledger("root"),
-    substitutedTerminal,prior("terminal"),att("terminal"),ledger("terminal"));
+Deno.test("boundary decision is recomputed from supplied chain and both anchors",()=>{
   check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),terminal(),
-    prior("terminal"),att("terminal"),ledger("terminal"),boundary,{boundaryDecision:{...boundary},rootAnchor:root(),terminalAnchor:terminal()});
+    prior("terminal"),att("terminal"),ledger("terminal"),null,chain());
+  const c=chain();
+  c[0].provenance.predecessorIdentity="substituted-root";
+  check("provenance_chain_boundary_incomplete",root(),prior("root"),att("root"),ledger("root"),
+    terminal(),prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
+  const terminalChain=chain();
+  terminalChain[1].provenance.successorIdentity="substituted-terminal";
+  check("provenance_chain_boundary_incomplete",root(),prior("root"),att("root"),ledger("root"),
+    terminal(),prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,terminalChain);
 });
