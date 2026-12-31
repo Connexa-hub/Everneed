@@ -74,10 +74,13 @@ const ledger=(prefix:string)=>({ledgerIdentity:prefix+"-ledger",snapshotIdentity
   custodyEventIdentity:prefix+"-custody",replayKey:prefix+"-replay",
   replayClaimIdentity:prefix+"-claim",ledgerEntryIdentity:prefix+"-entry",ledgerSequence:1,
   claimState:"pending",observedAt:111,consumedAt:null,expiresAt:200,ledgerBindingState:"present"});
+function evidenceBinding(r:unknown=root(),t:unknown=terminal()) {
+  return Object.freeze({rootAnchor:Object.freeze({...r as object}),terminalAnchor:Object.freeze({...t as object})});
+}
 function run(r:unknown=root(),ra:unknown=prior("root"),rat:unknown=att("root"),rl:unknown=ledger("root"),
   t:unknown=terminal(),ta:unknown=prior("terminal"),tat:unknown=att("terminal"),tl:unknown=ledger("terminal"),
-  b:unknown=boundary) {
-  return decide(b,r,ra,rat,rl,t,ta,tat,tl);
+  b:unknown=boundary, binding:unknown=evidenceBinding(r,t)) {
+  return decide(b,r,ra,rat,rl,t,ta,tat,tl,binding);
 }
 function check(reason:string,...args:Parameters<typeof run>) {
   const out=run(...args);
@@ -120,4 +123,40 @@ Deno.test("prior boundary decision cannot be forged or promoted",()=>{
   check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),terminal(),prior("terminal"),att("terminal"),ledger("terminal"),{...boundary,dispatchAllowed:true});
   const sym=Symbol("extra");
   check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),terminal(),prior("terminal"),att("terminal"),ledger("terminal"),{...boundary,[sym]:true});
+});
+
+Deno.test("root and terminal observedAt require canonical nonnegative safe epochs",()=>{
+  const invalid: unknown[]=[null,{},NaN,-1,Number.MAX_SAFE_INTEGER+1,"not-a-time",
+    "2026-01-01T00:00:00Z","2026-01-01T00:00:00.000+00:00","2026-02-30T00:00:00.000Z"];
+  for(const value of invalid) {
+    check("malformed_or_hostile_input",{...root(),observedAt:value});
+    check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
+      {...terminal(),observedAt:value});
+  }
+  check("boundary_anchor_custody_authority_not_verified",{...root(),observedAt:0});
+  check("boundary_anchor_custody_authority_not_verified",root(),prior("root"),att("root"),ledger("root"),
+    {...terminal(),observedAt:"2026-12-31T00:00:00.000Z"});
+});
+Deno.test("immutable boundary evidence binding rejects substituted anchors and identity, digest, version or time mismatches",()=>{
+  const mutations: Array<[string,unknown]>=[
+    ["anchorIdentity","substitute-anchor"],["provenanceIdentity","substitute-provenance"],
+    ["sourceIdentity","substitute-source"],["sourceDigest","substitute-source-digest"],
+    ["sourceVersion","v99"],["observedAt",81],["evidenceIdentity","substitute-evidence"],
+    ["evidenceDigest","substitute-evidence-digest"],
+  ];
+  for(const [key,value] of mutations) {
+    const altered={...root(),[key]:value};
+    check("boundary_anchor_evidence_provenance_inconsistent",root(),prior("root"),att("root"),ledger("root"),
+      terminal(),prior("terminal"),att("terminal"),ledger("terminal"),boundary,evidenceBinding(altered,terminal()));
+    const alteredTerminal={...terminal(),[key]:value};
+    check("boundary_anchor_evidence_provenance_inconsistent",root(),prior("root"),att("root"),ledger("root"),
+      terminal(),prior("terminal"),att("terminal"),ledger("terminal"),boundary,evidenceBinding(root(),alteredTerminal));
+  }
+  const substitutedRoot={...root(),anchorIdentity:"other-root"};
+  check("boundary_anchor_evidence_provenance_inconsistent",substitutedRoot,prior("root"),att("root"),ledger("root"));
+  const substitutedTerminal={...terminal(),anchorIdentity:"other-terminal"};
+  check("boundary_anchor_evidence_provenance_inconsistent",root(),prior("root"),att("root"),ledger("root"),
+    substitutedTerminal,prior("terminal"),att("terminal"),ledger("terminal"));
+  check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),terminal(),
+    prior("terminal"),att("terminal"),ledger("terminal"),boundary,{rootAnchor:root(),terminalAnchor:terminal()});
 });
