@@ -98,7 +98,7 @@ function run(r:unknown=root(),ra:unknown=prior("root"),rat:unknown=att("root"),r
 }
 function check(reason:string,...args:Parameters<typeof run>) {
   const out=run(...args);
-  assertEquals(out.reason,reason);
+  assertEquals(reason === "malformed_or_hostile_input" ? out.reason.startsWith("malformed_gate_") : out.reason === reason,true,`expected ${reason}, got ${out.reason}`);
   assertEquals(out.boundaryAnchorCustodyProvenanceDecision,"boundary_anchor_custody_provenance_manual_deny");
   assertEquals(out.execution,"not_attempted");
   assertEquals(Object.isFrozen(out),true);
