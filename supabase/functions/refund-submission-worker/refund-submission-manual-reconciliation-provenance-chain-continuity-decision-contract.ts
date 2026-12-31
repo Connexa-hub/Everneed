@@ -93,7 +93,7 @@ const version = (v: unknown): bigint[] | null => {
   const parts = raw.split(".");
   if (parts.length < 1 || parts.length > 4 ||
       parts.some(part => part.length === 0 || part.length > MAX_VERSION_COMPONENT_DIGITS)) return null;
-  if (!/^(?:0|[1-9]\\d*)(?:\\.(?:0|[1-9]\\d*)){0,3}$/.test(raw)) return null;
+  if (!/^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){0,3}$/.test(raw)) return null;
   try { return parts.map(part => BigInt(part)); }
   catch { return null; }
 };
