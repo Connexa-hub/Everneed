@@ -25,6 +25,7 @@ function attestation(kind: "root" | "terminal", prefix: string, overrides: Recor
   return { anchorKind: kind, attestationIdentity: prefix + "-attestation", evidenceIdentity: prefix + "-evidence",
     evidenceDigest: prefix + "-digest", custodyEventIdentity: prefix + "-custody",
     custodianIdentity: prefix + "-custodian", authorityReference: "custody-policy-v1",
+    authorityAttestedAt: kind === "root" ? "2026-01-01T00:00:00.150Z" : "2026-01-02T00:00:00.150Z",
     attestedAt: kind === "root" ? "2026-01-01T00:00:00.200Z" : "2026-01-02T00:00:00.200Z",
     validFrom: kind === "root" ? "2026-01-01T00:00:00.000Z" : "2026-01-02T00:00:00.000Z",
     validUntil: kind === "root" ? "2026-01-10T00:00:00.000Z" : "2026-01-05T00:00:00.000Z",
