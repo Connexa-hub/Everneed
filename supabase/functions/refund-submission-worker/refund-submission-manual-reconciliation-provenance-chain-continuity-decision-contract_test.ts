@@ -71,10 +71,32 @@ Deno.test("dense chain rejects sparse accessor and non-index own keys",()=>{
   Object.defineProperty(extra,"unexpected",{value:true,enumerable:false});
   check("malformed_or_hostile_input",extra);
 });
-Deno.test("very large decimal source versions retain exact ordering",()=>{
-  const huge="1"+"0".repeat(400);
-  const next=(BigInt(huge)+1n).toString();
-  check("provenance_chain_authority_not_verified",withVersions("v"+huge,"v"+next));
-  check("provenance_chain_discontinuous",withVersions("v"+huge,"v"+huge));
-  check("provenance_chain_discontinuous",withVersions("v"+next,"v"+huge));
+Deno.test("64-digit source-version components are accepted and compared exactly",()=>{
+  const atBound="1".repeat(64);
+  const next=(BigInt(atBound)+1n).toString();
+  check("provenance_chain_authority_not_verified",withVersions("v"+atBound,"v"+next));
+  check("provenance_chain_discontinuous",withVersions("v"+atBound,"v"+atBound));
+  check("provenance_chain_discontinuous",withVersions("v"+next,"v"+atBound));
+});
+Deno.test("65-digit and multi-megabyte source-version components fail before BigInt parsing",()=>{
+  const overBound="1".repeat(65);
+  const hostile="9".repeat(2_000_000);
+  check("malformed_or_hostile_input",withVersions("v1","v"+overBound));
+  check("malformed_or_hostile_input",withVersions("v1","v"+hostile));
+  check("malformed_or_hostile_input",withVersions("v"+overBound,"v2"));
+});
+Deno.test("duplicate lifecycle identity within one segment fails closed",()=>{
+  const c=valid();
+  c[1].lifecycle.lifecycleIdentity=c[0].lifecycle.lifecycleIdentity;
+  check("provenance_chain_discontinuous",c);
+});
+Deno.test("sparse links arrays fail closed",()=>{
+  const sparse:unknown[]=new Array(2);
+  sparse[0]=valid()[0];
+  check("malformed_or_hostile_input",sparse);
+});
+Deno.test("non-dense links arrays with extra own properties fail closed",()=>{
+  const extra=valid();
+  Object.defineProperty(extra,"linksMetadata",{value:true,enumerable:false});
+  check("malformed_or_hostile_input",extra);
 });
