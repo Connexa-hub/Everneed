@@ -2,8 +2,10 @@
 
 Status: code/templates in repo. **Not verified working.** No SMTP signup, DNS change,
 Supabase production change, staging DB write or migration apply is authorised by this packet.
-Execution NO-GO stands. Claude A reviews 6565093590/6565616796 + Claude B re-review 6565167866
-(CHANGES REQUESTED) fixes S1-S6 are in this branch; fresh CI + fresh approval required.
+Execution NO-GO stands. Claude A 6565616796 + Claude B 6568132136 (CHANGES REQUESTED at c9f286e) fixes:
+B1 badge existence gate + onerror fallback, B2 tap-always confirm (https too),
+B3 assetlinks host separation, B4 confirm buttons box-sizing. Fresh CI + fresh
+approval required. Operator workflow patch still unapplied (Workflows write).
 
 ## Design (approved preview, built exactly)
 Everneed by Connexa header/logo, dark green/gold on cream, large selectable OTP,
@@ -19,7 +21,13 @@ with Workflows write (coordinator GitHub App push returns 403); until applied,
 run the fetch script manually before any staging deploy. They are not
 committed (badge licence redistribution limits + text-only connector push), so a
 deploy that skips the package step would show broken badge images — never deploy
-`web/` raw. Pre-listing the badges link to the Connexa Store download/waitlist
+`web/` raw. `node tools/fetch-store-badges.mjs --check` fails when either badge
+file is missing/malformed; `tools/check.mjs` runs it when
+`EVERNEED_BADGES_REQUIRED=1` (package/CI gate), and the confirm page has an
+`onerror` text fallback so a missing file never shows a broken-image icon.
+Note: the GitHub Actions Pages package only uploads an artifact; if Cloudflare
+Pages builds from its own integration, the fetch must run in that real build
+command or an operator must commit the official files — confirm before staging. Pre-listing the badges link to the Connexa Store download/waitlist
 with `?ref=auth_confirm` context — no fake store listing URLs; swap
 `playStoreUrl`/`appStoreUrl` in shared/config.js to the real listings when published. In the app, a confirmed account shows a single Continue.
 
@@ -105,10 +113,12 @@ served by `web/auth/confirm/index.html`. The page never verifies on GET — the 
 taps Confirm, so mail-scanner prefetch cannot burn the single-use token. It also
 offers "Open in the Everneed app" (`com.everneed.store://auth/confirm?...`), and the
 app handles both that scheme and the https link (`confirmComplete` in js/app.js,
-`verifyTokenHash` in js/supa.js). Login-CSRF guard: the verified https App Link
-acts at once; the custom scheme (fireable by any app) acts automatically only
-when the same flow is already pending on this device (signupcode/rcode/code),
-otherwise a confirmation sheet must be tapped. The confirm page strips
+`verifyTokenHash` in js/supa.js). Login-CSRF guard (Claude B B2): a verified https App Link proves which app
+handles the domain, not who tapped, so https and custom-scheme links alike
+require a tap on the in-app confirmation sheet before verify — unless this
+device already has the same flow pending for a known email, in which case the
+verified profile email must match the pending email or the session is signed
+out. Duplicate token_hash deliveries are deduped. The confirm page strips
 `token_hash` from the address bar/history (`history.replaceState`) and sends
 `Referrer-Policy: no-referrer` via meta. AndroidManifest has an `autoVerify` https intent
 filter for `connexahub.dpdns.org` and `staging.connexahub.dpdns.org` path
@@ -117,7 +127,7 @@ filter for `connexahub.dpdns.org` and `staging.connexahub.dpdns.org` path
 - Staging: deploy `docs/ops/assetlinks.staging.json` (staging keystore SHA-256
   `49:45:48:36:BA:69:96:2A:02:F6:EF:EF:A3:5C:88:67:7B:49:AC:F4:10:F5:7C:9B:58:74:88:BD:C4:30:B4:99`)
   is published by the Pages package step in the operator workflow patch
-  (`node tools/assetlinks-preflight.mjs --env staging --out web`; run manually
+  (`node tools/assetlinks-preflight.mjs --env staging --out web --host staging.connexahub.dpdns.org`; run manually
   until that patch lands) so
   `https://staging.connexahub.dpdns.org/.well-known/assetlinks.json` serves it.
   The operator workflow patch makes the APK job print `apksigner --print-certs`
@@ -126,6 +136,15 @@ filter for `connexahub.dpdns.org` and `staging.connexahub.dpdns.org` path
   the artifact SHA-256 — that CI run is the cross-check; it has not run on this
   head yet, so the fingerprint is still unverified against a real artifact.
   **Never publish the debug/staging fingerprint on the production domain.**
+- **Host separation (Claude B B3):** staging fingerprint only ever on
+  `staging.connexahub.dpdns.org`; production fingerprint only on
+  `connexahub.dpdns.org`. The preflight refuses `--out` without the matching
+  `--host`. Confirm which host(s) the Pages project serves before applying the
+  operator patch: if one package serves both hosts, the staging assetlinks step
+  must not run in that package. Also confirm `ref: web-portal` in the Pages
+  workflow is the intended source. Staging SHA-256 cross-check against a real
+  APK artifact happens only when the operator patch's build.yml step runs;
+  until then it is unverified against an artifact.
 - Production: `web/.well-known/assetlinks.json` intentionally has an empty
   fingerprint list — an explicit blocker, not a placeholder to ship. Fill it with
   the release / Play App Signing SHA-256 before any production deploy.

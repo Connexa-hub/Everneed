@@ -39,10 +39,10 @@ t('badge fetch script: official Apple/Google hosts only, fail closed',()=>{
   assert.match(s,/developer\.apple\.com\/assets\/elements\/badges\/download-on-the-app-store\.svg/);
   assert.match(s,/play\.google\.com\/intl\/en_us\/badges/);
   assert.match(s,/process\.exit\(1\)/);assert.match(read('docs/ops/auth-email-workflow.patch'),/fetch-store-badges/)});
-t('S4 custom-scheme login-CSRF guard + S5 recovery route + S6 password/delay',()=>{
+t('B2 tap-always login-CSRF guard (https + custom scheme) + S5 recovery route + S6 password/delay',()=>{
   const app=read('js/app.js');
   assert.match(app,/Login-CSRF guard/);assert.match(app,/au\.step===pending/);assert.match(app,/confirm-link-go/);
-  assert.match(app,/httpsLink\|\|\(pending/);
+  assert.ok(!/httpsLink\|\|/.test(app),'https App Link must not auto-verify (login CSRF)');assert.match(app,/confirmSeen/,'dedupe token_hash');assert.match(app,/pendingEmail/,'pending flow bound to email');assert.match(app,/Supa\.out\(\)/,'mismatched verified email signed out');
   const auth=read('js/auth.js');
   assert.match(auth,/Supa\.verifyRecovery\(a\.email,rc\)/);assert.ok(!/6\+ characters|at least 6 characters/.test(auth),'password min 8 in app');
   assert.ok(!/password reset code, this is that code/.test(read('supabase/templates/auth/magic-link.html')),'magic-link is sign-in only');
@@ -141,4 +141,26 @@ t('CAPTCHA guard: app has no widget, packet do-not-enable stays',()=>{
   assert.ok(!/captcha/i.test(auth),'app callers send no captcha token yet');
   assert.match(read('docs/ops/AUTH_EMAIL_STAGING_PACKET.md'),/do NOT enable Turnstile in Supabase Auth yet/);
   assert.match(read('docs/ops/AUTH_EMAIL_STAGING_PACKET.md'),/no app caller sends one/)});
+
+t('B1/B4 confirm page: box-sizing, badge onerror fallback, badge existence gate',()=>{
+  const h=read('web/auth/confirm/index.html');
+  assert.match(h,/\.btn\{box-sizing:border-box/,'buttons fit 390px card');
+  assert.equal((h.match(/onerror="badgeFallback\(this\)"/g)||[]).length,2,'both badges have onerror fallback');
+  assert.match(h,/function badgeFallback/);
+  const s=read('tools/fetch-store-badges.mjs');
+  assert.match(s,/'--check'/);assert.match(s,/badge missing/);
+  assert.match(read('tools/check.mjs'),/EVERNEED_BADGES_REQUIRED/);
+  assert.match(read('docs/ops/auth-email-workflow.patch'),/fetch-store-badges\.mjs --check|EVERNEED_BADGES_REQUIRED/);
+  // Existence gate executes: in a clean tree without fetched badges it must fail.
+  if(!fs.existsSync('web/assets/badges/app-store.svg')||!fs.existsSync('web/assets/badges/google-play.png')){
+    let failed=false;try{execFileSync(process.execPath,['tools/fetch-store-badges.mjs','--check'],{stdio:'pipe'})}catch(e){failed=true;assert.match(String(e.stdout)+String(e.stderr),/badge missing/)}
+    assert.ok(failed,'badge --check must fail when files absent');
+  }});
+t('B3 assetlinks host separation executes',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'assetlinks-host-'));
+  let failed=false;try{execFileSync(process.execPath,['tools/assetlinks-preflight.mjs','--env','staging','--out',dir,'--host','connexahub.dpdns.org'],{stdio:'pipe'})}catch(e){failed=true;assert.match(String(e.stdout)+String(e.stderr),/staging\.connexahub/)}
+  assert.ok(failed,'staging fingerprint must refuse production host');
+  execFileSync(process.execPath,['tools/assetlinks-preflight.mjs','--env','staging','--out',dir,'--host','staging.connexahub.dpdns.org'],{stdio:'pipe'});
+  assert.match(read('docs/ops/AUTH_EMAIL_STAGING_PACKET.md'),/Host separation/);
+  assert.match(read('docs/ops/auth-email-workflow.patch'),/--host staging\.connexahub\.dpdns\.org/)});
 console.log(pass+' passed, '+fail+' failed');

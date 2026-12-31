@@ -196,23 +196,32 @@ if(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser&&Capacitor.get
 Supa.oauthExchange(code,pk.verifier).then(function(){return Supa.profile().then(function(pr){var nm=pr.name||pr.email||"Customer";
 if(!pr.dob){if(!pr.name)Supa.patchProfile({name:nm,email:pr.email||"",photo:pr.photo||""}).catch(function(){});if(pr.country)Ctx.set(pr.country);location.hash="#/login";A.au({step:"profile",email:pr.email||"",name:nm,country:pr.country||Ctx.get().code});refresh();notify("One last step: confirm your date of birth.");return}
 return authed()})}).catch(function(e){oauthHandled=false;netErr(e)})}
+var confirmSeen={};
 function confirmComplete(url){var u;try{u=new URL(url)}catch(e){return false}
 var httpsLink=u.protocol==="https:"&&(u.hostname==="connexahub.dpdns.org"||u.hostname==="staging.connexahub.dpdns.org")&&u.pathname.indexOf("/auth/confirm")===0;
 var schemeLink=u.protocol==="com.everneed.store:"&&u.hostname==="auth"&&u.pathname==="/confirm";
 if(!httpsLink&&!schemeLink)return false;
 var hash=u.searchParams.get("token_hash"),type=u.searchParams.get("type")||"signup";
 if(!hash||["signup","magiclink","recovery","email_change","invite","email"].indexOf(type)<0){notify("That confirmation link is incomplete. Request a new code.","err");return true}
+if(confirmSeen[hash])return true;confirmSeen[hash]=1;
+var pending={signup:"signupcode",recovery:"rcode",magiclink:"code",email:"code"}[type];
+var pendingEmail=(pending&&au&&au.step===pending&&au.email)?String(au.email).toLowerCase():"";
 var verify=function(){Supa.verifyTokenHash(hash,type).then(function(){
+  if(pendingEmail)return Supa.profile().then(function(pr){
+    if(String(pr&&pr.email||"").toLowerCase()!==pendingEmail){Supa.out();notify("That link was for a different email. Request a new code for your email.","err");return}
+    if(type==="recovery"){location.hash="#/login";A.au({step:"newpw",email:""});refresh();notify("Choose a new password.");return}
+    return authed();
+  });
   if(type==="recovery"){location.hash="#/login";A.au({step:"newpw",email:""});refresh();notify("Choose a new password.");return}
   return authed();
 }).catch(function(){notify("That link has expired or was already used. Request a new code.","err")})};
-/* Login-CSRF guard (Claude A S4): the verified https App Link may act at once.
-   The custom scheme can be fired by any app on the phone with someone else's
-   token, so it acts automatically only when this device already has the same
-   flow pending (signupcode/rcode/code); otherwise the user must tap Confirm
-   on a sheet that says what is about to happen. */
-var pending={signup:"signupcode",recovery:"rcode",magiclink:"code",email:"code"}[type];
-if(httpsLink||(pending&&au&&au.step===pending)){verify();return true}
+/* Login-CSRF guard (Claude B B2): a verified https App Link proves which app
+   handles the domain, not who tapped. Any page/message/app can open an https
+   or custom-scheme confirm link carrying someone else's token and sign the
+   victim into that account. So every link-originated verify needs a tap on
+   the confirmation sheet, unless this device already has the same flow
+   pending for a known email (then the verified profile email must match). */
+if(pendingEmail){verify();return true}
 sheet('<button class="x" data-act="close" aria-label="Close">\u2715</button><h3>Confirm it is you</h3><p class="m">An email confirmation link opened Everneed. Tap Confirm only if you just asked for this email. If you did not, close this and nothing happens.</p><button class="btn w" id="confirm-link-go">Confirm</button><button class="btn o w" data-act="close">Not me</button>');
 var goBtn=document.getElementById("confirm-link-go");
 if(goBtn)goBtn.onclick=function(){sheet(null);verify()};

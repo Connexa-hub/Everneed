@@ -4,10 +4,15 @@
 # workflow edits could not be pushed on the PR branch. An operator with
 # Contents+Workflows write must apply this patch verbatim on the PR branch
 # (git apply) and push, then fresh CI + fresh approval on the new head.
+# HOST SEPARATION: this Pages package is STAGING ONLY (staging.connexahub.dpdns.org).
+# If the same Pages project/package also serves connexahub.dpdns.org (production),
+# do NOT apply the staging assetlinks step to that package: it would publish the
+# staging/debug fingerprint on production. Production packaging must use
+# --env production --host connexahub.dpdns.org and fails while fingerprints empty.
+# Confirm the Pages project host(s) and that ref: web-portal is intended source.
 # Until then: badge fetch + staging assetlinks publish do not run in the
 # Pages package, and the APK job does not print/compare SHA-256.
 --- a/.github/workflows/build.yml
-+++ b/.github/workflows/build.yml
 @@ -265,19 +265,22 @@
              exit 1
            fi
@@ -57,7 +62,6 @@
          with:
            name: everneed-apk
 --- a/.github/workflows/cloudflare-pages-package.yml
-+++ b/.github/workflows/cloudflare-pages-package.yml
 @@ -25,6 +25,22 @@
          with:
            ref: web-portal
@@ -69,14 +73,14 @@
 +      # Official store badges, fetched from Apple/Google at package time and
 +      # served locally (never redrawn, never hotlinked). Fails closed.
 +      - name: Fetch official store badges
-+        run: node tools/fetch-store-badges.mjs
++        run: node tools/fetch-store-badges.mjs && node tools/fetch-store-badges.mjs --check
 +
 +      # This package is the staging site: publish the staging assetlinks so
 +      # staging.connexahub.dpdns.org/.well-known/assetlinks.json actually serves
 +      # the staging fingerprint. Production packaging must instead pass
 +      # --env production, which fails while fingerprints are empty.
 +      - name: Publish staging assetlinks
-+        run: node tools/assetlinks-preflight.mjs --env staging --out web
++        run: node tools/assetlinks-preflight.mjs --env staging --out web --host staging.connexahub.dpdns.org
 +
        - name: Prepare Pages output
          shell: bash
