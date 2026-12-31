@@ -71,6 +71,11 @@ Deno.test("malformed, revoked, inactive, and wrong-anchor inputs fail closed", (
   assertEquals(run(authority("root","r"),attestation("root","r",{attestationState:"revoked"})).reason,"malformed_or_hostile_input");
   assertEquals(run(authority("terminal","r")).reason,"malformed_or_hostile_input");
   assertEquals(run(authority("root","r",{extra:true})).reason,"malformed_or_hostile_input");
+  assertEquals(run(authority("root","r",{issuedAt:"not-a-time"})).reason,"malformed_or_hostile_input");
+  assertEquals(run(authority("root","r"),attestation("root","r",{attestedAt:"not-a-time"})).reason,
+    "malformed_or_hostile_input");
+  assertEquals(run(authority("root","r"),attestation("root","r",{authorityAttestedAt:"2026-01-02T00:00:00.000Z"})).reason,
+    "malformed_or_hostile_input");
 });
 Deno.test("prior decision exact shape and hostile accessors and proxies fail closed", () => {
   assertEquals(run(undefined,undefined,undefined,undefined,{...prior,extra:true}).reason,"malformed_or_hostile_input");
