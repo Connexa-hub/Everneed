@@ -125,9 +125,15 @@ export function decideRefundSnapshotEvidenceBinding(
     const marker = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "refundSnapshotProvenanceVersionLineageDecision");
     const provenance = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "snapshotProvenanceVerified");
     const lineage = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "snapshotVersionLineageVerified");
+    const snapshotAccepted = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "snapshotAccepted");
+    const lineageAccepted = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "lineageAccepted");
+    const trusted = Object.getOwnPropertyDescriptor(provenanceLineageDecision, "refundSnapshotTrusted");
     if (!marker || !("value" in marker) || marker.value !== "refund_snapshot_provenance_version_lineage_pending" ||
         !provenance || !("value" in provenance) || provenance.value !== false ||
-        !lineage || !("value" in lineage) || lineage.value !== false) return deny("malformed_or_hostile_input");
+        !lineage || !("value" in lineage) || lineage.value !== false ||
+        !snapshotAccepted || !("value" in snapshotAccepted) || snapshotAccepted.value !== false ||
+        !lineageAccepted || !("value" in lineageAccepted) || lineageAccepted.value !== false ||
+        !trusted || !("value" in trusted) || trusted.value !== false) return deny("malformed_or_hostile_input");
   } catch { return deny("malformed_or_hostile_input"); }
 
   const identity = ["snapshotIdentity", "sourceRecordIdentity"] as const;
