@@ -165,7 +165,9 @@ Deno.test("root and terminal observedAt reject hostile and noncanonical epochs b
   const diagnosticBoundary=decideProvenanceChainBoundaryAnchors(priorTemporal,diagnosticChain,diagnosticRoot,diagnosticTerminal);
   const diagnosticRootTemporal=decideCustodyAttestationReplayLedgerTemporalConsistency(prior("root"),att("root"),ledger("root"));
   const diagnosticTerminalTemporal=decideCustodyAttestationReplayLedgerTemporalConsistency(prior("terminal"),att("terminal"),ledger("terminal"));
-  console.log("CANONICAL_DIAGNOSTIC",JSON.stringify({boundary:diagnosticBoundary.reason,rootTemporal:diagnosticRootTemporal.reason,terminalTemporal:diagnosticTerminalTemporal.reason,rootEpoch:Date.parse(diagnosticRoot.observedAt as string),terminalEpoch:Date.parse(diagnosticTerminal.observedAt as string)}));
+  assertEquals(diagnosticBoundary.reason,"provenance_chain_authority_not_verified","canonical UTC anchors must pass the real composed provenance-chain boundary contract");
+  assertEquals(diagnosticRootTemporal.reason,"custody_attestation_or_replay_ledger_authority_not_verified","root custody/replay composition must remain structurally valid");
+  assertEquals(diagnosticTerminalTemporal.reason,"custody_attestation_or_replay_ledger_authority_not_verified","terminal custody/replay composition must remain structurally valid");
   check("boundary_anchor_custody_authority_not_verified",{...root(),observedAt:"1970-01-01T00:00:00.080Z"},
     prior("root"),att("root"),ledger("root"),{...terminal(),observedAt:"1970-01-01T00:00:00.140Z"},
     prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,chain());
