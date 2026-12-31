@@ -4,7 +4,7 @@ import { decideCustodyAttestationReplayLedgerTemporalConsistency } from "./refun
 import { decideProvenanceChainBoundaryAnchors } from "./refund-submission-manual-reconciliation-provenance-chain-boundary-anchor-decision-contract.ts";
 
 type Obj = Record<string, unknown>;
-type Reason = "malformed_or_hostile_input" | "malformed_gate_01_composed_shape" | "malformed_gate_02_boundary_values" | "malformed_gate_03_anchor_kind_or_epoch" | "malformed_gate_04_pair_required_fields" | "malformed_gate_05_temporal_component" | "malformed_gate_06_temporal_reason" | "boundary_anchor_evidence_provenance_inconsistent" |
+type Reason = "malformed_or_hostile_input" | "boundary_anchor_evidence_provenance_inconsistent" |
   "root_anchor_custody_lifecycle_inconsistent" | "terminal_anchor_custody_lifecycle_inconsistent" |
   "boundary_anchor_custody_authority_not_verified";
 export type BoundaryAnchorCustodyProvenanceDecision = Readonly<{
@@ -132,12 +132,12 @@ export function decideBoundaryAnchorCustodyProvenance(
   const rootLedger = exact(rootLedgerInput, ledgerKeys);
   const terminalLedger = exact(terminalLedgerInput, ledgerKeys);
   if (!boundary || !root || !terminal || !rootAttestation || !terminalAttestation || !rootLedger || !terminalLedger) {
-    return deny("malformed_gate_01_composed_shape");
+    return deny("malformed_or_hostile_input");
   }
   if (boundary.provenanceChainBoundaryAnchorDecision !== "provenance_chain_boundary_anchor_manual_deny" ||
       boundary.reason !== "provenance_chain_authority_not_verified" || boundary.execution !== "not_attempted" ||
       boundaryKeys.filter(k => !["provenanceChainBoundaryAnchorDecision", "execution", "reason"].includes(k)).some(k => boundary[k] !== false)) {
-    return deny("malformed_gate_02_boundary_values");
+    return deny("malformed_or_hostile_input");
   }
   if (root.anchorKind !== "root" || terminal.anchorKind !== "terminal" ||
       ![root.anchorIdentity, root.provenanceIdentity, root.sourceIdentity, root.sourceDigest,
@@ -145,7 +145,7 @@ export function decideBoundaryAnchorCustodyProvenance(
         terminal.anchorIdentity, terminal.provenanceIdentity, terminal.sourceIdentity, terminal.sourceDigest,
         terminal.sourceVersion, terminal.evidenceIdentity, terminal.evidenceDigest].every(nonempty) ||
       epoch(root.observedAt) === null || epoch(terminal.observedAt) === null) {
-    return deny("malformed_gate_03_anchor_kind_or_epoch");
+    return deny("malformed_or_hostile_input");
   }
   const anchorPairs = [[root, rootAttestation, rootLedger], [terminal, terminalAttestation, terminalLedger]] as const;
   for (const [anchor, att, ledger] of anchorPairs) {
@@ -153,7 +153,7 @@ export function decideBoundaryAnchorCustodyProvenance(
       att.custodyEventIdentity, att.custodianIdentity, att.authorityReference, att.replayKey,
       ledger.ledgerIdentity, ledger.snapshotIdentity, ledger.evidenceIdentity, ledger.evidenceDigest,
       ledger.custodyEventIdentity, ledger.replayKey, ledger.replayClaimIdentity, ledger.ledgerEntryIdentity].every(nonempty)) {
-      return deny("malformed_gate_04_pair_required_fields");
+      return deny("malformed_or_hostile_input");
     }
     if (anchor.evidenceIdentity !== att.evidenceIdentity || anchor.evidenceDigest !== att.evidenceDigest ||
         anchor.evidenceIdentity !== ledger.evidenceIdentity || anchor.evidenceDigest !== ledger.evidenceDigest ||
@@ -167,7 +167,7 @@ export function decideBoundaryAnchorCustodyProvenance(
   const terminalTemporal = decideCustodyAttestationReplayLedgerTemporalConsistency(
     terminalPriorCustodyDecision, terminalAttestationInput, terminalLedgerInput);
   for (const temporal of [rootTemporal, terminalTemporal]) {
-    if (temporal.reason === "malformed_or_hostile_input") return deny("malformed_gate_05_temporal_component");
+    if (temporal.reason === "malformed_or_hostile_input") return deny("malformed_or_hostile_input");
   }
   if (rootTemporal.reason === "attestation_lifecycle_inconsistent") {
     return deny("root_anchor_custody_lifecycle_inconsistent");
@@ -181,7 +181,7 @@ export function decideBoundaryAnchorCustodyProvenance(
   }
   if (rootTemporal.reason !== "custody_attestation_or_replay_ledger_authority_not_verified" ||
       terminalTemporal.reason !== "custody_attestation_or_replay_ledger_authority_not_verified") {
-    return deny("malformed_gate_06_temporal_reason");
+    return deny("malformed_or_hostile_input");
   }
   const unique = [
     root.anchorIdentity, terminal.anchorIdentity, root.evidenceIdentity, terminal.evidenceIdentity,
