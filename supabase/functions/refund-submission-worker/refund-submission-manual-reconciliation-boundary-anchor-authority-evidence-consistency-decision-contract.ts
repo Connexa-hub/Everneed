@@ -66,6 +66,36 @@ function exact(value: unknown): Obj | null {
     return out;
   } catch { return null; }
 }
+const priorDecisionKeys = [
+  "boundaryAnchorIndependentAuthorityDecision",
+  "execution",
+  "reason",
+] as const;
+function exactPriorDecision(value: unknown): boolean {
+  try {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+    const own = Reflect.ownKeys(value);
+    if (own.length !== priorDecisionKeys.length ||
+        own.some(k => typeof k !== "string" || !priorDecisionKeys.includes(k as typeof priorDecisionKeys[number]))) {
+      return false;
+    }
+    for (const key of priorDecisionKeys) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key);
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) return false;
+    }
+    // structuredClone rejects Proxy objects (including proxies that fabricate ownKeys/descriptors).
+    // The descriptor checks above run first so ordinary accessors are rejected without invocation.
+    structuredClone(value);
+    const tag = Object.getOwnPropertyDescriptor(value, priorDecisionKeys[0]);
+    const execution = Object.getOwnPropertyDescriptor(value, priorDecisionKeys[1]);
+    const reason = Object.getOwnPropertyDescriptor(value, priorDecisionKeys[2]);
+    return tag?.value === "boundary_anchor_independent_authority_manual_deny" &&
+      execution?.value === "not_attempted" &&
+      reason?.value === "independent_boundary_anchor_custody_authority_not_verified";
+  } catch {
+    return false;
+  }
+}
 const nonempty = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.trim() === v;
 function instant(v: unknown): number | null {
   if (typeof v !== "string" ||
@@ -107,15 +137,7 @@ export function decideBoundaryAnchorAuthorityEvidenceConsistency(
     return Object.freeze(result);
   };
   try {
-    if (typeof priorIndependentAuthorityDecision !== "object" || priorIndependentAuthorityDecision === null) {
-      return deny("malformed_or_hostile_input");
-    }
-    const priorTag = Object.getOwnPropertyDescriptor(priorIndependentAuthorityDecision, "boundaryAnchorIndependentAuthorityDecision");
-    const priorExecution = Object.getOwnPropertyDescriptor(priorIndependentAuthorityDecision, "execution");
-    const priorReason = Object.getOwnPropertyDescriptor(priorIndependentAuthorityDecision, "reason");
-    if (!priorTag || !("value" in priorTag) || priorTag.value !== "boundary_anchor_independent_authority_manual_deny" ||
-        !priorExecution || !("value" in priorExecution) || priorExecution.value !== "not_attempted" ||
-        !priorReason || !("value" in priorReason) || priorReason.value !== "independent_boundary_anchor_custody_authority_not_verified") {
+    if (!exactPriorDecision(priorIndependentAuthorityDecision)) {
       return deny("malformed_or_hostile_input");
     }
     const root = exact(rootAuthorityEvidenceInput);
