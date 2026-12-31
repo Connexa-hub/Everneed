@@ -104,6 +104,60 @@ Deno.test("malformed prior, timestamp, and hostile evidence fail closed", () => 
   const proxy = new Proxy(provenance("root", "r"), { ownKeys() { throw new Error("hostile proxy"); } });
   assertEquals(run(proxy).reason, "malformed_or_hostile_input");
 });
+Deno.test("telemetry reports only stages reached before each deny boundary", () => {
+  const flags = (result: ReturnType<typeof decide>) => ({
+    prior: result.priorObservationWindowDecisionChecked,
+    root: result.rootProvenanceShapeChecked,
+    terminal: result.terminalProvenanceShapeChecked,
+    rootAttestation: result.rootCustodyAttestationShapeChecked,
+    terminalAttestation: result.terminalCustodyAttestationShapeChecked,
+    rootBinding: result.rootProvenanceCustodyBindingCompared,
+    terminalBinding: result.terminalProvenanceCustodyBindingCompared,
+    lifecycle: result.rootCustodyAttestationLifecycleCompared && result.terminalCustodyAttestationLifecycleCompared,
+    distinct: result.crossAnchorIdentityDistinctnessCompared,
+    consistency: result.custodyAttestationConsistencyChecked,
+  });
+  assertEquals(flags(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), attestation("terminal", "t"), null)),
+    { prior:false, root:false, terminal:false, rootAttestation:false, terminalAttestation:false,
+      rootBinding:false, terminalBinding:false, lifecycle:false, distinct:false, consistency:false });
+  const badPrior = { ...prior, authorityObservationWindow: "invalid" };
+  assertEquals(flags(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), attestation("terminal", "t"), badPrior)).prior, false);
+  const badRoot = { ...provenance("root", "r"), extra: true };
+  const rootBlocked = flags(run(badRoot));
+  assertEquals(rootBlocked.prior, true);
+  assertEquals(rootBlocked.root, false);
+  assertEquals(rootBlocked.terminal, false);
+  assertEquals(rootBlocked.consistency, false);
+  const terminalBlocked = flags(run(provenance("root", "r"), attestation("root", "r"),
+    { ...provenance("terminal", "t"), extra: true }));
+  assertEquals(terminalBlocked.root, true);
+  assertEquals(terminalBlocked.terminal, false);
+  assertEquals(terminalBlocked.rootAttestation, false);
+  const rootAttestationBlocked = flags(run(provenance("root", "r"),
+    { ...attestation("root", "r"), extra: true }));
+  assertEquals(rootAttestationBlocked.terminal, true);
+  assertEquals(rootAttestationBlocked.rootAttestation, false);
+  assertEquals(rootAttestationBlocked.terminalAttestation, false);
+  const terminalAttestationBlocked = flags(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), { ...attestation("terminal", "t"), extra: true }));
+  assertEquals(terminalAttestationBlocked.rootAttestation, true);
+  assertEquals(terminalAttestationBlocked.terminalAttestation, false);
+  assertEquals(terminalAttestationBlocked.rootBinding, false);
+  const bindingBlocked = flags(run({ ...provenance("root", "r"), evidenceDigest: "wrong" }));
+  assertEquals(bindingBlocked.lifecycle, true);
+  assertEquals(bindingBlocked.rootBinding, true);
+  assertEquals(bindingBlocked.terminalBinding, false);
+  assertEquals(bindingBlocked.distinct, false);
+  assertEquals(bindingBlocked.consistency, true);
+  const distinctBlocked = flags(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), { ...attestation("terminal", "t"), attestationIdentity: "r-attestation" }));
+  assertEquals(distinctBlocked.rootBinding, true);
+  assertEquals(distinctBlocked.terminalBinding, true);
+  assertEquals(distinctBlocked.distinct, true);
+  assertEquals(distinctBlocked.consistency, true);
+});
 Deno.test("extra string and symbol keys and accessors are rejected without getter invocation", () => {
   let reads = 0;
   const extraString = { ...provenance("root", "r"), extra: true };
