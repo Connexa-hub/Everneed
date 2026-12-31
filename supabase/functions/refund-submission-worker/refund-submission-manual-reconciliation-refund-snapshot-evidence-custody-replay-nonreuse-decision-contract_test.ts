@@ -39,7 +39,7 @@ const expected = (reason:string, b:unknown=binding, c:unknown=custody, r:unknown
   assertEquals(out.execution,"not_attempted");
 };
 Deno.test("consistent custody and replay records remain denied without authoritative ledgers",()=>expected("custody_continuity_or_replay_nonreuse_not_verified"));
-Deno.test("null, primitive, missing and malformed contract objects fail closed",()=>{for(const x of [null,undefined,0,"x",[],{}])expected("malformed_or_hostile_input",x);});
+Deno.test("null, primitive, missing and malformed contract objects fail closed",()=>{for(const x of [null,0,"x",[],{}])expected("malformed_or_hostile_input",x);expected("malformed_or_hostile_input",binding,null,replay);expected("malformed_or_hostile_input",binding,custody,null);});
 Deno.test("unexpected string and symbol properties are rejected on every input object",()=>{const symbol=Symbol("extra");expected("malformed_or_hostile_input",{...binding,accepted:true});expected("malformed_or_hostile_input",{...binding,[symbol]:true});expected("malformed_or_hostile_input",binding,{...custody,accepted:true});expected("malformed_or_hostile_input",binding,custody,{...replay,accepted:true});});
 Deno.test("forged positive or changed upstream binding markers are malformed",()=>{expected("malformed_or_hostile_input",{...binding,evidenceAccepted:true});expected("malformed_or_hostile_input",{...binding,evidenceBindingMatched:true});expected("malformed_or_hostile_input",{...binding,reason:"accepted"});});
 Deno.test("snapshot and evidence identity mismatches deny",()=>{expected("custody_or_replay_binding_mismatch",binding,{...custody,snapshotIdentity:"other"});expected("custody_or_replay_binding_mismatch",binding,custody,{...replay,evidenceIdentity:"other"});});
