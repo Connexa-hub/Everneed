@@ -91,9 +91,11 @@ const nonempty = (v: unknown): v is string => typeof v === "string" && v.length 
 export function decideBoundaryAnchorCustodyProvenance(
   priorBoundaryDecision: unknown,
   rootAnchorInput: unknown,
+  rootPriorCustodyDecision: unknown,
   rootAttestationInput: unknown,
   rootLedgerInput: unknown,
   terminalAnchorInput: unknown,
+  terminalPriorCustodyDecision: unknown,
   terminalAttestationInput: unknown,
   terminalLedgerInput: unknown,
 ): BoundaryAnchorCustodyProvenanceDecision {
@@ -151,15 +153,26 @@ export function decideBoundaryAnchorCustodyProvenance(
     }
   }
   const rootTemporal = decideCustodyAttestationReplayLedgerTemporalConsistency(
-    rootAttestationInput, rootAttestationInput, rootLedgerInput);
+    rootPriorCustodyDecision, rootAttestationInput, rootLedgerInput);
   const terminalTemporal = decideCustodyAttestationReplayLedgerTemporalConsistency(
-    terminalAttestationInput, terminalAttestationInput, terminalLedgerInput);
-  // A complete prior custody decision is required by the temporal contract. The
-  // supplied attestation is not such a decision, so only its malformed-input
-  // classification is meaningful here; the temporal checks are composed below
-  // with the caller-provided prior decision embedded in each custody envelope.
-  void rootTemporal;
-  void terminalTemporal;
+    terminalPriorCustodyDecision, terminalAttestationInput, terminalLedgerInput);
+  for (const temporal of [rootTemporal, terminalTemporal]) {
+    if (temporal.reason === "malformed_or_hostile_input") return deny("malformed_or_hostile_input");
+  }
+  if (rootTemporal.reason === "attestation_lifecycle_inconsistent") {
+    return deny("root_anchor_custody_lifecycle_inconsistent");
+  }
+  if (rootTemporal.reason === "replay_claim_lifecycle_inconsistent") {
+    return deny("root_anchor_custody_lifecycle_inconsistent");
+  }
+  if (terminalTemporal.reason === "attestation_lifecycle_inconsistent" ||
+      terminalTemporal.reason === "replay_claim_lifecycle_inconsistent") {
+    return deny("terminal_anchor_custody_lifecycle_inconsistent");
+  }
+  if (rootTemporal.reason !== "custody_attestation_or_replay_ledger_authority_not_verified" ||
+      terminalTemporal.reason !== "custody_attestation_or_replay_ledger_authority_not_verified") {
+    return deny("malformed_or_hostile_input");
+  }
   const unique = [
     root.anchorIdentity, terminal.anchorIdentity, root.evidenceIdentity, terminal.evidenceIdentity,
     root.evidenceDigest, terminal.evidenceDigest, rootAttestation.attestationIdentity,
