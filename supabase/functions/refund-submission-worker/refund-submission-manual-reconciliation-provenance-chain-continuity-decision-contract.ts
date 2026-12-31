@@ -82,9 +82,19 @@ function denseArray(value: unknown): unknown[] | null {
   } catch { return null; }
 }
 const nonempty = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.trim() === v;
+// Each decimal component is capped before regex scanning, splitting, BigInt
+// conversion, or successor comparison. Four components × 64 digits plus
+// separators and an optional prefix gives a strict 260-character maximum.
+const MAX_VERSION_COMPONENT_DIGITS = 64;
+const MAX_VERSION_LENGTH = 260;
 const version = (v: unknown): bigint[] | null => {
-  if (typeof v !== "string" || !/^(?:v)?(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){0,3}$/.test(v)) return null;
-  try { return v.replace(/^v/, "").split(".").map(part => BigInt(part)); }
+  if (typeof v !== "string" || v.length === 0 || v.length > MAX_VERSION_LENGTH) return null;
+  const raw = v.startsWith("v") ? v.slice(1) : v;
+  const parts = raw.split(".");
+  if (parts.length < 1 || parts.length > 4 ||
+      parts.some(part => part.length === 0 || part.length > MAX_VERSION_COMPONENT_DIGITS)) return null;
+  if (!/^(?:0|[1-9]\\d*)(?:\\.(?:0|[1-9]\\d*)){0,3}$/.test(raw)) return null;
+  try { return parts.map(part => BigInt(part)); }
   catch { return null; }
 };
 const advances = (before: unknown, after: unknown): boolean => {
