@@ -49,6 +49,32 @@ Deno.test("missing, malformed, wrong-anchor, or prior-decision forgery fails clo
   assertEquals(decide(prior, null, evidence("terminal", "t")).reason, "malformed_or_hostile_input");
   assertEquals(decide(prior, evidence("terminal", "r"), evidence("terminal", "t")).reason, "malformed_or_hostile_input");
 });
+Deno.test("prior decision rejects exact-value lookalikes with unexpected own keys", () => {
+  const forged = { ...prior, extraAuthorityClaim: "forged" };
+  const result = decide(forged, evidence("root", "r"), evidence("terminal", "t"));
+  assertEquals(result.reason, "malformed_or_hostile_input");
+  assertEquals(result.priorIndependentAuthorityDecisionChecked, false);
+  assertAllDenied(result);
+});
+Deno.test("prior decision rejects a proxy fabricating all three expected own descriptors", () => {
+  const values = {
+    boundaryAnchorIndependentAuthorityDecision: "boundary_anchor_independent_authority_manual_deny",
+    execution: "not_attempted",
+    reason: "independent_boundary_anchor_custody_authority_not_verified",
+  };
+  const keys = Reflect.ownKeys(values);
+  const fabricated = new Proxy({}, {
+    ownKeys: () => keys,
+    getOwnPropertyDescriptor: (_target, key) => {
+      if (typeof key !== "string" || !Object.prototype.hasOwnProperty.call(values, key)) return undefined;
+      return { configurable: true, enumerable: true, writable: false, value: values[key as keyof typeof values] };
+    },
+  });
+  const result = decide(fabricated, evidence("root", "r"), evidence("terminal", "t"));
+  assertEquals(result.reason, "malformed_or_hostile_input");
+  assertEquals(result.priorIndependentAuthorityDecisionChecked, false);
+  assertAllDenied(result);
+});
 Deno.test("shared evidence, digest, custodian, signer, authority reference, or scope is inconsistent", () => {
   const root = evidence("root", "r");
   const terminal = evidence("terminal", "t");
