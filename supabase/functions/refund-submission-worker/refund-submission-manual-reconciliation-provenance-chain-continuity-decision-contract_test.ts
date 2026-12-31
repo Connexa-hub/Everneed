@@ -1,0 +1,48 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { decideProvenanceChainContinuity as decide } from "./refund-submission-manual-reconciliation-provenance-chain-continuity-decision-contract.ts";
+
+const prior = {
+  custodyAttestationReplayLedgerTemporalDecision:"custody_attestation_replay_ledger_temporal_manual_deny",
+  priorCustodyAttestationReplayLedgerTrust:"unverified",attestationChronology:"unverified",
+  revocationChronology:"unverified",replayClaimChronology:"unverified",lifecycleFieldsCompared:false,
+  lifecycleConsistent:false,attestationTrusted:false,replayLedgerTrusted:false,
+  evidenceAccepted:false,snapshotTrusted:false,settlementAuthorized:false,settlementAllowed:false,
+  reconciliationClosureAllowed:false,closureAllowed:false,evidenceReadAllowed:false,
+  evidenceDisclosureAllowed:false,evidencePersistenceAllowed:false,receiptIssueAllowed:false,
+  receiptAcceptanceAllowed:false,replayConsumptionAllowed:false,queueingAllowed:false,
+  notificationAllowed:false,dispatchAllowed:false,providerCallAllowed:false,
+  settlementSubmissionAllowed:false,settlementReleaseAllowed:false,journalWriteAllowed:false,
+  releaseAllowed:false,retryAllowed:false,automaticReconciliationAllowed:false,migrationAllowed:false,
+  stagingWriteAllowed:false,productionWriteAllowed:false,execution:"not_attempted",
+  reason:"custody_attestation_or_replay_ledger_authority_not_verified",
+};
+const p=(id:string,prev:string,next:string,version:string,digest:string,recorded:number,transition:number)=>({
+  provenanceIdentity:id,sourceIdentity:"source-1",sourceDigest:digest,sourceVersion:version,
+  predecessorIdentity:prev,successorIdentity:next,provenanceState:"superseded",recordedAt:recorded,transitionAt:transition,
+});
+const l=(id:string,version:string,digest:string,effective:number)=>({
+  lifecycleIdentity:id,sourceIdentity:"source-1",sourceDigest:digest,sourceVersion:version,
+  lifecycleState:"superseded",effectiveAt:effective,expiresAt:500,revokedAt:null,
+});
+const valid=()=>[
+  {provenance:p("p1","p0","p2","v1","d1",100,110),lifecycle:l("l1","v1","d1",90)},
+  {provenance:p("p2","p1","p3","v2","d2",120,130),lifecycle:l("l2","v2","d2",110)},
+];
+function check(reason:string,chain:unknown=valid(),decision:unknown=prior){
+  const out=decide(decision,chain);
+  assertEquals(out.reason,reason);
+  assertEquals(out.provenanceChainContinuityDecision,"provenance_chain_continuity_manual_deny");
+  assertEquals(out.execution,"not_attempted");
+  assertEquals(Object.isFrozen(out),true);
+  for(const [key,value] of Object.entries(out)) if(typeof value==="boolean") assertEquals(value,false,key);
+}
+Deno.test("reciprocal links and increasing source version segment remain denied without authority",()=>check("provenance_chain_authority_not_verified"));
+Deno.test("missing malformed short and oversized chains fail closed",()=>{for(const x of [null,{},[],[{}],[{},{}],Array.from({length:33},()=>({}))])check("malformed_or_hostile_input",x);});
+Deno.test("extra entry provenance and lifecycle keys fail closed",()=>{const c=valid();check("malformed_or_hostile_input",[{...c[0],extra:true},c[1]]);check("malformed_or_hostile_input",[{...c[0],provenance:{...c[0].provenance,extra:true}},c[1]]);check("malformed_or_hostile_input",[{...c[0],lifecycle:{...c[0].lifecycle,extra:true}},c[1]]);});
+Deno.test("symbol keys and accessors fail closed",()=>{const c=valid();const sym=Symbol("extra");const entry={...c[0],[sym]:true};check("malformed_or_hostile_input",[entry,c[1]]);const getter=Object.defineProperty({...c[0].provenance},"sourceIdentity",{get(){throw Error("getter");}});check("malformed_or_hostile_input",[{provenance:getter,lifecycle:c[0].lifecycle},c[1]]);});
+Deno.test("hostile and revoked proxies fail closed",()=>{const c=valid();const hostile=new Proxy(c,{ownKeys(){throw Error("proxy");}});check("malformed_or_hostile_input",hostile);const rev=Proxy.revocable(c[0].provenance,{});rev.revoke();check("malformed_or_hostile_input",[{provenance:rev.proxy,lifecycle:c[0].lifecycle},c[1]]);});
+Deno.test("predecessor and successor references must be reciprocal",()=>{const c=valid();c[1].provenance.predecessorIdentity="other";check("provenance_chain_discontinuous",c);});
+Deno.test("source identity must remain stable and version plus digest must advance",()=>{let c=valid();c[1].provenance.sourceIdentity="other";c[1].lifecycle.sourceIdentity="other";check("provenance_chain_discontinuous",c);c=valid();c[1].provenance.sourceVersion="v1";c[1].lifecycle.sourceVersion="v1";check("provenance_chain_discontinuous",c);});
+Deno.test("transition must equal successor effective time and chronology must increase",()=>{let c=valid();c[1].lifecycle.effectiveAt=131;check("provenance_chain_discontinuous",c);c=valid();c[1].provenance.recordedAt=100;check("provenance_chain_discontinuous",c);});
+Deno.test("duplicate provenance or lifecycle identities fail closed",()=>{const c=valid();c[1].provenance.provenanceIdentity="p1";c[1].provenance.predecessorIdentity="p1";check("provenance_chain_discontinuous",c);});
+Deno.test("unverified or malformed prior decision cannot be promoted",()=>{check("malformed_or_hostile_input",valid(),null);check("malformed_or_hostile_input",valid(),{...prior,dispatchAllowed:true});});
