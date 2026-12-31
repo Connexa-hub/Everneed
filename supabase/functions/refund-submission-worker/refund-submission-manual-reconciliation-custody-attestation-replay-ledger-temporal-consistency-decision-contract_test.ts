@@ -87,7 +87,7 @@ Deno.test("replay observation is strictly before revocation (equality denied)",(
   check("replay_claim_lifecycle_inconsistent",priorDecision,revoked,{...ledger,observedAt:151});
 });
 Deno.test("null validity and revocation bounds are not invented",()=>{
-  check("custody_attestation_or_replay_ledger_authority_not_verified",priorDecision,{...attestation,validUntil:null,revokedAt:null},{...ledger,observedAt:500});
+  check("custody_attestation_or_replay_ledger_authority_not_verified",priorDecision,{...attestation,validUntil:null,revokedAt:null},{...ledger,observedAt:500,expiresAt:null});
   const revoked={...attestation,attestationState:"revoked",revokedAt:150,validUntil:null};
   check("custody_attestation_or_replay_ledger_authority_not_verified",priorDecision,revoked,{...ledger,observedAt:149});
   check("replay_claim_lifecycle_inconsistent",priorDecision,revoked,{...ledger,observedAt:150});
