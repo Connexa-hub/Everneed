@@ -1,6 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { decideCustodyAttestationReplayLedgerTemporalConsistency as priorTemporal } from "./refund-submission-manual-reconciliation-custody-attestation-replay-ledger-temporal-consistency-decision-contract.ts";
 import { decideRefundSnapshotEvidenceCustodyReplayNonreuse as priorCustody } from "./refund-submission-manual-reconciliation-refund-snapshot-evidence-custody-replay-nonreuse-decision-contract.ts";
+import { decideRefundSnapshotCustodyAttestationReplayLedgerBinding as priorBinding } from "./refund-submission-manual-reconciliation-refund-snapshot-custody-attestation-replay-ledger-binding-decision-contract.ts";
 import { decideProvenanceLifecycleConsistency as decide } from "./refund-submission-manual-reconciliation-provenance-lifecycle-consistency-decision-contract.ts";
 const binding = {
   refundSnapshotEvidenceBindingDecision:"refund_snapshot_evidence_binding_manual_deny",
@@ -27,7 +28,18 @@ const replay = {snapshotIdentity:"snap-1",evidenceIdentity:"evidence-1",replayKe
   replayClaimIdentity:"claim-2",priorClaimIdentity:"claim-1",successorClaimIdentity:"claim-3",
   claimState:"pending",observedAt:100,consumedAt:null,expiresAt:200};
 const priorEvidence = priorCustody(binding,custody,replay);
-const priorDecision = priorTemporal(priorEvidence,{
+const priorBindingDecision = priorBinding(priorEvidence,{
+  attestationIdentity:"att-1",snapshotIdentity:"snap-1",evidenceIdentity:"evidence-1",
+  evidenceDigest:"digest-1",custodyEventIdentity:"custody-2",custodianIdentity:"custodian-1",
+  authorityReference:"authority-1",replayKey:"replay-1",attestedAt:110,validFrom:100,validUntil:200,
+  revokedAt:null,attestationState:"active",
+},{
+  ledgerIdentity:"ledger-1",snapshotIdentity:"snap-1",evidenceIdentity:"evidence-1",
+  evidenceDigest:"digest-1",custodyEventIdentity:"custody-2",replayKey:"replay-1",
+  replayClaimIdentity:"claim-2",ledgerEntryIdentity:"entry-1",ledgerSequence:7,
+  claimState:"pending",observedAt:111,consumedAt:null,expiresAt:200,ledgerBindingState:"present",
+});
+const priorDecision = priorTemporal(priorBindingDecision,{
   attestationIdentity:"att-1",snapshotIdentity:"snap-1",evidenceIdentity:"evidence-1",
   evidenceDigest:"digest-1",custodyEventIdentity:"custody-2",custodianIdentity:"custodian-1",
   authorityReference:"authority-1",replayKey:"replay-1",attestedAt:110,validFrom:100,validUntil:200,
