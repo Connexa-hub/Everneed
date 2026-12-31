@@ -1,6 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { decideRefundSnapshotEvidenceBinding } from "./refund-submission-manual-reconciliation-refund-snapshot-evidence-binding-decision-contract.ts";
-const upstream = { refundSnapshotProvenanceVersionLineageDecision:"refund_snapshot_provenance_version_lineage_pending", snapshotProvenanceVerified:false, snapshotVersionLineageVerified:false };
+const upstream = { refundSnapshotProvenanceVersionLineageDecision:"refund_snapshot_provenance_version_lineage_pending", snapshotProvenanceVerified:false, snapshotVersionLineageVerified:false, snapshotAccepted:false, lineageAccepted:false, refundSnapshotTrusted:false };
 const snapshot = { snapshotIdentity:"snap-1", snapshotVersion:3, sourceRecordIdentity:"source-1", sourceRecordVersion:8, parentSnapshotIdentity:"snap-0", parentSnapshotVersion:2, versionPredecessor:"snap-0", versionSuccessor:"none", amountMinor:12500, currency:"NGN", replayKey:"replay-1" };
 const evidence = { ...snapshot };
 const expectedReason = (reason:string) => { const r=decideRefundSnapshotEvidenceBinding(upstream,snapshot,evidence); assertEquals(r.reason,reason); assertEquals(r.refundSnapshotEvidenceBindingDecision,"refund_snapshot_evidence_binding_manual_deny"); assertEquals(Object.isFrozen(r),true); for(const [k,v] of Object.entries(r)) if(typeof v==="boolean") assertEquals(v,false,k); assertEquals(r.execution,"not_attempted"); };
