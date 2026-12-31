@@ -32,20 +32,6 @@ function chain() {
   ];
 }
 
-const boundary = {
-  provenanceChainBoundaryAnchorDecision:"provenance_chain_boundary_anchor_manual_deny",
-  boundaryShapeChecked:false,rootAnchorComplete:false,terminalAnchorComplete:false,
-  outerBoundaryLinksResolved:false,independentAnchorEvidenceVerified:false,
-  provenanceTrusted:false,lifecycleTrusted:false,evidenceAccepted:false,snapshotTrusted:false,
-  settlementAuthorized:false,settlementAllowed:false,reconciliationClosureAllowed:false,
-  closureAllowed:false,evidenceReadAllowed:false,evidenceDisclosureAllowed:false,
-  evidencePersistenceAllowed:false,receiptIssueAllowed:false,receiptAcceptanceAllowed:false,
-  replayConsumptionAllowed:false,queueingAllowed:false,notificationAllowed:false,dispatchAllowed:false,
-  providerCallAllowed:false,settlementSubmissionAllowed:false,settlementReleaseAllowed:false,
-  journalWriteAllowed:false,releaseAllowed:false,retryAllowed:false,automaticReconciliationAllowed:false,
-  migrationAllowed:false,stagingWriteAllowed:false,productionWriteAllowed:false,
-  execution:"not_attempted",reason:"provenance_chain_authority_not_verified",
-};
 function prior(prefix:string) {
   const binding = {
     refundSnapshotEvidenceBindingDecision:"refund_snapshot_evidence_binding_manual_deny",
@@ -87,10 +73,10 @@ function prior(prefix:string) {
     claimState:"pending",observedAt:111,consumedAt:null,expiresAt:200,ledgerBindingState:"present",
   });
 }
-const root=()=>({anchorKind:"root",anchorIdentity:"root-anchor",provenanceIdentity:"root-provenance",
+const root=()=>({anchorKind:"root",anchorIdentity:"root-anchor",provenanceIdentity:"p0",
   sourceIdentity:"source-1",sourceDigest:"source-root",sourceVersion:"v0",
   evidenceIdentity:"root-evidence",evidenceDigest:"root-digest",observedAt:80});
-const terminal=()=>({anchorKind:"terminal",anchorIdentity:"terminal-anchor",provenanceIdentity:"terminal-provenance",
+const terminal=()=>({anchorKind:"terminal",anchorIdentity:"terminal-anchor",provenanceIdentity:"p3",
   sourceIdentity:"source-1",sourceDigest:"source-terminal",sourceVersion:"v3",
   evidenceIdentity:"terminal-evidence",evidenceDigest:"terminal-digest",observedAt:140});
 const att=(prefix:string)=>({attestationIdentity:prefix+"-att",snapshotIdentity:"snap-shared",
@@ -150,10 +136,10 @@ Deno.test("boundary decision is recomputed from supplied chain and both anchors"
     prior("terminal"),att("terminal"),ledger("terminal"),null,chain());
   const c=chain();
   c[0].provenance.predecessorIdentity="substituted-root";
-  check("provenance_chain_boundary_incomplete",root(),prior("root"),att("root"),ledger("root"),
+  check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
     terminal(),prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
   const terminalChain=chain();
   terminalChain[1].provenance.successorIdentity="substituted-terminal";
-  check("provenance_chain_boundary_incomplete",root(),prior("root"),att("root"),ledger("root"),
+  check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
     terminal(),prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,terminalChain);
 });
