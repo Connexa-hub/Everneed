@@ -157,6 +157,7 @@ Deno.test("telemetry reports only stages reached before each deny boundary", () 
   assertEquals(distinctBlocked.terminalBinding, true);
   assertEquals(distinctBlocked.distinct, true);
   assertEquals(distinctBlocked.consistency, false);
+  assertEquals(flags(run()).consistency, true);
 });
 Deno.test("extra string and symbol keys and accessors are rejected without getter invocation", () => {
   let reads = 0;
