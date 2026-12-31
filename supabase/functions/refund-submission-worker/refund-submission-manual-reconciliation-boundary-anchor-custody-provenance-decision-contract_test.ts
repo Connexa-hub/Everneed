@@ -2,6 +2,8 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { decideRefundSnapshotEvidenceCustodyReplayNonreuse as priorCustody } from "./refund-submission-manual-reconciliation-refund-snapshot-evidence-custody-replay-nonreuse-decision-contract.ts";
 import { decideRefundSnapshotCustodyAttestationReplayLedgerBinding as priorBinding } from "./refund-submission-manual-reconciliation-refund-snapshot-custody-attestation-replay-ledger-binding-decision-contract.ts";
 import { decideBoundaryAnchorCustodyProvenance as decide } from "./refund-submission-manual-reconciliation-boundary-anchor-custody-provenance-decision-contract.ts";
+import { decideProvenanceChainBoundaryAnchors } from "./refund-submission-manual-reconciliation-provenance-chain-boundary-anchor-decision-contract.ts";
+import { decideCustodyAttestationReplayLedgerTemporalConsistency } from "./refund-submission-manual-reconciliation-custody-attestation-replay-ledger-temporal-consistency-decision-contract.ts";
 
 
 const priorTemporal = {
@@ -157,6 +159,13 @@ Deno.test("root and terminal observedAt reject hostile and noncanonical epochs b
   // timeline coherent: root observation precedes first record (100), terminal
   // observation follows terminal transition (130), and both custody windows
   // remain 100..200 with replay observations at 111.
+  const diagnosticRoot={...root(),observedAt:"1970-01-01T00:00:00.080Z"};
+  const diagnosticTerminal={...terminal(),observedAt:"1970-01-01T00:00:00.140Z"};
+  const diagnosticChain=chain();
+  const diagnosticBoundary=decideProvenanceChainBoundaryAnchors(priorTemporal,diagnosticChain,diagnosticRoot,diagnosticTerminal);
+  const diagnosticRootTemporal=decideCustodyAttestationReplayLedgerTemporalConsistency(prior("root"),att("root"),ledger("root"));
+  const diagnosticTerminalTemporal=decideCustodyAttestationReplayLedgerTemporalConsistency(prior("terminal"),att("terminal"),ledger("terminal"));
+  console.log("CANONICAL_DIAGNOSTIC",JSON.stringify({boundary:diagnosticBoundary.reason,rootTemporal:diagnosticRootTemporal.reason,terminalTemporal:diagnosticTerminalTemporal.reason,rootEpoch:Date.parse(diagnosticRoot.observedAt as string),terminalEpoch:Date.parse(diagnosticTerminal.observedAt as string)}));
   check("boundary_anchor_custody_authority_not_verified",{...root(),observedAt:"1970-01-01T00:00:00.080Z"},
     prior("root"),att("root"),ledger("root"),{...terminal(),observedAt:"1970-01-01T00:00:00.140Z"},
     prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,chain());
