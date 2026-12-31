@@ -45,7 +45,7 @@ const authorityKeys = ["anchorKind", "authorityEvidenceIdentity", "custodianIden
 const attestationKeys = ["anchorKind", "attestationIdentity", "evidenceIdentity", "evidenceDigest",
   "custodyEventIdentity", "custodianIdentity", "authorityReference", "authorityAttestedAt", "attestedAt",
   "validFrom", "validUntil", "revokedAt", "attestationState"] as const;
-const capabilities = ["authorityVerified", "delegationVerified", "provenanceTrusted", "custodyTrusted",
+const capabilities = ["authorityVerified", "provenanceTrusted", "custodyTrusted",
   "custodyAttestationTrusted", "evidenceAccepted", "snapshotTrusted", "settlementAuthorized", "settlementAllowed",
   "closureAllowed", "evidenceReadAllowed", "evidenceDisclosureAllowed", "evidencePersistenceAllowed",
   "receiptIssueAllowed", "receiptAcceptanceAllowed", "replayConsumptionAllowed", "queueingAllowed",
