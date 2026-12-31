@@ -16,6 +16,8 @@ export type BoundaryAnchorProvenanceCustodyAttestationConsistencyDecision = Read
   terminalProvenanceCustodyBindingCompared: boolean;
   rootCustodyAttestationLifecycleCompared: boolean;
   terminalCustodyAttestationLifecycleCompared: boolean;
+  rootCustodyAttestationChronologyCompared: boolean;
+  terminalCustodyAttestationChronologyCompared: boolean;
   crossAnchorIdentityDistinctnessCompared: boolean;
   custodyAttestationConsistencyChecked: boolean;
   provenanceCustodyConsistency: "unverified";
@@ -103,6 +105,7 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
     "rootCustodyAttestationShapeChecked" | "terminalCustodyAttestationShapeChecked" |
     "rootProvenanceCustodyBindingCompared" | "terminalProvenanceCustodyBindingCompared" |
     "rootCustodyAttestationLifecycleCompared" | "terminalCustodyAttestationLifecycleCompared" |
+    "rootCustodyAttestationChronologyCompared" | "terminalCustodyAttestationChronologyCompared" |
     "crossAnchorIdentityDistinctnessCompared" | "custodyAttestationConsistencyChecked">>;
   const deny = (reason: Reason, checks: Checks = {}): BoundaryAnchorProvenanceCustodyAttestationConsistencyDecision =>
     Object.freeze({
@@ -117,6 +120,8 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
       terminalProvenanceCustodyBindingCompared: checks.terminalProvenanceCustodyBindingCompared ?? false,
       rootCustodyAttestationLifecycleCompared: checks.rootCustodyAttestationLifecycleCompared ?? false,
       terminalCustodyAttestationLifecycleCompared: checks.terminalCustodyAttestationLifecycleCompared ?? false,
+      rootCustodyAttestationChronologyCompared: checks.rootCustodyAttestationChronologyCompared ?? false,
+      terminalCustodyAttestationChronologyCompared: checks.terminalCustodyAttestationChronologyCompared ?? false,
       crossAnchorIdentityDistinctnessCompared: checks.crossAnchorIdentityDistinctnessCompared ?? false,
       custodyAttestationConsistencyChecked: checks.custodyAttestationConsistencyChecked ?? false,
       provenanceCustodyConsistency: "unverified",
@@ -171,26 +176,37 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
     const terminalAuthorityAttested = instant(terminalAttestation.authorityAttestedAt);
     const terminalAttested = instant(terminalAttestation.attestedAt), terminalFrom = instant(terminalAttestation.validFrom),
       terminalUntil = instant(terminalAttestation.validUntil);
-    if ([rootObserved, terminalObserved, rootAuthorityAttested, rootAttested, rootFrom, rootUntil,
-      terminalAuthorityAttested, terminalAttested, terminalFrom, terminalUntil].some(v => v === null) ||
-      root.provenanceState !== "active" || terminal.provenanceState !== "active" ||
-      rootAttestation.revokedAt !== null || terminalAttestation.revokedAt !== null ||
-      rootAttestation.attestationState !== "active" || terminalAttestation.attestationState !== "active") {
+    if (root.provenanceState !== "active" || rootAttestation.revokedAt !== null ||
+        rootAttestation.attestationState !== "active") {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
-        ...shapes, rootCustodyAttestationLifecycleCompared: true, terminalCustodyAttestationLifecycleCompared: true,
+        ...shapes, rootCustodyAttestationLifecycleCompared: true,
       });
     }
-    const lifecycleChecks: Checks = { ...shapes, rootCustodyAttestationLifecycleCompared: true,
-      terminalCustodyAttestationLifecycleCompared: true };
-    if (rootAuthorityAttested! < rootObserved! || rootAttested! < rootAuthorityAttested! ||
-        terminalAuthorityAttested! < terminalObserved! || terminalAttested! < terminalAuthorityAttested! ||
-        rootAttested! < rootFrom! || rootAttested! > rootUntil! ||
-        terminalAttested! < terminalFrom! || terminalAttested! > terminalUntil! ||
-        rootObserved! > observed || terminalObserved! > observed ||
-        rootAttested! > observed || terminalAttested! > observed ||
-        observed > rootUntil! || observed > terminalUntil! ||
-        observed < rootFrom! || observed < terminalFrom!) {
+    const rootLifecycleChecks: Checks = { ...shapes, rootCustodyAttestationLifecycleCompared: true };
+    if (terminal.provenanceState !== "active" || terminalAttestation.revokedAt !== null ||
+        terminalAttestation.attestationState !== "active") {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", {
+        ...rootLifecycleChecks, terminalCustodyAttestationLifecycleCompared: true,
+      });
+    }
+    const lifecycleChecks: Checks = { ...rootLifecycleChecks, terminalCustodyAttestationLifecycleCompared: true };
+    if ([rootObserved, rootAuthorityAttested, rootAttested, rootFrom, rootUntil].some(v => v === null)) {
       return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", lifecycleChecks);
+    }
+    const rootChronologyChecks: Checks = { ...lifecycleChecks, rootCustodyAttestationChronologyCompared: true };
+    if (rootAuthorityAttested! < rootObserved! || rootAttested! < rootAuthorityAttested! ||
+        rootAttested! < rootFrom! || rootAttested! > rootUntil! || rootObserved! > observed ||
+        rootAttested! > observed || observed > rootUntil! || observed < rootFrom!) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", rootChronologyChecks);
+    }
+    if ([terminalObserved, terminalAuthorityAttested, terminalAttested, terminalFrom, terminalUntil].some(v => v === null)) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", rootChronologyChecks);
+    }
+    const chronologyChecks: Checks = { ...rootChronologyChecks, terminalCustodyAttestationChronologyCompared: true };
+    if (terminalAuthorityAttested! < terminalObserved! || terminalAttested! < terminalAuthorityAttested! ||
+        terminalAttested! < terminalFrom! || terminalAttested! > terminalUntil! || terminalObserved! > observed ||
+        terminalAttested! > observed || observed > terminalUntil! || observed < terminalFrom!) {
+      return deny("boundary_anchor_custody_attestation_lifecycle_inconsistent", chronologyChecks);
     }
     if (root.evidenceIdentity !== rootAttestation.evidenceIdentity ||
         root.evidenceDigest !== rootAttestation.evidenceDigest ||
