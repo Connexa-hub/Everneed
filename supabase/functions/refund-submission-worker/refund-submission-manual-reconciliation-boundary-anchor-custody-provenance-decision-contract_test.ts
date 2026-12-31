@@ -137,7 +137,7 @@ Deno.test("boundary decision is recomputed from supplied chain and both anchors"
   const c=chain();
   c[0].provenance.predecessorIdentity="substituted-root";
   check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
-    terminal(),prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
+    pairedTerminal,prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
   const terminalChain=chain();
   terminalChain[1].provenance.successorIdentity="substituted-terminal";
   check("malformed_or_hostile_input",root(),prior("root"),att("root"),ledger("root"),
@@ -165,10 +165,12 @@ Deno.test("root and terminal anchor substitutions are recomputed with their matc
   ];
   for(const [key,value] of rootPairs) {
     const r={...root(),[key]:value};
+    const pairedTerminal=key==="sourceIdentity"?{...terminal(),sourceIdentity:value as string}:terminal();
     const c=chain();
     if(key==="provenanceIdentity") c[0].provenance.predecessorIdentity=value as string;
     if(key==="sourceIdentity") for(const e of c){e.provenance.sourceIdentity=value as string;e.lifecycle.sourceIdentity=value as string;}
-    check("boundary_anchor_custody_authority_not_verified",r,prior("root"),att("root"),ledger("root"),
+    const expected=key==="evidenceIdentity"||key==="evidenceDigest"?"boundary_anchor_evidence_provenance_inconsistent":"boundary_anchor_custody_authority_not_verified";
+    check(expected,r,prior("root"),att("root"),ledger("root"),
       terminal(),prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
   }
   const terminalPairs:Array<[string,unknown]>=[
@@ -179,10 +181,12 @@ Deno.test("root and terminal anchor substitutions are recomputed with their matc
   ];
   for(const [key,value] of terminalPairs) {
     const t={...terminal(),[key]:value};
+    const pairedRoot=key==="sourceIdentity"?{...root(),sourceIdentity:value as string}:root();
     const c=chain();
     if(key==="provenanceIdentity") c[1].provenance.successorIdentity=value as string;
     if(key==="sourceIdentity") for(const e of c){e.provenance.sourceIdentity=value as string;e.lifecycle.sourceIdentity=value as string;}
-    check("boundary_anchor_custody_authority_not_verified",root(),prior("root"),att("root"),ledger("root"),
+    const expected=key==="evidenceIdentity"||key==="evidenceDigest"?"boundary_anchor_evidence_provenance_inconsistent":"boundary_anchor_custody_authority_not_verified";
+    check(expected,pairedRoot,prior("root"),att("root"),ledger("root"),
       t,prior("terminal"),att("terminal"),ledger("terminal"),priorTemporal,c);
   }
 });
