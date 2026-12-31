@@ -104,6 +104,7 @@ export function decideBoundaryAnchorCustodyProvenance(
   terminalPriorCustodyDecision: unknown,
   terminalAttestationInput: unknown,
   terminalLedgerInput: unknown,
+  boundaryEvidenceBindingInput: unknown,
 ): BoundaryAnchorCustodyProvenanceDecision {
   const deny = (reason: Reason): BoundaryAnchorCustodyProvenanceDecision => Object.freeze({
     boundaryAnchorCustodyProvenanceDecision: "boundary_anchor_custody_provenance_manual_deny",
@@ -128,7 +129,12 @@ export function decideBoundaryAnchorCustodyProvenance(
   const terminalAttestation = exact(terminalAttestationInput, attestationKeys);
   const rootLedger = exact(rootLedgerInput, ledgerKeys);
   const terminalLedger = exact(terminalLedgerInput, ledgerKeys);
-  if (!boundary || !root || !terminal || !rootAttestation || !terminalAttestation || !rootLedger || !terminalLedger) {
+  const binding = exact(boundaryEvidenceBindingInput, ["rootAnchor", "terminalAnchor"]);
+  const boundRoot = binding ? exact(binding.rootAnchor, anchorKeys) : null;
+  const boundTerminal = binding ? exact(binding.terminalAnchor, anchorKeys) : null;
+  if (!boundary || !root || !terminal || !rootAttestation || !terminalAttestation || !rootLedger || !terminalLedger ||
+      !binding || !boundRoot || !boundTerminal || !Object.isFrozen(boundaryEvidenceBindingInput) ||
+      !Object.isFrozen(binding.rootAnchor) || !Object.isFrozen(binding.terminalAnchor)) {
     return deny("malformed_or_hostile_input");
   }
   if (boundary.provenanceChainBoundaryAnchorDecision !== "provenance_chain_boundary_anchor_manual_deny" ||
@@ -140,7 +146,8 @@ export function decideBoundaryAnchorCustodyProvenance(
       ![root.anchorIdentity, root.provenanceIdentity, root.sourceIdentity, root.sourceDigest,
         root.sourceVersion, root.evidenceIdentity, root.evidenceDigest,
         terminal.anchorIdentity, terminal.provenanceIdentity, terminal.sourceIdentity, terminal.sourceDigest,
-        terminal.sourceVersion, terminal.evidenceIdentity, terminal.evidenceDigest].every(nonempty)) {
+        terminal.sourceVersion, terminal.evidenceIdentity, terminal.evidenceDigest].every(nonempty) ||
+      epoch(root.observedAt) === null || epoch(terminal.observedAt) === null) {
     return deny("malformed_or_hostile_input");
   }
   const bindingFields = ["anchorKind", "anchorIdentity", "provenanceIdentity", "sourceIdentity",
