@@ -62,12 +62,11 @@ const provenanceKeys = ["anchorKind", "provenanceIdentity", "evidenceIdentity", 
 const attestationKeys = ["anchorKind", "attestationIdentity", "evidenceIdentity", "evidenceDigest",
   "custodyEventIdentity", "custodianIdentity", "authorityReference", "attestedAt", "validFrom",
   "validUntil", "revokedAt", "attestationState"] as const;
-const capabilities = ["provenanceTrusted", "custodyTrusted", "custodyAttestationTrusted", "observationTimeTrusted",
-  "authorityVerified", "evidenceAccepted", "snapshotTrusted", "settlementAuthorized", "settlementAllowed",
-  "closureAllowed", "evidenceReadAllowed", "evidenceDisclosureAllowed", "evidencePersistenceAllowed",
-  "receiptIssueAllowed", "receiptAcceptanceAllowed", "replayConsumptionAllowed", "queueingAllowed",
-  "notificationAllowed", "dispatchAllowed", "providerCallAllowed", "releaseAllowed", "retryAllowed",
-  "migrationAllowed", "stagingWriteAllowed", "productionWriteAllowed"] as const;
+const priorCapabilities = ["trustedObservationTime", "authorityFreshnessVerified", "authorityVerified",
+  "delegationVerified", "authorityEvidenceAccepted", "provenanceTrusted", "custodyTrusted", "evidenceAccepted",
+  "settlementAuthorized", "settlementAllowed", "closureAllowed", "evidencePersistenceAllowed", "receiptIssueAllowed",
+  "replayConsumptionAllowed", "queueingAllowed", "notificationAllowed", "dispatchAllowed", "providerCallAllowed",
+  "releaseAllowed", "retryAllowed", "migrationAllowed", "stagingWriteAllowed", "productionWriteAllowed"] as const;
 function exact(value: unknown, keys: readonly string[]): Obj | null {
   try {
     if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
@@ -127,7 +126,7 @@ export function decideBoundaryAnchorProvenanceCustodyAttestationConsistency(
         prior.rootAuthorityEvidenceShapeChecked !== true || prior.terminalAuthorityEvidenceShapeChecked !== true ||
         prior.observationInstantParsed !== true || prior.observationWithinRootWindowCompared !== true ||
         prior.observationWithinTerminalWindowCompared !== true ||
-        capabilities.some(key => prior[key] !== false)) return deny("malformed_or_hostile_input");
+        priorCapabilities.some(key => prior[key] !== false)) return deny("malformed_or_hostile_input");
     const root = exact(rootProvenanceInput, provenanceKeys);
     const terminal = exact(terminalProvenanceInput, provenanceKeys);
     const rootAttestation = exact(rootCustodyAttestationInput, attestationKeys);
