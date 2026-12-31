@@ -20,12 +20,12 @@ const binding = {
 const custody = {
   snapshotIdentity:"snap-1", evidenceIdentity:"evidence-1", evidenceDigest:"digest-1",
   custodyEventIdentity:"custody-2", custodianIdentity:"custodian-1",
-  custodianAuthorityReference:"authority-1", priorCustodyEventIdentity:"custody-1",
+  custodianAuthorityReference:"authority-1", replayKey:"replay-1", priorCustodyEventIdentity:"custody-1",
   nextCustodyEventIdentity:"custody-3", custodySequence:2, observedAt:100,
   recordedAt:101, revokedAt:null,
 };
 const replay = {
-  snapshotIdentity:"snap-1", evidenceIdentity:"evidence-1", replayKey:"digest-1",
+  snapshotIdentity:"snap-1", evidenceIdentity:"evidence-1", replayKey:"replay-1",
   replayClaimIdentity:"claim-2", priorClaimIdentity:"claim-1",
   successorClaimIdentity:"claim-3", claimState:"pending", observedAt:100,
   consumedAt:null, expiresAt:200,
