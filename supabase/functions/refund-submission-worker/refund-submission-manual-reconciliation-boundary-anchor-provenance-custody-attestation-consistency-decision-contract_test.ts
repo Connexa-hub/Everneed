@@ -113,14 +113,18 @@ Deno.test("telemetry reports only stages reached before each deny boundary", () 
     terminalAttestation: result.terminalCustodyAttestationShapeChecked,
     rootBinding: result.rootProvenanceCustodyBindingCompared,
     terminalBinding: result.terminalProvenanceCustodyBindingCompared,
-    lifecycle: result.rootCustodyAttestationLifecycleCompared && result.terminalCustodyAttestationLifecycleCompared,
+    rootLifecycle: result.rootCustodyAttestationLifecycleCompared,
+    terminalLifecycle: result.terminalCustodyAttestationLifecycleCompared,
+    rootChronology: result.rootCustodyAttestationChronologyCompared,
+    terminalChronology: result.terminalCustodyAttestationChronologyCompared,
     distinct: result.crossAnchorIdentityDistinctnessCompared,
     consistency: result.custodyAttestationConsistencyChecked,
   });
   assertEquals(flags(run(provenance("root", "r"), attestation("root", "r"),
     provenance("terminal", "t"), attestation("terminal", "t"), null)),
     { prior:false, root:false, terminal:false, rootAttestation:false, terminalAttestation:false,
-      rootBinding:false, terminalBinding:false, lifecycle:false, distinct:false, consistency:false });
+      rootBinding:false, terminalBinding:false, rootLifecycle:false, terminalLifecycle:false,
+      rootChronology:false, terminalChronology:false, distinct:false, consistency:false });
   const badPrior = { ...prior, authorityObservationWindow: "invalid" };
   assertEquals(flags(run(provenance("root", "r"), attestation("root", "r"),
     provenance("terminal", "t"), attestation("terminal", "t"), badPrior)).prior, false);
@@ -145,8 +149,21 @@ Deno.test("telemetry reports only stages reached before each deny boundary", () 
   assertEquals(terminalAttestationBlocked.rootAttestation, true);
   assertEquals(terminalAttestationBlocked.terminalAttestation, false);
   assertEquals(terminalAttestationBlocked.rootBinding, false);
+  const rootChronologyBlocked = flags(run(provenance("root", "r"),
+    { ...attestation("root", "r"), attestedAt: "2026-01-01T00:00:00.125Z" }));
+  assertEquals(rootChronologyBlocked.rootChronology, true);
+  assertEquals(rootChronologyBlocked.terminalChronology, false);
+  const terminalChronologyBlocked = flags(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), { ...attestation("terminal", "t"), attestedAt: "2026-01-02T00:00:00.125Z" }));
+  assertEquals(terminalChronologyBlocked.rootChronology, true);
+  assertEquals(terminalChronologyBlocked.terminalChronology, true);
+  const rootLifecycleBlocked = flags(run(provenance("root", "r"),
+    attestation("root", "r", { attestationState: "revoked" })));
+  assertEquals(rootLifecycleBlocked.rootLifecycle, true);
+  assertEquals(rootLifecycleBlocked.terminalLifecycle, false);
+  assertEquals(rootLifecycleBlocked.rootChronology, false);
   const bindingBlocked = flags(run({ ...provenance("root", "r"), evidenceDigest: "wrong" }));
-  assertEquals(bindingBlocked.lifecycle, true);
+  assertEquals(bindingBlocked.rootLifecycle, true);
   assertEquals(bindingBlocked.rootBinding, true);
   assertEquals(bindingBlocked.terminalBinding, false);
   assertEquals(bindingBlocked.distinct, false);
