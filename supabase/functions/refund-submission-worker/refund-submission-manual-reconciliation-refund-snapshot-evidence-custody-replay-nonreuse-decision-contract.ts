@@ -135,6 +135,18 @@ export function decideRefundSnapshotEvidenceCustodyReplayNonreuse(
   const replay = readExact(replayEvidence, replayFields);
   if (!binding || !custody || !replay) return deny("malformed_or_hostile_input");
 
+  const bindingFalseFlags = [
+    "identityFieldsCompared", "versionFieldsCompared", "lineageFieldsCompared",
+    "amountCurrencyFieldsCompared", "replayChecked", "evidenceBindingMatched",
+    "evidenceAccepted", "snapshotTrusted", "settlementAuthorized", "settlementAllowed",
+    "reconciliationClosureAllowed", "closureAllowed", "evidenceReadAllowed",
+    "evidenceDisclosureAllowed", "evidencePersistenceAllowed", "receiptIssueAllowed",
+    "receiptAcceptanceAllowed", "replayConsumptionAllowed", "queueingAllowed",
+    "notificationAllowed", "dispatchAllowed", "providerCallAllowed",
+    "settlementSubmissionAllowed", "settlementReleaseAllowed", "journalWriteAllowed",
+    "releaseAllowed", "retryAllowed", "automaticReconciliationAllowed",
+    "migrationAllowed", "stagingWriteAllowed", "productionWriteAllowed",
+  ] as const;
   if (binding.refundSnapshotEvidenceBindingDecision !== "refund_snapshot_evidence_binding_manual_deny" ||
       binding.upstreamProvenanceDecisionTrust !== "unverified" ||
       binding.snapshotEvidenceIdentityBinding !== "unverified" ||
@@ -142,8 +154,8 @@ export function decideRefundSnapshotEvidenceCustodyReplayNonreuse(
       binding.snapshotEvidenceLineageBinding !== "unverified" ||
       binding.snapshotEvidenceAmountCurrencyBinding !== "unverified" ||
       binding.snapshotEvidenceReplayStatus !== "unverified" ||
-      binding.evidenceBindingMatched !== false || binding.evidenceAccepted !== false ||
-      binding.snapshotTrusted !== false || binding.execution !== "not_attempted" ||
+      !bindingFalseFlags.every((key) => binding[key] === false) ||
+      binding.execution !== "not_attempted" ||
       binding.reason !== "provenance_or_lineage_not_verified") {
     return deny("malformed_or_hostile_input");
   }
@@ -170,8 +182,7 @@ export function decideRefundSnapshotEvidenceCustodyReplayNonreuse(
 
   if (custody.snapshotIdentity !== replay.snapshotIdentity ||
       custody.evidenceIdentity !== replay.evidenceIdentity ||
-      custody.evidenceIdentity !== binding.snapshotEvidenceIdentityBinding ||
-      replay.replayKey !== custody.evidenceDigest ||
+      custody.replayKey !== replay.replayKey ||
       custody.custodyEventIdentity === custody.priorCustodyEventIdentity ||
       custody.custodyEventIdentity === custody.nextCustodyEventIdentity ||
       replay.replayClaimIdentity === replay.priorClaimIdentity ||
