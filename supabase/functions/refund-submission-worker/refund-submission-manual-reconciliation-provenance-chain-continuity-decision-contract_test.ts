@@ -44,7 +44,7 @@ Deno.test("hostile and revoked proxies fail closed",()=>{const c=valid();const h
 Deno.test("predecessor and successor references must be reciprocal",()=>{const c=valid();c[1].provenance.predecessorIdentity="other";check("provenance_chain_discontinuous",c);});
 Deno.test("source identity must remain stable and version plus digest must advance",()=>{let c=valid();c[1].provenance.sourceIdentity="other";c[1].lifecycle.sourceIdentity="other";check("provenance_chain_discontinuous",c);c=valid();c[1].provenance.sourceVersion="v1";c[1].lifecycle.sourceVersion="v1";check("provenance_chain_discontinuous",c);c=valid();c[1].provenance.sourceVersion="v0";c[1].lifecycle.sourceVersion="v0";check("provenance_chain_discontinuous",c);});
 Deno.test("transition must equal successor effective time and chronology must increase",()=>{let c=valid();c[1].lifecycle.effectiveAt=131;check("provenance_chain_discontinuous",c);c=valid();c[1].provenance.recordedAt=100;check("provenance_chain_discontinuous",c);});
-Deno.test("duplicate provenance or lifecycle identities fail closed",()=>{const c=valid();c[1].provenance.provenanceIdentity="p1";c[1].provenance.predecessorIdentity="p1";check("provenance_chain_discontinuous",c);});
+Deno.test("duplicate provenance and lifecycle identities fail closed",()=>{let c=valid();c[1].provenance.provenanceIdentity="p1";c[1].provenance.predecessorIdentity="p1";check("provenance_chain_discontinuous",c);c=valid();c[1].lifecycle.lifecycleIdentity="l1";check("provenance_chain_discontinuous",c);});
 Deno.test("unverified or malformed prior decision cannot be promoted",()=>{check("malformed_or_hostile_input",valid(),null);check("malformed_or_hostile_input",valid(),{...prior,dispatchAllowed:true});});
 
 const withVersions=(before:string,after:string)=>{const c=valid();c[0].provenance.sourceVersion=before;c[0].lifecycle.sourceVersion=before;c[1].provenance.sourceVersion=after;c[1].lifecycle.sourceVersion=after;return c;};
@@ -59,4 +59,22 @@ Deno.test("equal adjacent large source versions fail closed without numeric coll
 Deno.test("large predecessor and out-of-order source versions fail closed",()=>{
   check("provenance_chain_discontinuous",withVersions("v9007199254740993","v9007199254740992"));
   check("provenance_chain_discontinuous",withVersions("v9007199254740992","v9007199254740991"));
+});
+
+Deno.test("dense chain rejects sparse accessor and non-index own keys",()=>{
+  const sparse:unknown[]=new Array(2);sparse[1]=valid()[1];
+  check("malformed_or_hostile_input",sparse);
+  const accessor=valid();
+  Object.defineProperty(accessor,"0",{get(){throw Error("index getter");},enumerable:true,configurable:true});
+  check("malformed_or_hostile_input",accessor);
+  const extra=valid();
+  Object.defineProperty(extra,"unexpected",{value:true,enumerable:false});
+  check("malformed_or_hostile_input",extra);
+});
+Deno.test("very large decimal source versions retain exact ordering",()=>{
+  const huge="1"+"0".repeat(400);
+  const next=(BigInt(huge)+1n).toString();
+  check("provenance_chain_authority_not_verified",withVersions("v"+huge,"v"+next));
+  check("provenance_chain_discontinuous",withVersions("v"+huge,"v"+huge));
+  check("provenance_chain_discontinuous",withVersions("v"+next,"v"+huge));
 });
