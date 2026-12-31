@@ -33,7 +33,7 @@ const priorDecision = prior(binding,custody,replay);
 const attestation = {
   attestationIdentity:"att-1",snapshotIdentity:"snap-1",evidenceIdentity:"evidence-1",
   evidenceDigest:"digest-1",custodyEventIdentity:"custody-2",custodianIdentity:"custodian-1",
-  authorityReference:"authority-1",attestedAt:110,validFrom:100,validUntil:200,
+  authorityReference:"authority-1",replayKey:"replay-1",attestedAt:110,validFrom:100,validUntil:200,
   revokedAt:null,attestationState:"active",
 };
 const ledger = {
@@ -54,7 +54,7 @@ Deno.test("well-shaped attestation and ledger binding remain denied without auth
 Deno.test("missing, null, primitive and incomplete inputs fail closed",()=>{for(const x of [null,0,"x",[],{}])check("malformed_or_hostile_input",x);check("malformed_or_hostile_input",priorDecision,null,ledger);check("malformed_or_hostile_input",priorDecision,attestation,null);});
 Deno.test("extra string and symbol properties are rejected",()=>{const sym=Symbol("extra");check("malformed_or_hostile_input",priorDecision,{...attestation,extra:true});check("malformed_or_hostile_input",priorDecision,{...attestation,[sym]:true});check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,extra:true});});
 Deno.test("custody attestation must bind the snapshot and evidence identities",()=>{check("custody_attestation_binding_mismatch",priorDecision,{...attestation,snapshotIdentity:"other"});check("custody_attestation_binding_mismatch",priorDecision,{...attestation,evidenceIdentity:"other"});});
-Deno.test("replay ledger must bind the same snapshot and evidence identities",()=>{check("custody_attestation_binding_mismatch",priorDecision,attestation,{...ledger,snapshotIdentity:"other"});check("custody_attestation_binding_mismatch",priorDecision,attestation,{...ledger,evidenceIdentity:"other"});});
+Deno.test("replay ledger must bind snapshot, evidence, digest and custody event",()=>{check("custody_attestation_binding_mismatch",priorDecision,attestation,{...ledger,snapshotIdentity:"other"});check("custody_attestation_binding_mismatch",priorDecision,attestation,{...ledger,evidenceIdentity:"other"});check("custody_attestation_binding_mismatch",priorDecision,attestation,{...ledger,evidenceDigest:"other"});check("custody_attestation_binding_mismatch",priorDecision,attestation,{...ledger,custodyEventIdentity:"other"});});\nDeno.test("attestation and ledger replay keys must match",()=>{check("replay_ledger_binding_mismatch",priorDecision,{...attestation,replayKey:"other"});});
 Deno.test("malformed attestation times, identity and state fail closed",()=>{check("malformed_or_hostile_input",priorDecision,{...attestation,attestedAt:{}});check("malformed_or_hostile_input",priorDecision,{...attestation,attestationIdentity:""});check("malformed_or_hostile_input",priorDecision,{...attestation,revokedAt:{}});});
 Deno.test("malformed ledger sequence and replay state fail closed",()=>{check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,ledgerSequence:-1});check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,consumedAt:{}});check("malformed_or_hostile_input",priorDecision,attestation,{...ledger,ledgerBindingState:""});});
 Deno.test("upstream custody decision with a positive capability is rejected",()=>{check("malformed_or_hostile_input",{...priorDecision,evidenceAccepted:true});});
