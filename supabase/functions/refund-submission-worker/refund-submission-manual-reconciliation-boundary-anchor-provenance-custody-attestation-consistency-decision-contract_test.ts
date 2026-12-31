@@ -1,0 +1,102 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { decideBoundaryAnchorProvenanceCustodyAttestationConsistency as decide } from "./refund-submission-manual-reconciliation-boundary-anchor-provenance-custody-attestation-consistency-decision-contract.ts";
+
+const prior = {
+  boundaryAnchorAuthorityObservationWindowDecision: "boundary_anchor_authority_observation_window_manual_deny",
+  priorAuthorityTemporalContainmentDecisionChecked: true, rootAuthorityEvidenceShapeChecked: true,
+  terminalAuthorityEvidenceShapeChecked: true, observationInstantParsed: true,
+  observationWithinRootWindowCompared: true, observationWithinTerminalWindowCompared: true,
+  authorityObservationWindow: "unverified", trustedObservationTime: false, authorityFreshnessVerified: false,
+  authorityVerified: false, delegationVerified: false, authorityEvidenceAccepted: false,
+  provenanceTrusted: false, custodyTrusted: false, evidenceAccepted: false, settlementAuthorized: false,
+  settlementAllowed: false, closureAllowed: false, evidencePersistenceAllowed: false, receiptIssueAllowed: false,
+  replayConsumptionAllowed: false, queueingAllowed: false, notificationAllowed: false, dispatchAllowed: false,
+  providerCallAllowed: false, releaseAllowed: false, retryAllowed: false, migrationAllowed: false,
+  stagingWriteAllowed: false, productionWriteAllowed: false, execution: "not_attempted",
+  reason: "authority_observation_window_not_verified",
+};
+function provenance(kind: "root" | "terminal", prefix: string) {
+  return { anchorKind: kind, provenanceIdentity: prefix + "-provenance", evidenceIdentity: prefix + "-evidence",
+    evidenceDigest: prefix + "-digest", custodianIdentity: prefix + "-custodian",
+    observedAt: kind === "root" ? "2026-01-01T00:00:00.100Z" : "2026-01-02T00:00:00.100Z",
+    provenanceState: "active" };
+}
+function attestation(kind: "root" | "terminal", prefix: string, overrides: Record<string, unknown> = {}) {
+  return { anchorKind: kind, attestationIdentity: prefix + "-attestation", evidenceIdentity: prefix + "-evidence",
+    evidenceDigest: prefix + "-digest", custodyEventIdentity: prefix + "-custody",
+    custodianIdentity: prefix + "-custodian", authorityReference: "custody-policy-v1",
+    attestedAt: kind === "root" ? "2026-01-01T00:00:00.200Z" : "2026-01-02T00:00:00.200Z",
+    validFrom: kind === "root" ? "2026-01-01T00:00:00.000Z" : "2026-01-02T00:00:00.000Z",
+    validUntil: kind === "root" ? "2026-01-10T00:00:00.000Z" : "2026-01-05T00:00:00.000Z",
+    revokedAt: null, attestationState: "active", ...overrides };
+}
+function run(r: unknown = provenance("root", "r"), ra: unknown = attestation("root", "r"),
+  t: unknown = provenance("terminal", "t"), ta: unknown = attestation("terminal", "t"),
+  p: unknown = prior, observed: unknown = "2026-01-03T00:00:00.000Z") {
+  return decide(p, r, ra, t, ta, observed);
+}
+function denied(result: ReturnType<typeof decide>) {
+  assertEquals(result.boundaryAnchorProvenanceCustodyAttestationConsistencyDecision,
+    "boundary_anchor_provenance_custody_attestation_consistency_manual_deny");
+  assertEquals(Object.isFrozen(result), true);
+  assertEquals(result.execution, "not_attempted");
+  for (const [key, value] of Object.entries(result)) if (typeof value === "boolean" && key.endsWith("Allowed")) {
+    assertEquals(value, false, key);
+  }
+  for (const key of ["provenanceTrusted", "custodyTrusted", "custodyAttestationTrusted", "observationTimeTrusted",
+    "authorityVerified", "evidenceAccepted", "snapshotTrusted"]) {
+    assertEquals(result[key as keyof typeof result], false, key);
+  }
+}
+Deno.test("matching root and terminal provenance attestations remain unverified and manually denied", () => {
+  const result = run();
+  assertEquals(result.reason, "boundary_anchor_provenance_custody_consistency_not_verified");
+  assertEquals(result.rootProvenanceCustodyBindingCompared, true);
+  assertEquals(result.terminalProvenanceCustodyBindingCompared, true);
+  assertEquals(result.rootCustodyAttestationLifecycleCompared, true);
+  assertEquals(result.terminalCustodyAttestationLifecycleCompared, true);
+  assertEquals(result.crossAnchorIdentityDistinctnessCompared, true);
+  denied(result);
+});
+Deno.test("provenance evidence identity, digest, and custodian must match each attestation", () => {
+  assertEquals(run({ ...provenance("root", "r"), evidenceDigest: "substituted" }).reason,
+    "boundary_anchor_provenance_custody_binding_inconsistent");
+  assertEquals(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), attestation("terminal", "t", { custodianIdentity: "other" })).reason,
+    "boundary_anchor_provenance_custody_binding_inconsistent");
+});
+Deno.test("attestation must be active and contain its attestation and observation instants", () => {
+  assertEquals(run(provenance("root", "r"), attestation("root", "r", { attestationState: "revoked" })).reason,
+    "boundary_anchor_custody_attestation_lifecycle_inconsistent");
+  assertEquals(run(provenance("root", "r"), attestation("root", "r", { validUntil: "2026-01-02T00:00:00.000Z" })).reason,
+    "boundary_anchor_custody_attestation_lifecycle_inconsistent");
+  assertEquals(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), attestation("terminal", "t"), prior, "2026-01-01T00:00:00.050Z").reason,
+    "boundary_anchor_custody_attestation_lifecycle_inconsistent");
+});
+Deno.test("cross-anchor provenance, attestation, and custody event identities cannot be reused", () => {
+  const reused = { ...attestation("terminal", "t"), attestationIdentity: "r-attestation" };
+  assertEquals(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), reused).reason, "boundary_anchor_provenance_custody_binding_inconsistent");
+});
+Deno.test("malformed prior, timestamp, and hostile evidence fail closed", () => {
+  assertEquals(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), attestation("terminal", "t"), null).reason, "malformed_or_hostile_input");
+  assertEquals(run(provenance("root", "r"), attestation("root", "r"),
+    provenance("terminal", "t"), attestation("terminal", "t"), prior, "2026-02-30T00:00:00.000Z").reason,
+    "malformed_or_hostile_input");
+  const proxy = new Proxy(provenance("root", "r"), { ownKeys() { throw new Error("hostile proxy"); } });
+  assertEquals(run(proxy).reason, "malformed_or_hostile_input");
+});
+Deno.test("extra string and symbol keys and accessors are rejected without getter invocation", () => {
+  let reads = 0;
+  const extraString = { ...provenance("root", "r"), extra: true };
+  const extraSymbol = { ...provenance("root", "r"), [Symbol("unexpected")]: true };
+  const accessor = Object.defineProperty(provenance("root", "r"), "custodianIdentity", {
+    get() { reads++; throw new Error("getter must not run"); }, enumerable: true,
+  });
+  for (const candidate of [extraString, extraSymbol, accessor]) {
+    assertEquals(run(candidate).reason, "malformed_or_hostile_input");
+  }
+  assertEquals(reads, 0);
+});
