@@ -34,7 +34,7 @@
           var list=(f&&f[0]&&f[0].features)||[],usage=plan?(plan.active_products_unlimited?(plan.active_products||0)+" products":(plan.active_products||0)+" of "+plan.active_product_limit+" products"):"";
           var live=s.status==="approved"&&s.activation_status==="live";
           var head=D?'<div class="me-profile">'+D.profileHead(s,{sub:s.tagline||[s.city,s.state].filter(Boolean).join(", "),chips:D.chip(st[0],st[1]==="ok"?"ok":st[1]==="bad"?"bad":"info"),
-              action:(live&&s.slug?'<a class="ds-btn s" href="/store/'+esc(s.slug)+'">Visit store</a>':"")+'<a class="ds-btn s o" href="/portal/settings">Store settings</a>'})+"</div>"
+              action:(live&&s.slug?'<a class="ds-btn s" href="/store/'+enc(s.slug)+'">Visit store</a>':"")+'<a class="ds-btn s o" href="/portal/settings">Store settings</a>'})+"</div>"
             :'<div class="me-hd"><span class="me-av">'+(s.logo_url?'<img alt="" src="'+esc(s.logo_url)+'">':esc((s.name||"S").charAt(0).toUpperCase()))+'</span><div><h1>'+esc(s.name)+"</h1><p>"+pill(st[0],st[1])+"</p></div></div>";
           var h=head
             +(plan?'<div class="me-grp"><h2>Your plan</h2>'+row("/portal/plan","card",plan.plan_name||"Plan",usage)

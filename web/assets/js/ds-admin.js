@@ -202,7 +202,7 @@
     return ctxBar("store")+D.profileHead(s,{title:s.name||"Everneed Store",
       sub:s.tagline||"Platform-owned store. No seller plan, verification or payout setup is needed.",
       chips:D.plan("",true)+D.chip(state(s).label==="Official"?"Open":state(s).label,state(s).tone==="brand"?"ok":state(s).tone),
-      action:(s.slug?'<a class="ds-btn s" href="/store/'+esc(s.slug)+'">Visit store</a>':"")+'<a class="ds-btn s o" href="/admin/store/settings">Store settings</a>'})+storeTabs(tab);
+      action:(s.slug?'<a class="ds-btn s" href="/store/'+enc(s.slug)+'">Visit store</a>':"")+'<a class="ds-btn s o" href="/admin/store/settings">Store settings</a>'})+storeTabs(tab);
   }
   function loadStore(){
     return Promise.all([Supa.rpc("admin_store_workspace_context",{p_store:OFFICIAL}).then(function(r){return one(r)}),q("stores?select=id,slug,name,tagline,about,logo_url,cover_url,accent,categories,country,state,city,status,activation_status,is_official&id=eq."+OFFICIAL).then(one).catch(function(){return null})]);
