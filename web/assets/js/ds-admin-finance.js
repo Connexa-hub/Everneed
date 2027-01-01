@@ -20,7 +20,7 @@
   var ST={pending:["Pending","warn","clock"],available:["Available","ok","okc"],paid:["Paid out","brand","okc"],reversed:["Reversed","bad","alert"]};
   var TABS=[["all","All"],["pending","Pending"],["available","Available"],["paid","Paid out"],["reversed","Reversed"]];
   var NAV=[["","Balances"],["ledger","Ledger"],["payouts","Payouts"]];
-  var L={store:"",tab:"all",rows:[],more:false,req:0,busy:false},P={rows:[],more:false,req:0,busy:false},NAMES={};
+  var L={store:"",tab:"all",kind:"",rows:[],more:false,req:0,busy:false},P={rows:[],more:false,req:0,busy:false},NAMES={};
 
   function dec(s){try{return decodeURIComponent(s)}catch(e){return s}}
   function okTab(t){return TABS.some(function(x){return x[0]===t})}
@@ -87,9 +87,10 @@
   }
 
   /* ---------- Ledger ---------- */
-  function lquery(store,tab,limit,off){
-    return"ledger_entries?select="+LCOLS+(store?"&store_id=eq."+enc(store):"")+(tab!=="all"?"&status=eq."+enc(tab):"")+"&order=created_at.desc,id.desc&limit="+limit+"&offset="+off;
+  function lquery(store,tab,limit,off,kind){
+    return"ledger_entries?select="+LCOLS+(store?"&store_id=eq."+enc(store):"")+(tab!=="all"?"&status=eq."+enc(tab):"")+(kind?"&kind=eq."+enc(kind):"")+"&order=created_at.desc,id.desc&limit="+limit+"&offset="+off;
   }
+  function query(n){return D.query?D.query(n):""}
   function lrow(r){
     var k=KIND[r.kind]||[String(r.kind||"Entry"),"info"],s=ST[r.status]||[String(r.status||"Unknown"),"","info"],ref=r.seller_order_id||r.order_id,sub=[nm(r.store_id),C.when(r.created_at)];
     if(ref)sub.push("Order "+short(ref,14,6));
@@ -99,9 +100,9 @@
       end:'<span class="ds-odr"><b>'+esc(fmt(r.amount,r.currency||BASE,true))+"</b>"+D.chip(s[0],s[1],s[2])+"</span>"});
   }
   function llist(){
-    if(!L.rows.length)return L.tab==="all"
+    if(!L.rows.length)return L.tab==="all"&&!L.kind
       ?D.empty({icon:"wallet",title:L.store?"No entries for this store":"No ledger entries yet",text:"Entries appear here when orders are paid and delivered."})
-      :D.empty({icon:"search",title:"Nothing here",text:"No entries have this status."});
+      :D.empty({icon:"search",title:"Nothing here",text:"No entries match this filter."});
     return'<div class="ds-rows" aria-label="Ledger entries">'+L.rows.map(lrow).join("")+"</div>"
       +(L.more?'<button type="button" class="ds-btn o w" data-act="ds-fin-more" style="margin-top:12px">Show more</button>':"");
   }
@@ -109,34 +110,51 @@
     return'<div class="ds-chips ds-pf" role="group" aria-label="Filter by status" style="margin-top:12px">'+TABS.map(function(t){
       var on=t[0]===L.tab;return'<button type="button" class="ds-chip'+(on?" on":"")+'" style="min-width:44px" data-act="ds-fin-f" data-id="'+t[0]+'" aria-pressed="'+on+'">'+esc(t[1])+"</button>"}).join("")+"</div>";
   }
+  function kchips(){
+    var ks=[["","All kinds"]].concat(Object.keys(KIND).map(function(k){return[k,KIND[k][0]]}));
+    return'<div class="ds-chips ds-pf" role="group" aria-label="Filter by kind" style="margin-top:8px">'+ks.map(function(t){
+      var on=t[0]===L.kind;return'<button type="button" class="ds-chip'+(on?" on":"")+'" style="min-width:44px" data-act="ds-fin-k" data-id="'+t[0]+'" aria-pressed="'+on+'">'+esc(t[1])+"</button>"}).join("")+"</div>";
+  }
   function ledger(store){
     L.store=store;L.tab="all";L.req++;L.busy=false;
-    return Supa.get(lquery(store,"all",PAGE+1,0)).then(function(r){
+    var k=query("kind");L.kind=KIND[k]?k:"";
+    return Supa.get(lquery(store,"all",PAGE+1,0,L.kind)).then(function(r){
       r=r||[];L.more=r.length>PAGE;L.rows=r.slice(0,PAGE);
       return names(L.rows.map(function(x){return x.store_id}).concat(store?[store]:[])).then(function(){
         return page(head("ledger")+'<div class="ds-acts" style="margin-top:12px"><button type="button" class="ds-btn o s" data-act="ds-fin-csv">'+D.icon("download",18)+"Export CSV</button>"
           +(store?'<a class="ds-btn o s" href="/admin/finance/ledger">All stores</a>':"")+"</div>"
           +(store?'<p class="ds-meta" style="margin-top:8px">Store: <b>'+esc(nm(store))+"</b></p>":"")
-          +ltabs()+'<div id="ds-fin-list" aria-live="polite">'+llist()+"</div>");
+          +(L.kind==="commission"?'<p class="ds-note">Commission entries from the legacy ledger. The overview Platform revenue figure counts delivered-order commission, so the two may differ.</p>':"")
+          +ltabs()+kchips()+'<div id="ds-fin-list" aria-live="polite">'+llist()+"</div>");
       });
     });
   }
   function paint(){var el=document.getElementById("ds-fin-list");if(el)el.innerHTML=llist()}
   function lerr(e,retry){var el=document.getElementById("ds-fin-list");if(el)el.innerHTML=D.banner("error","Could not load entries",problem(e),{label:"Try again",act:retry})+(L.rows.length?llist():"")}
-  A["ds-fin-f"]=function(b){
-    var t=b.getAttribute("data-id");if(!okTab(t))return;
-    L.tab=t;var req=++L.req;
-    Array.prototype.forEach.call(document.querySelectorAll('[data-act="ds-fin-f"]'),function(c){var on=c===b;c.classList.toggle("on",on);c.setAttribute("aria-pressed",on?"true":"false")});
+  function lload(){
+    var req=++L.req;
     var el=document.getElementById("ds-fin-list");if(el)el.innerHTML=D.skel("card",3);
-    Supa.get(lquery(L.store,t,PAGE+1,0)).then(function(r){
+    Supa.get(lquery(L.store,L.tab,PAGE+1,0,L.kind)).then(function(r){
       r=r||[];return names(r.map(function(x){return x.store_id})).then(function(){
         if(req!==L.req)return;L.more=r.length>PAGE;L.rows=r.slice(0,PAGE);paint()})
     }).catch(function(e){if(req!==L.req)return;L.rows=[];L.more=false;lerr(e,"ds-fin-retry")});
+  }
+  A["ds-fin-f"]=function(b){
+    var t=b.getAttribute("data-id");if(!okTab(t))return;
+    L.tab=t;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act="ds-fin-f"]'),function(c){var on=c===b;c.classList.toggle("on",on);c.setAttribute("aria-pressed",on?"true":"false")});
+    lload();
   };
-  A["ds-fin-retry"]=function(){var b=document.querySelector('[data-act="ds-fin-f"][aria-pressed="true"]');if(b)A["ds-fin-f"](b)};
+  A["ds-fin-k"]=function(b){
+    var t=b.getAttribute("data-id")||"";if(t&&!KIND[t])return;
+    L.kind=t;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act="ds-fin-k"]'),function(c){var on=c===b;c.classList.toggle("on",on);c.setAttribute("aria-pressed",on?"true":"false")});
+    lload();
+  };
+  A["ds-fin-retry"]=function(){lload()};
   A["ds-fin-more"]=function(b){
     if(L.busy)return;L.busy=true;var req=L.req,off=L.rows.length;if(b)b.disabled=true;
-    Supa.get(lquery(L.store,L.tab,PAGE+1,off)).then(function(r){
+    Supa.get(lquery(L.store,L.tab,PAGE+1,off,L.kind)).then(function(r){
       r=r||[];return names(r.map(function(x){return x.store_id})).then(function(){
         L.busy=false;if(req!==L.req)return;L.more=r.length>PAGE;L.rows=L.rows.concat(r.slice(0,PAGE));paint()})
     }).catch(function(e){L.busy=false;if(b)b.disabled=false;C.toast(problem(e),true)});
@@ -185,10 +203,10 @@
       return[cell(r.id,1),cell(r.store_id,1),cell(NAMES[r.store_id],1),cell(r.created_at,1),cell(r.kind,1),cell(r.status,1),cell(r.amount,0),cell(r.currency,1),cell(r.order_id,1),cell(r.seller_order_id,1),cell(r.note,1)].join(",");
     })).join("\r\n")+"\r\n";
   }
-  function fetchAll(store,tab){
+  function fetchAll(store,tab,kind){
     var all=[];
     function next(){
-      return Supa.get(lquery(store,tab,CHUNK,all.length)).then(function(r){
+      return Supa.get(lquery(store,tab,CHUNK,all.length,kind)).then(function(r){
         r=r||[];all=all.concat(r);
         if(r.length<CHUNK)return{rows:all,capped:false};
         if(all.length>=CAP)return{rows:all.slice(0,CAP),capped:true};
@@ -210,12 +228,12 @@
   }
   A["ds-fin-csv"]=function(b){
     if(L.busy)return;L.busy=true;if(b)b.disabled=true;
-    var tab=L.tab,store=L.store;
+    var tab=L.tab,store=L.store,kind=L.kind;
     C.toast("Preparing your export…");
-    fetchAll(store,tab).then(function(res){
+    fetchAll(store,tab,kind).then(function(res){
       if(!res.rows.length){C.toast("There are no entries to export for this filter.",true);return}
       return names(res.rows.map(function(x){return x.store_id})).then(function(){
-        var name="everneed-ledger-"+(store?String(store).replace(/[^A-Za-z0-9_-]/g,""):"all-stores")+"-"+tab+"-"+new Date().toISOString().slice(0,10)+".csv";
+        var name="everneed-ledger-"+(store?String(store).replace(/[^A-Za-z0-9_-]/g,""):"all-stores")+"-"+tab+(kind?"-"+kind:"")+"-"+new Date().toISOString().slice(0,10)+".csv";
         return save(name,toCsv(res.rows)).then(function(done){
           if(done===null)C.toast("Saving files is not available in the app yet. Open the admin area in a browser to export.",true);
           else if(done)C.toast(res.capped?"Exported the latest "+CAP+" entries.":"Exported "+res.rows.length+(res.rows.length===1?" entry.":" entries."));

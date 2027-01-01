@@ -45,7 +45,10 @@ function seller(o){
 (async()=>{
  await t('home: live store gets cards, real counts, escaped name',async()=>{
    const r=(await seller().V.portal([]));
-   assert.equal(r.layout,'portal');assert(r.html.includes('ds-hero')&&r.html.includes('ds-stats'));
+   assert.equal(r.layout,'portal');assert(r.html.includes('ds-profile')&&r.html.includes('ds-cover')&&r.html.includes('ds-stats'),'facebook-style cover + store picture head');
+   ['/store/ada','/portal/settings','/portal/orders?filter=pending','/portal/orders?filter=active','/portal/products?status=published','/portal/products?status=pending_review','/portal/products?status=draft','/portal/earnings']
+     .forEach(h=>assert(r.html.includes('href="'+h+'"'),'home card links to '+h));
+   assert(r.html.includes('Visit store'));
    assert(r.html.includes('Ada &lt;b&gt;Fabrics')&&!r.html.includes('<b>Fabrics'));
    assert(r.html.includes('data-count="1"'),'1 new order');assert(r.html.includes('1 new order waiting'))});
  await t('home: plan card shows real usage',async()=>{

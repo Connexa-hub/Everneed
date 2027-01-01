@@ -106,6 +106,7 @@
       ["Appearance","Theme and accent for the admin platform","/admin/appearance","moon"],
       ["Waitlist","Early-access signups","/admin/waitlist","users"],
       ["Everneed Store","Official store products, orders, messages, staff","/admin/store","box"],
+      ["Everneed Store settings","Profile, organisation, hours, returns, delivery","/admin/store/settings","gear"],
       ["Account","Your Everneed account","/me","user"]];
     sheet("Platform settings",'<label class="ds-sin ds-tgt-q">'+tic("search")+'<input type="search" data-setq placeholder="Search settings" aria-label="Search platform settings"></label><div class="ds-sres" data-setlist>'
       +items.map(function(x){return '<span data-setrow="'+esc(x[0].toLowerCase())+'">'+row(x[3],x[0],x[1],x[2])+"</span>"}).join("")+"</div>");

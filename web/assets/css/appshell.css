@@ -16,7 +16,9 @@
 .ax-btn,.ax-me{position:relative;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:var(--text-1);cursor:pointer;text-decoration:none;font:inherit}
 .ax-btn:hover,.ax-me:hover{background:color-mix(in srgb,var(--text-1) 7%,transparent)}
 .ax-btn:focus-visible,.ax-me:focus-visible,.ax-rail a:focus-visible,.ax-tabs a:focus-visible,.me-row:focus-visible,.nt-row:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
-.ax-me{width:38px;height:38px;margin-left:4px;border-radius:11px;background:color-mix(in srgb,var(--brand) 16%,var(--surface-1));color:var(--brand);font-weight:700}
+.ax-me{width:38px;height:38px;margin-left:4px;border-radius:11px;background:color-mix(in srgb,var(--brand) 16%,var(--surface-1));color:var(--brand);font-weight:700;overflow:hidden}
+.ax-me img{width:100%;height:100%;object-fit:cover;display:block}
+.me-profile{max-width:640px}
 .ax-badge,.ax-tabs .nbd,.ax-rail .nbd{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font:700 11px/18px system-ui,sans-serif;text-align:center}
 .ax-badge{position:absolute;top:5px;right:3px}
 .ax-badge[hidden],.nbd[hidden]{display:none}

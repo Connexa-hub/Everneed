@@ -24,6 +24,8 @@
   };
   AX.icon=function(n,s){s=s||22;return'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(P[n]||"")+"</svg>"};
   function initial(me){return(String(me&&(me.name||me.email)||"E").trim().charAt(0)||"E").toUpperCase()}
+  function face(me){var u=me&&(me.photo||me.avatar_url||me.picture)||"";return/^(https?:\/\/|\/)/i.test(u)?'<img alt="" src="'+esc(u)+'">':esc(initial(me))}
+  AX.face=face;
   function bell(){return'<button type="button" class="ax-btn" data-act="notif" aria-label="Notifications" aria-haspopup="dialog">'+AX.icon("bell",22)+'<span class="ax-badge" hidden>0</span></button>'}
   AX.bell=bell;
   function brand(href){return'<a class="ax-brand" href="'+href+'"><img src="/favicon.svg" alt="" width="28" height="28"><span>Everneed</span></a>'}
@@ -44,7 +46,7 @@
     var items=NAV[kind]||NAV.portal,cur=current(kind,active),home=kind==="admin"?"/admin":"/portal";
     function link(n,cls){return'<a href="'+n[3]+'"'+(n[0]===cur?' class="on" aria-current="page"':"")+">"+AX.icon(n[2],cls)+"<span>"+n[1]+"</span>"+(n[4]?'<span class="nbd" hidden>0</span>':"")+"</a>"}
     return'<div class="ax" data-kind="'+kind+'"><header class="ax-top">'+brand(home)+'<span class="ax-ctx">'+(kind==="admin"?"Admin":"Seller")+'</span><span class="ax-sp"></span>'+bell()
-      +'<a class="ax-me" href="/me" aria-label="Me">'+esc(initial(me))+"</a></header>"
+      +'<a class="ax-me" href="/me" aria-label="Me">'+face(me)+"</a></header>"
       +'<aside class="ax-rail"><nav aria-label="Sections">'+items.map(function(n){return link(n,22)}).join("")+"</nav></aside>"
       +'<section class="main" id="main">'+inner+"</section>"
       +'<nav class="ax-tabs" style="--n:'+items.length+'" aria-label="Sections">'+items.map(function(n){return link(n,24)}).join("")+"</nav></div>";
@@ -52,7 +54,7 @@
   /* Focused pages (store setup): brand on the left, one account tile on the right. */
   AX.setup=function(inner,me){
     return'<header class="ax-top ax-plain">'+brand("/")+'<span class="ax-sp"></span>'+bell()
-      +'<button type="button" class="ax-me" data-act="axme" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">'+esc(initial(me))+"</button>"
+      +'<button type="button" class="ax-me" data-act="axme" aria-label="Account menu" aria-haspopup="true" aria-expanded="false">'+face(me)+"</button>"
       +'<div class="ax-pop" id="axpop" hidden><p class="ax-pn"><b>'+esc(me&&me.name||"Your account")+"</b><small>"+esc(me&&me.email||"")+'</small></p><a href="/account">Back to Everneed</a><button type="button" data-act="out">Sign out</button></div></header>'
       +'<main><div class="w" style="max-width:820px;padding-top:24px;padding-bottom:80px">'+inner+"</div></main>";
   };

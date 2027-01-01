@@ -257,6 +257,13 @@ button.ds-chip{min-height:var(--ds-hit);cursor:pointer}
 .ds-thumb{width:64px;height:64px;border-radius:var(--ds-r3);background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;overflow:hidden;flex:none}
 .ds-thumb img{width:100%;height:100%;object-fit:cover}.ds-thumb.sm{width:44px;height:44px;border-radius:var(--ds-r2)}
 .ds-storehead{margin:0 0 var(--ds-s4)}
+/* Facebook-style profile head (DS.profileHead): taller cover, picture overlapping it */
+.ds-profile .ds-cover{height:112px}
+@media(min-width:700px){.ds-profile .ds-cover{height:140px}}
+.ds-profile .ds-cover+.ds-body .ds-logo{margin-top:-38px;border-radius:20px}
+.ds-profile .ds-acts{margin-top:var(--ds-s3)}
+a.ds-stat:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+@media(hover:hover){a.ds-stat:hover{border-color:var(--border-strong);box-shadow:var(--shadow-2)}}
 .ds-storehead .ds-name{margin-top:var(--ds-s3)}
 .ds-grid>[hidden]{display:none}
 /* older admin markup (plan limits, verification cases) restyled to match */
@@ -388,7 +395,8 @@ html.ds-appsh{--ds-abh:calc(88px + env(safe-area-inset-bottom,0px))}
 .ds-appsh-w{display:block;min-height:100dvh}
 .ds-appsh-w .main{padding:var(--ds-s2) var(--ds-s4) calc(var(--ds-abh) + 72px);max-width:none}
 .ds-ah{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:var(--ds-s3);padding:calc(8px + env(safe-area-inset-top,0px)) var(--ds-s4) 8px;background:var(--bg)}
-.ds-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:var(--text-on-brand);font-weight:700;text-decoration:none;flex:none}
+.ds-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--brand);color:var(--text-on-brand);font-weight:700;text-decoration:none;flex:none;overflow:hidden}
+.ds-av img{width:100%;height:100%;object-fit:cover;display:block}
 .ds-st{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:var(--ds-s2);min-height:44px;color:var(--text-1);text-decoration:none}
 .ds-st b{font-size:1.15rem;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ds-stl{width:32px;height:32px;border-radius:9px;flex:none;display:grid;place-items:center;overflow:hidden;background:var(--brand-soft);color:var(--brand-ink,var(--brand));font-weight:700}

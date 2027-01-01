@@ -13,6 +13,7 @@
   var TABS=[["all","All"],["published","Live"],["pending_review","In review"],["draft","Drafts"],["rejected","Needs changes"],["archived","Archived"]];
   var ACTIVE=["accepted","preparing","ready","handover_pending","at_hub","consolidated","out_for_delivery","issue"];
   function unwrap(r){return r&&r.data!==undefined?r.data:r}
+  function query(n){return D.query?D.query(n):""}
   function num(n){try{return new Intl.NumberFormat().format(n||0)}catch(e){return String(n||0)}}
   function photo(p){return p.images&&p.images.length?p.images[0]:(p.img||"")}
   function isLow(p){var v=p.sizes||[],st=p.stocks||{};if(v.length)return v.some(function(l){return st[l]!=null&&Number(st[l])<=2});return p.stock!=null&&p.stock<=5}
@@ -92,12 +93,12 @@
         var inprog=act.reduce(function(n,o){return n+Number(o.earning||0)},0);
         var tasks=[];
         if(fresh.length){var due=fresh.map(function(o){return o.accept_by}).filter(Boolean).sort()[0];
-          tasks.push(D.row({icon:"bell",tone:"warn",title:fresh.length+" new order"+(fresh.length>1?"s":"")+" waiting",sub:due?"Respond by "+C.when(due):"Respond promptly",href:"/portal/orders"}))}
+          tasks.push(D.row({icon:"bell",tone:"warn",title:fresh.length+" new order"+(fresh.length>1?"s":"")+" waiting",sub:due?"Respond by "+C.when(due):"Respond promptly",href:"/portal/orders?filter=pending"}))}
         prods.filter(function(x){return x.status==="rejected"}).slice(0,3).forEach(function(x){
           tasks.push(D.row({icon:"errc",tone:"bad",title:x.name,sub:(pn[x.id]&&pn[x.id].review_note)||"Needs changes",href:"/portal/product/"+enc(x.id),end:D.chip("Fix","bad")}))});
         prods.filter(function(x){return x.status==="published"&&isLow(x)}).slice(0,3).forEach(function(x){
           tasks.push(D.row({icon:"alert",tone:"warn",title:x.name,sub:"Running low · "+stock(x),href:"/portal/product/"+enc(x.id)}))});
-        if(c("draft"))tasks.push(D.row({icon:"clip",title:c("draft")+" draft"+(c("draft")>1?"s":"")+" not sent yet",sub:"Send them for review to go live",href:"/portal/products"}));
+        if(c("draft"))tasks.push(D.row({icon:"clip",title:c("draft")+" draft"+(c("draft")>1?"s":"")+" not sent yet",sub:"Send them for review to go live",href:"/portal/products?status=draft"}));
         if(!prods.length)tasks.push(D.row({icon:"plus",title:"Add your first product",sub:"It goes live after review",href:"/portal/product/new"}));
         var plan="";
         if(e&&e.configured===true){
@@ -106,18 +107,20 @@
             +'<div class="ds-grow"><b>'+D.plan(e.plan_name||"Plan")+"</b><p>"+(lim?used+" of "+lim+" products":used+" products, no limit")+"</p>"
             +(e.daily_new_products_unlimited?"":"<small>Today: "+(e.daily_new_products_used||0)+" of "+e.daily_new_product_limit+" new listings</small>")+"</div>"+D.icon("chevr",18)+"</a>";
         }
-        var recent=orders.slice(0,4).map(function(o){return D.row({icon:"box",title:(o.customer_name||"Customer")+" · "+C.money(o.subtotal),sub:C.ago(o.created_at)+(o.customer_city?" · "+o.customer_city:""),href:"/portal/orders"})}).join("");
-        var html='<div class="ds-hero"><span class="ds-logo">'+(s.logo_url?'<img alt="" src="'+esc(s.logo_url)+'">':esc(String(s.name||"?").charAt(0).toUpperCase()))+'</span>'
-          +'<div class="ds-grow"><h1 class="ds-title">'+esc(s.name)+"</h1><div>"+D.chip("Live","ok","okc")+"</div></div>"+(s.slug?'<a class="ds-btn s o" href="/store/'+esc(s.slug)+'">View store</a>':"")+"</div>"
+        var recent=orders.slice(0,4).map(function(o){return D.row({icon:"box",title:(o.customer_name||"Customer")+" · "+C.money(o.subtotal),sub:C.ago(o.created_at)+(o.customer_city?" · "+o.customer_city:""),href:"/portal/orders?filter="+(o.status==="pending"?"pending":o.status==="delivered"?"delivered":ACTIVE.indexOf(o.status)>-1?"active":"closed")})}).join("");
+        var html=D.profileHead(s,{title:s.name,sub:s.tagline||[s.city,s.state].filter(Boolean).join(", "),chips:D.chip("Live","ok","okc"),
+            action:(s.slug?'<a class="ds-btn s" href="/store/'+esc(s.slug)+'">Visit store</a>':"")+'<a class="ds-btn s o" href="/portal/settings">Store settings</a>'})
           +ready(s,a[0]||[],a[5])
           +(failed?D.banner("warning","Some numbers could not load","The figures below may be incomplete.",{label:"Try again",act:"ds-reload"}):"")
-          +'<div class="ds-stats">'+D.stat({icon:"bell",value:fresh.length,label:"New orders",href:"/portal/orders"})+D.stat({icon:"box",value:act.length,label:"In progress",href:"/portal/orders"})
-          +D.stat({icon:"okc",value:c("published"),label:"Live products",href:"/portal/products"})+D.stat({icon:"clock",value:c("pending_review"),label:"In review",href:"/portal/products"})+"</div>"
+          +'<div class="ds-stats">'+D.stat({icon:"bell",value:fresh.length,label:"New orders",href:"/portal/orders?filter=pending"})+D.stat({icon:"box",value:act.length,label:"In progress",href:"/portal/orders?filter=active"})
+          +D.stat({icon:"okc",value:c("published"),label:"Live products",href:"/portal/products?status=published"})+D.stat({icon:"clock",value:c("pending_review"),label:"In review",href:"/portal/products?status=pending_review"})+"</div>"
           +'<div class="ds-actions"><a class="ds-btn" href="/portal/product/new">'+D.icon("plus",18)+' Add product</a><a class="ds-btn o" href="/portal/products">Products</a><a class="ds-btn o" href="/inbox">Messages</a><a class="ds-btn o" href="/portal/notifications">Notifications</a></div>'
           +'<div class="ds-h"><h2>To do</h2></div><div class="ds-rows">'+(tasks.length?tasks.join(""):D.empty({icon:"okc",title:"You are all caught up",text:"Nothing needs your attention right now."}))+"</div>"
           +plan
           +'<div class="ds-h"><h2>Recent orders</h2></div><div class="ds-rows">'+(recent||D.empty({icon:"box",title:"No orders yet",text:"Orders appear here as shoppers buy."}))+"</div>"
-          +'<div class="ds-card"><b>In progress, not yet delivered</b><p class="ds-sub">'+C.money(inprog)+"</p><small>Withdrawals are not available yet.</small>"+(window.EVAccess&&EVAccess.gate("finance.view",true)===false?"":'<a class="ds-btn o s" href="/portal/earnings" style="margin-top:10px">View earnings</a>')+"</div>"
+          +(window.EVAccess&&EVAccess.gate("finance.view",true)===false
+            ?'<div class="ds-card"><b>In progress, not yet delivered</b><p class="ds-sub">'+C.money(inprog)+"</p><small>Withdrawals are not available yet.</small></div>"
+            :'<a class="ds-card ds-press" href="/portal/earnings"><b>In progress, not yet delivered</b><p class="ds-sub">'+C.money(inprog)+'</p><small>Withdrawals are not available yet.</small><span class="ds-btn o s" style="margin-top:10px">View earnings</span></a>')
           +(cap?'<div class="ds-h"><h2>Growth tools</h2></div><div class="ds-grid c2">'+tools(cap)+"</div>":"");
         return out(html,"Dashboard","portal");
       });
@@ -132,9 +135,11 @@
       return Promise.all([Supa.get("products?select=*&store_id=eq."+enc(s.id)+"&order=at.desc"),Supa.get("product_private?select=product_id,review_note").catch(soft),Supa.rpc("seller_product_capabilities",{}).then(unwrap).catch(function(){return null})]).then(function(a){
         var cap=a[2],list=a[0]||[],pn={},cnt={all:0};(a[1]||[]).forEach(function(x){pn[x.product_id]=x});
         list.forEach(function(x){cnt[x.status]=(cnt[x.status]||0)+1;if(x.status!=="archived")cnt.all++});
+        var want=query("status");if(!TABS.some(function(t){return t[0]===want}))want="all";
         var cards=list.map(function(x){
           var st=ST[x.status]||[x.status,"","box"],n=pn[x.id],id=esc(x.id),can=x.status==="draft"||x.status==="rejected";
-          return'<article class="ds-card ds-pr" data-st="'+esc(x.status)+'" data-name="'+esc((x.name+" "+(x.sku||"")).toLowerCase())+'" data-lp>'
+          var show=want==="all"?x.status!=="archived":x.status===want;
+          return'<article class="ds-card ds-pr"'+(show?"":" hidden")+' data-st="'+esc(x.status)+'" data-name="'+esc((x.name+" "+(x.sku||"")).toLowerCase())+'" data-lp>'
             +'<a href="/portal/product/'+enc(x.id)+'" aria-label="Edit '+esc(x.name)+'">'+thumb(x)+'</a><div class="ds-grow"><a href="/portal/product/'+enc(x.id)+'"><b>'+esc(x.name)+"</b></a>"
             +"<small>"+C.money(x.price)+(x.old>x.price?" · was "+C.money(x.old):"")+" · "+esc(stock(x))+"</small>"
             +'<div class="ds-chips">'+D.chip(st[0],st[1]||"",st[2])+(x.col?D.chip(x.col):"")+"</div>"
@@ -145,13 +150,13 @@
             +(x.status!=="archived"?'<button type="button" class="ds-btn s o" data-act="ds-arch" data-id="'+id+'">Archive</button>':'<button type="button" class="ds-btn s o" data-act="wrest" data-id="'+id+'">Restore</button>')
             +"</div></div></article>";
         }).join("");
-        var seg='<div class="ds-chips ds-pf" role="group" aria-label="Filter products">'+TABS.map(function(t){return'<button type="button" class="ds-chip'+(t[0]==="all"?" on":"")+'" data-act="ds-pf" data-id="'+t[0]+'" aria-pressed="'+(t[0]==="all"?"true":"false")+'">'+t[1]+' <span class="n">'+(cnt[t[0]]||0)+"</span></button>"}).join("")+"</div>";
+        var seg='<div class="ds-chips ds-pf" role="group" aria-label="Filter products">'+TABS.map(function(t){var on=t[0]===want;return'<button type="button" class="ds-chip'+(on?" on":"")+'" data-act="ds-pf" data-id="'+t[0]+'" aria-pressed="'+on+'">'+t[1]+' <span class="n">'+(cnt[t[0]]||0)+"</span></button>"}).join("")+"</div>";
         var html='<div class="ds-headrow"><h1 class="ds-title">Products</h1><a class="ds-btn s" href="/portal/product/new">'+D.icon("plus",16)+' Add product</a></div>'
           +(list.length?'<div class="ds-search">'+D.icon("search",20)+'<input type="search" data-dsp placeholder="Search by name or SKU" aria-label="Search products" autocomplete="off"></div>'+seg
-            +'<div class="ds-grid c2" id="ds-plist">'+cards+'</div><div id="ds-pnone" hidden>'+D.empty({icon:"search",title:"Nothing here",text:"No products match this filter or search."})+"</div>"
+            +'<div class="ds-grid c2" id="ds-plist">'+cards+'</div><div id="ds-pnone"'+((want==="all"?cnt.all:cnt[want]||0)?" hidden":"")+'>'+D.empty({icon:"search",title:"Nothing here",text:"No products match this filter or search."})+"</div>"
             :D.empty({icon:"box",title:"No products yet",text:"Add your first product. It goes live after the Everneed team approves it.",action:{label:"Add product",href:"/portal/product/new"}}))
           +(cap?'<div class="ds-h"><h2>Bulk tools</h2></div>'+(cap.bulk_tools_enabled?D.gate({icon:"layers",title:"Bulk edit and import",text:"Included in your plan. Bulk actions are not available yet."}):D.gate({icon:"lock",title:"Bulk edit and import",text:"Edit many products at once with a higher plan.",action:UP})):"");
-        F.tab="all";F.q="";
+        F.tab=want;F.q="";
         return out(html,"Products","portal/products");
       });
     }).catch(function(){return orig});
@@ -275,20 +280,20 @@
   function oname(o){return o.customer_name||"Customer"}
   function orders(orig){
     return Supa.rpc("my_seller_orders",{}).then(unwrap).then(function(list){
-      list=Array.isArray(list)?list:[];OL=list;OF.tab="all";OF.q="";var pre="";try{pre=sessionStorage.getItem("ev-oq")||"";sessionStorage.removeItem("ev-oq")}catch(e){}
+      list=Array.isArray(list)?list:[];OL=list;var want=query("filter");if(!OT.some(function(t){return t[0]===want}))want="all";OF.tab=want;OF.q="";var pre="";try{pre=sessionStorage.getItem("ev-oq")||"";sessionStorage.removeItem("ev-oq")}catch(e){}
       var cnt={all:list.length,pending:0,active:0,delivered:0,closed:0};list.forEach(function(o){cnt[grp(o)]++});
       var earned=list.filter(function(o){return o.status==="delivered"}).reduce(function(t,o){return t+Number(o.earning||0)},0);
       var cards=list.map(function(o,i){
         var st=OS[o.status]||[o.status,"","box"];
-        return'<button type="button" class="ds-card ds-od" data-act="ds-od" data-id="'+i+'" data-g="'+grp(o)+'" data-name="'+esc((oname(o)+" "+(o.customer_city||"")+" "+o.order_id).toLowerCase())+'">'
+        return'<button type="button" class="ds-card ds-od"'+(want==="all"||grp(o)===want?"":" hidden")+' data-act="ds-od" data-id="'+i+'" data-g="'+grp(o)+'" data-name="'+esc((oname(o)+" "+(o.customer_city||"")+" "+o.order_id).toLowerCase())+'">'
           +'<span class="ds-ico">'+D.icon(st[2],20)+'</span><span class="ds-grow"><b>'+esc(oname(o))+'</b><small>'+esc(C.ago(o.created_at))+(o.customer_city?" · "+esc(o.customer_city):"")+'</small></span>'
           +'<span class="ds-odr"><b>'+C.money(o.subtotal)+'</b>'+D.chip(st[0],st[1])+'</span></button>';
       }).join("");
-      var seg='<div class="ds-chips ds-pf" role="group" aria-label="Filter orders">'+OT.map(function(t){return'<button type="button" class="ds-chip'+(t[0]==="all"?" on":"")+'" data-act="ds-of" data-id="'+t[0]+'" aria-pressed="'+(t[0]==="all"?"true":"false")+'">'+t[1]+' <span class="n">'+(cnt[t[0]]||0)+"</span></button>"}).join("")+"</div>";
+      var seg='<div class="ds-chips ds-pf" role="group" aria-label="Filter orders">'+OT.map(function(t){var on=t[0]===want;return'<button type="button" class="ds-chip'+(on?" on":"")+'" data-act="ds-of" data-id="'+t[0]+'" aria-pressed="'+on+'">'+t[1]+' <span class="n">'+(cnt[t[0]]||0)+"</span></button>"}).join("")+"</div>";
       var html='<div class="ds-headrow"><h1 class="ds-title">Orders</h1></div>'
-        +(list.length?'<div class="ds-stats">'+D.stat({icon:"bell",value:cnt.pending,label:"New"})+D.stat({icon:"box",value:cnt.active,label:"In progress"})+D.stat({icon:"okc",value:earned,money:true,label:"Earned, delivered"})+"</div>"
+        +(list.length?'<div class="ds-stats">'+D.stat({icon:"bell",value:cnt.pending,label:"New",href:"/portal/orders?filter=pending"})+D.stat({icon:"box",value:cnt.active,label:"In progress",href:"/portal/orders?filter=active"})+D.stat({icon:"okc",value:earned,money:true,label:"Earned, delivered",href:"/portal/orders?filter=delivered"})+"</div>"
           +'<div class="ds-search">'+D.icon("search",20)+'<input type="search" data-dso value="'+esc(pre)+'" placeholder="Search by name, city or order" aria-label="Search orders" autocomplete="off"></div>'+seg
-          +'<div class="ds-stack" id="ds-olist">'+cards+'</div><div id="ds-onone" hidden>'+D.empty({icon:"search",title:"Nothing here",text:"No orders match this filter or search."})+"</div>"
+          +'<div class="ds-stack" id="ds-olist">'+cards+'</div><div id="ds-onone"'+((want==="all"?cnt.all:cnt[want]||0)?" hidden":"")+'>'+D.empty({icon:"search",title:"Nothing here",text:"No orders match this filter or search."})+"</div>"
           :D.empty({icon:"receipt",title:"No orders yet",text:"When a shopper buys from your store, the order appears here with the delivery details."}));
       return out(html,"Orders","portal/orders");
     }).catch(function(){return out(D.empty({icon:"alert",title:"Orders could not load",text:"Check your connection and try again.",action:{label:"Try again",act:"ds-reload"}}),"Orders","portal/orders")});

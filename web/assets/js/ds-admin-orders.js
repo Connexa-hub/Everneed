@@ -37,35 +37,52 @@
     if(has(PAID,o.payment_status))return"A paid order cannot be cancelled from here. The buyer's money has to be refunded first, and refunds are not available on this screen yet.";
     return"Cancelling is only available before payment, and this payment state is not one.";
   }
-  function kinds(o){
+  /* "Paid" here means the same set the overview counts for Paid orders and GMV: paid or partly refunded.
+     A fully refunded order is in All only. Delivery attention is the overview set too: a seller package
+     with an issue, or a failed delivery (ids loaded with the list). */
+  function kinds(o,att){
     var k=["all"];
+    if(att&&att[o.id])k.push("delivery");
     if(o.status==="cancelled")k.push("cancelled");
-    else{if(canConfirm(o))k.push("action");if(o.status==="disputed")k.push("issues");k.push(has(PAID,o.payment_status)?"paid":"unpaid")}
+    else{if(canConfirm(o))k.push("action");if(o.status==="disputed")k.push("issues");
+      if(o.payment_status==="paid"||o.payment_status==="partially_refunded")k.push("paid");
+      else if(o.payment_status!=="refunded")k.push("unpaid")}
     return k.join(" ");
   }
+  function query(n){return D.query?D.query(n):""}
 
   /* ---- list ---- */
-  var CHIPS=[["all","All"],["action","Needs action"],["unpaid","Unpaid"],["paid","Paid"],["issues","Disputed"],["cancelled","Cancelled"]];
+  var CHIPS=[["all","All"],["action","Needs action"],["unpaid","Unpaid"],["paid","Paid"],["delivery","Delivery attention"],["issues","Disputed"],["cancelled","Cancelled"]];
   /* The row wraps: when there is no room beside the text (360 px) the status and amount drop to their own line, so an order id never breaks across lines. */
-  function row(o,by){
-    var p=by[o.user_id]||{},b=p.name||p.email||"";
-    return'<div data-k="'+kinds(o)+'" data-n="'+esc((o.id+" "+b+" "+(p.email||"")).toLowerCase())+'"><a class="ds-row" style="flex-wrap:wrap" href="/admin/orders/'+enc(o.id)+'"><span class="ds-ico">'+D.icon("receipt",20)+'</span><span class="ds-grow" style="min-width:10.5rem"><b>'+esc(o.id)+"</b><small>"+esc([b,ago(o.at)].filter(Boolean).join(" · "))+'</small></span><span class="ds-end" style="margin-left:auto">'+(o.status==="cancelled"||o.status==="disputed"?statChip(o):payChip(o))+"<b>"+esc(money(o))+"</b></span></a></div>";
+  function row(o,by,att,want){
+    var p=by[o.user_id]||{},b=p.name||p.email||"",k=kinds(o,att);
+    return'<div data-k="'+k+'"'+(want&&want!=="all"&&(" "+k+" ").indexOf(" "+want+" ")<0?" hidden":"")+' data-n="'+esc((o.id+" "+b+" "+(p.email||"")).toLowerCase())+'"><a class="ds-row" style="flex-wrap:wrap" href="/admin/orders/'+enc(o.id)+'"><span class="ds-ico">'+D.icon("receipt",20)+'</span><span class="ds-grow" style="min-width:10.5rem"><b>'+esc(o.id)+"</b><small>"+esc([b,ago(o.at)].filter(Boolean).join(" · "))+'</small></span><span class="ds-end" style="margin-left:auto">'+(o.status==="cancelled"||o.status==="disputed"?statChip(o):payChip(o))+"<b>"+esc(money(o))+"</b></span></a></div>";
   }
   function list(){
-    return Supa.get("orders?select=id,user_id,total,currency,status,payment_status,at&order=at.desc&limit="+LIMIT).then(function(rows){
-      rows=rows||[];
+    var want=query("filter"),gmv=query("view")==="gmv";
+    if(!CHIPS.some(function(c){return c[0]===want}))want="all";
+    var attQ=Promise.all([Supa.get("seller_orders?select=order_id&status=eq.issue&limit=200"),Supa.get("deliveries?select=order_id&status=eq.failed&limit=200")])
+      .then(function(a){var m={};(a[0]||[]).concat(a[1]||[]).forEach(function(r){if(r.order_id)m[r.order_id]=1});return{ok:true,m:m}},function(){return{ok:false,m:{}}});
+    return Promise.all([Supa.get("orders?select=id,user_id,total,currency,status,payment_status,at&order=at.desc&limit="+LIMIT),attQ]).then(function(all){
+      var rows=all[0]||[],att=all[1].m,attOk=all[1].ok;
       var ids=[];rows.forEach(function(o){if(o.user_id&&ids.indexOf(o.user_id)<0)ids.push(o.user_id)});
       var prof=ids.length?Supa.get("profiles?select=id,name,email&id=in.("+ids.map(enc).join(",")+")").catch(soft):Promise.resolve([]);
       return prof.then(function(ps){
         var by={},n={};(ps||[]).forEach(function(p){by[p.id]=p});
-        rows.forEach(function(o){kinds(o).split(" ").forEach(function(k){n[k]=(n[k]||0)+1})});
-        var capped=rows.length>=LIMIT;
+        rows.forEach(function(o){kinds(o,att).split(" ").forEach(function(k){n[k]=(n[k]||0)+1})});
+        var capped=rows.length>=LIMIT,shown=want==="all"?rows.length:(n[want]||0);
         if(!rows.length)return head()+D.empty({icon:"receipt",title:"No orders yet",text:"Orders appear here as soon as shoppers check out."});
-        return head(capped?"The latest "+LIMIT+" orders.":rows.length+(rows.length===1?" order.":" orders."))
+        var paidRows=rows.filter(function(o){return o.payment_status==="paid"||o.payment_status==="partially_refunded"}),
+          paidTotal=paidRows.reduce(function(t,o){return t+Number(o.total||0)},0);
+        var sub=gmv||want==="paid"?"Paid orders shown: "+paidRows.length+" · Sales (GMV) shown: "+C.money(paidTotal)+(capped?" (latest "+LIMIT+" orders)":"")
+          :want==="delivery"?"Orders with a seller-package issue or a failed delivery, among the latest "+rows.length+" orders."
+          :capped?"The latest "+LIMIT+" orders.":rows.length+(rows.length===1?" order.":" orders.");
+        return head(sub)
+          +(!attOk?D.banner("warning","Delivery attention could not be checked","Seller-package issues and failed deliveries could not be loaded, so that filter may be incomplete.",null):"")
           +'<div class="ds-search">'+D.icon("search",20)+'<input type="search" data-ordq placeholder="Search the orders shown" aria-label="Search the orders shown" autocomplete="off"></div>'
-          +'<div class="ds-chips ds-ordfilt" role="group" aria-label="Filter orders">'+CHIPS.map(function(c,i){return'<button type="button" class="ds-chip'+(i===0?" on":"")+'" data-act="ds-ord-f" data-id="'+c[0]+'" aria-pressed="'+(i===0?"true":"false")+'">'+c[1]+(c[0]!=="all"&&n[c[0]]?' <span class="n">'+n[c[0]]+"</span>":"")+"</button>"}).join("")+"</div>"
-          +'<div class="ds-rows" id="ds-orders" style="margin-top:12px">'+rows.map(function(o){return row(o,by)}).join("")+"</div>"
-          +'<p class="ds-faint" id="ds-ordnone" hidden role="status">No orders match.</p>'
+          +'<div class="ds-chips ds-ordfilt" role="group" aria-label="Filter orders">'+CHIPS.map(function(c){var on=c[0]===want;return'<button type="button" class="ds-chip'+(on?" on":"")+'" data-act="ds-ord-f" data-id="'+c[0]+'" aria-pressed="'+on+'">'+c[1]+(c[0]!=="all"&&n[c[0]]?' <span class="n">'+n[c[0]]+"</span>":"")+"</button>"}).join("")+"</div>"
+          +'<div class="ds-rows" id="ds-orders" style="margin-top:12px">'+rows.map(function(o){return row(o,by,att,want)}).join("")+"</div>"
+          +'<p class="ds-faint" id="ds-ordnone"'+(shown?" hidden":"")+' role="status">No orders match.</p>'
           +(capped?'<p class="ds-faint" style="margin-top:12px;font-size:var(--ds-t-s)">Older orders are not shown. A searchable order directory needs a backend request (B3).</p>':"");
       });
     });

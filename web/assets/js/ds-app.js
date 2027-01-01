@@ -39,7 +39,7 @@
   }
   function cur(a){a=String(a||"");return a==="portal"?"home":a==="portal/orders"?"orders":a.indexOf("portal/product")===0?"products":a==="inbox"?"msg":""}
   /* Admin: Platform reaches everything, the Everneed Store workspace reaches only the store (same rule as ds-admin.js). */
-  var KIND="portal",ST3=[["Overview","/admin/store","chart"],["Products","/admin/store/products","box"],["Orders","/admin/store/orders","receipt"],["Messages","/admin/store/messages","chat"],["Staff","/admin/store/staff","users"]];
+  var KIND="portal",ST3=[["Overview","/admin/store","chart"],["Products","/admin/store/products","box"],["Orders","/admin/store/orders","receipt"],["Messages","/admin/store/messages","chat"],["Store settings","/admin/store/settings","gear"],["Staff","/admin/store/staff","users"]];
   if(window.setInterval)window.setInterval(function(){if(html.classList.contains("ds-lock")&&!doc.querySelector(".ds-am,.ds-as,.ds-sheet,.ds-modal")){html.classList.remove("ds-lock");doc.body&&doc.body.classList.remove("ax-lock")}},1000);
   function ctx(){return C.adminCtx?C.adminCtx():"platform"}
   function adm(){return ctx()==="store"?{tabs:ST3.slice(0,3),msg:"/admin/store/messages",items:ST3.concat([["Account","/me","user"]])}
@@ -56,7 +56,7 @@
     if(isA){
       var M=adm(),st=ctx()==="store";setTimeout(function(){},0);
       if(String(active||"")!=="admin")inner=String(inner).replace(/<h1 class="ds-title">([^<]*)<\/h1>/,function(m,t){return'<h1 class="ds-title"><button type="button" class="ds-ts" data-act="ds-asw" aria-haspopup="dialog">'+t+D.icon("chevd",18)+"</button></h1>"});
-      return'<div class="ax ds-appsh-w" data-kind="admin" data-ctx="'+ctx()+'"><header class="ds-ah"><a class="ds-av" href="/me" aria-label="Account and settings">'+esc(initial(me.name||me.email))+'</a>'
+      return'<div class="ax ds-appsh-w" data-kind="admin" data-ctx="'+ctx()+'"><header class="ds-ah"><a class="ds-av" href="/me" aria-label="Account and settings">'+(D.meAvatar?D.meAvatar(me):esc(initial(me.name||me.email)))+'</a>'
         +'<button type="button" class="ds-st" data-act="ds-ctx" aria-haspopup="dialog">'+D.icon(st?"store":"globe",22)+"<b>"+(st?"Everneed Store":"Platform")+"</b>"+D.icon("chevd",18)+"</button>"+AX.bell()+"</header>"
         +'<section class="main" id="main">'+inner+"</section>"
         +'<nav class="ds-ab" aria-label="Admin navigation"><button type="button" class="ds-abc" data-act="ds-ctx" aria-label="Switch workspace">'+D.icon(st?"store":"globe",24)+"</button>"
@@ -72,7 +72,7 @@
       +'<a class="ds-abc'+(c==="msg"?" on":"")+'" href="/inbox" aria-label="Messages">'+D.icon("chat",24)+'<span class="nbd" hidden>0</span></a></nav>'}
     setTimeout(load,0);if(window.SellerV9)SellerV9.bind();
     if(String(active||"")!=="portal")inner=String(inner).replace(/<h1 class="ds-title">([^<]*)<\/h1>/,function(m,t){return'<h1 class="ds-title"><button type="button" class="ds-ts" data-act="ds-asw" aria-haspopup="dialog">'+t+D.icon("chevd",18)+"</button></h1>"});
-    return'<div class="ax ds-appsh-w" data-kind="portal"><header class="ds-ah"><a class="ds-av" href="/me" aria-label="Account and settings">'+esc(initial(me&&(me.name||me.email)))+'</a>'
+    return'<div class="ax ds-appsh-w" data-kind="portal"><header class="ds-ah"><a class="ds-av" href="/me" aria-label="Account and settings">'+(D.meAvatar?D.meAvatar(me):esc(initial(me&&(me.name||me.email))))+'</a>'
       +'<a class="ds-st" href="/portal" aria-label="Store home">'+brand()+"</a>"+AX.bell()+"</header>"
       +'<section class="main" id="main">'+inner+"</section>"
       +(focus?"":'<a class="ds-ap" href="/portal/plan" hidden><b>Pick a plan</b><i></i></a>'

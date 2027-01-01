@@ -1,7 +1,7 @@
 /* Loads heavy or preview-only screens on demand so the first load stays small. Placed where ds-editor.js used to be in index.html.
    - upload.js (the photo uploader, EVUpload): loaded together with ds-editor.js and settings.js, the only screens that upload photos (about 3.5 KB gzipped).
    - ds-editor.js: only when a product editor page (/portal/product/…) opens (about 8 KB gzipped).
-   - settings.js: only when a store settings page (/portal/settings/…) opens (about 10 KB gzipped).
+   - settings.js: only when a store settings page (/portal/settings/… or /admin/store/settings/…) opens (about 10 KB gzipped).
    - ds-notifications.js: only when the notifications page (/portal/notifications) opens.
    - ds-earnings.js: the read-only seller earnings and ledger page, only when /portal/earnings opens.
    - ds-hub.js: the live hub board, only for /admin/hub (WEB-AD09).
@@ -23,6 +23,7 @@
     if(!p)return"";
     if(kind==="portal"){if(p[0]==="product")return"ds-editor.js";if(p[0]==="settings")return"settings.js";if(p[0]==="notifications")return"ds-notifications.js";if(p[0]==="earnings")return"ds-earnings.js";if(p[0]==="team"&&proto())return"ds-team.js"}
     if(kind==="admin"&&p[0]==="hub")return"ds-hub.js";
+    if(kind==="admin"&&p[0]==="store"&&p[1]==="settings")return"settings.js"; /* Everneed Store settings, same screens as seller settings */
     if(kind==="admin"&&p[0]==="disputes")return"ds-disputes.js"; /* WEB-AD11: read-only admin page */
     if(kind==="admin"&&proto()){if(p[0]==="staff")return"ds-team.js";if(p[0]==="dispatch")return"ds-dispatch.js"}
     return"";

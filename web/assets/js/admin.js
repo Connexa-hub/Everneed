@@ -40,8 +40,8 @@
         capO=orders.length>=CAP,
         kp=function(n,l,h){return(h?'<a href="'+h+'">':"<div>")+"<b>"+n+"</b><small>"+l+"</small>"+(h?"</a>":"</div>")};
       return head("Overview","The business at a glance.")
-        +'<div class="sech"><h3>Stores and catalogue</h3></div><div class="kpis">'+kp(num(live),"Live stores","/admin/sellers/stores")+kp(num(waiting),"Applications waiting","/admin/sellers")+kp(num(approvedNotLive),"Approved, not yet live","/admin/sellers/stores")+kp(num((a[1]||[]).length),"Products to review","/admin/review")+"</div>"
-        +'<div class="sech"><h3>Sales and operations</h3></div><div class="kpis">'+kp(num(paid.length,capO),"Paid orders")+kp(C.money(gmv)+(capO?"+":""),"Sales (GMV)")+kp(C.money(revenue),"Platform revenue, delivered orders")+kp(num((a[4]||[]).length),"Open disputes")+kp(num(issues),"Delivery exceptions")+kp(num((a[6]||[]).length),"Support waiting","/inbox")+kp(a[7]?num(a[7].length):"-","Waitlist signups","/admin/waitlist")+"</div>"
+        +'<div class="sech"><h3>Stores and catalogue</h3></div><div class="kpis">'+kp(num(live),"Live stores","/admin/sellers/stores?filter=live")+kp(num(waiting),"Applications waiting","/admin/sellers")+kp(num(approvedNotLive),"Approved, not yet live","/admin/sellers/stores?filter=notlive")+kp(num((a[1]||[]).length),"Products to review","/admin/review")+"</div>"
+        +'<div class="sech"><h3>Sales and operations</h3></div><div class="kpis">'+kp(num(paid.length,capO),"Paid orders","/admin/orders?filter=paid")+kp(C.money(gmv)+(capO?"+":""),"Sales (GMV)","/admin/orders?filter=paid&view=gmv")+kp(C.money(revenue),"Platform revenue, delivered orders","/admin/finance/ledger?kind=commission")+kp(num((a[4]||[]).length),"Open disputes","/admin/disputes")+kp(num(issues),"Delivery exceptions","/admin/orders?filter=delivery")+kp(num((a[6]||[]).length),"Support waiting","/inbox")+kp(a[7]?num(a[7].length):"-","Waitlist signups","/admin/waitlist")+"</div>"
         +(capO?'<p class="sm">Order totals cover the latest '+num(CAP)+" orders.</p>":"");
     });
   }
