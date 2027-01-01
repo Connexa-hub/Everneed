@@ -105,7 +105,7 @@
         if(i===3){content='<div class="auth-review-row"><span>Name</span><b>'+esc(state.name)+'</b></div><div class="auth-review-row"><span>Email</span><b>'+esc(state.email)+'</b></div><div class="auth-review-row"><span>Password</span><b>••••••••</b></div>';hint="Review your details before creating your account."}
       }else{
         if(i===0){content=input("Email address","email","you@example.com","email",state.email);hint="Use the email address connected to your Everneed account."}
-        if(i===2){content=input("Password","password","Enter your password","current-password",state.pw)+'<div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-forgot>Forgot your password?</button><button type="button" class="auth-text-button" data-auth-set-password>Set a password instead</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>';hint="Your Everneed account works for shopping and selling."}
+        if(i===2){content=input("Password","password","Enter your password","current-password",state.pw)+'<div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-forgot>Forgot your password?</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>';hint="Your Everneed account works for shopping and selling."}
       }
       var last=i===steps.length-1;
       return '<div class="auth-progress"><div class="auth-progress-top"><span>'+steps[i]+'</span><span>'+String(i+1).padStart(2,"0")+' / '+String(steps.length).padStart(2,"0")+'</span></div><div class="auth-progress-track"><i style="width:'+((i+1)/steps.length*100)+'%"></i></div></div>'
