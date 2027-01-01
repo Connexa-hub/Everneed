@@ -1,6 +1,6 @@
 // FIN-03 offline deny-only continuation-17 evaluator.
 // Accepts only the exact frozen continuation-16 deny envelope; grants no authority or execution.
-import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_15 } from "./fin03-output-envelope-continuation-16.ts";
+import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_16 } from "./fin03-output-envelope-continuation-16.ts";
 
 type Obj = Record<string, unknown>;
 const priorKeys = [
@@ -101,8 +101,8 @@ function isValidContinuation16(input: unknown): boolean {
   return !!prior &&
     prior.scope === "fin03_output_envelope_continuation_16" &&
     prior.allowed === false &&
-    prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_15.reasons &&
-    prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_15.denyFields &&
+    prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_16.reasons &&
+    prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_16.denyFields &&
     prior.priorOutputEnvelopeContinuation14Checked === true &&
     prior.priorOutputEnvelopeContinuation14Valid === true &&
     prior.decisionOutputEnvelopeContinuation16Checked === true;
