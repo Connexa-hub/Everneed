@@ -71,14 +71,14 @@ Deno.test("mutable, forged, contradictory and hostile #8 envelopes remain fail-c
   const invalid = [
     { ...valid8 },
     Object.freeze({ ...valid8, scope: "fin03_output_envelope_continuation_9" }),
-    Object.freeze({ ...valid7, allowed: true }),
-    Object.freeze({ ...valid7, priorOutputEnvelopeContinuation8Checked: false }),
-    Object.freeze({ ...valid7, priorOutputEnvelopeContinuation8Valid: false }),
-    Object.freeze({ ...valid7, decisionOutputEnvelopeContinuation9Checked: false }),
-    Object.freeze({ ...valid7, extra: true }),
-    Object.freeze({ ...valid7, [Symbol("extra")]: true }),
-    Object.freeze({ ...valid7, reasons: Object.freeze(["forged"]) }),
-    Object.freeze({ ...valid7, denyFields: Object.freeze({ ...valid7.denyFields }) }),
+    Object.freeze({ ...valid8, allowed: true }),
+    Object.freeze({ ...valid8, priorOutputEnvelopeContinuation8Checked: false }),
+    Object.freeze({ ...valid8, priorOutputEnvelopeContinuation8Valid: false }),
+    Object.freeze({ ...valid8, decisionOutputEnvelopeContinuation9Checked: false }),
+    Object.freeze({ ...valid8, extra: true }),
+    Object.freeze({ ...valid8, [Symbol("extra")]: true }),
+    Object.freeze({ ...valid8, reasons: Object.freeze(["forged"]) }),
+    Object.freeze({ ...valid8, denyFields: Object.freeze({ ...valid7.denyFields }) }),
   ];
   for (const input of invalid) {
     const result = evaluateFin03OutputEnvelopeContinuation9(input);
@@ -102,7 +102,7 @@ Deno.test("mutable, forged, contradictory and hostile #8 envelopes remain fail-c
   assertEquals(evaluateFin03OutputEnvelopeContinuation9(new Proxy(valid8, {
     ownKeys() { throw new Error("ownKeys"); },
   })).priorOutputEnvelopeContinuation8Valid, false);
-  assertEquals(evaluateFin03OutputEnvelopeContinuation9(new Proxy(valid7, {
+  assertEquals(evaluateFin03OutputEnvelopeContinuation9(new Proxy(valid8, {
     getOwnPropertyDescriptor() { throw new Error("descriptor"); },
   })).priorOutputEnvelopeContinuation8Valid, false);
 });
