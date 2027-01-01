@@ -39,7 +39,7 @@ t('choice buttons are full-width touch targets',()=>{
 t('full-page premium screen matches approved preview structure',()=>{
   for(const k of['auth-choice-screen','auth-choice-brand','auth-choice-card','auth-choice-info','We’ll email you a code first','Check inbox','Enter code','You’re in','auth-choice-strip','everneed <span>by Connexa</span>'])assert.ok(site.includes(k),k);
   assert.match(site,/is-oauth-choice/);
-  assert.match(css,/\.auth-experience\.is-oauth-choice\{min-height:100svh/);
+  assert.match(css,/\.auth-experience\.is-oauth-choice\{min-height:100vh/);
   assert.match(css,/is-oauth-choice \.auth-intro-area[\s\S]*display:none!important/);
   assert.match(css,/\.auth-choice-card\{[^}]*border-radius:24px/);
 });
