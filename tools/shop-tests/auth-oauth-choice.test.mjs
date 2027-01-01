@@ -43,4 +43,8 @@ t('full-page premium screen matches approved preview structure',()=>{
   assert.match(css,/is-oauth-choice \.auth-intro-area[\s\S]*display:none!important/);
   assert.match(css,/\.auth-choice-card\{[^}]*border-radius:24px/);
 });
+t('photo strip uses image url x[2], not label x[1]; budget stays 225',()=>{
+  assert.ok(site.includes("strip.map(function(x){return '<img src=\"'+x[2]+'\""));
+  assert.equal(JSON.parse(fs.readFileSync('tools/qa/budget.json','utf8')).eagerGzipKB,225);
+});
 console.log(pass+' passed, '+fail+' failed');

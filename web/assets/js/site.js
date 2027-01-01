@@ -90,7 +90,7 @@
           +'<div class="auth-choice-steps"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>Check inbox</span><span><i>•••</i>Enter code</span><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></i>You’re in</span></div>'
           +'<div class="auth-choice-alt"><button type="button" class="auth-text-button" data-auth-password>I have a password</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>'
           +'</div>'
-          +'<div class="auth-choice-strip" aria-hidden="true">'+strip.map(function(x){return '<img src="'+x[1]+'" alt="" loading="lazy" decoding="async">'}).join("")+'</div>'
+          +'<div class="auth-choice-strip" aria-hidden="true">'+strip.map(function(x){return '<img src="'+x[2]+'" alt="" loading="lazy" decoding="async">'}).join("")+'</div>'
           +'<p class="auth-choice-foot">everneed <span>by Connexa</span></p></div>';
       }
       var i=state.step,content="",hint="";
