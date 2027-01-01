@@ -62,6 +62,7 @@ import "./refund-submission-manual-reconciliation-boundary-anchor-authority-life
 import "./refund-submission-manual-reconciliation-boundary-anchor-custody-attestation-nonreuse-decision-contract_test.ts";
 import "./refund-submission-manual-reconciliation-boundary-anchor-custody-attestation-chronology-decision-contract_test.ts";
 import "./refund-submission-manual-reconciliation-boundary-anchor-custody-attestation-custodian-distinctness-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-output-integrity_decision-contract_test.ts";
 import { classifyRefundRecovery, normalizeProviderRefundResult, refundWorkerResponse } from "./index.ts";
 
 Deno.test("refund recovery never resubmits uncertain provider states", () => {
