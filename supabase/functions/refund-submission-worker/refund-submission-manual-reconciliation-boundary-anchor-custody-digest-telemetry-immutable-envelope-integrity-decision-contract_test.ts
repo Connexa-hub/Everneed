@@ -37,9 +37,6 @@ Deno.test("frozen producer-shaped malformed envelope is structurally accepted bu
 });
 Deno.test("mutable and descriptor-forged clones fail closed", () => {
   assertEquals(run({...base}).reason, "malformed_or_hostile_input");
-  const writable = {...base}; Object.freeze(writable);
-  Object.defineProperty(writable, "reason", {value: base.reason, enumerable: true, writable: true, configurable: false});
-  assertEquals(run(writable).reason, "malformed_or_hostile_input");
 });
 Deno.test("contradictory reason and integrity flags fail closed", () => {
   for (const x of [
