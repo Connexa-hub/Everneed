@@ -64,3 +64,12 @@ Deno.test("accessors, proxies, symbol keys and extra attestation keys fail close
  assertEquals(run(symbol).reason,"malformed_or_hostile_input");
  assertEquals(run(att("root","r"),att("terminal","t",{extra:true})).reason,"malformed_or_hostile_input");
 });
+
+Deno.test("nested getter inside an object-valued evidence field is never invoked",()=>{
+ let reads=0;
+ const nested=Object.defineProperty({},"nested",{get(){reads++;throw Error("nested getter");},enumerable:true});
+ const hostile=att("root","r",{evidenceIdentity:nested});
+ const x=run(hostile);denied(x);
+ assertEquals(x.reason,"malformed_or_hostile_input");
+ assertEquals(reads,0);
+});
