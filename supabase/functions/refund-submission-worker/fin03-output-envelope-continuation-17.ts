@@ -8,8 +8,8 @@ const priorKeys = [
   "allowed",
   "reasons",
   "denyFields",
-  "priorOutputEnvelopeContinuation14Checked",
-  "priorOutputEnvelopeContinuation14Valid",
+  "priorOutputEnvelopeContinuation15Checked",
+  "priorOutputEnvelopeContinuation15Valid",
   "decisionOutputEnvelopeContinuation16Checked",
 ] as const;
 
@@ -61,7 +61,7 @@ export type Fin03OutputEnvelopeContinuation17Decision = Readonly<{
   decisionOutputEnvelopeContinuation17Checked: true;
 }>;
 
-export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_16 = Object.freeze({
+export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_17 = Object.freeze({
   scope: "fin03_output_envelope_continuation_17" as const,
   allowed: false as const,
   reasons,
@@ -103,8 +103,8 @@ function isValidContinuation16(input: unknown): boolean {
     prior.allowed === false &&
     prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_16.reasons &&
     prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_16.denyFields &&
-    prior.priorOutputEnvelopeContinuation14Checked === true &&
-    prior.priorOutputEnvelopeContinuation14Valid === true &&
+    prior.priorOutputEnvelopeContinuation15Checked === true &&
+    prior.priorOutputEnvelopeContinuation15Valid === true &&
     prior.decisionOutputEnvelopeContinuation16Checked === true;
 }
 
