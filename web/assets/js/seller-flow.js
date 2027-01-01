@@ -165,10 +165,10 @@
       var fresh=orders.filter(function(o){return o.status==="pending"}),active=orders.filter(function(o){return ACTIVE.indexOf(o.status)>-1}),done=orders.filter(function(o){return o.status==="delivered"});
       var sum=function(l){return l.reduce(function(n,o){return n+Number(o.earning||0)},0)};
       var tasks=[];
-      if(fresh.length){var due=fresh.map(function(o){return o.accept_by}).filter(Boolean).sort()[0];tasks.push(row(fresh.length+" new order"+(fresh.length>1?"s":"")+" waiting",due?"Respond by "+C.when(due):"Respond promptly"))}
+      if(fresh.length){var due=fresh.map(function(o){return o.accept_by}).filter(Boolean).sort()[0];tasks.push(row(fresh.length+" new order"+(fresh.length>1?"s":"")+" waiting",due?"Respond by "+C.when(due):"Respond promptly","/portal/orders?filter=pending","Review"))}
       prods.filter(function(p){return p.status==="rejected"}).slice(0,3).forEach(function(p){tasks.push(row(p.name,(pn[p.id]&&pn[p.id].review_note)||"Needs changes","/portal/product/"+enc(p.id),"Fix"))});
       prods.filter(function(p){return p.status==="published"&&isLow(p)}).slice(0,3).forEach(function(p){tasks.push(row(p.name,"Running low","/portal/product/"+enc(p.id),"Restock"))});
-      if(cnt("draft"))tasks.push(row(cnt("draft")+" draft"+(cnt("draft")>1?"s":"")+" not sent yet","Send them for review to go live","/portal/products","Review"));
+      if(cnt("draft"))tasks.push(row(cnt("draft")+" draft"+(cnt("draft")>1?"s":"")+" not sent yet","Send them for review to go live","/portal/products?status=draft","Review"));
       if(!prods.length)tasks.push(row("Add your first product","It goes live after review","/portal/product/new","Add"));
       var meter="",cap=null;
       if(e&&e.configured===true){
@@ -177,15 +177,15 @@
         var dl=e.daily_new_products_unlimited?"":'<p class="ov-quiet">Today: '+(e.daily_new_products_used||0)+" of "+e.daily_new_product_limit+" new listings</p>";
         meter='<div class="ov-card"><h3>'+esc(e.plan_name||"Plan")+'</h3><p class="ov-quiet">'+(lim?used+" of "+lim+" products":used+" products, no limit")+'</p>'+(lim?'<div class="ov-meter'+(pct>=80?" hot":"")+'" role="img" aria-label="'+pct+' percent of your product limit used"><i style="width:'+pct+'%"></i></div>':"")+dl+'<a class="ov-go" href="/portal/plan" style="display:inline-block;margin-top:10px">Plans</a></div>';
       }
-      var recent=orders.slice(0,5).map(function(o){var m=SO[o.status]||[o.status,""];return row((o.customer_name||"Customer")+" · "+C.money(o.subtotal),m[0]+" · "+C.ago(o.created_at)+(o.customer_city?" · "+o.customer_city:""))}).join("");
+      var recent=orders.slice(0,5).map(function(o){var m=SO[o.status]||[o.status,""];return row((o.customer_name||"Customer")+" · "+C.money(o.subtotal),m[0]+" · "+C.ago(o.created_at)+(o.customer_city?" · "+o.customer_city:""),"/portal/orders?filter="+(o.status==="pending"?"pending":o.status==="delivered"?"delivered":ACTIVE.indexOf(o.status)>-1?"active":"closed"))}).join("");
       var notes=(a[3]||[]).length?'<div class="ov-card"><h3>Messages</h3>'+(a[3]||[]).map(function(n){return row(n.title,n.body||"","/inbox")}).join("")+"</div>":"";
       var html='<div class="ov-head"><h1>'+esc(s.name)+'</h1><span>'+pill("Live","ok")+(s.slug?' <a class="ov-go" href="/store/'+enc(s.slug)+'">View store</a> <button type="button" class="ov-go" data-act="sharestore" data-slug="'+esc(s.slug)+'" data-name="'+esc(s.name)+'">Share store</button>':"")+'</span></div>'
-        +'<div class="ov-grid"><div class="ov-stat"><b>'+num(fresh.length)+'</b><small>New orders</small></div><div class="ov-stat"><b>'+num(active.length)+'</b><small>In progress</small></div><div class="ov-stat"><b>'+num(cnt("published"))+'</b><small>Live products</small></div><div class="ov-stat"><b>'+C.money(sum(done))+'</b><small>Earned from delivered orders</small></div></div>'
+        +'<div class="ov-grid"><a class="ov-stat" href="/portal/orders?filter=pending"><b>'+num(fresh.length)+'</b><small>New orders</small></a><a class="ov-stat" href="/portal/orders?filter=active"><b>'+num(active.length)+'</b><small>In progress</small></a><a class="ov-stat" href="/portal/products?status=published"><b>'+num(cnt("published"))+'</b><small>Live products</small></a><a class="ov-stat" href="/portal/earnings"><b>'+C.money(sum(done))+'</b><small>Earned from delivered orders</small></a></div>'
         +'<div class="row" style="margin-bottom:6px"><a class="btn" href="/portal/product/new">Add product</a><a class="btn o" href="/portal/products">Products</a></div>'
         +'<div class="ov-cols"><div style="display:grid;gap:16px;align-content:start"><div class="ov-card"><h3>To do</h3>'+(tasks.length?tasks.join(""):'<p class="ov-quiet">You are all caught up.</p>')+"</div>"
         +'<div class="ov-card"><h3>Recent orders</h3>'+(recent||'<p class="ov-quiet">Orders appear here as shoppers buy.</p>')+"</div></div>"
         +'<div style="display:grid;gap:16px;align-content:start">'+meter
-        +'<div class="ov-card"><h3>Earnings</h3><div class="ov-row"><span><b>'+C.money(sum(active))+'</b><small>In progress, not yet delivered</small></span></div><p class="ov-quiet">Withdrawals are not available yet.</p></div>'+notes+"</div></div>";
+        +'<div class="ov-card"><h3>Earnings</h3>'+row(C.money(sum(active)),"In progress, not yet delivered","/portal/earnings","View earnings")+'<p class="ov-quiet">Withdrawals are not available yet.</p></div>'+notes+"</div></div>";
       return{layout:"portal",active:"portal",title:"Dashboard",html:html};
     });
   }

@@ -135,6 +135,24 @@
   DS.avatar=function(name,photo,s){var ini=(String(name||"?").trim().charAt(0)||"?").toUpperCase();return'<span class="ds-av"'+(s?' style="width:'+s+"px;height:"+s+'px"':"")+">"+(photo?'<img alt="" loading="lazy" src="'+esc(photo)+'">':esc(ini))+"</span>"};
   DS.avatars=function(list,max){max=max||3;list=list||[];var shown=list.slice(0,max).map(function(p){return DS.avatar(p.name,p.photo)}).join(""),more=list.length-max;
     return'<span class="ds-avs">'+shown+(more>0?'<span class="ds-av">+'+more+"</span>":"")+"</span>"};
+  /* Own picture: profiles.photo, then OAuth picture fields. Unsafe values fall back to the initial. */
+  DS.photoOf=function(me){var u=me&&(me.photo||me.avatar_url||me.picture)||"";return/^(https?:\/\/|\/)/i.test(u)?u:""};
+  DS.meAvatar=function(me){var ph=DS.photoOf(me);return ph?'<img alt="" src="'+esc(ph)+'">':esc((String(me&&(me.name||me.email)||"E").trim().charAt(0)||"E").toUpperCase())};
+  /* stores.accent is a palette id, not hex: map it to the picked colour (stored hex still works). */
+  DS.accentHex=function(a){a=String(a||"");if(/^#[0-9a-f]{3,8}$/i.test(a))return a;var p=((window.Theme&&Theme.palettes)||[]).filter(function(x){return x[0]===a})[0];return p?p[3]:""};
+  DS.cover=function(s){s=s||{};var hex=DS.accentHex(s.accent),st=s.cover_url?' style="background-image:url('+"'"+esc(s.cover_url).replace(/'/g,"%27")+"'"+')"':(hex?' style="--ds-accent:'+esc(hex)+'"':"");
+    return'<div class="ds-cover'+(s.cover_url?"":" tint")+'"'+st+"></div>"};
+  DS.storeLogo=function(s,size){s=s||{};return'<span class="ds-logo"'+(size?' style="width:'+size+"px;height:"+size+'px"':"")+(s.id?' data-vt="s-'+esc(s.id)+'"':"")+">"+(s.logo_url?'<img alt="" loading="lazy" src="'+esc(s.logo_url)+'">':esc((String(s.name||"?").trim().charAt(0)||"?").toUpperCase()))+"</span>"};
+  /* Facebook-style profile head: cover, overlapping store picture, name/status, actions. */
+  DS.profileHead=function(s,o){s=s||{};o=o||{};
+    return'<article class="ds-card pad0 ds-storehead ds-profile">'+DS.cover(s)+'<div class="ds-body"><div class="ds-top">'+DS.storeLogo(s,72)
+      +'<div class="ds-chips">'+(o.chips||"")+"</div></div>"
+      +'<h1 class="ds-name" style="font-size:var(--ds-t-xl)" data-vt-t>'+esc(o.title||s.name||"Store")+"</h1>"
+      +((o.sub||s.tagline)?'<p class="ds-meta">'+esc(o.sub||s.tagline)+"</p>":"")
+      +(o.action?'<div class="ds-acts">'+o.action+"</div>":"")+"</div></article>"};
+  /* Filtered cards link with ?filter=/?status=/?view=; destinations read it here. */
+  DS.query=function(name){try{var q=location.search||"",h=location.hash||"",i=h.indexOf("?");if(i>-1)q+=(q?"&":"?")+h.slice(i+1);
+    return new URLSearchParams(q).get(name)||""}catch(e){return""}};
   DS.ring=function(pct,tone,label){pct=Math.max(0,Math.min(100,Math.round(pct||0)));var c=113.1;
     return'<span class="ds-ring'+(tone?" "+tone:"")+'" role="img" aria-label="'+esc(label||pct+"%")+'"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="t" cx="22" cy="22" r="18" fill="none" stroke-width="4"/><circle class="v" cx="22" cy="22" r="18" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+(c*(1-pct/100)).toFixed(1)+'"/></svg><span>'+pct+"</span></span>"};
   DS.stat=function(o){var tag=o.href?"a":"div",cnt=typeof o.value==="number"?' data-count="'+o.value+'"'+(o.money?' data-fmt="money"':""):"",txt=typeof o.value==="number"?(o.money?DS.money(o.value):String(o.value)):esc(o.value);

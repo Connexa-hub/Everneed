@@ -27,6 +27,7 @@ function boot(o){
       createElement:()=>{const a={click(){anchors.push(a)},parentNode:null};return a},body:{appendChild(a){a.parentNode=this},removeChild(a){a.parentNode=null}},
       head:{appendChild(s){loads.push(s.src);Promise.resolve().then(()=>{if(o.loadFail)return s.onerror();vm.runInContext(read(s.src.split('/').pop()),ctx);s.onload()})}}}};
   if(o.native)ctx.EV_NATIVE_SELLER=true;
+  ctx.DS=Object.assign({},DS,{query:n=>new URLSearchParams(o.search||'').get(n)||''});
   ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('ds-admin-sections.js'),ctx);
   return{ctx,calls,loads,anchors,els,V,A,Core};
 }
@@ -158,5 +159,11 @@ const go=(x,p)=>x.V.admin(['finance'].concat(p||[]));
    assert(x.calls.some(c=>c.startsWith('TOAST E Finance data could not load'))&&!x.calls.some(c=>c.includes('secret'))&&x.anchors.length===0);
    x=boot({native:true,get:lget(()=>[row()])});await go(x,['ledger']);x.A['ds-fin-csv']({});await tick();
    assert(x.calls.some(c=>c.startsWith('TOAST E Saving files is not available in the app yet'))&&!x.calls.some(c=>c.startsWith('TOAST Exported'))&&x.anchors.length===0)});
- console.log(pass+' passed');
+  await t('ledger: ?kind=commission preselects the commission filter server-side and says how it differs from overview revenue',async()=>{
+   const x=boot({search:'?kind=commission',get:sget(p=>p.startsWith('ledger_entries')?[row({kind:'commission',amount:-2500})]:[])});
+   const h=(await go(x,['ledger'])).html;
+   assert(x.calls.some(c=>c.includes('kind=eq.commission')),'kind filter is in the query');
+   assert(/data-act="ds-fin-k" data-id="commission" aria-pressed="true"/.test(h));
+   assert(h.includes('may differ'),'honest note vs overview Platform revenue')});
+console.log(pass+' passed');
 })();

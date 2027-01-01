@@ -1,4 +1,8 @@
-/* Seller settings, for approved stores. Answers /portal/settings and /portal/settings/<section>.
+/* Store settings, for approved stores. Answers /portal/settings[/<section>] for a seller and
+   /admin/store/settings[/<section>] for the platform-owned Everneed Store, with the same design and tabs.
+   The official store also gets an Organisation section (categories with no seller cap, location, contact
+   phone, business name) because it has no seller setup flow; its payout section is read-only finance
+   information, never a bank-details editor.
    This is where the store page text lives once a store exists: opening hours, returns and exchanges, delivery information.
    (They are deliberately not part of registration.) Each section saves on its own.
 
@@ -10,8 +14,9 @@
      payout    read only. Bank details are changed by the Everneed team, on purpose.
    Owners may edit these because the stores_guard trigger only locks owner, slug, approval, demo and official flags, and status. */
 (function(){
-  var C=Core,esc=C.esc,$=C.$,V=C.V,A=C.A,F=C.F,enc=encodeURIComponent,base=V.portal;
-  var T={uid:null,store:null,priv:null,app:null,at:0,h:null,r:null,d:null,zones:[],accent:"emerald"};
+  var C=Core,esc=C.esc,$=C.$,V=C.V,A=C.A,F=C.F,enc=encodeURIComponent,base=V.portal,baseAdmin=V.admin;
+  var OFFICIAL="everneed-official";
+  var T={uid:null,mode:"seller",base:"/portal/settings",store:null,priv:null,app:null,cats:[],at:0,h:null,r:null,d:null,zones:[],accent:"emerald"};
   var SECTIONS=[
     ["profile","Store profile","Name, logo, cover, colour, contact and social links"],
     ["hours","Opening hours","The days and times you are open"],
@@ -19,6 +24,8 @@
     ["delivery","Delivery and pickup","Preparation time, pickup address and delivery areas"],
     ["payout","Payout account","Where your earnings are paid"]
   ];
+  var ORG=["organisation","Organisation","Categories, location, contact phone and business name"];
+  function sections(){return T.mode==="admin"?[SECTIONS[0],ORG].concat(SECTIONS.slice(1)):SECTIONS}
 
   /* ---------- helpers ---------- */
   function clean(v,n){return String(v==null?"":v).replace(/\s+/g," ").trim().slice(0,n||200)}
@@ -101,11 +108,14 @@
   }
 
   /* ---------- data ---------- */
-  function load(force){
+  function load(mode,force){
     var uid=Supa.uid();
-    if(!force&&T.uid===uid&&Date.now()-T.at<15000)return Promise.resolve();
+    if(!force&&T.uid===uid&&T.mode===mode&&Date.now()-T.at<15000)return Promise.resolve();
+    T.mode=mode;T.base=mode==="admin"?"/admin/store/settings":"/portal/settings";
     var soft=function(){return[]};
-    return Supa.get("stores?select=*&owner_id=eq."+enc(uid)).then(function(a){
+    var storeQ=mode==="admin"?"stores?select=*&id=eq."+OFFICIAL:"stores?select=*&owner_id=eq."+enc(uid);
+    return Promise.all([Supa.get(storeQ),mode==="admin"?Supa.get("collections?select=name,grp,icon&order=name.asc").catch(soft):Promise.resolve([])]).then(function(aa){
+      var a=aa[0];T.cats=aa[1]||[];
       T.uid=uid;T.store=a&&a[0]||null;T.priv=null;T.app=null;
       if(!T.store)return;
       var id=enc(T.store.id);
@@ -121,32 +131,53 @@
     });
   }
   function details(extra){return Object.assign({},(T.store&&T.store.storefront_details)||{},extra)}
-  function saveStore(body){return Supa.patch("stores",T.store.id,body).then(function(){return load(true)})}
+  /* PostgREST answers a row-level-security refusal with an empty list, not an error.
+     An empty answer means nothing was saved, and the screen must say so. */
+  function mustSaved(rows){if(Array.isArray(rows)&&!rows.length)throw new Error("That could not be saved for this store. Nothing was changed.");return rows}
+  function saveStore(body){return Supa.patch("stores",T.store.id,body).then(mustSaved).then(function(){return load(T.mode,true)})}
   function upsertPrivate(row){
-    if(!T.priv)return Supa.insert("store_private",Object.assign({store_id:T.store.id},row));
-    return Supa.patchBy("store_private","store_id",T.store.id,row);
+    if(!T.priv)return Supa.insert("store_private",Object.assign({store_id:T.store.id},row)).then(mustSaved);
+    return Supa.patchBy("store_private","store_id",T.store.id,row).then(mustSaved);
+  }
+  function upsertApp(row){
+    if(!T.app)return Supa.insert("store_applications",Object.assign({store_id:T.store.id},row)).then(mustSaved);
+    return Supa.patchBy("store_applications","store_id",T.store.id,row).then(mustSaved);
   }
 
   /* ---------- page ---------- */
+  function render(mode,sec){
+    return Promise.all([load(mode,false),window.EVAccess&&EVAccess.load?Promise.resolve(EVAccess.load()).catch(function(){}):0]).then(function(){
+      var s=T.store;
+      if(!s||s.status!=="approved")return{redirect:mode==="admin"?"/admin/store":"/portal"};
+      if(sec&&!sections().some(function(x){return x[0]===sec}))sec="";
+      var admin=mode==="admin";
+      return{layout:admin?"admin":"portal",active:admin?"admin/store/settings":"portal/settings",
+        title:admin?"Everneed Store settings":"Settings",html:sec?section(sec):index(),after:sec?function(){bind(sec)}:null};
+    });
+  }
   V.portal=function(p){
     if(p[0]!=="settings"||!Supa.uid())return base(p);
-    return Promise.all([load(false),window.EVAccess&&EVAccess.load?Promise.resolve(EVAccess.load()).catch(function(){}):0]).then(function(){
-      var s=T.store;
-      if(!s||s.status!=="approved")return{redirect:"/portal"};
-      var sec=p[1]||"";
-      if(sec&&!SECTIONS.some(function(x){return x[0]===sec}))sec="";
-      return{layout:"portal",active:"portal/settings",title:"Settings",html:sec?section(sec):index(),after:sec?function(){bind(sec)}:null};
-    });
+    return render("seller",p[1]||"");
+  };
+  if(baseAdmin)V.admin=function(p){
+    if(p[0]!=="store"||p[1]!=="settings"||!Supa.uid())return baseAdmin(p);
+    var me=C.me&&C.me();
+    if(!me||me.role!=="admin")return baseAdmin(p);
+    return render("admin",p[2]||"");
   };
   A.setgo=function(b){C.go(b.getAttribute("data-to"))};
   function index(){
-    return'<div class="sech"><h1 style="font-size:2.2rem">Settings</h1></div><p class="m">Manage how your store looks and works. Changes appear on your store page right away.</p>'
-      +'<div class="g2" style="margin-top:16px">'+SECTIONS.map(function(s){return'<a class="card" style="display:block;text-decoration:none;color:inherit" href="/portal/settings/'+s[0]+'"><h3 style="margin:0 0 4px">'+esc(s[1])+'</h3><p class="sm" style="margin:0">'+esc(s[2])+"</p></a>"}).join("")+'<div class="card" aria-disabled="true" style="opacity:.8"><h3 style="margin:0 0 4px">Holiday mode</h3><p class="sm" style="margin:0 0 8px">Pause new orders while you are away.</p><span class="chip">Not available yet</span><p class="sm" style="margin:8px 0 0">It needs a store pause feature on the Everneed side, which is not built yet. Nothing changes on your store.</p></div></div>';
+    var admin=T.mode==="admin",s=T.store||{};
+    var top=admin&&window.DS&&DS.profileHead?DS.profileHead(s,{title:s.name||"Everneed Store",sub:s.tagline||"Platform-owned store",
+        chips:DS.chip("Official","brand"),action:s.slug?'<a class="ds-btn s" href="/store/'+enc(s.slug)+'">Visit store</a>':""})
+      :'<div class="sech"><h1 style="font-size:2.2rem">Settings</h1></div>';
+    return top+'<p class="m">'+(admin?"Manage how the Everneed Store looks and works. It has the advanced, unlimited organisation setup: no seller plan, category cap, verification or payout setup applies.":"Manage how your store looks and works.")+' Changes appear on the store page right away.</p>'
+      +'<div class="g2" style="margin-top:16px">'+sections().map(function(x){return'<a class="card" style="display:block;text-decoration:none;color:inherit" href="'+T.base+"/"+x[0]+'"><h3 style="margin:0 0 4px">'+esc(x[1])+'</h3><p class="sm" style="margin:0">'+esc(x[2])+"</p></a>"}).join("")+(admin?"":'<div class="card" aria-disabled="true" style="opacity:.8"><h3 style="margin:0 0 4px">Holiday mode</h3><p class="sm" style="margin:0 0 8px">Pause new orders while you are away.</p><span class="chip">Not available yet</span><p class="sm" style="margin:8px 0 0">It needs a store pause feature on the Everneed side, which is not built yet. Nothing changes on your store.</p></div>')+"</div>";
   }
   function head(sec){
-    var cur=SECTIONS.filter(function(x){return x[0]===sec})[0];
-    return'<p class="sm"><a href="/portal/settings">‹ Settings</a></p><h1 style="font-size:2rem;margin:4px 0 14px">'+esc(cur[1])+"</h1>"
-      +'<div class="tabs">'+SECTIONS.map(function(x){return'<button type="button" data-act="setgo" data-to="/portal/settings/'+x[0]+'" class="'+(x[0]===sec?"on":"")+'">'+esc(x[1])+"</button>"}).join("")+"</div>";
+    var cur=sections().filter(function(x){return x[0]===sec})[0];
+    return'<p class="sm"><a href="'+T.base+'">‹ '+(T.mode==="admin"?"Everneed Store settings":"Settings")+'</a></p><h1 style="font-size:2rem;margin:4px 0 14px">'+esc(cur[1])+"</h1>"
+      +'<div class="tabs">'+sections().map(function(x){return'<button type="button" data-act="setgo" data-to="'+T.base+"/"+x[0]+'" class="'+(x[0]===sec?"on":"")+'">'+esc(x[1])+"</button>"}).join("")+"</div>";
   }
   function card(title,desc,inner){return'<section class="card scard"><h3>'+esc(title)+"</h3>"+(desc?'<p class="sd">'+esc(desc)+"</p>":"")+inner+"</section>"}
   function fld(name,label,value,o){o=o||{};return'<label class="lb">'+esc(label)+'<input name="'+name+'" value="'+esc(value==null?"":value)+'"'+(o.max?' maxlength="'+o.max+'"':"")+(o.ph?' placeholder="'+esc(o.ph)+'"':"")+(o.mode?' inputmode="'+o.mode+'"':"")+(o.req?" required":"")+"></label>"}
@@ -155,13 +186,13 @@
   function rc(name,val,title,sub,checked,attr){return'<label class="rcard"><input type="radio" name="'+name+'" value="'+val+'" '+attr+(checked?" checked":"")+"><span><b>"+esc(title)+"</b>"+(sub?"<small>"+esc(sub)+"</small>":"")+"</span></label>"}
   function save(){
     /* the server still checks every save; with no answer from my_access the button works as before */
-    if(window.EVAccess&&EVAccess.gate("settings.edit",true)===false)return'<div class="actbar"><button class="btn" type="submit" disabled>Save changes</button><p class="ds-note">'+esc(EVAccess.why())+"</p></div>";
+    if(T.mode!=="admin"&&window.EVAccess&&EVAccess.gate("settings.edit",true)===false)return'<div class="actbar"><button class="btn" type="submit" disabled>Save changes</button><p class="ds-note">'+esc(EVAccess.why())+"</p></div>";
     return'<div class="actbar"><button class="btn" type="submit">Save changes</button></div>'}
   function palettes(){return(window.Theme&&Theme.palettes)||[]}
   function pvHex(){var p=palettes().filter(function(x){return x[0]===T.accent})[0];return p?p[3]:"#1fa971"}
 
   function section(sec){
-    var body={profile:bodyProfile,hours:bodyHours,returns:bodyReturns,delivery:bodyDelivery,payout:bodyPayout}[sec]();
+    var body={profile:bodyProfile,organisation:bodyOrganisation,hours:bodyHours,returns:bodyReturns,delivery:bodyDelivery,payout:bodyPayout}[sec]();
     return head(sec)+'<form data-form="set_'+sec+'" id="setform" novalidate>'+body+(sec==="payout"?"":save())+"</form>";
   }
 
@@ -171,7 +202,7 @@
     return card("Store identity","Shoppers see this on your store page in the app.",fld("name","Store name",s.name,{max:80,req:1})+'<p class="m" style="margin:-6px 0 12px;font-size:.85rem">Each store name is unique on Everneed. Your store web address stays the same if you rename.</p>'+fld("tagline","Short tagline (optional)",s.tagline,{max:120})+ta("about","About your store (optional)",s.about,2000,{rows:4}))
       +card("Logo, cover and colour","",upload("logo","Logo","A square image works best",s.logo_url)+upload("cover","Cover photo","A wide image, shown at the top",s.cover_url)
         +'<p class="slab">Store colour</p><div class="accs" role="radiogroup" aria-label="Store colour">'+palettes().map(function(p){return'<label><input type="radio" name="accent" value="'+esc(p[0])+'"'+(p[0]===T.accent?" checked":"")+'><span class="sw2" title="'+esc(p[1])+'"><i style="background:'+esc(p[3])+'"></i></span></label>'}).join("")+"</div>"
-        +'<div class="bpv" id="bpv" style="--pv:'+pvHex()+';margin-top:14px"><div class="bpv-cover" id="pvcover"'+(s.cover_url?' style="background-image:url(&quot;'+esc(s.cover_url)+'&quot;)"':"")+'></div><div class="bpv-body"><div class="bpv-logo" id="pvlogo"'+(s.logo_url?' style="background-image:url(&quot;'+esc(s.logo_url)+'&quot;)"':"")+">"+(s.logo_url?"":esc(initial(s.name)))+'</div><h4 id="pvname">'+esc(s.name)+'</h4><p id="pvtag">'+esc(s.tagline||"Your tagline appears here")+'</p><button class="bpv-btn" type="button" tabindex="-1">Visit store</button></div></div>')
+        +'<div class="bpv" id="bpv" style="--pv:'+pvHex()+';margin-top:14px"><div class="bpv-cover" id="pvcover"'+(s.cover_url?' style="background-image:url(&quot;'+esc(s.cover_url)+'&quot;)"':"")+'></div><div class="bpv-body"><div class="bpv-logo" id="pvlogo"'+(s.logo_url?' style="background-image:url(&quot;'+esc(s.logo_url)+'&quot;)"':"")+">"+(s.logo_url?"":esc(initial(s.name)))+'</div><h4 id="pvname">'+esc(s.name)+'</h4><p id="pvtag">'+esc(s.tagline||"Your tagline appears here")+'</p>'+(s.slug&&s.activation_status==="live"?'<a class="bpv-btn" href="/store/'+enc(s.slug)+'">Visit store</a>':'<span class="bpv-btn" aria-disabled="true">Visit store</span><p class="sm" style="margin:8px 0 0">Your store page opens to shoppers once the store is live.</p>')+"</div></div>")
       +card("Contact","Shoppers can use these to reach your store.",'<div class="row2">'+fld("support_email","Support email",d.support_email,{max:160,mode:"email"})+fld("website","Website (optional)",d.website,{max:240,ph:"yourstore.com"})+"</div>"+Geo.phoneField("whatsapp","WhatsApp number (optional)",d.whatsapp,s.country||"NG"))
       +card("Social media","Optional. A username or a link both work.",'<div class="row2">'+fld("instagram","Instagram",d.instagram,{max:120,ph:"@yourstore"})+fld("tiktok","TikTok",d.tiktok,{max:120,ph:"@yourstore"})+"</div>"+fld("facebook","Facebook page",d.facebook,{max:240,ph:"facebook.com/yourstore"}));
   }
@@ -281,8 +312,35 @@
     }).then(function(){C.toast("Saved");busy(f,false);again()}).catch(function(e){busy(f,false);fail(e)});
   };
 
+  /* organisation (official store only): the setup fields a seller gives at registration,
+     with no category cap and no plan. Location and phone are the store's own records. */
+  function bodyOrganisation(){
+    var s=T.store,have=s.categories||[],cc=s.country||"NG";
+    var chips=T.cats.map(function(c){var nm=c.name||"";return'<label class="tchip"><input type="checkbox" name="cat" value="'+esc(nm)+'"'+(have.indexOf(nm)>-1?" checked":"")+"><span>"+esc((c.icon||"")+" "+nm)+"</span></label>"}).join("");
+    return card("Categories","Choose every category the Everneed Store sells in. There is no limit for the official store.",
+        '<div class="tchips">'+(chips||'<p class="note">Categories are not available yet. Please try again later.</p>')+"</div>")
+      +card("Where the store is based","Shoppers see the city and state on the store page.",Geo.locationFields({country:cc,state:s.state,city:s.city}))
+      +card("Contact phone","Everneed uses this for orders and delivery. Shoppers do not see it.",Geo.phoneField("phone","Working phone number",T.priv&&T.priv.phone,cc))
+      +card("Business name","Used on the store's records. Shoppers see the store name.",fld("biz","Business or trading name",(T.app&&T.app.business_name)||s.name,{max:120,req:1}));
+  }
+  F.set_organisation=function(f,d){
+    var cats=new FormData(f).getAll("cat").map(function(x){return clean(x,80)}).filter(Boolean),
+      cc=Geo.countries[d.country]?d.country:"NG",st=clean(d.state,60),ct=clean(d.city,60),
+      ph=Geo.readPhone(d,"phone",false),biz=clean(d.biz,120);
+    if(need([[cats.length>0,"Choose at least one category."],[st,"Choose your "+Geo.stateLabel(cc).toLowerCase()+"."],[ct,"Enter the city or town."],[ph!==null,"That phone number does not look right. Type it without the country code, or leave it blank."],[biz.length>=2,"Enter the business or trading name."]]))return;
+    busy(f,true);
+    saveStore({categories:cats,country:cc,state:st,city:ct}).then(function(){
+      return upsertPrivate({phone:ph||null});
+    }).then(function(){return upsertApp({business_name:biz})})
+      .then(function(){return load(T.mode,true)})
+      .then(function(){C.toast("Saved");busy(f,false);again()}).catch(function(e){busy(f,false);fail(e)});
+  };
+
   /* payout (read only) */
   function bodyPayout(){
+    if(T.mode==="admin")return card("Payouts and settlement","The Everneed Store is platform-owned, so there is no seller payout account to set up and no bank details to edit here.",
+        '<div class="row" style="gap:10px;flex-wrap:wrap"><a class="btn o" href="/admin/finance">Finance and settlement</a><a class="btn o" href="/admin/finance/ledger">Ledger</a><a class="btn o" href="/admin/finance/payouts">Recorded payouts</a></div>'
+        +'<p class="sm" style="margin:12px 0 0">Those screens are read-only. Recording a payout or changing bank details stays a backend action, never a settings form.</p>');
     var a=T.app||{},last=String(a.account_number||"").slice(-4);
     return card("Bank account","Your earnings are paid here after the holding period.",
         a.bank_name?'<div class="rvl"><div><span>Bank</span><b>'+esc(a.bank_name)+"</b></div><div><span>Account name</span><b>"+esc(a.account_name||"")+"</b></div><div><span>Account number</span><b>•••• "+esc(last)+"</b></div></div>":'<p class="m">No bank account on file.</p>')
@@ -326,7 +384,7 @@
     var f=$("#setform");if(!f)return;
     f.addEventListener("change",onDetail);f.addEventListener("input",onDetail);
     if(sec==="profile")bindProfile(f);
-    if(sec==="profile"&&window.Geo)Geo.bind(f,{detect:false});
+    if((sec==="profile"||sec==="organisation")&&window.Geo)Geo.bind(f,{detect:false});
     if(sec==="delivery"){
       var dd=$("#dd"),w=$("#zwrap");
       if(dd)dd.addEventListener("change",function(){if(w)w.hidden=!dd.checked});

@@ -82,6 +82,18 @@ function admin(opts){
    assert(ds.ring(140).includes('stroke-dashoffset="0.0"'));assert(ds.ring(-5).includes('stroke-dashoffset="113.1"'));assert(ds.ring(50,'','x of y').includes('aria-label="x of y"'));
    assert(ds.plan('Pro').includes('ds-plan pro')&&ds.plan('',true).includes('official')&&ds.plan('Free').includes('ds-plan "'))});
 
+ await t('profile helpers: palette id maps to its colour, photo avatar beats the initial, cover head escapes',()=>{
+   const x=load();x.ctx.Theme={palettes:[['emerald','Emerald','','#1fa971','#0c5'],['rose','Rose','','#e11d63','#f0a']]};
+   const d=x.ctx.DS;
+   assert.equal(d.accentHex('rose'),'#e11d63');assert.equal(d.accentHex('#abc'),'#abc');assert.equal(d.accentHex('nope'),'');assert.equal(d.accentHex(''),'');
+   assert(d.cover({accent:'rose'}).includes('--ds-accent:#e11d63'),'palette-id store gets its tint');
+   assert(d.meAvatar({name:'Ada',photo:'https://x.ng/a.jpg'}).includes('<img'));assert.equal(d.meAvatar({name:'Ada'}),'A');
+   assert.equal(d.meAvatar({name:'Ada',photo:'javascript:alert(1)'}),'A','unsafe photo falls back to the initial');
+   const h=d.profileHead({name:'<b>Store</b>',accent:'emerald',logo_url:'https://x.ng/l.png',cover_url:'https://x.ng/c.jpg'},{sub:'Tag <i>line</i>',action:'<a href="/store/x">Visit store</a>'});
+   assert(h.includes('ds-profile')&&h.includes('ds-cover')&&h.includes('l.png')&&h.includes('&lt;b&gt;Store')&&!h.includes('<b>Store</b>')&&h.includes('Visit store'));
+   x.ctx.URLSearchParams=URLSearchParams;x.ctx.location={search:'?filter=paid',hash:'#/admin/orders?view=gmv'};
+   assert.equal(d.query('filter'),'paid');assert.equal(d.query('view'),'gmv');assert.equal(d.query('missing'),'');});
+
  // ---------------- admin overview ----------------
  await t('overview: live numbers, only non-zero tasks, no all-clear when something waits, no verification wording',async()=>{
    const x=admin();const r=await x.V.admin([]);
@@ -90,7 +102,9 @@ function admin(opts){
    assert(r.html.includes('Applications waiting')&&r.html.includes('Products to review')&&r.html.includes('Open disputes')&&r.html.includes('Delivery exceptions'));
    assert(!r.html.includes('Customers waiting for support'),'support queue is empty so no row');assert(!r.html.includes('All clear'));
    assert(r.html.includes('data-count="25000"')===false&&r.html.includes('₦1.53M'),'gmv counts paid orders only: 25000+1500000');
-   assert(r.html.includes('1 of 4 stores are live')&&r.html.includes('Official store not counted'));assert(!/verif/i.test(r.html))});
+   assert(r.html.includes('1 of 4 stores are live')&&r.html.includes('Official store not counted'));assert(!/verif/i.test(r.html));
+   ['/admin/orders?filter=paid','/admin/orders?filter=paid&amp;view=gmv','/admin/finance/ledger?kind=commission','/admin/disputes','/admin/orders?filter=delivery','/admin/sellers/stores?filter=live','/admin/sellers/stores?filter=notlive']
+     .forEach(h=>assert(r.html.includes('href="'+h+'"'),'overview card links to '+h))});
  await t('overview: everything zero shows a real all-clear, not a made-up number',async()=>{
    const x=admin({data:{stores:[stores[0]],review:[],orders:[],disputes:[],support:[],so:[]}});const r=await x.V.admin([]);
    assert(r.html.includes('All clear')&&!r.html.includes('Needs attention'))});
@@ -138,12 +152,28 @@ function admin(opts){
    assert(r.html.includes('Ready')&&r.html.includes('Catalogue only')&&r.html.includes('Not available yet')&&r.html.includes('Stored, not in checkout')&&r.html.includes('Payouts pending'));
    assert(r.html.includes('No seller plan, verification or payout setup is needed')&&r.html.includes('ds-plan official'));
    assert(r.html.includes('ds-segall')===false,'the switcher button is added by ds.js in the browser');
-   ['Overview','Products','Orders','Messages','Staff and roles'].forEach(l=>assert(r.html.includes(l),l));
+   ['Overview','Products','Orders','Messages','Store settings','Staff and roles'].forEach(l=>assert(r.html.includes(l),l));
+   ['/admin/store/products?status=published','/admin/store/products?status=draft','/admin/store/products?view=variants','/admin/store/products?view=low-stock','/admin/store/settings','/store/everneed']
+     .forEach(h=>assert(r.html.includes('href="'+h+'"'),'store card links to '+h));
+   assert(r.html.includes('ds-profile')&&r.html.includes('Visit store'),'facebook-style cover head with a working Visit store');
    assert(!/data-count="0"[^>]*>0<\/b><small>(Open )?[Mm]essages/.test(r.html),'no invented message count')});
  await t('store workspace: products list is real and Add product is disabled with a reason',async()=>{
    const x=admin({data:{products:[{id:'p9',name:'Everneed Tee',col:'Fashion and Clothing',price:8000,stock:null,status:'published'}]}});const r=await x.V.admin(['store','products']);
    assert(r.html.includes('Everneed Tee')&&r.html.includes('no stock limit')&&r.html.includes('Published'));
    assert(/<button[^>]*disabled[^>]*aria-disabled="true"[^>]*aria-describedby="ds-addwhy"/.test(r.html)&&r.html.includes('id="ds-addwhy"')&&r.html.includes('R2 and R5'))});
+ await t('store workspace: filtered products, variants and low-stock views read real rows',async()=>{
+   const x=admin({data:{products:[{id:'p9',name:'Everneed Tee',col:'Fashion and Clothing',price:8000,stock:2,status:'draft'}]}});
+   x.ctx.URLSearchParams=URLSearchParams;x.ctx.location={search:'?status=draft',hash:''};
+   const d=await x.V.admin(['store','products']);
+   assert(x.calls.some(c=>c.includes('status=eq.draft')),'status filter is server-side');assert(d.html.includes('Everneed Tee'));
+   const y=admin();y.ctx.URLSearchParams=URLSearchParams;y.ctx.location={search:'?view=low-stock',hash:''};
+   y.ctx.Supa.get=(q)=>{y.calls.push('GET '+q);
+     if(q.startsWith('product_variants'))return Promise.resolve([{id:'v1',product_id:'p9',sku:'TEE-M',option_values:{Size:'M'},price:8000,stock:1,track_stock:true,low_stock_threshold:5,active:true},{id:'v2',product_id:'p9',option_values:{Size:'L'},price:8000,stock:40,track_stock:true,low_stock_threshold:5,active:true}]);
+     if(q.startsWith('products?select=id,name,status'))return Promise.resolve([{id:'p9',name:'Everneed Tee',status:'published'}]);
+     if(q.startsWith('stores?'))return Promise.resolve([stores[0]]);
+     return Promise.resolve([])};
+   const v=await y.V.admin(['store','products']);
+   assert(v.html.includes('TEE-M')&&v.html.includes('1 in stock')&&!v.html.includes('40 in stock'),'only low-stock variants are listed')});
  await t('store workspace: orders and messages show real rows or true empty states',async()=>{
    const x=admin({data:{sorders:[{id:'so1',order_id:'ORD-100200300',status:'accepted',subtotal:12000,created_at:'2026-11-18'}],convs:[]}});
    const o=await x.V.admin(['store','orders']);assert(o.html.includes('ORD-100200')&&o.html.includes('accepted')&&o.html.includes('₦12,000'));

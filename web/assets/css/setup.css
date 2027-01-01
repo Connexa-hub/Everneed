@@ -68,7 +68,7 @@
 .bpv-logo{width:58px;height:58px;margin-top:-29px;border-radius:50%;border:3px solid var(--surface-1,#fff);display:grid;place-items:center;overflow:hidden;font-weight:700;color:#fff;background:var(--pv,#1fa971) center/cover no-repeat;transition:background-color .35s ease}
 .bpv h4{margin:8px 0 2px;font-size:1.05rem}
 .bpv p{margin:0;font-size:.88rem;color:var(--text-2,inherit)}
-.bpv-btn{margin-top:12px;padding:8px 18px;border:0;border-radius:99px;background:var(--pv,#1fa971);color:#fff;font:inherit;font-size:.88rem;font-weight:600;transition:background-color .35s ease}
+.bpv-btn{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;margin-top:12px;padding:8px 18px;border:0;border-radius:99px;background:var(--pv,#1fa971);color:#fff;font:inherit;font-size:.88rem;font-weight:600;transition:background-color .35s ease}
 
 /* Opening hours */
 .hrow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--border,rgba(127,127,127,.2))}
