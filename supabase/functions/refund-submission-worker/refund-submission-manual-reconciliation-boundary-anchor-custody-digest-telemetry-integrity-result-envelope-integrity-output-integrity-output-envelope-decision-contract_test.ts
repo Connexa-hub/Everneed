@@ -1,4 +1,10 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeConsistency as consistency } from
+  "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-consistency-decision-contract.ts";
+import { decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrity as integrity } from
+  "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-decision-contract.ts";
+import { decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrity as priorDecision } from
+  "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-output-integrity-decision-contract.ts";
 import { decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityEnvelope as envelope } from
   "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-output-integrity-envelope-decision-contract.ts";
 import { decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelope as decide } from
@@ -8,8 +14,16 @@ const caps = ["authorityVerified","delegationVerified","provenanceTrusted","cust
   "evidenceDisclosureAllowed","evidencePersistenceAllowed","receiptIssueAllowed","receiptAcceptanceAllowed","replayConsumptionAllowed",
   "queueingAllowed","notificationAllowed","dispatchAllowed","providerCallAllowed","releaseAllowed","retryAllowed","migrationAllowed",
   "stagingWriteAllowed","productionWriteAllowed"];
-const validPrior = envelope(null);
-const malformedPrior = envelope({ hostile: true });
+const seed: Record<string, unknown> = {
+  boundaryAnchorCustodyDigestTelemetryImmutableEnvelopeIntegrityDecision:
+    "boundary_anchor_custody_digest_telemetry_immutable_envelope_integrity_manual_deny",
+  priorEnvelopeIntegrityChecked: true, priorEnvelopeIntegrityValid: true, decisionEnvelopeIntegrityChecked: true,
+  evidenceDigestFormat: "unverified", execution: "not_attempted",
+  reason: "custody_digest_telemetry_immutable_envelope_integrity_not_verified",
+};
+for (const key of caps) seed[key] = false;
+const validPrior = envelope(priorDecision(integrity(consistency(Object.freeze({...seed})))));
+const malformedPrior = envelope(null);
 const expectedKeys = [
   "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityEnvelopeDecision",
   "priorIntegrityOutputEnvelopeChecked","priorIntegrityOutputEnvelopeValid","decisionIntegrityOutputEnvelopeChecked",
@@ -27,7 +41,7 @@ function denied(x: ReturnType<typeof decide>) {
   assertEquals(Object.isFrozen(x), true);
   for (const key of caps) assertEquals((x as unknown as Record<string, unknown>)[key], false, key);
 }
-Deno.test("exact frozen #298 output envelope remains manual-deny and all capabilities false", () => {
+Deno.test("exact frozen #298 output envelope is checked and remains manual-deny", () => {
   assertEquals(Object.isFrozen(validPrior), true);
   assertEquals(Reflect.ownKeys(validPrior), [...expectedKeys]);
   const x = decide(validPrior); denied(x);
