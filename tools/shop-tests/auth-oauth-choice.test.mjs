@@ -3,18 +3,25 @@
 import fs from 'node:fs';import assert from 'node:assert/strict';
 let pass=0,fail=0;const t=(n,f)=>{try{f();pass++;console.log('PASS',n)}catch(e){fail++;console.log('FAIL',n,e.message);process.exitCode=1}};
 const site=fs.readFileSync('web/assets/js/site.js','utf8');
-const css=fs.readFileSync('web/assets/css/site.css','utf8');
-t('email Continue lands on a choice, not the password screen',()=>{
-  assert.match(site,/\["Email address","How to continue","Password"\]/);
-  assert.match(site,/How do you want to continue\?/);
-  assert.match(site,/data-auth-google-choice><span class=\"ac-button-g\">.*?<span>Continue with Google/s);
-  assert.match(site,/data-auth-set-password><span><\/span><span>Create a password instead<\/span>/);
-  assert.match(site,/data-auth-password>I have a password/);
-  assert.match(site,/If this email uses <em>Google<\/em>/);assert.match(site,/account created with Google, so you don’t need a separate Everneed password/);
+const css=fs.readFileSync('web/assets/css/site.css','utf8');const fn=fs.readFileSync('supabase/functions/public-forms/index.ts','utf8');
+t('email Continue checks provider first; password goes direct',()=>{
+  assert.match(site,/action:"auth_lookup",email:state\.email,token:tok2/);
+  assert.match(site,/state\.step=d\.route==="password"\?2:1/);
+  assert.match(site,/Your account uses <em>'\+pname/);
+  assert.match(site,/Continue with '\+pname/);
+  assert.match(site,/Create a password instead/);
+  assert.match(site,/We could not find <em>that email/);
+  assert.match(site,/Create an account/);
 });
-t('choice is neutral: no account-existence or provider oracle',()=>{
-  assert.ok(!/email_status|This email uses Google|account was created by Google|created with Google\./.test(site));
-  assert.ok(!/auth\/v1\/.*(identities|lookup|exists)/.test(site));
+t('lookup is server-side, Turnstile + rate-limited, minimal response',()=>{
+  assert.match(fn,/action === "auth_lookup"/);
+  assert.match(fn,/verifyTurnstile\(String\(body\.token \|\| ""\), "auth"\)/);
+  assert.match(fn,/bucketOk\("ip:" \+ ip, 10, 600000\)/);
+  assert.match(fn,/bucketOk\("email:" \+ email, 5, 600000\)/);
+  assert.match(fn,/auth\/v1\/admin\/users/);
+  assert.match(fn,/providers\.has\("email"\)/);
+  assert.match(fn,/OAUTH_PROVIDERS = \["google", "apple", "facebook", "tiktok"\]/);
+  assert.ok(!/return \{ route:[^}]*email/.test(fn));
 });
 t('set-password proves mailbox via recovery code, then sets password on same account',()=>{
   assert.match(site,/data-auth-set-password\]\"\)\?"recovery":"email"/);
@@ -24,7 +31,7 @@ t('set-password proves mailbox via recovery code, then sets password on same acc
   assert.match(site,/Supa\.setPassword\(d\.pw\)/);
 });
 t('Google choice reuses provider availability gate; password is step 3',()=>{
-  assert.match(site,/data-auth-google-choice.*data-auth-provider="google"/s);
+  assert.match(site,/data-auth-provider-choice.*data-auth-provider=/s);
   assert.match(site,/data-auth-password.*state\.step=2/s);
   assert.match(site,/if\(!up&&state\.step===2\)state\.pw=value/);
 });

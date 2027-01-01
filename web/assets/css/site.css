@@ -315,7 +315,7 @@ body.auth-page #root{min-height:100vh}
 .auth-eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .auth-social-divider{display:flex;align-items:center;gap:12px;margin:18px 0 12px;color:var(--text-3);font-size:.68rem}
 .auth-social-divider:before,.auth-social-divider:after{content:"";height:1px;flex:1;background:var(--border)}
-.auth-social{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.auth-social{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .auth-social-button{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:12px;background:var(--bg);color:var(--text-2);font-size:.74rem;font-weight:700;cursor:pointer;transition:background .18s,border-color .18s,transform .18s,opacity .18s}
 .auth-social-icon{width:19px;height:19px;display:grid;place-items:center;flex:none}
 .auth-social-icon svg{width:19px;height:19px;display:block}
@@ -341,7 +341,7 @@ body.auth-page #root{min-height:100vh}
  .auth-entry-head h2{font-size:1.42rem}
  .auth-entry-card{padding:17px;border-radius:17px}
  .auth-social{gap:6px}
- .auth-social-button{min-height:42px;gap:5px;padding:7px 5px;font-size:.67rem}
+ .auth-social-button{min-height:44px;gap:4px;padding:7px 3px;font-size:.62rem}
  .auth-social-icon,.auth-social-icon svg{width:17px;height:17px}
 }
 @media(max-width:370px){

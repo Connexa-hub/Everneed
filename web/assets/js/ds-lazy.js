@@ -7,6 +7,7 @@
    - ds-hub.js: the live hub board, only for /admin/hub (WEB-AD09).
    - ds-team.js: the team/staff PREVIEW (sample data), only with the flag ?proto=roles (remembered for the tab, ?proto=off clears it).
    - app-handoff.js + app-handoff.css: the public /shop page (WEB-M10), only when /shop opens.
+   - auth-showcase.js + auth-showcase.css: the sign-in/create-account showcase, only when an auth page opens.
    If a file cannot be loaded the normal page still opens. Files load from the same folder as this script (works under /seller/assets/). */
 (function(){
   var C=window.Core;if(!C||!C.V||!C.V.portal)return;
@@ -44,6 +45,14 @@
     var a=arguments;
     if(got["app-handoff.js"])return shop.apply(this,a);
     return Promise.all([loadCss("app-handoff.css"),load("app-handoff.js")]).then(function(){return C.V.shop.apply(null,a)},function(){return shop.apply(null,a)});
+  };
+  /* Sign-in / create-account showcase: load only when an auth page opens. auth-showcase.js wraps Core.V.login
+     itself once loaded, so the next call goes straight to the wrapped view; on failure the plain auth page opens. */
+  var login=C.V.login;
+  if(typeof login==="function")C.V.login=function(){
+    var a=arguments;
+    if(got["auth-showcase.js"])return login.apply(this,a);
+    return Promise.all([loadCss("auth-showcase.css"),load("auth-showcase.js")]).then(function(){return C.V.login.apply(null,a)},function(){return login.apply(null,a)});
   };
   window.EVLazy={sellerV9:function(){return Promise.all([loadCss("seller-v9.css"),load("seller-v9.js")])},notifications:function(){return load("ds-notifications.js")},settings:function(){return load("settings.js")},editor:function(){return load("ds-editor.js")},earnings:function(){return load("ds-earnings.js")},team:function(){return load("ds-team.js")},dispatch:function(){return load("ds-dispatch.js")},hub:function(){return load("ds-hub.js")},target:function(){return Promise.all([loadCss("ds-target.css"),load("ds-target.js")])}};
 })();
