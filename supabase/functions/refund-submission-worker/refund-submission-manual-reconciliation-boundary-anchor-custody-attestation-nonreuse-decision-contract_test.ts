@@ -29,6 +29,7 @@ function denied(x:ReturnType<typeof decide>){
  for(const k of ["authorityVerified","delegationVerified","provenanceTrusted","custodyTrusted","custodyAttestationTrusted","evidenceAccepted","snapshotTrusted"])
   assertEquals(x[k as keyof typeof x],false,k);
 }
+// Even structurally distinct identifiers never establish trust or a positive outcome.
 Deno.test("distinct root and terminal attestation/event identities remain unverified",()=>{
  const x=run();denied(x);assertEquals(x.reason,"boundary_anchor_custody_attestation_nonreuse_not_verified");
  assertEquals(x.attestationIdentityCompared,true);assertEquals(x.custodyEventIdentityCompared,true);
