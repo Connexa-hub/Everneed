@@ -8,7 +8,7 @@
    - ds-team.js: the team/staff PREVIEW (sample data), only with the flag ?proto=roles (remembered for the tab, ?proto=off clears it).
    - app-handoff.js + app-handoff.css: the public /shop page (WEB-M10), only when /shop opens.
    - auth-showcase.js + auth-showcase.css: the sign-in/create-account showcase, only when an auth page opens.
-   - how.js: the How it works page, only when /how-it-works opens (about 1 KB gzipped; keeps the eager bundle in budget after the store page landed).
+   - how.js: How it works, only when /how-it-works opens.
    If a file cannot be loaded the normal page still opens. Files load from the same folder as this script (works under /seller/assets/). */
 (function(){
   var C=window.Core;if(!C||!C.V||!C.V.portal)return;
@@ -56,7 +56,7 @@
     if(got["auth-showcase.js"])return login.apply(this,a);
     return Promise.all([loadCss("auth-showcase.css"),load("auth-showcase.js")]).then(function(){return C.V.login.apply(null,a)},function(){return login.apply(null,a)});
   };
-  /* How it works: how.js registers the view itself once loaded; on failure a plain summary page opens. */
+  /* How it works loads on demand; plain summary on failure. */
   var how=null;
   C.V["how-it-works"]=function(){
     var a=arguments;
