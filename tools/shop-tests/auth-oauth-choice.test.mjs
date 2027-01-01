@@ -17,7 +17,7 @@ t('choice is neutral: no account-existence or provider oracle',()=>{
   assert.ok(!/auth\/v1\/.*(identities|lookup|exists)/.test(site));
 });
 t('set-password proves mailbox via recovery code, then sets password on same account',()=>{
-  assert.match(site,/data-auth-set-password\]\)\?"recovery":"email"/);
+  assert.match(site,/data-auth-set-password\]\"\)\?"recovery":"email"/);
   assert.match(site,/Supa\.recoverOtp\(state\.email,tok\)/);
   assert.match(site,/Supa\.verifyRecovery\(em,code\)/);
   assert.match(site,/state\.flow="newpw"/);
