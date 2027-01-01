@@ -189,3 +189,47 @@ t('Claude B: operator workflow patch has git apply headers',()=>{
   assert.match(p,/^--- a\/\.github\/workflows\/cloudflare-pages-package\.yml\n\+\+\+ b\/\.github\/workflows\/cloudflare-pages-package\.yml$/m);
 });
 console.log(pass+' passed, '+fail+' failed');
+
+t('owner phone test: app route primary, web confirm secondary, seller route needs owned store',()=>{
+  const h=read('web/auth/confirm/index.html');
+  assert.match(h,/main\.insertBefore\(openApp,go\)/,'Open in app before web confirm');
+  assert.match(h,/openApp\.className="btn"/,'app route is primary');
+  assert.match(h,/Confirm on web instead/);
+  assert.match(h,/profile\.id===Supa\.uid\(\)/,'role bound to verified session');
+  assert.match(h,/stores\?select=id&owner_id=eq\./,'seller portal only with owned store');
+  assert.match(h,/else route\("\/account","Continue on web"\)/,'seller role without store lands account');
+});
+t('account scoping: seller notices and caches cannot carry across accounts',()=>{
+  for(const f of ['web/assets/js/portal.js','web/assets/js/workspace.js','web/assets/js/seller-flow.js','js/merchant/merchant.js','web/assets/js/notify.js','web/assets/js/ds-notifications.js']){
+    const s=read(f);assert.match(s,/notifications\?select=\*&user_id=eq\./,f+' scopes notifications to uid');
+    assert.ok(!/notifications\?select=\*&order=/.test(s),f+' has no unscoped notifications query');
+  }
+  assert.match(read('web/assets/js/core.js'),/me&&me\.id===Supa\.uid\(\)/,'profile cache keyed by uid');
+  assert.match(read('web/assets/js/notify.js'),/N\.uid!==uid\(\)/,'notice cache resets on account change');
+  for(const f of ['shared/supa.js','js/supa.js']){
+    const s=read(f);
+    assert.match(s,/s\.uid===sess\.uid/ ,f+' adopt only same account');
+    assert.ok(!/uid:\(j\.user&&j\.user\.id\)\|\|\(sess&&sess\.uid\)/.test(s),f+' never inherits previous uid');
+  }
+});
+await ta('web session: verify as new account is not reverted by older stored session',async()=>{
+  const jwt=sub=>'x.'+Buffer.from(JSON.stringify({sub})).toString('base64url')+'.y';
+  const old={access_token:jwt('old-user'),refresh_token:'old-r',expires_at:Date.now()+86400000,uid:'old-user'};
+  let stored=JSON.stringify(old);const calls=[];
+  const ctx={console,URLSearchParams,location:{origin:'https://staging.connexahub.dpdns.org',hostname:'staging.connexahub.dpdns.org',hash:'',pathname:'/auth/confirm',search:''},
+    localStorage:{getItem:()=>stored,setItem:(k,v)=>{stored=v},removeItem:()=>{stored=null}},history:{replaceState:()=>{}},
+    CFG:{supabase:{url:'https://example.supabase.co',key:'anon-key'}},
+    fetch:(url,opts)=>{calls.push({url,headers:opts.headers});
+      const body=url.includes('/auth/v1/verify')?{access_token:jwt('new-user'),refresh_token:'new-r',expires_in:3600,user:{id:'new-user'}}:[{id:'new-user',role:'customer'}];
+      return Promise.resolve({ok:true,text:()=>Promise.resolve(JSON.stringify(body))})}};
+  ctx.window=ctx;ctx.window.addEventListener=()=>{};vm.createContext(ctx);
+  vm.runInContext(read('shared/supa.js'),ctx);
+  await ctx.window.Supa.verifyTokenHash('hash123','signup');
+  // Another tab/storage still holds the previous account with a later expiry.
+  stored=JSON.stringify(old);
+  const profile=await ctx.window.Supa.profile();
+  assert.equal(ctx.window.Supa.uid(),'new-user');
+  assert.equal(profile.id,'new-user');
+  assert.match(calls[1].url,/profiles\?id=eq\.new-user/);
+  assert.equal(calls[1].headers.Authorization,'Bearer '+jwt('new-user'));
+});

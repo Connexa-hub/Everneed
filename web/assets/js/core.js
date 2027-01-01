@@ -60,7 +60,7 @@ window.Core=(function(){
   function night(){var p=document.documentElement.getAttribute("data-palette")||"emerald";document.querySelectorAll(".night").forEach(function(n){n.setAttribute("data-mode","dark");n.setAttribute("data-palette",p)})}
   new MutationObserver(night).observe(document.documentElement,{attributes:true,attributeFilter:["data-palette"]});
   function thumbs(){document.querySelectorAll(".pth").forEach(function(el){if(el.querySelector("img"))return;var b=el.nextElementSibling&&el.nextElementSibling.querySelector("b");el.innerHTML='<img alt="" src="'+Art.guess(b?b.textContent:"")+'">'})}
-  function loadMe(){if(!Supa.uid()){me=null;return Promise.resolve(null)}if(me)return Promise.resolve(me);return Supa.profile().then(function(p){me=p;if(window.Theme)Theme.fromProfile(p);return p}).catch(function(){return null})}
+  function loadMe(){if(!Supa.uid()){me=null;return Promise.resolve(null)}if(me&&me.id===Supa.uid())return Promise.resolve(me);me=null;return Supa.profile().then(function(p){me=p;if(window.Theme)Theme.fromProfile(p);return p}).catch(function(){return null})}
 
   /* ---------- Router: real paths ---------- */
   /* A leftover "#/x/y" in the address bar (old links, emailed links, code that still sets location.hash) becomes "/x/y". OAuth "#access_token=" fragments are left alone. */

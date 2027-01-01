@@ -5,8 +5,8 @@
 <div class="head"><span class="mark">e</span><span class="name"> Everneed</span><div class="by">BY CONNEXA · MARKETPLACE</div>
 <div class="tag">Everything you need, <i>delivered.</i></div></div>
 <div class="body" id="main" aria-live="polite"><h1>Confirm it is you</h1>
-<p>Tap the button below to finish. We do not confirm on page load, so email scanners cannot use your link up.</p>
-<button class="btn" id="go">Confirm</button><p id="msg"></p></div>
+<p>Open Everneed to finish in the app. If the app does not open, confirm here on the web instead. We do not confirm on page load, so email scanners cannot use your link up.</p>
+<button class="btn alt" id="go">Confirm on web instead</button><p id="msg"></p></div>
 <div class="foot"><b>Everneed</b> is part of <b>Connexa</b>.<br>Help: <a href="mailto:support@connexahub.dpdns.org">support@connexahub.dpdns.org</a></div>
 </div></div>
 <script src="/assets/js/config.js"></script><script src="/assets/js/supa.js"></script>
@@ -32,10 +32,25 @@ function badgeFallback(img){var s=document.createElement("span");s.className="ba
  }
  function done(profile){
   try{localStorage.setItem("everneed_deferred_auth",JSON.stringify({type:type,at:Date.now()}))}catch(e){}
-  var role=String(profile&&profile.role||"customer").toLowerCase();
-  var web=role==="admin"?"/admin":(role==="merchant"||role==="seller")?"/portal":"/account";
-  var webLabel=role==="admin"?"Continue on web — admin":(role==="merchant"||role==="seller")?"Continue on web — seller portal":"Continue on web";
-  if(type==="recovery"){
+  /* Never route from a stale/other account profile: role only counts when it
+     belongs to the session this link just created. A seller role without an
+     owned store is a shopper account here, not a seller application. */
+  var mine=profile&&Supa.uid()&&profile.id===Supa.uid();
+  var role=mine?String(profile.role||"customer").toLowerCase():"customer";
+  var route=function(web,webLabel){
+   if(type==="recovery"){showRecovery(web,webLabel);return}
+   finish(web,webLabel);
+  };
+  if(role==="admin"){route("/admin","Continue on web — admin");return}
+  if(role==="merchant"||role==="seller"){
+   Supa.get("stores?select=id&owner_id=eq."+encodeURIComponent(Supa.uid())+"&limit=1")
+    .then(function(rows){if(rows&&rows[0])route("/portal","Continue on web — seller portal");else route("/account","Continue on web")})
+    .catch(function(){route("/account","Continue on web")});
+   return;
+  }
+  route("/account","Continue on web");
+ }
+ function showRecovery(web,webLabel){
    main.innerHTML='<h1>Choose a new password</h1><p>You are signed in. Set a new password for next time.</p>'
     +'<input id="pw" type="password" placeholder="New password (8+ characters)" autocomplete="new-password">'
     +'<button class="btn" id="save">Save password</button><p id="msg"></p>';
@@ -44,9 +59,7 @@ function badgeFallback(img){var s=document.createElement("span");s.className="ba
     if(pw.length<8){m.className="err";m.textContent="Use at least 8 characters.";return}
     this.disabled=true;
     Supa.setPassword(pw).then(function(){finish(web,webLabel)},function(){m.className="err";m.textContent="We could not save that password. Try a different one.";document.getElementById("save").disabled=false});
-   };return;
-  }
-  finish(web,webLabel);
+   };
  }
  function finish(web,webLabel){
   main.innerHTML='<h1>Account confirmed</h1><p>How do you want to continue? Shoppers get the full experience in the app. Sellers and admin can continue into the web portal.</p>'
@@ -56,9 +69,9 @@ function badgeFallback(img){var s=document.createElement("span");s.className="ba
  if(!hash||!TYPES[type]){go.disabled=true;msg.className="err";msg.textContent="This confirmation link is incomplete. Open Everneed and request a new code.";return}
  /* App already installed but App Links not verified yet: offer the custom-scheme route on tap only. */
  var openApp=document.createElement("a");
- openApp.className="btn alt";openApp.textContent="Open in the Everneed app";
+ openApp.className="btn";openApp.textContent="Open in the Everneed app";
  openApp.href="com.everneed.store://auth/confirm?token_hash="+encodeURIComponent(hash)+"&type="+encodeURIComponent(type);
- main.appendChild(openApp);
+ main.insertBefore(openApp,go);
  go.onclick=function(){
   go.disabled=true;msg.textContent="Confirming…";
   Supa.verifyTokenHash(hash,TYPES[type]).then(function(){return Supa.profile().catch(function(){return{}})})
