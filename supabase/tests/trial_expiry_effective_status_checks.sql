@@ -12,7 +12,7 @@ declare
   pastdue_owner uuid := gen_random_uuid();
   cancelled_owner uuid := gen_random_uuid();
   future_owner uuid := gen_random_uuid();
-  store_id text := gen_random_uuid()::text;
+  main_store_id text := gen_random_uuid()::text;
   grace_store text := gen_random_uuid()::text;
   direct_store text := gen_random_uuid()::text;
   pastdue_store text := gen_random_uuid()::text;
@@ -87,7 +87,7 @@ begin
    where id in (owner_id,grace_owner,direct_owner,pastdue_owner,cancelled_owner,future_owner);
 
   insert into public.stores(id,owner_id,slug,name,status,activation_status,country,business_timezone) values
-    (store_id,owner_id,'trial-expiry-'||owner_id,'Trial Expiry Store','approved','live','NG','Africa/Lagos'),
+    (main_store_id,owner_id,'trial-expiry-'||owner_id,'Trial Expiry Store','approved','live','NG','Africa/Lagos'),
     (grace_store,grace_owner,'trial-grace-'||grace_owner,'Trial Grace Store','approved','live','NG','Africa/Lagos'),
     (direct_store,direct_owner,'trial-direct-'||direct_owner,'Trial Direct Store','approved','live','NG','Africa/Lagos'),
     (pastdue_store,pastdue_owner,'trial-pastdue-'||pastdue_owner,'Trial Pastdue Store','approved','live','NG','Africa/Lagos'),
@@ -95,7 +95,7 @@ begin
     (future_store,future_owner,'trial-future-'||future_owner,'Trial Future Store','approved','live','NG','Africa/Lagos');
 
   insert into public.store_verification_checks(store_id,check_type,status,provider,reviewed_at)
-  select store_id, c, 'verified','ci-fixture', now()
+  select main_store_id, c, 'verified','ci-fixture', now()
     from unnest(array['phone','identity','face_liveness','business_address']) c;
 
   select id into category_id from public.collections order by id limit 1;
@@ -103,7 +103,7 @@ begin
 
   -- Main store: stored trialing, period ended 1 day ago -> effective past_due, still live.
   insert into public.store_subscriptions(store_id,plan_id,status,current_period_start,current_period_end)
-  values(store_id,'plan-growth','trialing',now()-interval '31 days',now()-interval '1 day');
+  values(main_store_id,'plan-growth','trialing',now()-interval '31 days',now()-interval '1 day');
 
   perform set_config('request.jwt.claims',
     json_build_object('sub',owner_id,'role','authenticated')::text,true);
@@ -113,7 +113,7 @@ begin
   if not private.store_live(store_id) then
     raise exception 'FAIL: store in 3-day grace must stay live';
   end if;
-  if public.support_tier(store_id) <> 'growth' then
+  if public.support_tier(main_store_id) <> 'growth' then
     raise exception 'FAIL: support tier must keep plan tier during grace, got %', public.support_tier(store_id);
   end if;
   ent := public.my_store_entitlements();
@@ -132,14 +132,14 @@ begin
 
   -- Product + variant creation still allowed during grace.
   insert into public.products(id,name,col,price,store_id,status,slug,stock)
-  values(product_id,'Grace Product',category_id,1000,store_id,'draft',product_id,10);
+  values(product_id,'Grace Product',category_id,1000,main_store_id,'draft',product_id,10);
   insert into public.product_variants(product_id,option_values,price,active)
   values(product_id,jsonb_build_object('Option','grace'),1000,true) returning id into variant_id;
 
   -- Move main store past grace: stored status still trialing, effective expired.
   update public.store_subscriptions
      set current_period_end = now() - interval '4 days', grace_until = null
-   where store_id = store_id;
+   where store_id = main_store_id;
 
   if private.store_live(store_id) then
     raise exception 'FAIL: expired store must not be live even though stored status is trialing';
@@ -151,14 +151,14 @@ begin
   if ent->>'effective_status' <> 'expired' or (ent->>'subscription_live')::boolean is not false then
     raise exception 'FAIL: entitlements must expose effective expired: %', ent;
   end if;
-  cap := public.seller_product_capabilities(store_id);
+  cap := public.seller_product_capabilities(main_store_id);
   if cap->>'effective_status' <> 'expired' or (cap->>'product_variants_enabled')::boolean is not false then
     raise exception 'FAIL: capabilities must switch plan features off when expired: %', cap;
   end if;
 
   begin
     insert into public.products(id,name,col,price,store_id,status,slug,stock)
-    values(blocked_product,'Expired Product',category_id,1000,store_id,'draft',blocked_product,10);
+    values(blocked_product,'Expired Product',category_id,1000,main_store_id,'draft',blocked_product,10);
     raise exception 'FAIL: expired seller inserted a product';
   exception when others then
     if sqlerrm not like '%seller plan is not active%' then raise; end if;
