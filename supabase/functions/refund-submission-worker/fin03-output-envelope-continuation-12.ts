@@ -8,8 +8,8 @@ const priorKeys = [
   "allowed",
   "reasons",
   "denyFields",
-  "priorOutputEnvelopeContinuation9Checked",
-  "priorOutputEnvelopeContinuation9Valid",
+  "priorOutputEnvelopeContinuation10Checked",
+  "priorOutputEnvelopeContinuation10Valid",
   "decisionOutputEnvelopeContinuation11Checked",
 ] as const;
 
@@ -99,12 +99,12 @@ function exactFrozenPrior(value: unknown): Obj | null {
 function isValidContinuation11(input: unknown): boolean {
   const prior = exactFrozenPrior(input);
   return !!prior &&
-    prior.scope === "fin03_output_envelope_continuation_10" &&
+    prior.scope === "fin03_output_envelope_continuation_11" &&
     prior.allowed === false &&
     prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_11.reasons &&
     prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_11.denyFields &&
-    prior.priorOutputEnvelopeContinuation9Checked === true &&
-    prior.priorOutputEnvelopeContinuation9Valid === true &&
+    prior.priorOutputEnvelopeContinuation10Checked === true &&
+    prior.priorOutputEnvelopeContinuation10Valid === true &&
     prior.decisionOutputEnvelopeContinuation11Checked === true;
 }
 
