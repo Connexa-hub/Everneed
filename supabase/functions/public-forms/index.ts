@@ -5,7 +5,11 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
-const ALLOWED_HOST = (host: string) => host === "everneed.pages.dev" || host.endsWith(".everneed.pages.dev");
+// Exact hosts only: production/preview Pages hosts plus the two staging hosts.
+// Never broaden to *.vercel.app or *.dpdns.org — unrelated sites share those suffixes.
+const ALLOWED_HOST = (host: string) =>
+  host === "everneed.pages.dev" || host.endsWith(".everneed.pages.dev") ||
+  host === "staging.connexahub.dpdns.org" || host === "everneed-staging.vercel.app";
 const json = (body: unknown, status: number, origin: string | null) => {
   const headers: Record<string,string> = { ...CORS_HEADERS, "Content-Type": "application/json" };
   if (origin) headers["Access-Control-Allow-Origin"] = origin;

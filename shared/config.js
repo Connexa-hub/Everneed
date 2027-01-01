@@ -12,7 +12,7 @@
   /* Native seller bundle forces env via EV_ENV. */
   var forced=(typeof window!=="undefined"&&window.EV_NATIVE_SELLER===true&&(window.EV_ENV==="live"||window.EV_ENV==="staging"))?window.EV_ENV:null;
   var env=forced||((STAGING_READY&&preview)?"staging":"live");
-  window.CFG={name:"Everneed",baseCurrency:"NGN",env:env,turnstileSitekey:"0x4AAAAAAF-beiMNGf6-z7Eq",authEmail:{connexaStoreUrl:"https://connexahub.dpdns.org",playStoreUrl:"",appStoreUrl:""},
+  window.CFG={name:"Everneed",baseCurrency:"NGN",env:env,turnstileSitekey:"0x4AAAAAAHMIEWjCTC9Zvn7k",authEmail:{connexaStoreUrl:"https://connexahub.dpdns.org",playStoreUrl:"",appStoreUrl:""},
     supabase:env==="staging"?STAGING:LIVE,
     collections:["Groceries","Electricals","Accessories","Skincare"],
     countries:{NG:"Nigeria",GH:"Ghana",KE:"Kenya",ZA:"South Africa",GB:"United Kingdom",US:"United States"}};
