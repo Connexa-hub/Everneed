@@ -6,8 +6,9 @@
   var LIVE={url:"https://zpgasfweaixwsktlueje.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpwZ2FzZndlYWl4d3NrdGx1ZWplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMyMDE5NjQsImV4cCI6MjEwODc3Nzk2NH0.X6bf9sp2RC5q_icqcN3BUQyJVmIKF9H5pglpYeqPMZM"};
   var STAGING={url:"https://vjiadqygpyebpisxslbx.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZqaWFkcXlncHllYnBpc3hzbGJ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ0ODMzNzksImV4cCI6MjExMDA1OTM3OX0.DKdQaz5TKu5I2Le9m4Bq40h3_q9J5oYqXEn3IZZsKIU"};
   var host=(typeof location!=="undefined"&&location.hostname)||"";
-  /* Only *.everneed.pages.dev previews and local development can select staging. */
-  var preview=/^(localhost|127\.0\.0\.1)$/.test(host)||/^[a-z0-9-]+\.everneed\.pages\.dev$/.test(host)||host==="staging.connexahub.dpdns.org";
+  /* Only staging hosts can select staging: Pages previews, the staging domain,
+     the everneed-staging Vercel project, and local development. */
+  var preview=/^(localhost|127\.0\.0\.1)$/.test(host)||/^[a-z0-9-]+\.everneed\.pages\.dev$/.test(host)||host==="staging.connexahub.dpdns.org"||/^everneed-staging(-[a-z0-9-]+)?\.vercel\.app$/.test(host);
   /* Native seller bundle forces env via EV_ENV. */
   var forced=(typeof window!=="undefined"&&window.EV_NATIVE_SELLER===true&&(window.EV_ENV==="live"||window.EV_ENV==="staging"))?window.EV_ENV:null;
   var env=forced||((STAGING_READY&&preview)?"staging":"live");
