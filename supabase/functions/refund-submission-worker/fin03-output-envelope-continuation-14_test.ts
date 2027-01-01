@@ -125,7 +125,7 @@ Deno.test("mutable, forged, contradictory and hostile continuation-13 envelopes 
 });
 
 Deno.test("the exported continuation-14 policy constant is itself deeply frozen", () => {
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_13), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_14), true);
   assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_14.reasons), true);
   assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_14.denyFields), true);
 });
