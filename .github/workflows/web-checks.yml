@@ -50,6 +50,9 @@ jobs:
           cp js/theme.js web/assets/js/
           cp shared/*.js web/assets/js/
 
+      - name: Trial expiry effective-status JavaScript regression tests
+        run: node tools/web-seller-tests/subscription-status.js
+
       - name: Syntax check every website script
         shell: bash
         run: |
