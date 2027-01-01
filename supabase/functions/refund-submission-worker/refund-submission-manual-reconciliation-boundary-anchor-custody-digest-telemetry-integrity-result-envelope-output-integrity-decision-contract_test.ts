@@ -63,3 +63,4 @@ Deno.test("hostile proxy traps fail closed", () => {
   assertEquals(decide(new Proxy(validOutput, {getOwnPropertyDescriptor() { throw new Error("descriptor"); }})).reason,
     "malformed_or_hostile_input");
 });
+import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-output-integrity-consistency-decision-contract_test.ts";
