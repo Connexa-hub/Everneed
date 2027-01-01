@@ -1,4 +1,6 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeConsistency as consistency } from
+  "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-consistency-decision-contract.ts";
 import { decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrity as integrity } from
   "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-decision-contract.ts";
 import { decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeOutputIntegrity as decide } from
@@ -8,9 +10,6 @@ const caps = ["authorityVerified","delegationVerified","provenanceTrusted","cust
   "evidenceDisclosureAllowed","evidencePersistenceAllowed","receiptIssueAllowed","receiptAcceptanceAllowed",
   "replayConsumptionAllowed","queueingAllowed","notificationAllowed","dispatchAllowed","providerCallAllowed",
   "releaseAllowed","retryAllowed","migrationAllowed","stagingWriteAllowed","productionWriteAllowed"];
-const priorInput: Record<string, unknown> = {
-  boundaryAnchorCustodyDigestTelemetryResultEnvelopeConsistencyDecision: "unused",
-};
 const consistencyInput: Record<string, unknown> = {
   boundaryAnchorCustodyDigestTelemetryImmutableEnvelopeIntegrityDecision:
     "boundary_anchor_custody_digest_telemetry_immutable_envelope_integrity_manual_deny",
@@ -19,8 +18,10 @@ const consistencyInput: Record<string, unknown> = {
   reason: "custody_digest_telemetry_immutable_envelope_integrity_not_verified",
 };
 for (const key of caps) consistencyInput[key] = false;
-const validOutput = integrity(Object.freeze({...consistencyInput}));
-const malformedOutput = integrity(Object.freeze({...consistencyInput, reason: "unexpected"}));
+const consistencyOutput = consistency(Object.freeze({...consistencyInput}));
+const malformedConsistencyOutput = consistency(Object.freeze({...consistencyInput, reason: "unexpected"}));
+const validOutput = integrity(consistencyOutput);
+const malformedOutput = integrity(malformedConsistencyOutput);
 function denied(x: ReturnType<typeof decide>) {
   assertEquals(x.boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeOutputIntegrityDecision,
     "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_output_integrity_manual_deny");
