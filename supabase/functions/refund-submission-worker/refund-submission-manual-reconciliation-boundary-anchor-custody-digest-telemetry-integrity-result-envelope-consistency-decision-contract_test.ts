@@ -76,3 +76,4 @@ Deno.test("hostile proxy traps and capability forgery fail closed", () => {
   assertEquals(run(Object.freeze({...base, dispatchAllowed: true})).reason, "malformed_or_hostile_input");
   assertEquals(run(Object.freeze({...base, settlementAuthorized: true})).reason, "malformed_or_hostile_input");
 });
+import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-decision-contract_test.ts";
