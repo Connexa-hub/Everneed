@@ -97,7 +97,7 @@ t('panel reload is bounded at 3 per page',()=>{
   const capped=harness({store});capped.ctx.Boot.start();capped.advance(9100);
   assert(capped.panel(),'diagnostic still available at cap');
   assert.equal(capped.byId['boot-r'],undefined,'no reload button at cap — no loop');
-  assert.match(capped.panel().innerHTML,/already been tried 3 times/)});
+  assert.match(capped.panel().innerHTML,/was already tried 3 times/)});
 t('settling resets the reload count for the page',()=>{
   const store={en_br:JSON.stringify({path:'/portal/apply',count:3,at:1000000})};
   const h=harness({store});h.ctx.Boot.start();h.render(PAGE);h.advance(1000);
