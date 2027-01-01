@@ -7,7 +7,7 @@ import {
 import { evaluateFin03OutputEnvelopeContinuation9 } from "./fin03-output-envelope-continuation-9.ts";
 import { evaluateFin03OutputEnvelopeContinuation10 } from "./fin03-output-envelope-continuation-10.ts";
 import { evaluateFin03OutputEnvelopeContinuation11 } from "./fin03-output-envelope-continuation-11.ts";
-import { evaluateFin03OutputEnvelopeContinuation13 } from "./fin03-output-envelope-continuation-14.ts";
+import { evaluateFin03OutputEnvelopeContinuation12 } from "./fin03-output-envelope-continuation-12.ts";
 import { evaluateFin03OutputEnvelopeContinuation8 } from "./fin03-output-envelope-continuation-8.ts";
 import { evaluateFin03OutputEnvelopeContinuation7 } from "./fin03-output-envelope-continuation-7.ts";
 import { decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrity as produce303 } from "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-output-integrity-output-envelope-decision-contract-integrity-decision-contract.ts";
@@ -42,7 +42,8 @@ const valid8 = evaluateFin03OutputEnvelopeContinuation8(valid7);
 const valid9 = evaluateFin03OutputEnvelopeContinuation9(valid8);
 const valid10 = evaluateFin03OutputEnvelopeContinuation10(valid9);
 const valid11 = evaluateFin03OutputEnvelopeContinuation11(valid10);
-const valid12 = evaluateFin03OutputEnvelopeContinuation13(valid11);
+const valid12 = evaluateFin03OutputEnvelopeContinuation12(valid11);
+const valid13 = evaluateFin03OutputEnvelopeContinuation14(valid13);
 
 function assertDeny(value: Fin03OutputEnvelopeContinuation14Decision) {
   assertEquals(value.scope, "fin03_output_envelope_continuation_14");
@@ -69,7 +70,7 @@ function assertDeny(value: Fin03OutputEnvelopeContinuation14Decision) {
 }
 
 Deno.test("continuation-13 exact frozen deny envelope evaluates to the complete continuation-14 deny contract", () => {
-  assertEquals(Object.isFrozen(valid12), true);
+  assertEquals(Object.isFrozen(valid13), true);
   const result = evaluateFin03OutputEnvelopeContinuation14(valid12);
   assertDeny(result);
   assertEquals(result.priorOutputEnvelopeContinuation13Checked, true);
@@ -79,9 +80,9 @@ Deno.test("continuation-13 exact frozen deny envelope evaluates to the complete 
 
 Deno.test("mutable, forged, contradictory and hostile continuation-13 envelopes remain fail-closed", () => {
   const invalid = [
-    { ...valid12 },
-    Object.freeze({ ...valid12, scope: "forged_fin03_output_envelope_continuation_13" }),
-    Object.freeze({ ...valid12, allowed: true }),
+    { ...valid13 },
+    Object.freeze({ ...valid13, scope: "forged_fin03_output_envelope_continuation_13" }),
+    Object.freeze({ ...valid13, allowed: true }),
     Object.freeze({ ...valid12, priorOutputEnvelopeContinuation13Checked: false }),
     Object.freeze({ ...valid12, priorOutputEnvelopeContinuation13Valid: false }),
     Object.freeze({ ...valid12, decisionOutputEnvelopeContinuation13Checked: false }),
@@ -112,10 +113,10 @@ Deno.test("mutable, forged, contradictory and hostile continuation-13 envelopes 
   assertEquals(accessorResult.priorOutputEnvelopeContinuation13Valid, false);
   assertEquals(reads, 0);
   const altered = Object.create(null);
-  Object.assign(altered, valid12);
+  Object.assign(altered, valid13);
   Object.freeze(altered);
   assertEquals(evaluateFin03OutputEnvelopeContinuation14(altered).priorOutputEnvelopeContinuation13Valid, false);
-  assertEquals(evaluateFin03OutputEnvelopeContinuation14(new Proxy(valid12, {
+  assertEquals(evaluateFin03OutputEnvelopeContinuation14(new Proxy(valid13, {
     ownKeys() { throw new Error("ownKeys"); },
   })).priorOutputEnvelopeContinuation13Valid, false);
   assertEquals(evaluateFin03OutputEnvelopeContinuation14(new Proxy(valid12, {
