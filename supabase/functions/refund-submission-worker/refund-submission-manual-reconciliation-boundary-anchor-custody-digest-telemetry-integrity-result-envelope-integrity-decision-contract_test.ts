@@ -18,7 +18,7 @@ function denied(x: ReturnType<typeof decide>) {
     "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_integrity_manual_deny");
   assertEquals(x.evidenceDigestFormat, "unverified"); assertEquals(x.execution, "not_attempted");
   assertEquals(Object.isFrozen(x), true);
-  for (const key of caps) assertEquals(x[key], false, key);
+  for (const key of caps) assertEquals((x as unknown as Record<string, unknown>)[key], false, key);
 }
 Deno.test("valid preceding result envelope is integrity-checked but remains manual-deny", () => {
   const x = decide(validPrior); denied(x);
