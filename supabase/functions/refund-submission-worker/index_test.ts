@@ -32,6 +32,33 @@ import "./refund-submission-manual-reconciliation-provider-response-provenance-r
 import "./refund-submission-manual-reconciliation-operator-response-receipt-acceptance-decision-contract_test.ts";
 import "./refund-submission-manual-reconciliation-replay-consumption-decision-contract_test.ts";
 import "./refund-submission-manual-reconciliation-evidence-persistence-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-evidence-custody-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-evidence-review-readiness-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-disposition-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-outcome-attestation-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-closure-eligibility-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-closure-authorization-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-closure-execution-readiness-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-closure-execution-evidence-provenance-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-settlement-instruction-binding-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-settlement-instruction-immutable-refund-binding-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-refund-snapshot-provenance-version-lineage-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-refund-snapshot-evidence-binding-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-refund-snapshot-evidence-custody-replay-nonreuse-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-refund-snapshot-custody-attestation-replay-ledger-binding-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-custody-attestation-replay-ledger-temporal-consistency-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-provenance-lifecycle-consistency-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-provenance-chain-continuity-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-provenance-chain-boundary-anchor-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-custody-provenance-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-independent-authority-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-authority-evidence-consistency-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-authority-temporal-containment-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-authority-observation-window-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-provenance-custody-attestation-consistency-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-custody-authority-reference-continuity-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-authority-evidence-binding-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-authority-lifecycle-binding-decision-contract_test.ts";
 import { classifyRefundRecovery, normalizeProviderRefundResult, refundWorkerResponse } from "./index.ts";
 
 Deno.test("refund recovery never resubmits uncertain provider states", () => {
