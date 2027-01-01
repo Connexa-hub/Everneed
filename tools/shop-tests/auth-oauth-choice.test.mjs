@@ -54,4 +54,11 @@ t('photo strip uses image url x[2], not label x[1]; budget stays 225',()=>{
   assert.ok(site.includes("strip.map(function(x){return '<img src=\"'+x[2]+'\""));
   assert.equal(JSON.parse(fs.readFileSync('tools/qa/budget.json','utf8')).eagerGzipKB,225);
 });
+t('password-entry screen has no create/set-password option; OAuth screen keeps it',()=>{
+  const pw=site.slice(site.indexOf('input("Password","password"'),site.indexOf('hint="Your Everneed account works'));
+  assert.match(pw,/Forgot your password\?/);
+  assert.match(pw,/Email me a sign-in code instead/);
+  assert.ok(!pw.includes('data-auth-set-password'),'password screen must not offer set/create password');
+  assert.match(site,/Create a password instead/);
+});
 console.log(pass+' passed, '+fail+' failed');
