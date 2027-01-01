@@ -40,28 +40,30 @@
     if(role==="merchant"||role==="seller")return "/portal";
     return "/account";
   }
+  function googleIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.38a4.6 4.6 0 0 1-2 3.02v2.47h3.24c1.9-1.75 2.98-4.33 2.98-7.36z"/><path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.41l-3.24-2.47c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.06v2.55A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.41 13.96a6 6 0 0 1 0-3.92V7.49H3.06a10 10 0 0 0 0 9.02z"/><path fill="#EA4335" d="M12 5.92c1.47 0 2.78.5 3.82 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.49l3.35 2.55C7.2 7.68 9.4 5.92 12 5.92z"/></svg>'}
   function socialOptions(){
     var providers=[["google","Google"],["apple","Apple"],["facebook","Facebook"]];
     return '<div class="auth-social" aria-label="Other sign-in options">'+providers.map(function(p){
-      var icon=p[0]==="google"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.38a4.6 4.6 0 0 1-2 3.02v2.47h3.24c1.9-1.75 2.98-4.33 2.98-7.36z"/><path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.41l-3.24-2.47c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.06v2.55A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.41 13.96a6 6 0 0 1 0-3.92V7.49H3.06a10 10 0 0 0 0 9.02z"/><path fill="#EA4335" d="M12 5.92c1.47 0 2.78.5 3.82 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.49l3.35 2.55C7.2 7.68 9.4 5.92 12 5.92z"/></svg>':p[0]==="apple"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.2c.02 2.18 1.91 2.9 1.93 2.91-.02.05-.3 1.03-.99 2.04-.6.88-1.22 1.75-2.2 1.77-.96.02-1.27-.57-2.37-.57s-1.45.55-2.36.59c-.95.04-1.68-.95-2.29-1.82-1.25-1.8-2.2-5.08-.92-7.3.64-1.1 1.78-1.8 3.02-1.82.94-.02 1.83.63 2.4.63.58 0 1.66-.78 2.8-.67.48.02 1.84.19 2.71 1.46-.07.04-1.62.95-1.6 2.78M14.53 6.77c.5-.6.83-1.44.74-2.27-.72.03-1.6.48-2.12 1.08-.47.54-.88 1.4-.77 2.22.8.06 1.64-.4 2.15-1.03"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8.2h2.76l.41-3.2H13.5V7.56c0-.93.26-1.56 1.6-1.56h1.7V3.14c-.3-.04-1.34-.14-2.55-.14-2.52 0-4.25 1.54-4.25 4.38V9.6H7.15v3.2H10V21z"/></svg>';
+      var icon=p[0]==="google"?googleIcon():p[0]==="apple"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.2c.02 2.18 1.91 2.9 1.93 2.91-.02.05-.3 1.03-.99 2.04-.6.88-1.22 1.75-2.2 1.77-.96.02-1.27-.57-2.37-.57s-1.45.55-2.36.59c-.95.04-1.68-.95-2.29-1.82-1.25-1.8-2.2-5.08-.92-7.3.64-1.1 1.78-1.8 3.02-1.82.94-.02 1.83.63 2.4.63.58 0 1.66-.78 2.8-.67.48.02 1.84.19 2.71 1.46-.07.04-1.62.95-1.6 2.78M14.53 6.77c.5-.6.83-1.44.74-2.27-.72.03-1.6.48-2.12 1.08-.47.54-.88 1.4-.77 2.22.8.06 1.64-.4 2.15-1.03"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8.2h2.76l.41-3.2H13.5V7.56c0-.93.26-1.56 1.6-1.56h1.7V3.14c-.3-.04-1.34-.14-2.55-.14-2.52 0-4.25 1.54-4.25 4.38V9.6H7.15v3.2H10V21z"/></svg>';
       return '<button type="button" class="auth-social-button is-unavailable" data-auth-provider="'+p[0]+'" aria-disabled="true"><span class="auth-social-icon">'+icon+'</span><span>'+p[1]+'</span></button>';
     }).join("")+'</div>';
   }
   function authPage(up){
-    var steps=up?["Your details","Email address","Password","Review details"]:["Email address","Password"];
+    var steps=up?["Your details","Email address","Password","Review details"]:["Email address","How to continue","Password"];
     var state={step:0,name:"",email:"",pw:"",pw2:"",verifying:false,flow:"signup",ts:null,coolUntil:0};
     function input(label,type,placeholder,autocomplete,value,attrs){
       var field='<input id="auth-current" type="'+type+'" value="'+esc(value||"")+'" placeholder="'+placeholder+'" autocomplete="'+autocomplete+'" '+(type==="email"?'inputmode="email"':'')+' '+(attrs||"")+' required>';
       if(type==="password")field='<div class="auth-password-control">'+field+'<button type="button" class="auth-eye" data-auth-eye aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>';
       return '<label class="auth-field"><span>'+label+'</span>'+field+'</label>';
     }
-    function productWave(){
-      var items=[
+    function productItems(){return [
         ["serum","Skincare","https://img.magnific.com/premium-psd/golden-serum-dropper-bottle-skincare-beauty-products_84443-66236.jpg?q=80&semt=ais_hybrid&w=740"],
         ["audio","Electronics","https://images.rawpixel.com/image_png_800/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI0LTA5L3Jhd3BpeGVsb2ZmaWNlNl9pbWFnZV9vZl9hX21vZGVybl93aXJlbGVzc19ibGFja19oZWFkcGhvbmVfbWluaV9lYzY2MDgzZS04ZTZjLTRmMjEtOTc3Ny05YTg2YzdmMzQ2ZmYucG5n.png"],
         ["watch","Accessories","https://images.rawpixel.com/image_800/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTA5L3NtYWxsZGVzaWduY29tcGFueTAxX21lbnNfd2F0Y2hfaXNvbGF0ZWRfd2hpdGVfYmFja2dyb3VuZF81NmQwNmEzMS01YWRkLTRlZjYtOGY1My01MjY5NDg0NmVjMWFfMS5qcGc.jpg"],
         ["sneaker","Fashion","https://productshotai.app/images/productshot/free-image-tools/remove-background/workbench/default-after.webp"]
-      ];
+      ]}
+    function productWave(){
+      var items=productItems();
       return '<div class="auth-product-showcase"><h1 class="auth-showcase-title">Everyday finds</h1><div class="auth-product-wave" aria-label="Real product showcase"><svg class="auth-wave-connector" viewBox="0 0 900 120" preserveAspectRatio="none" aria-hidden="true"><path d="M8 62 C110 62 120 12 225 12 S340 108 450 108 S565 12 675 12 S790 62 892 62"/></svg>'+items.map(function(x,i){return '<div class="auth-product-tile product-'+x[0]+'"><div class="auth-product-art"><img src="'+x[2]+'" alt="'+x[1]+' product" loading="eager" decoding="async"></div><span class="auth-product-tag">'+x[1]+'</span></div>'}).join("")+'</div></div>';
     }
     function panel(){
@@ -71,7 +73,26 @@
           +'<div class="auth-step"><span class="auth-step-kicker">ONE LAST STEP</span><h2>Check your inbox.</h2><p class="auth-intro">'+(state.flow==="recovery"?"If <strong>"+esc(state.email)+"</strong> has an account, we sent a code to it. Enter it to choose a new password.":"We sent a code to <strong>"+esc(state.email)+"</strong>. Enter it to continue.")+'</p>'
           +input("6-digit email code","text","Enter confirmation code","one-time-code","","inputmode=\"numeric\" maxlength=\"6\" pattern=\"[0-9]{6}\"")
           +'<div class="auth-step-actions"><button class="btn o" type="button" data-auth-back>Back</button><button class="btn auth-primary" type="submit">Confirm email <span aria-hidden="true">→</span></button></div>'
-          +'<div class="auth-resend-row"><span>No code?</span><button type="button" class="auth-text-button" data-auth-resend'+(Date.now()<state.coolUntil?" disabled":"")+'>Resend code'+(Date.now()<state.coolUntil?" ("+Math.ceil((state.coolUntil-Date.now())/1000)+"s)":"")+'</button></div><p class="auth-verify-note">Check spam too.</p></div>';
+          +'<div class="auth-resend-row"><span>No code?</span><button type="button" class="auth-text-button" data-auth-resend'+(Date.now()<state.coolUntil?" disabled":"")+'>Resend code'+(Date.now()<state.coolUntil?" ("+Math.ceil((state.coolUntil-Date.now())/1000)+"s)":"")+'</button></div>'+(state.flow==="signup"?'<p class="auth-verify-note">Already have an account with this email? Continue with Google below, or set a password for the same account instead.</p><div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-set-password>Set a password instead (we email a code first)</button></div>':"")+'<p class="auth-verify-note">Check spam too.</p></div>';
+      }
+      if(!up&&state.step===1){
+        var g=googleIcon();
+        var strip=productItems();
+        return '<div class="ac-screen">'
+          +'<button type="button" class="ac-back" data-auth-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'
+          +'<div class="ac-brand"><img src="/favicon.svg" alt="" width="44" height="44"><span><b>everneed</b><small>by Connexa</small></span></div>'
+          +'<div class="ac-card"><div class="ac-g">'+g+'</div>'
+          +'<h2>If this email uses <em>Google</em></h2>'
+          +'<p class="ac-copy">You may be signing in with an account created with Google, so you don’t need a separate Everneed password to continue.</p>'
+          +'<div class="ac" role="group" aria-label="How to continue">'
+          +'<button type="button" class="ac-button" data-auth-google-choice><span class="ac-button-g">'+g+'</span><span>Continue with Google</span><span aria-hidden="true">→</span></button>'
+          +'<button type="button" class="ac-button" data-auth-set-password><span></span><span>Create a password instead</span><span aria-hidden="true">→</span></button></div>'
+          +'<div class="ac-info"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><b>We’ll email you a code first</b><small>For your security, we’ll send a one-time verification code to your email before you continue.</small></span></div>'
+          +'<div class="ac-steps"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>Check inbox</span><span><i>•••</i>Enter code</span><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></i>You’re in</span></div>'
+          +'<div class="ac-alt"><button type="button" class="auth-text-button" data-auth-password>I have a password</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>'
+          +'</div>'
+          +'<div class="ac-strip" aria-hidden="true">'+strip.map(function(x){return '<img src="'+x[2]+'" alt="" loading="lazy" decoding="async">'}).join("")+'</div>'
+          +'<p class="ac-foot">everneed <span>by Connexa</span></p></div>';
       }
       var i=state.step,content="",hint="";
       if(up){
@@ -81,13 +102,13 @@
         if(i===3){content='<div class="auth-review-row"><span>Name</span><b>'+esc(state.name)+'</b></div><div class="auth-review-row"><span>Email</span><b>'+esc(state.email)+'</b></div><div class="auth-review-row"><span>Password</span><b>••••••••</b></div>';hint="Review your details before creating your account."}
       }else{
         if(i===0){content=input("Email address","email","you@example.com","email",state.email);hint="Use the email address connected to your Everneed account."}
-        if(i===1){content=input("Password","password","Enter your password","current-password",state.pw)+'<div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-forgot>Forgot your password?</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>';hint="Your Everneed account works for shopping and selling."}
+        if(i===2){content=input("Password","password","Enter your password","current-password",state.pw)+'<div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-forgot>Forgot your password?</button><button type="button" class="auth-text-button" data-auth-set-password>Set a password instead</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>';hint="Your Everneed account works for shopping and selling."}
       }
       var last=i===steps.length-1;
       return '<div class="auth-progress"><div class="auth-progress-top"><span>'+steps[i]+'</span><span>'+String(i+1).padStart(2,"0")+' / '+String(steps.length).padStart(2,"0")+'</span></div><div class="auth-progress-track"><i style="width:'+((i+1)/steps.length*100)+'%"></i></div></div>'
-        +'<div class="auth-step"><span class="auth-step-kicker">'+(up?"CREATE YOUR ACCOUNT":"YOUR EVERNEED ACCOUNT")+'</span><h2>'+(up?["Let’s get started.","Where should we reach you?","Secure your account.","Everything look right?"][i]:["Welcome back.","Enter your password."][i])+'</h2><p class="auth-intro">'+hint+'</p>'+content
+        +'<div class="auth-step"><span class="auth-step-kicker">'+(up?"CREATE YOUR ACCOUNT":"YOUR EVERNEED ACCOUNT")+'</span><h2>'+(up?["Let’s get started.","Where should we reach you?","Secure your account.","Everything look right?"][i]:["Welcome back.","How do you want to continue?","Enter your password."][i])+'</h2><p class="auth-intro">'+hint+'</p>'+content
         +'<div class="auth-step-actions">'+(i>0?'<button class="btn o" type="button" data-auth-back>Back</button>':'<span class="auth-action-spacer" aria-hidden="true"></span>')
-        +(last?'<button class="btn auth-primary" type="submit">'+(up?"Create account":"Sign in")+' <span aria-hidden="true">→</span></button>':'<button class="btn auth-primary" type="button" data-auth-next>Continue <span aria-hidden="true">→</span></button>')+'</div></div>';
+        +(last?'<button class="btn auth-primary" type="submit">'+(up?"Create account":"Sign in")+' <span aria-hidden="true">→</span></button>':(!up&&i===1?'<span class="auth-action-spacer" aria-hidden="true"></span>':'<button class="btn auth-primary" type="button" data-auth-next>Continue <span aria-hidden="true">→</span></button>'))+'</div></div>';
     }
     var switcher=up?'Already have an account? <a href="/sign-in">Sign in</a>':'New to Everneed? <a href="/create-account">Create an account</a>';
     var form='<form class="auth-form" data-form="auth" data-mode="'+(up?"up":"in")+'" novalidate>'
@@ -100,8 +121,8 @@
     page.after=function(){
       var stage=document.getElementById("auth-stage"),formEl=document.querySelector('[data-form="auth"]');
       function sync(){["name","email","pw","pw2","otp"].forEach(function(k){var el=formEl.querySelector('[name="'+k+'"]');if(el)el.value=state[k]})}
-      function render(){stage.innerHTML=panel();var input=stage.querySelector("#auth-current");if(input)input.focus({preventScroll:true})}
-      activeAuth={showVerify:function(){state.verifying=true;state.step=0;formEl.setAttribute("data-mode","verify");render()},state:state};formEl.__authState=state;formEl.__authRender=render;
+      function render(){stage.innerHTML=panel();var exp=formEl.closest(".auth-experience");if(exp)exp.classList.toggle("is-oc",!up&&state.step===1&&!state.verifying);var input=stage.querySelector("#auth-current");if(input)input.focus({preventScroll:true})}
+      activeAuth={showVerify:function(){state.verifying=true;state.step=0;formEl.setAttribute("data-mode","verify");render()},state:state};formEl.__authState=state;formEl.__authRender=render;render();
       if(CFG.env==="staging"&&CFG.turnstileSitekey&&window.Turnstile)Turnstile.mount(document.getElementById("auth-turnstile"),"auth").then(function(w){state.ts=w}).catch(function(){C.toast("Security check could not load.",true)});
       formEl.__captcha=function(){if(CFG.env!=="staging"||!CFG.turnstileSitekey)return undefined;if(!state.ts)throw new Error("Complete the security check");return state.ts.take()};
       var social=document.querySelector(".auth-social");
@@ -123,14 +144,16 @@
         });
       }
       stage.addEventListener("click",function(e){
+        if(e.target.closest("[data-auth-google-choice]")){var g=social&&social.querySelector('[data-auth-provider="google"]');if(g)g.click();return}
+        if(e.target.closest("[data-auth-password]")){state.step=2;render();return}
         var eye=e.target.closest("[data-auth-eye]");
         if(eye){var password=stage.querySelector("#auth-current");if(password){var show=password.type==="password";password.type=show?"text":"password";eye.setAttribute("aria-pressed",show?"true":"false");eye.setAttribute("aria-label",show?"Hide password":"Show password");eye.classList.toggle("is-visible",show)}return}
         var back=e.target.closest("[data-auth-back]"),next=e.target.closest("[data-auth-next]"),resend=e.target.closest("[data-auth-resend]");
         if(back){if(state.verifying){state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0}else state.step=Math.max(0,state.step-1);render();return}
-        if(resend||e.target.closest("[data-auth-code],[data-auth-forgot]")){
+        if(resend||e.target.closest("[data-auth-code],[data-auth-forgot],[data-auth-set-password]")){
           if(Date.now()<state.coolUntil){C.toast("Please wait a moment.",true);return}
           var tok;try{tok=formEl.__captcha()}catch(e2){C.toast(e2.message,true);return}
-          if(!resend)state.flow=e.target.closest("[data-auth-forgot]")?"recovery":"email";
+          if(!resend)state.flow=e.target.closest("[data-auth-forgot],[data-auth-set-password]")?"recovery":"email";
           state.coolUntil=Date.now()+60000;
           var t0=Date.now();
           (state.flow==="recovery"?Supa.recoverOtp(state.email,tok):state.flow==="email"?Supa.emailOtp(state.email,tok):Supa.resendSignup(state.email,tok))
@@ -140,7 +163,7 @@
           if(!el.reportValidity())return;
           if(up&&state.step===0)state.name=value;
           if((up&&state.step===1)||(!up&&state.step===0)){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){el.setCustomValidity("Enter a valid email address.");el.reportValidity();el.setCustomValidity("");return}state.email=value.toLowerCase()}
-          if((up&&state.step===2)||(!up&&state.step===1))state.pw=value;
+          if((up&&state.step===2)||(!up&&state.step===2))state.pw=value;
           state.step++;sync();render();
         }
       });
@@ -150,7 +173,7 @@
         if(state.flow==="newpw"){state.pw=value;sync();return}
         if(state.verifying){state.otp=value;sync();return}
         if(up&&state.step===3){state.pw2=state.pw}
-        if(!up&&state.step===1)state.pw=value;
+        if(!up&&state.step===2)state.pw=value;
         sync();
       });
     };
