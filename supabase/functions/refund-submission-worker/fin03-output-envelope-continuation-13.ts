@@ -1,6 +1,6 @@
 // FIN-03 offline deny-only continuation-13 evaluator.
 // Accepts only the exact frozen continuation-12 deny envelope; grants no authority or execution.
-import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_12 } from "./fin03-output-envelope-continuation-12.ts";
+import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_13 } from "./fin03-output-envelope-continuation-12.ts";
 
 type Obj = Record<string, unknown>;
 const priorKeys = [
@@ -61,7 +61,7 @@ export type Fin03OutputEnvelopeContinuation13Decision = Readonly<{
   decisionOutputEnvelopeContinuation13Checked: true;
 }>;
 
-export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_12 = Object.freeze({
+export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_13 = Object.freeze({
   scope: "fin03_output_envelope_continuation_13" as const,
   allowed: false as const,
   reasons,
@@ -101,8 +101,8 @@ function isValidContinuation12(input: unknown): boolean {
   return !!prior &&
     prior.scope === "fin03_output_envelope_continuation_12" &&
     prior.allowed === false &&
-    prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_12.reasons &&
-    prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_12.denyFields &&
+    prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_13.reasons &&
+    prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_13.denyFields &&
     prior.priorOutputEnvelopeContinuation11Checked === true &&
     prior.priorOutputEnvelopeContinuation11Valid === true &&
     prior.decisionOutputEnvelopeContinuation12Checked === true;
@@ -113,7 +113,7 @@ export function evaluateFin03OutputEnvelopeContinuation13(
 ): Fin03OutputEnvelopeContinuation13Decision {
   const valid = isValidContinuation12(input);
   return Object.freeze({
-    ...FIN03_OUTPUT_ENVELOPE_CONTINUATION_12,
+    ...FIN03_OUTPUT_ENVELOPE_CONTINUATION_13,
     priorOutputEnvelopeContinuation12Checked: valid,
     priorOutputEnvelopeContinuation12Valid: valid,
     decisionOutputEnvelopeContinuation13Checked: true as const,
