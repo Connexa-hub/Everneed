@@ -7,10 +7,15 @@ const priorSeed: Record<string, unknown> = {
     "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_integrity_output_integrity_output_envelope_integrity_manual_deny",
   priorOutputEnvelopeIntegrityChecked: true, priorOutputEnvelopeIntegrityValid: true,
   decisionOutputEnvelopeIntegrityChecked: true, evidenceDigestFormat: "unverified",
-  execution: "not_attempted",
+  authorityVerified: false, delegationVerified: false, provenanceTrusted: false, custodyTrusted: false,
+  custodyAttestationTrusted: false, evidenceAccepted: false, snapshotTrusted: false, settlementAuthorized: false,
+  settlementAllowed: false, closureAllowed: false, evidenceReadAllowed: false, evidenceDisclosureAllowed: false,
+  evidencePersistenceAllowed: false, receiptIssueAllowed: false, receiptAcceptanceAllowed: false,
+  replayConsumptionAllowed: false, queueingAllowed: false, notificationAllowed: false, dispatchAllowed: false,
+  providerCallAllowed: false, releaseAllowed: false, retryAllowed: false, migrationAllowed: false,
+  stagingWriteAllowed: false, productionWriteAllowed: false, execution: "not_attempted",
   reason: "custody_digest_integrity_result_envelope_integrity_output_integrity_output_envelope_not_verified",
 };
-for (const key of caps) priorSeed[key] = false;
 const prior = priorIntegrity(Object.freeze(priorSeed));
 const expectedKeys = [
   "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityDecision",
