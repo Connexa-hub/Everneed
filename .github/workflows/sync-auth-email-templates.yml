@@ -30,7 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: web-portal
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -42,8 +41,10 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          if [ "$DRY_RUN" = "true" ]; then
-            node tools/sync-auth-email-templates.mjs --dry-run
-          else
+          # Fail safe: a real sync only when the input is exactly "false".
+          # Anything else (true, empty, unexpected) is a dry run.
+          if [ "$DRY_RUN" = "false" ]; then
             node tools/sync-auth-email-templates.mjs
+          else
+            node tools/sync-auth-email-templates.mjs --dry-run
           fi
