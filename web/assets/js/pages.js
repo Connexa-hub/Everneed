@@ -1,4 +1,4 @@
-/* Restyled public pages: Sell, Pricing, Support center, About, store chat landing. Loaded after site.js, so these replace the earlier simple versions. */
+/* Restyled public pages: Sell, Pricing, Support center, About, public store page, store chat landing. Loaded after site.js, so these replace the earlier simple versions. */
 (function(){
   var C=Core,V=C.V,A=C.A,esc=C.esc,$=C.$,ic=Ico.svg;
   function pub(html,active,title,after){return{layout:"pub",html:html,active:active||"",title:title||"",after:function(){Mock.init(document);reveal();if(after)after()}}}
@@ -81,22 +81,83 @@
       +'<section class="sx"><div class="w"><h2 class="h2x rv">What we believe</h2><div class="vals">'+vals.map(function(v){return'<div class="fc rv"><span class="itile">'+ic(v[0],24)+"</span><h3>"+v[1]+"</h3><p>"+v[2]+"</p></div>"}).join("")+"</div></div></section>"
       +'<section class="sx alt"><div class="w split"><div class="rv"><h2 class="h2x">Where we are going.</h2><p class="lead">We open country by country, so every launch has sellers, support and delivery ready.</p></div><ul class="tline rv"><li><b>Pre-launch</b><span>Early access, seller applications and store reviews.</span></li><li><b>Launch</b><span>The Everneed app opens to shoppers in the first country.</span></li><li><b>Growth</b><span>More categories, more countries, more ways to sell.</span></li></ul></div></section>'
       +band("Join us early","Sellers who apply now are reviewed first.",'<a class="btn" href="#/login/new">Open your store'+ic("arrow",18,2)+"</a>"),"about","About")};
-  /* ---------- Store chat landing: #/chat/<store-slug> ---------- */
-  V.chat=function(p){var slug=p[0]||"";if(!slug)return{redirect:"#/"};
-    return Promise.all([Supa.get("stores?slug=eq."+encodeURIComponent(slug)+"&status=eq.approved&select=id,name,tagline,logo_url,cover_url,city,state,categories&limit=1").catch(function(){return[]}),Supa.rpcAnon("store_reply_stats").catch(function(){return[]})]).then(function(a){var s=a[0]&&a[0][0];
+  /* ---------- Public store page: /store/<store-slug> (View store, quick-sale and share links land here) ---------- */
+  var enc=encodeURIComponent;
+  function dec(s){try{return decodeURIComponent(s||"")}catch(e){return s||""}}
+  function storeUrl(slug){return location.origin+"/store/"+enc(slug)}
+  function cover(s){var st=s.cover_url?' style="background-image:url(\''+esc(s.cover_url).replace(/'/g,"%27")+'\')"':(s.accent&&/^#[0-9a-f]{3,8}$/i.test(s.accent)?' style="--ds-accent:'+esc(s.accent)+'"':"");
+    return'<div class="ds-cover'+(s.cover_url?"":" tint")+'"'+st+"></div>"}
+  function logo(s){return'<span class="ds-logo" style="width:60px;height:60px">'+(s.logo_url?'<img alt="" loading="lazy" src="'+esc(s.logo_url)+'">':esc((String(s.name||"?").trim().charAt(0)||"?").toUpperCase()))+"</span>"}
+  function prodCard(x,picked){
+    var im=x.images&&x.images.length?x.images[0]:(x.img||"");
+    return'<article class="ds-card pad0"'+(picked?' id="shared-product" aria-label="Shared product"':"")+'>'
+      +'<div class="ds-cover'+(im?"":" tint")+'"'+(im?' style="height:140px;background-image:url(\''+esc(im).replace(/'/g,"%27")+'\')"':' style="height:140px"')+"></div>"
+      +'<div class="ds-body">'+(picked?'<span class="pill info">'+(window.DS?DS.icon("share",12):ic("arrow",12))+"Shared product</span>":"")
+      +'<h3 class="ds-name" style="margin-top:8px">'+esc(x.name)+'</h3>'
+      +(x.col?'<p class="ds-meta">'+esc(x.col)+"</p>":"")
+      +(x.descr?'<p class="ds-meta" style="margin-top:6px">'+esc(String(x.descr).slice(0,140))+"</p>":"")
+      +'<div class="ds-top" style="margin-top:10px"><b>'+C.money(x.price)+"</b>"
+      +(x.stock!=null?'<span class="pill'+(Number(x.stock)>0?" ok":"")+'">'+(Number(x.stock)>0?"In stock":"Sold out")+"</span>":"")
+      +"</div></div></article>"}
+  V.store=function(p){var slug=dec(p&&p[0]);if(!slug)return{redirect:"/"};
+    var picked="";try{picked=new URLSearchParams(location.search||"").get("product")||""}catch(e){}
+    return Supa.get("stores?slug=eq."+enc(slug)+"&status=eq.approved&select=id,name,slug,tagline,about,logo_url,cover_url,accent,city,state,categories,is_official&limit=1").catch(function(){return[]}).then(function(rows){
+      var s=rows&&rows[0];
+      if(!s)return pub('<section class="sec"><div class="w">'+C.empty("Store not found","This store may not be live yet.")+"</div></section>","","Store");
+      return Promise.all([
+        Supa.get("products?select=id,name,col,price,img,images,descr,stock&store_id=eq."+enc(s.id)+"&status=eq.published&order=at.desc&limit=60").catch(function(){return[]}),
+        Supa.rpcAnon("store_reply_stats").catch(function(){return[]})
+      ]).then(function(a){
+        var prods=a[0]||[],st=(a[1]||[]).filter(function(x){return x.store_id===s.id})[0],
+          rt=st?"Usually replies in about "+fmt(Math.max(1,st.median_minutes)):"New to chat: replies as soon as they can",
+          cats=(s.categories||[]).slice(0,6);
+        if(picked)prods=prods.slice().sort(function(x,y){return String(y.id)===picked?1:String(x.id)===picked?-1:0});
+        var head='<article class="ds-card pad0 ds-storehead rv">'+cover(s)+'<div class="ds-body"><div class="ds-top">'+logo(s)
+          +'<div class="row" style="margin:0"><span class="pill ok">'+ic("check",12,2.2)+(s.is_official?"Official store":"Verified store")+"</span></div></div>"
+          +'<h1 class="ds-name" style="font-size:var(--ds-t-xl)">'+esc(s.name)+"</h1>"
+          +(s.tagline?'<p class="ds-meta">'+esc(s.tagline)+"</p>":"")
+          +'<div class="row" style="margin:14px 0">'
+          +(s.city?'<span class="pill">'+ic("pin",12)+esc(s.city+(s.state?", "+s.state:""))+"</span>":"")
+          +'<span class="pill info">'+ic("clock",12)+esc(rt)+"</span>"
+          +cats.map(function(c){return'<span class="pill">'+esc(c)+"</span>"}).join("")+"</div>"
+          +(s.about?'<p class="m">'+esc(s.about)+"</p>":"")
+          +'<div class="ds-acts"><button type="button" class="btn" data-act="storechat" data-id="'+esc(s.id)+'">'+ic("chat",18)+'Message this store</button>'
+          +'<button type="button" class="btn o" data-act="sharestore" data-slug="'+esc(s.slug||slug)+'" data-name="'+esc(s.name)+'">'+(window.DS?DS.icon("share",18):ic("arrow",18))+"Share store</button></div>"
+          +'<p class="sm" style="margin-top:12px">Chats are saved to your account. Everneed Shield watches every conversation, and shoppers buy and pay in the Everneed app.</p>'
+          +"</div></article>";
+        var grid=prods.length?'<div class="ds-h"><h2>Products</h2></div><div class="ds-grid c3">'
+            +prods.map(function(x){return prodCard(x,String(x.id)===picked)}).join("")+"</div>"
+          :'<div class="empty"><b>No live products yet</b><p>Message this store and they can tell you what is coming.</p></div>';
+        return pub('<section class="sec"><div class="w">'+head+grid+"</div></section>","",s.name);
+      })})};
+  /* Share a store anywhere: native share sheet where the device offers one, copy the public link otherwise.
+     Registered here so the public page, seller home and admin store cards all use the same action. */
+  A.sharestore=function(b){
+    var slug=b.getAttribute("data-slug"),name=b.getAttribute("data-name")||"this store";
+    if(!slug){C.toast("This store has no public link yet",true);return}
+    var url=storeUrl(slug),data={title:name,text:name+" on Everneed",url:url};
+    var copy=function(){(navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(function(){C.toast("Store link copied")},function(){C.toast(url)})};
+    if(navigator.share)navigator.share(data).catch(function(e){if(!e||e.name!=="AbortError")copy()});
+    else copy();
+  };
+  /* ---------- Store chat landing: /chat/<store-slug> ---------- */
+  V.chat=function(p){var slug=dec(p&&p[0]);if(!slug)return{redirect:"/"};
+    return Promise.all([Supa.get("stores?slug=eq."+enc(slug)+"&status=eq.approved&select=id,name,slug,tagline,logo_url,cover_url,city,state,categories&limit=1").catch(function(){return[]}),Supa.rpcAnon("store_reply_stats").catch(function(){return[]})]).then(function(a){var s=a[0]&&a[0][0];
       if(!s)return pub('<section class="sec"><div class="w">'+C.empty("Store not found","This store may not be live yet.")+"</div></section>","","Store");
       var st=(a[1]||[]).filter(function(x){return x.store_id===s.id})[0],rt=st?"Usually replies in about "+fmt(Math.max(1,st.median_minutes)):"New to chat: replies as soon as they can";
       return pub(
         '<section class="sec"><div class="w"><div class="card storec rv"><div class="cvr"><img alt="" src="'+esc(s.cover_url||Art.cover())+'"></div><div class="bd3"><img class="sav2" alt="" src="'+esc(s.logo_url||Art.col((s.categories||[])[0]||s.name))+'"><h1 style="font-size:2rem;margin-top:12px">'+esc(s.name)+'</h1><p class="m">'+esc(s.tagline||"")+'</p><div class="row" style="margin:14px 0"><span class="pill ok">'+ic("check",12,2.2)+'Verified store</span>'+
         (s.city?'<span class="pill">'+ic("pin",12)+esc(s.city+(s.state?", "+s.state:""))+'</span>':"")+
-        '<span class="pill info">'+ic("clock",12)+esc(rt)+'</span></div><button class="btn wide" data-act="storechat" data-id="'+esc(s.id)+'">'+ic("chat",18)+'Message this store</button><p class="sm" style="margin-top:12px">Chats are saved to your account. Everneed Shield watches every conversation, and shoppers buy and pay in the Everneed app.</p></div></div></div></section>',
+        '<span class="pill info">'+ic("clock",12)+esc(rt)+'</span></div><button class="btn wide" data-act="storechat" data-id="'+esc(s.id)+'">'+ic("chat",18)+'Message this store</button>'
+        +'<div class="row" style="margin-top:10px"><a class="btn o" href="/store/'+enc(s.slug||slug)+'">'+ic("store",18)+'View store</a><button type="button" class="btn o" data-act="sharestore" data-slug="'+esc(s.slug||slug)+'" data-name="'+esc(s.name)+'">'+(window.DS?DS.icon("share",18):ic("arrow",18))+'Share store</button></div>'
+        +'<p class="sm" style="margin-top:12px">Chats are saved to your account. Everneed Shield watches every conversation, and shoppers buy and pay in the Everneed app.</p></div></div></div></section>',
         "",s.name
       )})};
-  A.storechat=function(b){if(!Supa.uid()){C.toast("Create a free account to message this store");location.hash="#/login/new";return}b.disabled=true;
-    Supa.rpc("chat_start",{p_kind:"store",p_store:b.getAttribute("data-id")}).then(function(id){location.hash="#/inbox/"+id}).catch(function(e){b.disabled=false;C.toast(e.message,true)})};
+  A.storechat=function(b){if(!Supa.uid()){C.toast("Create a free account to message this store");C.go("/create-account");return}b.disabled=true;
+    Supa.rpc("chat_start",{p_kind:"store",p_store:b.getAttribute("data-id")}).then(function(id){C.go("/inbox/"+enc(id))}).catch(function(e){b.disabled=false;C.toast(e.message,true)})};
   A.copylink=function(b){var l=b.getAttribute("data-l");(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(function(){C.toast("Link copied")},function(){C.toast(l)})};
-  /* Sellers get their store chat link on the Messages page. */
+  /* Sellers get their store chat link on the Messages page: the real /chat/<slug> path, slug encoded. */
   var oi=V.inbox;V.inbox=function(p){return Promise.resolve(oi(p)).then(function(r){if(!r||r.redirect||r.layout!=="portal")return r;
-    return Supa.get("stores?owner_id=eq."+Supa.uid()+"&select=slug,status&limit=1").then(function(s){var sl=s&&s[0]&&s[0].slug;if(!sl)return r;var l=location.origin+"/#/chat/"+sl;
+    return Supa.get("stores?owner_id=eq."+enc(Supa.uid())+"&select=slug,status&limit=1").then(function(s){var sl=s&&s[0]&&s[0].slug;if(!sl)return r;var l=location.origin+"/chat/"+enc(sl);
       r.html=r.html.replace('<div class="ibx"','<div class="note" style="align-items:center;flex-wrap:wrap"><span>'+ic("chat",20)+' <b>Your store chat link</b>Share it so customers can message you. Shoppers in the app can message you from your store page.</span><button class="btn s" data-act="copylink" data-l="'+esc(l)+'">'+ic("edit",14)+"Copy link</button></div><div class=\"ibx\"");return r},function(){return r})})};
 })();

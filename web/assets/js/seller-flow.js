@@ -179,7 +179,7 @@
       }
       var recent=orders.slice(0,5).map(function(o){var m=SO[o.status]||[o.status,""];return row((o.customer_name||"Customer")+" · "+C.money(o.subtotal),m[0]+" · "+C.ago(o.created_at)+(o.customer_city?" · "+o.customer_city:""))}).join("");
       var notes=(a[3]||[]).length?'<div class="ov-card"><h3>Messages</h3>'+(a[3]||[]).map(function(n){return row(n.title,n.body||"","/inbox")}).join("")+"</div>":"";
-      var html='<div class="ov-head"><h1>'+esc(s.name)+'</h1><span>'+pill("Live","ok")+(s.slug?' <a class="ov-go" href="/store/'+esc(s.slug)+'">View store</a>':"")+'</span></div>'
+      var html='<div class="ov-head"><h1>'+esc(s.name)+'</h1><span>'+pill("Live","ok")+(s.slug?' <a class="ov-go" href="/store/'+enc(s.slug)+'">View store</a> <button type="button" class="ov-go" data-act="sharestore" data-slug="'+esc(s.slug)+'" data-name="'+esc(s.name)+'">Share store</button>':"")+'</span></div>'
         +'<div class="ov-grid"><div class="ov-stat"><b>'+num(fresh.length)+'</b><small>New orders</small></div><div class="ov-stat"><b>'+num(active.length)+'</b><small>In progress</small></div><div class="ov-stat"><b>'+num(cnt("published"))+'</b><small>Live products</small></div><div class="ov-stat"><b>'+C.money(sum(done))+'</b><small>Earned from delivered orders</small></div></div>'
         +'<div class="row" style="margin-bottom:6px"><a class="btn" href="/portal/product/new">Add product</a><a class="btn o" href="/portal/products">Products</a></div>'
         +'<div class="ov-cols"><div style="display:grid;gap:16px;align-content:start"><div class="ov-card"><h3>To do</h3>'+(tasks.length?tasks.join(""):'<p class="ov-quiet">You are all caught up.</p>')+"</div>"
