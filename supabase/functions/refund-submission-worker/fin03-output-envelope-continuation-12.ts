@@ -52,7 +52,7 @@ const denyFields = Object.freeze({
 });
 
 export type Fin03OutputEnvelopeContinuation12Decision = Readonly<{
-  scope: "fin03_output_envelope_continuation_11";
+  scope: "fin03_output_envelope_continuation_12";
   allowed: false;
   reasons: typeof reasons;
   denyFields: typeof denyFields;
@@ -62,7 +62,7 @@ export type Fin03OutputEnvelopeContinuation12Decision = Readonly<{
 }>;
 
 export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_12 = Object.freeze({
-  scope: "fin03_output_envelope_continuation_11" as const,
+  scope: "fin03_output_envelope_continuation_12" as const,
   allowed: false as const,
   reasons,
   denyFields,
