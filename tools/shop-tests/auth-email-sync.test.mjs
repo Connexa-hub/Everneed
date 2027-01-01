@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
   TEMPLATES, STAGING_REF, PRODUCTION_REF, parseArgs, resolveProjectRef,
-  assertProjectAllowed, buildPayload, dryRunSummary, sync,
+  assertProjectAllowed, assertProductionOverrides, buildPayload, dryRunSummary, sync,
 } from '../sync-auth-email-templates.mjs';
 
 let pass = 0, fail = 0;
@@ -77,6 +77,61 @@ t('guard: staging default, production needs both flags, unknown ref refused', ()
   assert.throws(() => parseArgs(['--token', 'x']), /unknown argument/, 'token never via argv');
 });
 
+t('production: explicit site/redirect overrides required, staging defaults refused', () => {
+  const prod = (env) => buildPayload({ readTemplate, env, envName: 'production' });
+  // Missing either override -> refuse (never inherit staging defaults).
+  assert.throws(() => prod({}), /AUTH_EMAIL_SITE_URL and AUTH_EMAIL_REDIRECT_URLS must both be set/);
+  assert.throws(() => prod({ AUTH_EMAIL_SITE_URL: 'https://everneed.connexahub.dpdns.org' }), /must both be set/);
+  assert.throws(() => prod({ AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm' }), /must both be set/);
+  assert.throws(() => prod({ AUTH_EMAIL_SITE_URL: '  ', AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm' }), /must both be set/);
+  // Explicitly pasted staging values are still refused.
+  assert.throws(() => prod({
+    AUTH_EMAIL_SITE_URL: 'https://web-portal.everneed.pages.dev',
+    AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm',
+  }), /staging host/);
+  assert.throws(() => prod({
+    AUTH_EMAIL_SITE_URL: 'https://staging.connexahub.dpdns.org',
+    AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm',
+  }), /staging host/);
+  assert.throws(() => prod({
+    AUTH_EMAIL_SITE_URL: 'https://everneed.connexahub.dpdns.org',
+    AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm,https://staging.connexahub.dpdns.org/sign-in',
+  }), /staging redirect/);
+  // Valid explicit production overrides pass and are used verbatim.
+  const p = prod({
+    AUTH_EMAIL_SITE_URL: 'https://everneed.connexahub.dpdns.org',
+    AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm, https://everneed.connexahub.dpdns.org/sign-in, com.everneed.store://auth/confirm',
+  });
+  assert.equal(p.site_url, 'https://everneed.connexahub.dpdns.org');
+  assert.equal(p.uri_allow_list, 'https://everneed.connexahub.dpdns.org/auth/confirm,https://everneed.connexahub.dpdns.org/sign-in,com.everneed.store://auth/confirm');
+  assert.deepEqual(assertProductionOverrides({
+    AUTH_EMAIL_SITE_URL: 'https://everneed.connexahub.dpdns.org',
+    AUTH_EMAIL_REDIRECT_URLS: 'com.everneed.store://auth/confirm',
+  }).redirects, ['com.everneed.store://auth/confirm']);
+});
+
+await ta('production sync: refused before any request when overrides missing', async () => {
+  let called = false;
+  await assert.rejects(
+    sync({
+      args: parseArgs(['--project-ref', PRODUCTION_REF, '--allow-production', '--owner-approved-production']),
+      env: { SUPABASE_ACCESS_TOKEN: 'secret-token-value' },
+      readTemplate,
+      fetchImpl: async () => { called = true; return { ok: true, status: 200 }; },
+    }),
+    /must both be set explicitly/,
+  );
+  assert.equal(called, false, 'no PATCH sent');
+  // Dry run enforces the same rule.
+  await assert.rejects(
+    sync({
+      args: parseArgs(['--dry-run', '--project-ref', PRODUCTION_REF, '--allow-production', '--owner-approved-production']),
+      env: {}, readTemplate, fetchImpl: async () => ({ ok: true }),
+    }),
+    /must both be set explicitly/,
+  );
+});
+
 await ta('dry-run: subjects/files/hashes/settings, no token, no request', async () => {
   let called = false;
   const r = await sync({
@@ -133,6 +188,9 @@ t('docs: no-paste workflow, secret storage, production gate', () => {
   assert.match(d, /--dry-run/);
   assert.match(d, /never paste/i);
   assert.match(d, /--allow-production/);
+  assert.match(d, /AUTH_EMAIL_SITE_URL=https:\/\/staging\.connexahub\.dpdns\.org/);
+  assert.match(d, /replaced, not merged/);
+  assert.match(d, /current redirect\s+allowlist/i);
   assert.ok(!/sbp_[A-Za-z0-9]/.test(d), 'no token value in docs');
 });
 

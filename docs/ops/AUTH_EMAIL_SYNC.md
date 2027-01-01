@@ -17,9 +17,26 @@ Site URL and redirect allowlist (staging defaults: pages.dev +
 staging.connexahub.dpdns.org `/auth/confirm` + `/sign-in`, app schemes
 `com.everneed.store://auth/callback` and `com.everneed.store://auth/confirm`).
 Override with `AUTH_EMAIL_SITE_URL` / `AUTH_EMAIL_REDIRECT_URLS` (comma list)
-when the staging custom domain becomes the Site URL. CAPTCHA is deliberately
+when the staging custom domain becomes the Site URL. **First run:** once the
+Vercel staging domain is live, the first sync must set
+`AUTH_EMAIL_SITE_URL=https://staging.connexahub.dpdns.org` (with the matching
+redirect list below) — until then emailed "Confirm in app" links land on
+pages.dev, which Android App Links do not cover, so they will not hand off
+to the app. CAPTCHA is deliberately
 not touched — do not enable Turnstile in Supabase Auth until the app widget
 is built and proven (packet rule).
+
+## Before the first run — redirect allowlist is replaced, not merged
+
+`uri_allow_list` is **replaced, not merged**: the sync PATCH overwrites the
+project's whole redirect allowlist with `AUTH_EMAIL_REDIRECT_URLS` (or the
+staging defaults). Before the first run, check the current redirect
+allowlist (Supabase dashboard → Authentication → URL Configuration) and diff
+it against what the sync will send. Any existing entry the project still
+needs — for example the existing `https://web-portal.everneed.pages.dev/**`
+wildcard, a Vercel preview host, or a web Google redirect — must be added to
+`AUTH_EMAIL_REDIRECT_URLS` explicitly or it will be dropped by the first
+sync. Do the same diff before any later run that changes the redirect list.
 
 ## One-time owner setup (token custody)
 
@@ -78,6 +95,8 @@ jobs:
           node-version: 20
       - name: Sync templates to Supabase staging
         env:
+          AUTH_EMAIL_SITE_URL: https://staging.connexahub.dpdns.org
+          AUTH_EMAIL_REDIRECT_URLS: https://staging.connexahub.dpdns.org/auth/confirm,https://staging.connexahub.dpdns.org/sign-in,https://web-portal.everneed.pages.dev/auth/confirm,https://web-portal.everneed.pages.dev/sign-in,com.everneed.store://auth/callback,com.everneed.store://auth/confirm
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: node tools/sync-auth-email-templates.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
 ```
@@ -86,7 +105,13 @@ jobs:
 
 Production ref is refused unless **both** `--allow-production` and
 `--owner-approved-production` are passed, and that run happens only after
-staging E2E passes and the owner gives exact approval for production.
+staging E2E passes and the owner gives exact approval for production. A
+production run must also set **both** `AUTH_EMAIL_SITE_URL` and
+`AUTH_EMAIL_REDIRECT_URLS` explicitly: the tool refuses to inherit the
+staging defaults in production, and refuses explicit values that point at a
+staging host (`web-portal.everneed.pages.dev` or
+`staging.connexahub.dpdns.org`). Check the production project's current
+redirect allowlist before that run too — it is replaced, not merged.
 Execution NO-GO stands until then; this tool changes no dashboard state by
 being merged — only an explicit sync run with the owner's token does.
 

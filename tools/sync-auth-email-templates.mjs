@@ -16,7 +16,9 @@
 //   SUPABASE_ACCESS_TOKEN=... node tools/sync-auth-email-templates.mjs
 //   SUPABASE_ACCESS_TOKEN=... node tools/sync-auth-email-templates.mjs --project-ref <ref>
 // Production is refused unless BOTH --allow-production and
-// --owner-approved-production are passed (owner exact approval, staging E2E first).
+// --owner-approved-production are passed (owner exact approval, staging E2E
+// first) AND explicit AUTH_EMAIL_SITE_URL + AUTH_EMAIL_REDIRECT_URLS
+// overrides are set — staging defaults are refused in production.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -76,7 +78,36 @@ export function assertProjectAllowed(ref, args) {
   throw new Error('refusing unknown project ref ' + ref + ': only staging ' + STAGING_REF + ' syncs by default');
 }
 
-export function buildPayload({ readTemplate, env = {} }) {
+// Hosts that only ever belong to staging. A production payload must never
+// carry them, even if an operator pastes the staging values explicitly.
+export const STAGING_HOSTS = ['web-portal.everneed.pages.dev', 'staging.connexahub.dpdns.org'];
+
+function hostOf(url) {
+  try { return new URL(url).hostname; } catch { return ''; }
+}
+
+// Production never inherits staging defaults: both overrides must be set
+// explicitly, and neither may point at a staging host.
+export function assertProductionOverrides(env = {}) {
+  const siteUrl = (env.AUTH_EMAIL_SITE_URL || '').trim();
+  const redirectsRaw = (env.AUTH_EMAIL_REDIRECT_URLS || '').trim();
+  if (!siteUrl || !redirectsRaw) {
+    throw new Error('refusing production sync: AUTH_EMAIL_SITE_URL and AUTH_EMAIL_REDIRECT_URLS must both be set explicitly (staging defaults are refused in production)');
+  }
+  const redirects = redirectsRaw.split(',').map((s) => s.trim()).filter(Boolean);
+  if (siteUrl === DEFAULT_SITE_URL || STAGING_HOSTS.includes(hostOf(siteUrl))) {
+    throw new Error('refusing production sync: AUTH_EMAIL_SITE_URL points at a staging host: ' + siteUrl);
+  }
+  // App-scheme redirects are shared with staging and stay valid in production;
+  // only staging-host web redirects are refused.
+  const stagingRedirect = redirects.find((u) => STAGING_HOSTS.includes(hostOf(u)));
+  if (stagingRedirect) {
+    throw new Error('refusing production sync: AUTH_EMAIL_REDIRECT_URLS contains a staging redirect: ' + stagingRedirect);
+  }
+  return { siteUrl, redirects };
+}
+
+export function buildPayload({ readTemplate, env = {}, envName = 'staging' }) {
   const payload = {};
   for (const t of TEMPLATES) {
     const html = readTemplate(t.file);
@@ -84,10 +115,14 @@ export function buildPayload({ readTemplate, env = {} }) {
     payload[t.subjectField] = t.subject;
     payload[t.contentField] = html;
   }
-  const siteUrl = env.AUTH_EMAIL_SITE_URL || DEFAULT_SITE_URL;
-  const redirects = env.AUTH_EMAIL_REDIRECT_URLS
-    ? env.AUTH_EMAIL_REDIRECT_URLS.split(',').map((s) => s.trim()).filter(Boolean)
-    : DEFAULT_REDIRECT_URLS;
+  const { siteUrl, redirects } = envName === 'production'
+    ? assertProductionOverrides(env)
+    : {
+        siteUrl: env.AUTH_EMAIL_SITE_URL || DEFAULT_SITE_URL,
+        redirects: env.AUTH_EMAIL_REDIRECT_URLS
+          ? env.AUTH_EMAIL_REDIRECT_URLS.split(',').map((s) => s.trim()).filter(Boolean)
+          : DEFAULT_REDIRECT_URLS,
+      };
   if (!/^https:\/\//.test(siteUrl)) throw new Error('AUTH_EMAIL_SITE_URL must be https: ' + siteUrl);
   if (!redirects.length) throw new Error('redirect allowlist must not be empty');
   Object.assign(payload, {
@@ -119,7 +154,7 @@ export function dryRunSummary(ref, envName, payload) {
 export async function sync({ args, env, readTemplate, fetchImpl }) {
   const ref = resolveProjectRef(args, env);
   const envName = assertProjectAllowed(ref, args);
-  const payload = buildPayload({ readTemplate, env });
+  const payload = buildPayload({ readTemplate, env, envName });
   if (args.dryRun) return { ref, envName, dryRun: true, summary: dryRunSummary(ref, envName, payload) };
   const token = env.SUPABASE_ACCESS_TOKEN;
   if (!token) throw new Error('SUPABASE_ACCESS_TOKEN env is required (never pass it in argv or chat)');
