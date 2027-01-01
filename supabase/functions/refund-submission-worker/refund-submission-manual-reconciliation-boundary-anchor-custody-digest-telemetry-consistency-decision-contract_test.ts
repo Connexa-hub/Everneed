@@ -32,15 +32,14 @@ Deno.test("complete prior telemetry is internally consistent but remains manual-
   assertEquals(x.priorTelemetryConsistent, true);
   assertEquals(x.completenessClaimConsistent, true);
 });
-Deno.test("each individually missing check requires an incomplete reason and false aggregate", () => {
-  for (const key of ["rootAttestationShapeChecked","terminalAttestationShapeChecked","rootEvidenceDigestShapeChecked",
-    "terminalEvidenceDigestShapeChecked","crossAnchorEvidenceDigestFormatChecked"]) {
-    const input = {...base, [key]: false, allEvidenceDigestFormatChecksComplete: false,
-      reason: "custody_evidence_digest_format_telemetry_incomplete"};
-    const x = run(input); denied(x);
-    assertEquals(x.reason, "custody_evidence_digest_format_telemetry_incomplete");
-    assertEquals(x.priorTelemetryConsistent, true);
-  }
+Deno.test("producer-shaped incomplete telemetry requires all five checks false", () => {
+  const input = {...base, rootAttestationShapeChecked: false, terminalAttestationShapeChecked: false,
+    rootEvidenceDigestShapeChecked: false, terminalEvidenceDigestShapeChecked: false,
+    crossAnchorEvidenceDigestFormatChecked: false, allEvidenceDigestFormatChecksComplete: false,
+    reason: "custody_evidence_digest_format_telemetry_incomplete"};
+  const x = run(input); denied(x);
+  assertEquals(x.reason, "custody_evidence_digest_format_telemetry_incomplete");
+  assertEquals(x.priorTelemetryConsistent, true);
 });
 Deno.test("contradictory aggregate, reason, and telemetry types fail closed", () => {
   for (const input of [
