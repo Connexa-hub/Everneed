@@ -79,3 +79,4 @@ Deno.test("hostile rejection never reflects attacker-controlled exception text",
   assertEquals(rejection.reason, "malformed_or_hostile_input");
   assertEquals(JSON.stringify(rejection).includes(marker), false);
 });
+import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-output-integrity-consistency-result-envelope-integrity-result-envelope-integrity-result-envelope-integrity-decision-contract_test.ts";
