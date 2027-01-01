@@ -84,6 +84,8 @@ export function decideBoundaryAnchorCustodyDigestTelemetryConsistency(input: unk
     return deny("malformed_or_hostile_input", true);
   }
   const all = flags.every(v => v === true);
+  const none = flags.every(v => v === false);
+  if (!all && !none) return deny("malformed_or_hostile_input", true);
   const claimed = prior.allEvidenceDigestFormatChecksComplete === true;
   if (all !== claimed) return deny("malformed_or_hostile_input", true);
   const expectedReason = all
