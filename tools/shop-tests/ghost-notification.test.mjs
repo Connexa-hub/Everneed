@@ -37,13 +37,13 @@ await t('notify: previous account response cannot create a ghost badge for a new
   calls[0].resolve([{id:'old-note',user_id:'old-admin',title:'Old',read_at:null,created_at:new Date().toISOString()}]);
   calls[1].resolve([{id:'old-conv',kind:'support',last_preview:'Old message',last_message_at:new Date().toISOString()}]);
   await tick();
-  assert.deepEqual(ctx.Notify.counts(),{messages:0,updates:0});
+  assert.equal(ctx.Notify.counts().messages,0);assert.equal(ctx.Notify.counts().updates,0); // field-wise: counts() object is from the vm realm, deepEqual prototype check fails
   assert.equal(badge.hidden,true);
   assert.equal(badge.textContent,'0');
   assert.equal(ctx.document.title,'Everneed');
 
   calls[2].resolve([]);calls[3].resolve([]);await refresh;await tick();
-  assert.deepEqual(ctx.Notify.counts(),{messages:0,updates:0});
+  assert.equal(ctx.Notify.counts().messages,0);assert.equal(ctx.Notify.counts().updates,0); // field-wise: counts() object is from the vm realm, deepEqual prototype check fails
   assert.ok(store.has('en_seen:new-user'),'seen cache is scoped to the new user');
   assert.ok(!store.has('en_seen'),'unscoped seen cache is not written');
 
@@ -51,7 +51,7 @@ await t('notify: previous account response cannot create a ghost badge for a new
   const again=ctx.Notify.refresh();
   calls[4].resolve([{id:'other',user_id:'someone-else',title:'Ghost',read_at:null,created_at:new Date().toISOString()}]);
   calls[5].resolve([]);await again;await tick();
-  assert.deepEqual(ctx.Notify.counts(),{messages:0,updates:0});
+  assert.equal(ctx.Notify.counts().messages,0);assert.equal(ctx.Notify.counts().updates,0); // field-wise: counts() object is from the vm realm, deepEqual prototype check fails
 });
 
 await t('seller notifications: stale page response cannot append previous account rows',async()=>{
@@ -64,10 +64,10 @@ await t('seller notifications: stale page response cannot append previous accoun
     Supa:{uid:()=>uid,get:q=>{const d=deferred();calls.push({q,...d});return d.promise},patch:()=>Promise.resolve()}};
   ctx.window=ctx;vm.createContext(ctx);
   vm.runInContext(read('web/assets/js/ds-notifications.js'),ctx);
-  const first=ctx.Core.V.portal(['notifications']);first.after();
+  const first=await ctx.Core.V.portal(['notifications']);first.after();
   assert.match(calls[0].q,/user_id=eq\.old-user/);
   uid='new-user';
-  const second=ctx.Core.V.portal(['notifications']);second.after();
+  const second=await ctx.Core.V.portal(['notifications']);second.after();
   assert.equal(calls.length,2,'new account fetch starts despite old page fetch');
   assert.match(calls[1].q,/user_id=eq\.new-user/);
   calls[0].resolve([{id:'old',user_id:'old-user',kind:'message',title:'Old ghost',body:'',read_at:null,created_at:new Date().toISOString()}]);
