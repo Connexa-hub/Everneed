@@ -73,6 +73,25 @@
           +'<div class="auth-step-actions"><button class="btn o" type="button" data-auth-back>Back</button><button class="btn auth-primary" type="submit">Confirm email <span aria-hidden="true">→</span></button></div>'
           +'<div class="auth-resend-row"><span>No code?</span><button type="button" class="auth-text-button" data-auth-resend'+(Date.now()<state.coolUntil?" disabled":"")+'>Resend code'+(Date.now()<state.coolUntil?" ("+Math.ceil((state.coolUntil-Date.now())/1000)+"s)":"")+'</button></div>'+(state.flow==="signup"?'<p class="auth-verify-note">Already have an account with this email? Continue with Google below, or set a password for the same account instead.</p><div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-set-password>Set a password instead (we email a code first)</button></div>':"")+'<p class="auth-verify-note">Check spam too.</p></div>';
       }
+      if(!up&&state.step===1){
+        var g='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.38a4.6 4.6 0 0 1-2 3.02v2.47h3.24c1.9-1.75 2.98-4.33 2.98-7.36z"/><path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.41l-3.24-2.47c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.06v2.55A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.41 13.96a6 6 0 0 1 0-3.92V7.49H3.06a10 10 0 0 0 0 9.02z"/><path fill="#EA4335" d="M12 5.92c1.47 0 2.78.5 3.82 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.49l3.35 2.55C7.2 7.68 9.4 5.92 12 5.92z"/></svg>';
+        var strip=[["Skincare","https://img.magnific.com/premium-psd/golden-serum-dropper-bottle-skincare-beauty-products_84443-66236.jpg?q=80&semt=ais_hybrid&w=740"],["Electronics","https://images.rawpixel.com/image_png_800/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDI0LTA5L3Jhd3BpeGVsb2ZmaWNlNl9pbWFnZV9vZl9hX21vZGVybl93aXJlbGVzc19ibGFja19oZWFkcGhvbmVfbWluaV9lYzY2MDgzZS04ZTZjLTRmMjEtOTc3Ny05YTg2YzdmMzQ2ZmYucG5n.png"],["Accessories","https://images.rawpixel.com/image_800/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTA5L3NtYWxsZGVzaWduY29tcGFueTAxX21lbnNfd2F0Y2hfaXNvbGF0ZWRfd2hpdGVfYmFja2dyb3VuZF81NmQwNmEzMS01YWRkLTRlZjYtOGY1My01MjY5NDg0NmVjMWFfMS5qcGc.jpg"],["Fashion","https://productshotai.app/images/productshot/free-image-tools/remove-background/workbench/default-after.webp"]];
+        return '<div class="auth-choice-screen">'
+          +'<button type="button" class="auth-choice-back" data-auth-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'
+          +'<div class="auth-choice-brand"><img src="/favicon.svg" alt="" width="44" height="44"><span><b>everneed</b><small>by Connexa</small></span></div>'
+          +'<div class="auth-choice-card"><div class="auth-choice-g">'+g+'</div>'
+          +'<h2>If this email uses <em>Google</em></h2>'
+          +'<p class="auth-choice-copy">You may be signing in with an account created with Google, so you don’t need a separate Everneed password to continue.</p>'
+          +'<div class="auth-choice" role="group" aria-label="How to continue">'
+          +'<button type="button" class="auth-choice-button" data-auth-google-choice><span class="auth-choice-button-g">'+g+'</span><span>Continue with Google</span><span aria-hidden="true">→</span></button>'
+          +'<button type="button" class="auth-choice-button" data-auth-set-password><span></span><span>Create a password instead</span><span aria-hidden="true">→</span></button></div>'
+          +'<div class="auth-choice-info"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><b>We’ll email you a code first</b><small>For your security, we’ll send a one-time verification code to your email before you continue.</small></span></div>'
+          +'<div class="auth-choice-steps"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>Check inbox</span><span><i>•••</i>Enter code</span><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></i>You’re in</span></div>'
+          +'<div class="auth-choice-alt"><button type="button" class="auth-text-button" data-auth-password>I have a password</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>'
+          +'</div>'
+          +'<div class="auth-choice-strip" aria-hidden="true">'+strip.map(function(x){return '<img src="'+x[1]+'" alt="" loading="lazy" decoding="async">'}).join("")+'</div>'
+          +'<p class="auth-choice-foot">everneed <span>by Connexa</span></p></div>';
+      }
       var i=state.step,content="",hint="";
       if(up){
         if(i===0){content=input("Your name","text","Full name","name",state.name);hint="Let’s start with the name you use."}
@@ -101,8 +120,8 @@
     page.after=function(){
       var stage=document.getElementById("auth-stage"),formEl=document.querySelector('[data-form="auth"]');
       function sync(){["name","email","pw","pw2","otp"].forEach(function(k){var el=formEl.querySelector('[name="'+k+'"]');if(el)el.value=state[k]})}
-      function render(){stage.innerHTML=panel();var input=stage.querySelector("#auth-current");if(input)input.focus({preventScroll:true})}
-      activeAuth={showVerify:function(){state.verifying=true;state.step=0;formEl.setAttribute("data-mode","verify");render()},state:state};formEl.__authState=state;formEl.__authRender=render;
+      function render(){stage.innerHTML=panel();var exp=formEl.closest(".auth-experience");if(exp)exp.classList.toggle("is-oauth-choice",!up&&state.step===1&&!state.verifying);var input=stage.querySelector("#auth-current");if(input)input.focus({preventScroll:true})}
+      activeAuth={showVerify:function(){state.verifying=true;state.step=0;formEl.setAttribute("data-mode","verify");render()},state:state};formEl.__authState=state;formEl.__authRender=render;render();
       if(CFG.env==="staging"&&CFG.turnstileSitekey&&window.Turnstile)Turnstile.mount(document.getElementById("auth-turnstile"),"auth").then(function(w){state.ts=w}).catch(function(){C.toast("Security check could not load.",true)});
       formEl.__captcha=function(){if(CFG.env!=="staging"||!CFG.turnstileSitekey)return undefined;if(!state.ts)throw new Error("Complete the security check");return state.ts.take()};
       var social=document.querySelector(".auth-social");

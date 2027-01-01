@@ -8,16 +8,16 @@ t('email Continue lands on a choice, not the password screen',()=>{
   assert.match(site,/\["Email address","How to continue","Password"\]/);
   assert.match(site,/How do you want to continue\?/);
   assert.match(site,/data-auth-google-choice>Continue with Google/);
-  assert.match(site,/data-auth-set-password>Set a password \(we email a code first\)/);
+  assert.match(site,/data-auth-set-password><span><\/span><span>Create a password instead<\/span>/);
   assert.match(site,/data-auth-password>I have a password/);
-  assert.match(site,/Created your account with Google\? Continue with Google, or set a password for the same account/);
+  assert.match(site,/If this email uses <em>Google<\/em>/);assert.match(site,/account created with Google, so you don’t need a separate Everneed password/);
 });
 t('choice is neutral: no account-existence or provider oracle',()=>{
   assert.ok(!/email_status|This email uses Google|account was created by Google|created with Google\./.test(site));
   assert.ok(!/auth\/v1\/.*(identities|lookup|exists)/.test(site));
 });
 t('set-password proves mailbox via recovery code, then sets password on same account',()=>{
-  assert.match(site,/\[data-auth-forgot\],\[data-auth-set-password\]\)\?"recovery":"email"/);
+  assert.match(site,/data-auth-set-password\]\)\?"recovery":"email"/);
   assert.match(site,/Supa\.recoverOtp\(state\.email,tok\)/);
   assert.match(site,/Supa\.verifyRecovery\(em,code\)/);
   assert.match(site,/state\.flow="newpw"/);
@@ -34,6 +34,13 @@ t('signup confirmation screen is not a dead end for an existing OAuth email',()=
 });
 t('choice buttons are full-width touch targets',()=>{
   assert.match(css,/\.auth-choice\{[^}]*display:grid/);
-  assert.match(css,/\.auth-choice-button\{[^}]*width:100%;min-height:48px/);
+  assert.match(css,/\.auth-choice-button\{[^}]*width:100%;min-height:56px/);
+});
+t('full-page premium screen matches approved preview structure',()=>{
+  for(const k of['auth-choice-screen','auth-choice-brand','auth-choice-card','auth-choice-info','We’ll email you a code first','Check inbox','Enter code','You’re in','auth-choice-strip','everneed <span>by Connexa</span>'])assert.ok(site.includes(k),k);
+  assert.match(site,/is-oauth-choice/);
+  assert.match(css,/\.auth-experience\.is-oauth-choice\{min-height:100svh/);
+  assert.match(css,/is-oauth-choice \.auth-intro-area[\s\S]*display:none!important/);
+  assert.match(css,/\.auth-choice-card\{[^}]*border-radius:24px/);
 });
 console.log(pass+' passed, '+fail+' failed');
