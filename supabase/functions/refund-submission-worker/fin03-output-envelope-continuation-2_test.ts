@@ -4,7 +4,7 @@ import { decideFin03OutputEnvelopeContinuation2 as decide } from "./fin03-output
 const caps = ["authorityVerified","delegationVerified","provenanceTrusted","custodyTrusted","custodyAttestationTrusted","evidenceAccepted","snapshotTrusted","settlementAuthorized","settlementAllowed","closureAllowed","evidenceReadAllowed","evidenceDisclosureAllowed","evidencePersistenceAllowed","receiptIssueAllowed","receiptAcceptanceAllowed","replayConsumptionAllowed","queueingAllowed","notificationAllowed","dispatchAllowed","providerCallAllowed","releaseAllowed","retryAllowed","migrationAllowed","stagingWriteAllowed","productionWriteAllowed"];
 const priorSeed: Record<string, unknown> = {
   boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeDecision:
-    "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_integrity_output_integrity_output_envelope_integrity_continuation_manual_deny",
+    "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_integrity_output_integrity_output_envelope_integrity_manual_deny",
   priorOutputEnvelopeIntegrityChecked: true, priorOutputEnvelopeIntegrityValid: true,
   decisionOutputEnvelopeIntegrityChecked: true, evidenceDigestFormat: "unverified",
   authorityVerified: false, delegationVerified: false, provenanceTrusted: false, custodyTrusted: false,
@@ -18,7 +18,7 @@ const priorSeed: Record<string, unknown> = {
 };
 const prior = priorIntegrity(Object.freeze(priorSeed));
 const expectedKeys = [
-  "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityContinuationDecision",
+  "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityDecision",
   "priorOutputEnvelopeIntegrityChecked","priorOutputEnvelopeIntegrityValid","decisionOutputEnvelopeIntegrityChecked",
   "evidenceDigestFormat","authorityVerified","delegationVerified","provenanceTrusted","custodyTrusted",
   "custodyAttestationTrusted","evidenceAccepted","snapshotTrusted","settlementAuthorized","settlementAllowed",
