@@ -78,7 +78,7 @@ Deno.test("continuation-11 exact frozen deny envelope evaluates to the complete 
 Deno.test("mutable, forged, contradictory and hostile continuation-11 envelopes remain fail-closed", () => {
   const invalid = [
     { ...valid11 },
-    Object.freeze({ ...valid11, scope: "fin03_output_envelope_continuation_11" }),
+    Object.freeze({ ...valid11, scope: "forged_fin03_output_envelope_continuation_11" }),
     Object.freeze({ ...valid11, allowed: true }),
     Object.freeze({ ...valid11, priorOutputEnvelopeContinuation11Checked: false }),
     Object.freeze({ ...valid11, priorOutputEnvelopeContinuation11Valid: false }),
