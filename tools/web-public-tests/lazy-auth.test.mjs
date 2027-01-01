@@ -8,6 +8,7 @@ import vm from "node:vm";
 const read = (p) => readFileSync(new URL("../../" + p, import.meta.url), "utf8");
 const LAZY = read("web/assets/js/ds-lazy.js");
 const SHOWCASE = read("web/assets/js/auth-showcase.js");
+const HOW = read("web/assets/js/how.js");
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 function setup({ fail = "" } = {}) {
@@ -26,7 +27,7 @@ function setup({ fail = "" } = {}) {
       setTimeout(() => {
         const isCss = el.tag === "link";
         if ((isCss && fail === "css") || (!isCss && fail === "js")) return el.onerror();
-        if (!isCss) vm.runInContext(SHOWCASE, ctx);
+        if (!isCss) vm.runInContext(String(el.src).includes("how.js") ? HOW : SHOWCASE, ctx);
         el.onload();
       }, 0);
     } },
@@ -63,4 +64,17 @@ test("index.html never loads the auth showcase eagerly (eager budget)", () => {
   const html = read("web/index.html");
   assert.doesNotMatch(html, /auth-showcase/);
   assert.match(html, /ds-lazy\.js/);
+});
+
+test("how it works loads on demand only, and a failed download still opens a page", async () => {
+  const { ctx, appended } = setup();
+  const r = await ctx.Core.V["how-it-works"]([]);
+  assert.match(r.html, /One account\. Two ways to use Everneed\./);
+  assert.deepEqual(appended.map((e) => e.src), ["/assets/js/how.js"]);
+  const again = await ctx.Core.V["how-it-works"]([]);
+  assert.match(again.html, /How Everneed works/);
+  assert.equal(appended.length, 1, "how.js is not fetched twice");
+  const bad = setup({ fail: "js" });
+  assert.match((await bad.ctx.Core.V["how-it-works"]([])).html, /How Everneed works/);
+  assert.doesNotMatch(read("web/index.html"), /how\.js/, "how.js stays out of the eager bundle");
 });
