@@ -87,6 +87,9 @@ begin
   if position('2027-01-01' in v_def)=0 then
     raise exception 'FAIL: QA access expiry missing';
   end if;
+  if position('QA_ACCESS_EXPIRED' in v_def)=0 then
+    raise exception 'FAIL: QA provisioner has no fail-closed expiry guard';
+  end if;
   if not exists(select 1 from pg_trigger where tgname='access_role_assignment_audit_log' and not tgisinternal) then
     raise exception 'FAIL: assignment audit trigger missing';
   end if;
@@ -112,6 +115,21 @@ begin
     (gen_random_uuid(),'authenticated','authenticated','qa.dispatch01@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
     (gen_random_uuid(),'authenticated','authenticated','qa.logistics01@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
 
+  if now() >= timestamptz '2027-01-01 00:00:00+00' then
+    -- QA grant window lapsed: the provisioner must fail closed with a clear
+    -- error and create no assignments (no silent extension past expiry).
+    v_failed := false;
+    begin
+      perform private.provision_staging_qa_access();
+    exception when sqlstate 'P0001' then
+      v_failed := true;
+    end;
+    if not v_failed then raise exception 'FAIL: expired QA provisioner did not fail closed'; end if;
+    select count(*) into v_qa_assignments
+    from public.access_role_assignments
+    where reason like 'Owner-approved disposable staging QA%';
+    if v_qa_assignments <> 0 then raise exception 'FAIL: expired QA provisioner created assignments'; end if;
+  else
   v_result := private.provision_staging_qa_access();
   v_first_count := (v_result->>'newly_provisioned')::integer;
   if v_first_count <> 5 then
@@ -149,6 +167,8 @@ begin
   where r.reason like 'Owner-approved disposable staging QA%'
     and a.event='granted';
   if v_qa_audit_events <> 5 then raise exception 'FAIL: idempotent rerun duplicated grant audit events'; end if;
+
+  end if;
 
   -- Remove one disposable identity to force the all-or-nothing precondition to fail.
   delete from auth.users where email='qa.logistics01@everneed.test';
@@ -239,6 +259,7 @@ begin
   -- Provisioner must fail closed when one allowlisted identity is missing and leave
   -- the remaining assignments unchanged (no partial grant set).
   select count(*) into v_before from public.access_role_assignments;
+  v_failed := false;
   begin
     perform private.provision_staging_qa_access();
   exception when sqlstate 'P0001' then
