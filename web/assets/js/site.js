@@ -42,15 +42,15 @@
   }
   function googleIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.38a4.6 4.6 0 0 1-2 3.02v2.47h3.24c1.9-1.75 2.98-4.33 2.98-7.36z"/><path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.41l-3.24-2.47c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.06v2.55A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.41 13.96a6 6 0 0 1 0-3.92V7.49H3.06a10 10 0 0 0 0 9.02z"/><path fill="#EA4335" d="M12 5.92c1.47 0 2.78.5 3.82 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.49l3.35 2.55C7.2 7.68 9.4 5.92 12 5.92z"/></svg>'}
   function socialOptions(){
-    var providers=[["google","Google"],["apple","Apple"],["facebook","Facebook"]];
+    var providers=[["google","Google"],["apple","Apple"],["facebook","Facebook"],["tiktok","TikTok"]];
     return '<div class="auth-social" aria-label="Other sign-in options">'+providers.map(function(p){
-      var icon=p[0]==="google"?googleIcon():p[0]==="apple"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.2c.02 2.18 1.91 2.9 1.93 2.91-.02.05-.3 1.03-.99 2.04-.6.88-1.22 1.75-2.2 1.77-.96.02-1.27-.57-2.37-.57s-1.45.55-2.36.59c-.95.04-1.68-.95-2.29-1.82-1.25-1.8-2.2-5.08-.92-7.3.64-1.1 1.78-1.8 3.02-1.82.94-.02 1.83.63 2.4.63.58 0 1.66-.78 2.8-.67.48.02 1.84.19 2.71 1.46-.07.04-1.62.95-1.6 2.78M14.53 6.77c.5-.6.83-1.44.74-2.27-.72.03-1.6.48-2.12 1.08-.47.54-.88 1.4-.77 2.22.8.06 1.64-.4 2.15-1.03"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8.2h2.76l.41-3.2H13.5V7.56c0-.93.26-1.56 1.6-1.56h1.7V3.14c-.3-.04-1.34-.14-2.55-.14-2.52 0-4.25 1.54-4.25 4.38V9.6H7.15v3.2H10V21z"/></svg>';
+      var icon=p[0]==="google"?googleIcon():p[0]==="tiktok"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.2 1.8 3.6 4.1 3.8v3c-1.6 0-3-.5-4.1-1.3v6.3c0 3.4-2.4 5.7-5.6 5.7A5.5 5.5 0 0 1 5.5 15c0-3.2 2.7-5.6 6-5.4v3.1c-1.5-.3-2.9.7-2.9 2.3 0 1.4 1 2.4 2.4 2.4 1.5 0 2.5-1.1 2.5-2.9V3h3.1Z"/></svg>':p[0]==="apple"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.2c.02 2.18 1.91 2.9 1.93 2.91-.02.05-.3 1.03-.99 2.04-.6.88-1.22 1.75-2.2 1.77-.96.02-1.27-.57-2.37-.57s-1.45.55-2.36.59c-.95.04-1.68-.95-2.29-1.82-1.25-1.8-2.2-5.08-.92-7.3.64-1.1 1.78-1.8 3.02-1.82.94-.02 1.83.63 2.4.63.58 0 1.66-.78 2.8-.67.48.02 1.84.19 2.71 1.46-.07.04-1.62.95-1.6 2.78M14.53 6.77c.5-.6.83-1.44.74-2.27-.72.03-1.6.48-2.12 1.08-.47.54-.88 1.4-.77 2.22.8.06 1.64-.4 2.15-1.03"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8.2h2.76l.41-3.2H13.5V7.56c0-.93.26-1.56 1.6-1.56h1.7V3.14c-.3-.04-1.34-.14-2.55-.14-2.52 0-4.25 1.54-4.25 4.38V9.6H7.15v3.2H10V21z"/></svg>';
       return '<button type="button" class="auth-social-button is-unavailable" data-auth-provider="'+p[0]+'" aria-disabled="true"><span class="auth-social-icon">'+icon+'</span><span>'+p[1]+'</span></button>';
     }).join("")+'</div>';
   }
   function authPage(up){
     var steps=up?["Your details","Email address","Password","Review details"]:["Email address","How to continue","Password"];
-    var state={step:0,name:"",email:"",pw:"",pw2:"",verifying:false,flow:"signup",ts:null,coolUntil:0};
+    var state={step:0,name:"",email:"",pw:"",pw2:"",verifying:false,flow:"signup",ts:null,coolUntil:0,route:null,provider:null,looking:false};
     function input(label,type,placeholder,autocomplete,value,attrs){
       var field='<input id="auth-current" type="'+type+'" value="'+esc(value||"")+'" placeholder="'+placeholder+'" autocomplete="'+autocomplete+'" '+(type==="email"?'inputmode="email"':'')+' '+(attrs||"")+' required>';
       if(type==="password")field='<div class="auth-password-control">'+field+'<button type="button" class="auth-eye" data-auth-eye aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>';
@@ -76,20 +76,23 @@
           +'<div class="auth-resend-row"><span>No code?</span><button type="button" class="auth-text-button" data-auth-resend'+(Date.now()<state.coolUntil?" disabled":"")+'>Resend code'+(Date.now()<state.coolUntil?" ("+Math.ceil((state.coolUntil-Date.now())/1000)+"s)":"")+'</button></div>'+(state.flow==="signup"?'<p class="auth-verify-note">Already have an account with this email? Continue with Google below, or set a password for the same account instead.</p><div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-set-password>Set a password instead (we email a code first)</button></div>':"")+'<p class="auth-verify-note">Check spam too.</p></div>';
       }
       if(!up&&state.step===1){
-        var g=googleIcon();
+        var names={google:"Google",apple:"Apple",facebook:"Facebook",tiktok:"TikTok"};
+        var pname=names[state.provider]||"Google";
         var strip=productItems();
+        var head=state.route==="unknown"
+          ?'<div class="ac-g"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></div><h2>We could not find <em>that email</em></h2><p class="ac-copy">There is no Everneed account for <strong>'+esc(state.email)+'</strong> yet. Create your account, or go back and check the email address.</p>'
+          :'<div class="ac-g">'+googleIcon()+'</div><h2>Your account uses <em>'+pname+'</em></h2><p class="ac-copy">You created your Everneed account with '+pname+', so continue with '+pname+' or create a password for the same account.</p>';
+        var actions=state.route==="unknown"
+          ?'<a class="ac-button" href="/create-account"><span></span><span>Create an account</span><span aria-hidden="true">→</span></a><button type="button" class="ac-button" data-auth-back><span></span><span>Try another email</span><span aria-hidden="true">→</span></button>'
+          :'<button type="button" class="ac-button" data-auth-provider-choice><span class="ac-button-g">'+googleIcon()+'</span><span>Continue with '+pname+'</span><span aria-hidden="true">→</span></button><button type="button" class="ac-button" data-auth-set-password><span></span><span>Create a password instead</span><span aria-hidden="true">→</span></button>';
         return '<div class="ac-screen">'
           +'<button type="button" class="ac-back" data-auth-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'
           +'<div class="ac-brand"><img src="/favicon.svg" alt="" width="44" height="44"><span><b>everneed</b><small>by Connexa</small></span></div>'
-          +'<div class="ac-card"><div class="ac-g">'+g+'</div>'
-          +'<h2>If this email uses <em>Google</em></h2>'
-          +'<p class="ac-copy">You may be signing in with an account created with Google, so you don’t need a separate Everneed password to continue.</p>'
-          +'<div class="ac" role="group" aria-label="How to continue">'
-          +'<button type="button" class="ac-button" data-auth-google-choice><span class="ac-button-g">'+g+'</span><span>Continue with Google</span><span aria-hidden="true">→</span></button>'
-          +'<button type="button" class="ac-button" data-auth-set-password><span></span><span>Create a password instead</span><span aria-hidden="true">→</span></button></div>'
-          +'<div class="ac-info"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><b>We’ll email you a code first</b><small>For your security, we’ll send a one-time verification code to your email before you continue.</small></span></div>'
+          +'<div class="ac-card">'+head
+          +'<div class="ac" role="group" aria-label="How to continue">'+actions+'</div>'
+          +(state.route==="unknown"?"":'<div class="ac-info"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><b>We’ll email you a code first</b><small>For your security, we’ll send a one-time verification code to your email before you continue.</small></span></div>'
           +'<div class="ac-steps"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>Check inbox</span><span><i>•••</i>Enter code</span><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></i>You’re in</span></div>'
-          +'<div class="ac-alt"><button type="button" class="auth-text-button" data-auth-password>I have a password</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>'
+          +'<div class="ac-alt"><button type="button" class="auth-text-button" data-auth-password>I have a password</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>')
           +'</div>'
           +'<div class="ac-strip" aria-hidden="true">'+strip.map(function(x){return '<img src="'+x[2]+'" alt="" loading="lazy" decoding="async">'}).join("")+'</div>'
           +'<p class="ac-foot">everneed <span>by Connexa</span></p></div>';
@@ -144,12 +147,12 @@
         });
       }
       stage.addEventListener("click",function(e){
-        if(e.target.closest("[data-auth-google-choice]")){var g=social&&social.querySelector('[data-auth-provider="google"]');if(g)g.click();return}
+        if(e.target.closest("[data-auth-provider-choice]")){var g=social&&social.querySelector('[data-auth-provider="'+(state.provider||"google")+'"]');if(g)g.click();return}
         if(e.target.closest("[data-auth-password]")){state.step=2;render();return}
         var eye=e.target.closest("[data-auth-eye]");
         if(eye){var password=stage.querySelector("#auth-current");if(password){var show=password.type==="password";password.type=show?"text":"password";eye.setAttribute("aria-pressed",show?"true":"false");eye.setAttribute("aria-label",show?"Hide password":"Show password");eye.classList.toggle("is-visible",show)}return}
         var back=e.target.closest("[data-auth-back]"),next=e.target.closest("[data-auth-next]"),resend=e.target.closest("[data-auth-resend]");
-        if(back){if(state.verifying){state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0}else state.step=Math.max(0,state.step-1);render();return}
+        if(back){if(state.verifying){state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0}else if(!up&&state.step===2&&state.route==="password")state.step=0;else state.step=Math.max(0,state.step-1);render();return}
         if(resend||e.target.closest("[data-auth-code],[data-auth-forgot],[data-auth-set-password]")){
           if(Date.now()<state.coolUntil){C.toast("Please wait a moment.",true);return}
           var tok;try{tok=formEl.__captcha()}catch(e2){C.toast(e2.message,true);return}
@@ -164,6 +167,16 @@
           if(up&&state.step===0)state.name=value;
           if((up&&state.step===1)||(!up&&state.step===0)){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){el.setCustomValidity("Enter a valid email address.");el.reportValidity();el.setCustomValidity("");return}state.email=value.toLowerCase()}
           if((up&&state.step===2)||(!up&&state.step===2))state.pw=value;
+          if(!up&&state.step===0){
+            if(state.looking)return;state.looking=true;next.disabled=true;next.textContent="Checking…";
+            var tok2;try{tok2=formEl.__captcha()}catch(e3){state.looking=false;next.disabled=false;C.toast(e3.message,true);render();return}
+            Supa.fn("public-forms",{action:"auth_lookup",email:state.email,token:tok2}).then(function(r){
+              var d=r&&r.data||{};state.route=d.route;state.provider=d.provider||null;
+              state.step=d.route==="password"?2:1;
+            }).catch(function(){state.route="password";state.provider=null;state.step=2;C.toast("We could not check that email. Enter your password, or use another option below.",true)})
+            .then(function(){state.looking=false;if(state.ts)state.ts.reset();sync();render()});
+            return;
+          }
           state.step++;sync();render();
         }
       });
