@@ -26,7 +26,9 @@ begin
   -- Fail closed once the owner-approved QA window has lapsed: never create
   -- grants that expire at or before they start, and never silently extend.
   -- Extending QA access needs a new owner-approved migration with a new expiry.
-  if now() >= v_expires then
+  -- clock_timestamp(), not now(): now() is the transaction-start timestamp, so
+  -- a transaction begun before expiry could call this after expiry and pass.
+  if clock_timestamp() >= v_expires then
     raise exception 'QA_ACCESS_EXPIRED: disposable staging QA access expired 2027-01-01 UTC; owner-approved extension required' using errcode='P0001';
   end if;
 

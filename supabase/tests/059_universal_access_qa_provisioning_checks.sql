@@ -18,6 +18,8 @@ declare
   v_qa_assignments integer;
   v_qa_audit_events integer;
   v_result jsonb;
+  v_cross_def text;
+  v_err text;
 begin
   if to_regclass('public.access_role_assignment_audit') is null then
     raise exception 'FAIL: assignment audit table missing';
@@ -90,6 +92,48 @@ begin
   if position('QA_ACCESS_EXPIRED' in v_def)=0 then
     raise exception 'FAIL: QA provisioner has no fail-closed expiry guard';
   end if;
+  -- The guard must read call time, not transaction-start time: now() would let
+  -- a transaction begun before expiry provision after expiry.
+  if position('clock_timestamp() >= v_expires' in v_def)=0
+    or position('now() >= v_expires' in v_def)>0 then
+    raise exception 'FAIL: QA expiry guard does not use clock_timestamp()';
+  end if;
+  -- Crossing regression: copy the real function body into pg_temp with expiry
+  -- 1ms after this transaction started, sleep past it, then call. now() is
+  -- still before that expiry, so only a clock_timestamp() guard fails closed.
+  if position('timestamptz ''2027-01-01 00:00:00+00''' in v_def)=0 then
+    raise exception 'FAIL: QA expiry literal not found for crossing regression';
+  end if;
+  v_cross_def := replace(v_def,
+    'private.provision_staging_qa_access()',
+    'pg_temp.provision_staging_qa_access_crossing()');
+  v_cross_def := replace(v_cross_def,
+    'timestamptz ''2027-01-01 00:00:00+00''',
+    '(now() + interval ''1 millisecond'')');
+  if position('pg_temp.provision_staging_qa_access_crossing()' in v_cross_def)=0
+    or position('1 millisecond' in v_cross_def)=0 then
+    raise exception 'FAIL: crossing regression copy was not built';
+  end if;
+  execute v_cross_def;
+  perform pg_sleep(0.05);
+  v_failed := false;
+  v_err := '';
+  begin
+    perform pg_temp.provision_staging_qa_access_crossing();
+  exception when others then
+    v_failed := true;
+    v_err := sqlerrm;
+  end;
+  drop function pg_temp.provision_staging_qa_access_crossing();
+  if not v_failed or v_err not like 'QA_ACCESS_EXPIRED%' then
+    raise exception 'FAIL: transaction crossing QA expiry did not fail closed (%)', v_err;
+  end if;
+  select count(*) into v_qa_assignments
+  from public.access_role_assignments
+  where reason like 'Owner-approved disposable staging QA%';
+  if v_qa_assignments <> 0 then
+    raise exception 'FAIL: crossing QA provisioner created assignments';
+  end if;
   if not exists(select 1 from pg_trigger where tgname='access_role_assignment_audit_log' and not tgisinternal) then
     raise exception 'FAIL: assignment audit trigger missing';
   end if;
@@ -115,7 +159,7 @@ begin
     (gen_random_uuid(),'authenticated','authenticated','qa.dispatch01@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
     (gen_random_uuid(),'authenticated','authenticated','qa.logistics01@everneed.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
 
-  if now() >= timestamptz '2027-01-01 00:00:00+00' then
+  if clock_timestamp() >= timestamptz '2027-01-01 00:00:00+00' then
     -- QA grant window lapsed: the provisioner must fail closed with a clear
     -- error and create no assignments (no silent extension past expiry).
     v_failed := false;
