@@ -40,10 +40,11 @@
     if(role==="merchant"||role==="seller")return "/portal";
     return "/account";
   }
+  function googleIcon(){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.38a4.6 4.6 0 0 1-2 3.02v2.47h3.24c1.9-1.75 2.98-4.33 2.98-7.36z"/><path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.41l-3.24-2.47c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.06v2.55A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.41 13.96a6 6 0 0 1 0-3.92V7.49H3.06a10 10 0 0 0 0 9.02z"/><path fill="#EA4335" d="M12 5.92c1.47 0 2.78.5 3.82 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.49l3.35 2.55C7.2 7.68 9.4 5.92 12 5.92z"/></svg>'}
   function socialOptions(){
     var providers=[["google","Google"],["apple","Apple"],["facebook","Facebook"]];
     return '<div class="auth-social" aria-label="Other sign-in options">'+providers.map(function(p){
-      var icon=p[0]==="google"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.38a4.6 4.6 0 0 1-2 3.02v2.47h3.24c1.9-1.75 2.98-4.33 2.98-7.36z"/><path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.41l-3.24-2.47c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.06v2.55A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.41 13.96a6 6 0 0 1 0-3.92V7.49H3.06a10 10 0 0 0 0 9.02z"/><path fill="#EA4335" d="M12 5.92c1.47 0 2.78.5 3.82 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.49l3.35 2.55C7.2 7.68 9.4 5.92 12 5.92z"/></svg>':p[0]==="apple"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.2c.02 2.18 1.91 2.9 1.93 2.91-.02.05-.3 1.03-.99 2.04-.6.88-1.22 1.75-2.2 1.77-.96.02-1.27-.57-2.37-.57s-1.45.55-2.36.59c-.95.04-1.68-.95-2.29-1.82-1.25-1.8-2.2-5.08-.92-7.3.64-1.1 1.78-1.8 3.02-1.82.94-.02 1.83.63 2.4.63.58 0 1.66-.78 2.8-.67.48.02 1.84.19 2.71 1.46-.07.04-1.62.95-1.6 2.78M14.53 6.77c.5-.6.83-1.44.74-2.27-.72.03-1.6.48-2.12 1.08-.47.54-.88 1.4-.77 2.22.8.06 1.64-.4 2.15-1.03"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8.2h2.76l.41-3.2H13.5V7.56c0-.93.26-1.56 1.6-1.56h1.7V3.14c-.3-.04-1.34-.14-2.55-.14-2.52 0-4.25 1.54-4.25 4.38V9.6H7.15v3.2H10V21z"/></svg>';
+      var icon=p[0]==="google"?googleIcon():p[0]==="apple"?'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.2c.02 2.18 1.91 2.9 1.93 2.91-.02.05-.3 1.03-.99 2.04-.6.88-1.22 1.75-2.2 1.77-.96.02-1.27-.57-2.37-.57s-1.45.55-2.36.59c-.95.04-1.68-.95-2.29-1.82-1.25-1.8-2.2-5.08-.92-7.3.64-1.1 1.78-1.8 3.02-1.82.94-.02 1.83.63 2.4.63.58 0 1.66-.78 2.8-.67.48.02 1.84.19 2.71 1.46-.07.04-1.62.95-1.6 2.78M14.53 6.77c.5-.6.83-1.44.74-2.27-.72.03-1.6.48-2.12 1.08-.47.54-.88 1.4-.77 2.22.8.06 1.64-.4 2.15-1.03"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-8.2h2.76l.41-3.2H13.5V7.56c0-.93.26-1.56 1.6-1.56h1.7V3.14c-.3-.04-1.34-.14-2.55-.14-2.52 0-4.25 1.54-4.25 4.38V9.6H7.15v3.2H10V21z"/></svg>';
       return '<button type="button" class="auth-social-button is-unavailable" data-auth-provider="'+p[0]+'" aria-disabled="true"><span class="auth-social-icon">'+icon+'</span><span>'+p[1]+'</span></button>';
     }).join("")+'</div>';
   }
@@ -75,23 +76,23 @@
           +'<div class="auth-resend-row"><span>No code?</span><button type="button" class="auth-text-button" data-auth-resend'+(Date.now()<state.coolUntil?" disabled":"")+'>Resend code'+(Date.now()<state.coolUntil?" ("+Math.ceil((state.coolUntil-Date.now())/1000)+"s)":"")+'</button></div>'+(state.flow==="signup"?'<p class="auth-verify-note">Already have an account with this email? Continue with Google below, or set a password for the same account instead.</p><div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-set-password>Set a password instead (we email a code first)</button></div>':"")+'<p class="auth-verify-note">Check spam too.</p></div>';
       }
       if(!up&&state.step===1){
-        var g='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.72-.06-1.42-.18-2.09H12v3.96h5.38a4.6 4.6 0 0 1-2 3.02v2.47h3.24c1.9-1.75 2.98-4.33 2.98-7.36z"/><path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.62-2.41l-3.24-2.47c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.06v2.55A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.41 13.96a6 6 0 0 1 0-3.92V7.49H3.06a10 10 0 0 0 0 9.02z"/><path fill="#EA4335" d="M12 5.92c1.47 0 2.78.5 3.82 1.5l2.87-2.87A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.94 5.49l3.35 2.55C7.2 7.68 9.4 5.92 12 5.92z"/></svg>';
+        var g=googleIcon();
         var strip=productItems();
-        return '<div class="auth-choice-screen">'
-          +'<button type="button" class="auth-choice-back" data-auth-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'
-          +'<div class="auth-choice-brand"><img src="/favicon.svg" alt="" width="44" height="44"><span><b>everneed</b><small>by Connexa</small></span></div>'
-          +'<div class="auth-choice-card"><div class="auth-choice-g">'+g+'</div>'
+        return '<div class="ac-screen">'
+          +'<button type="button" class="ac-back" data-auth-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'
+          +'<div class="ac-brand"><img src="/favicon.svg" alt="" width="44" height="44"><span><b>everneed</b><small>by Connexa</small></span></div>'
+          +'<div class="ac-card"><div class="ac-g">'+g+'</div>'
           +'<h2>If this email uses <em>Google</em></h2>'
-          +'<p class="auth-choice-copy">You may be signing in with an account created with Google, so you don’t need a separate Everneed password to continue.</p>'
-          +'<div class="auth-choice" role="group" aria-label="How to continue">'
-          +'<button type="button" class="auth-choice-button" data-auth-google-choice><span class="auth-choice-button-g">'+g+'</span><span>Continue with Google</span><span aria-hidden="true">→</span></button>'
-          +'<button type="button" class="auth-choice-button" data-auth-set-password><span></span><span>Create a password instead</span><span aria-hidden="true">→</span></button></div>'
-          +'<div class="auth-choice-info"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><b>We’ll email you a code first</b><small>For your security, we’ll send a one-time verification code to your email before you continue.</small></span></div>'
-          +'<div class="auth-choice-steps"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>Check inbox</span><span><i>•••</i>Enter code</span><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></i>You’re in</span></div>'
-          +'<div class="auth-choice-alt"><button type="button" class="auth-text-button" data-auth-password>I have a password</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>'
+          +'<p class="ac-copy">You may be signing in with an account created with Google, so you don’t need a separate Everneed password to continue.</p>'
+          +'<div class="ac" role="group" aria-label="How to continue">'
+          +'<button type="button" class="ac-button" data-auth-google-choice><span class="ac-button-g">'+g+'</span><span>Continue with Google</span><span aria-hidden="true">→</span></button>'
+          +'<button type="button" class="ac-button" data-auth-set-password><span></span><span>Create a password instead</span><span aria-hidden="true">→</span></button></div>'
+          +'<div class="ac-info"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><b>We’ll email you a code first</b><small>For your security, we’ll send a one-time verification code to your email before you continue.</small></span></div>'
+          +'<div class="ac-steps"><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></i>Check inbox</span><span><i>•••</i>Enter code</span><span><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg></i>You’re in</span></div>'
+          +'<div class="ac-alt"><button type="button" class="auth-text-button" data-auth-password>I have a password</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>'
           +'</div>'
-          +'<div class="auth-choice-strip" aria-hidden="true">'+strip.map(function(x){return '<img src="'+x[2]+'" alt="" loading="lazy" decoding="async">'}).join("")+'</div>'
-          +'<p class="auth-choice-foot">everneed <span>by Connexa</span></p></div>';
+          +'<div class="ac-strip" aria-hidden="true">'+strip.map(function(x){return '<img src="'+x[2]+'" alt="" loading="lazy" decoding="async">'}).join("")+'</div>'
+          +'<p class="ac-foot">everneed <span>by Connexa</span></p></div>';
       }
       var i=state.step,content="",hint="";
       if(up){
@@ -101,7 +102,6 @@
         if(i===3){content='<div class="auth-review-row"><span>Name</span><b>'+esc(state.name)+'</b></div><div class="auth-review-row"><span>Email</span><b>'+esc(state.email)+'</b></div><div class="auth-review-row"><span>Password</span><b>••••••••</b></div>';hint="Review your details before creating your account."}
       }else{
         if(i===0){content=input("Email address","email","you@example.com","email",state.email);hint="Use the email address connected to your Everneed account."}
-        if(i===1){content='<div class="auth-choice" role="group" aria-label="How to continue"><button type="button" class="btn auth-choice-button" data-auth-google-choice>Continue with Google</button><button type="button" class="btn o auth-choice-button" data-auth-set-password>Set a password (we email a code first)</button><button type="button" class="btn o auth-choice-button" data-auth-password>I have a password</button></div><div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>';hint="Created your account with Google? Continue with Google, or set a password for the same account. If you already have a password, use that."}
         if(i===2){content=input("Password","password","Enter your password","current-password",state.pw)+'<div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-forgot>Forgot your password?</button><button type="button" class="auth-text-button" data-auth-set-password>Set a password instead</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>';hint="Your Everneed account works for shopping and selling."}
       }
       var last=i===steps.length-1;
@@ -121,7 +121,7 @@
     page.after=function(){
       var stage=document.getElementById("auth-stage"),formEl=document.querySelector('[data-form="auth"]');
       function sync(){["name","email","pw","pw2","otp"].forEach(function(k){var el=formEl.querySelector('[name="'+k+'"]');if(el)el.value=state[k]})}
-      function render(){stage.innerHTML=panel();var exp=formEl.closest(".auth-experience");if(exp)exp.classList.toggle("is-oauth-choice",!up&&state.step===1&&!state.verifying);var input=stage.querySelector("#auth-current");if(input)input.focus({preventScroll:true})}
+      function render(){stage.innerHTML=panel();var exp=formEl.closest(".auth-experience");if(exp)exp.classList.toggle("is-oc",!up&&state.step===1&&!state.verifying);var input=stage.querySelector("#auth-current");if(input)input.focus({preventScroll:true})}
       activeAuth={showVerify:function(){state.verifying=true;state.step=0;formEl.setAttribute("data-mode","verify");render()},state:state};formEl.__authState=state;formEl.__authRender=render;render();
       if(CFG.env==="staging"&&CFG.turnstileSitekey&&window.Turnstile)Turnstile.mount(document.getElementById("auth-turnstile"),"auth").then(function(w){state.ts=w}).catch(function(){C.toast("Security check could not load.",true)});
       formEl.__captcha=function(){if(CFG.env!=="staging"||!CFG.turnstileSitekey)return undefined;if(!state.ts)throw new Error("Complete the security check");return state.ts.take()};
