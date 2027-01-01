@@ -243,3 +243,5 @@ import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest
 import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-consistency-envelope-completeness-decision-contract_test.ts";
 import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-immutable-envelope-integrity-decision-contract_test.ts";
 import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-output-integrity-envelope-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-output-integrity-output-envelope-decision-contract_test.ts";
+import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-output-integrity-output-envelope-decision-contract-integrity-decision-contract_test.ts";
