@@ -205,7 +205,7 @@ t('account scoping: seller notices and caches cannot carry across accounts',()=>
     assert.ok(!/notifications\?select=\*&order=/.test(s),f+' has no unscoped notifications query');
   }
   assert.match(read('web/assets/js/core.js'),/me&&me\.id===Supa\.uid\(\)/,'profile cache keyed by uid');
-  assert.match(read('web/assets/js/notify.js'),/N\.uid!==uid\(\)/,'notice cache resets on account change');
+  assert.match(read('web/assets/js/notify.js'),/N\.uid!==myUid/,'notice cache resets on account change');
   for(const f of ['shared/supa.js','js/supa.js']){
     const s=read(f);
     assert.match(s,/s\.uid===sess\.uid/ ,f+' adopt only same account');
