@@ -13,6 +13,7 @@
 # Until then: badge fetch + staging assetlinks publish do not run in the
 # Pages package, and the APK job does not print/compare SHA-256.
 --- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
 @@ -265,19 +265,22 @@
              exit 1
            fi
@@ -62,6 +63,7 @@
          with:
            name: everneed-apk
 --- a/.github/workflows/cloudflare-pages-package.yml
++++ b/.github/workflows/cloudflare-pages-package.yml
 @@ -25,6 +25,22 @@
          with:
            ref: web-portal

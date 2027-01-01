@@ -163,4 +163,29 @@ t('B3 assetlinks host separation executes',()=>{
   execFileSync(process.execPath,['tools/assetlinks-preflight.mjs','--env','staging','--out',dir,'--host','staging.connexahub.dpdns.org'],{stdio:'pipe'});
   assert.match(read('docs/ops/AUTH_EMAIL_STAGING_PACKET.md'),/Host separation/);
   assert.match(read('docs/ops/auth-email-workflow.patch'),/--host staging\.connexahub\.dpdns\.org/)});
+
+t('Claude B: signupcode offers Google/sign-in/set-password (existing OAuth email is not a dead end)',()=>{
+  const s=read('js/auth.js');
+  const line=s.split('\n').find(l=>l.includes('a.step==="signupcode"'));
+  assert.ok(line,'signupcode screen found');
+  assert.match(line,/googleButton\(\)/,'Continue with Google on signupcode');
+  assert.match(line,/data-act="asetpw"/,'set-password for same account after emailed-code proof');
+  assert.match(line,/data-act="apw"/,'sign in instead');
+  assert.match(line,/already have an account/,'neutral recognised-email copy shown to everyone');
+  assert.ok(!/This email uses Google|email_status/.test(s),'no enumeration leak');
+  // asetpw routes through recovery-code proof, never a duplicate signup
+  assert.match(s,/k==="asetpw".*recover\(A\.au\(\)\.email\)/);
+});
+t('Claude B: confirm link seen only when verify starts, Not me does not lock it',()=>{
+  const app=read('js/app.js');
+  assert.ok(!/if\(confirmSeen\[hash\]\)return true;confirmSeen\[hash\]=1;/.test(app),'not marked seen before tap');
+  assert.match(app,/var verify=function\(\)\{if\(confirmSeen\[hash\]\)return;confirmSeen\[hash\]=1;/,'seen set inside verify');
+  assert.match(app,/confirm-link-dismiss/,'Not me/dismiss clears sheet guard');
+  assert.match(app,/confirmSheet=""/,'dismiss does not consume link');
+});
+t('Claude B: operator workflow patch has git apply headers',()=>{
+  const p=read('docs/ops/auth-email-workflow.patch');
+  assert.match(p,/^--- a\/\.github\/workflows\/build\.yml\n\+\+\+ b\/\.github\/workflows\/build\.yml$/m);
+  assert.match(p,/^--- a\/\.github\/workflows\/cloudflare-pages-package\.yml\n\+\+\+ b\/\.github\/workflows\/cloudflare-pages-package\.yml$/m);
+});
 console.log(pass+' passed, '+fail+' failed');
