@@ -3,8 +3,8 @@
 type Obj = Record<string, unknown>;
 type Reason = "malformed_or_hostile_input" | "prior_output_envelope_integrity_continuation_not_verified";
 const keys = [
-  "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityContinuationDecision",
-  "priorOutputEnvelopeIntegrityContinuationChecked", "priorOutputEnvelopeIntegrityContinuationValid", "decisionOutputEnvelopeIntegrityContinuationChecked",
+  "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityDecision",
+  "priorOutputEnvelopeIntegrityChecked", "priorOutputEnvelopeIntegrityValid", "decisionOutputEnvelopeIntegrityChecked",
   "evidenceDigestFormat", "authorityVerified", "delegationVerified", "provenanceTrusted", "custodyTrusted",
   "custodyAttestationTrusted", "evidenceAccepted", "snapshotTrusted", "settlementAuthorized",
   "settlementAllowed", "closureAllowed", "evidenceReadAllowed", "evidenceDisclosureAllowed",
