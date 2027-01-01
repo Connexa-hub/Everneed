@@ -33,6 +33,19 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.everneed.store" android:host="auth" android:path="/callback" />
+                <data android:scheme="com.everneed.store" android:host="auth" android:path="/confirm" />
+            </intent-filter>
+
+            <!-- Auth email Confirm-in-app links. autoVerify only verifies once the matching
+                 /.well-known/assetlinks.json on that host lists this build's SHA-256 fingerprint
+                 (staging fingerprint on the staging host only; release/Play signing on production).
+                 Until then the link opens the web confirm page, which offers the app route. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="connexahub.dpdns.org" android:pathPrefix="/auth/confirm" />
+                <data android:scheme="https" android:host="staging.connexahub.dpdns.org" android:pathPrefix="/auth/confirm" />
             </intent-filter>
 
         </activity>

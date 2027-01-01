@@ -49,7 +49,7 @@
   }
   function authPage(up){
     var steps=up?["Your details","Email address","Password","Review details"]:["Email address","Password"];
-    var state={step:0,name:"",email:"",pw:"",pw2:"",verifying:false};
+    var state={step:0,name:"",email:"",pw:"",pw2:"",verifying:false,flow:"signup",ts:null,coolUntil:0};
     function input(label,type,placeholder,autocomplete,value,attrs){
       var field='<input id="auth-current" type="'+type+'" value="'+esc(value||"")+'" placeholder="'+placeholder+'" autocomplete="'+autocomplete+'" '+(type==="email"?'inputmode="email"':'')+' '+(attrs||"")+' required>';
       if(type==="password")field='<div class="auth-password-control">'+field+'<button type="button" class="auth-eye" data-auth-eye aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>';
@@ -65,12 +65,13 @@
       return '<div class="auth-product-showcase"><h1 class="auth-showcase-title">Everyday finds</h1><div class="auth-product-wave" aria-label="Real product showcase"><svg class="auth-wave-connector" viewBox="0 0 900 120" preserveAspectRatio="none" aria-hidden="true"><path d="M8 62 C110 62 120 12 225 12 S340 108 450 108 S565 12 675 12 S790 62 892 62"/></svg>'+items.map(function(x,i){return '<div class="auth-product-tile product-'+x[0]+'"><div class="auth-product-art"><img src="'+x[2]+'" alt="'+x[1]+' product" loading="eager" decoding="async"></div><span class="auth-product-tag">'+x[1]+'</span></div>'}).join("")+'</div></div>';
     }
     function panel(){
+      if(state.flow==="newpw")return '<div class="auth-step"><h2>Choose a new password.</h2>'+input("New password","password","At least 8 characters","new-password","")+'<div class="auth-step-actions"><span></span><button class="btn auth-primary" type="submit">Save password</button></div></div>';
       if(state.verifying){
         return '<div class="auth-progress"><div class="auth-progress-top"><span>Email confirmation</span><span>VERIFY</span></div><div class="auth-progress-track"><i style="width:100%"></i></div></div>'
-          +'<div class="auth-step"><span class="auth-step-kicker">ONE LAST STEP</span><h2>Check your inbox.</h2><p class="auth-intro">We sent a confirmation code to <strong>'+esc(state.email)+'</strong>. Enter the code from that email to activate your Everneed account.</p>'
+          +'<div class="auth-step"><span class="auth-step-kicker">ONE LAST STEP</span><h2>Check your inbox.</h2><p class="auth-intro">'+(state.flow==="recovery"?"If <strong>"+esc(state.email)+"</strong> has an account, we sent a code to it. Enter it to choose a new password.":"We sent a code to <strong>"+esc(state.email)+"</strong>. Enter it to continue.")+'</p>'
           +input("6-digit email code","text","Enter confirmation code","one-time-code","","inputmode=\"numeric\" maxlength=\"6\" pattern=\"[0-9]{6}\"")
           +'<div class="auth-step-actions"><button class="btn o" type="button" data-auth-back>Back</button><button class="btn auth-primary" type="submit">Confirm email <span aria-hidden="true">→</span></button></div>'
-          +'<div class="auth-resend-row"><span>Didn’t receive the code?</span><button type="button" class="auth-text-button" data-auth-resend>Resend code</button></div><p class="auth-verify-note">Check your spam or promotions folder too. The account will only be activated after the code is verified.</p></div>';
+          +'<div class="auth-resend-row"><span>No code?</span><button type="button" class="auth-text-button" data-auth-resend'+(Date.now()<state.coolUntil?" disabled":"")+'>Resend code'+(Date.now()<state.coolUntil?" ("+Math.ceil((state.coolUntil-Date.now())/1000)+"s)":"")+'</button></div><p class="auth-verify-note">Check spam too.</p></div>';
       }
       var i=state.step,content="",hint="";
       if(up){
@@ -80,7 +81,7 @@
         if(i===3){content='<div class="auth-review-row"><span>Name</span><b>'+esc(state.name)+'</b></div><div class="auth-review-row"><span>Email</span><b>'+esc(state.email)+'</b></div><div class="auth-review-row"><span>Password</span><b>••••••••</b></div>';hint="Review your details before creating your account."}
       }else{
         if(i===0){content=input("Email address","email","you@example.com","email",state.email);hint="Use the email address connected to your Everneed account."}
-        if(i===1){content=input("Password","password","Enter your password","current-password",state.pw);hint="Your Everneed account works for shopping and selling."}
+        if(i===1){content=input("Password","password","Enter your password","current-password",state.pw)+'<div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-forgot>Forgot your password?</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>';hint="Your Everneed account works for shopping and selling."}
       }
       var last=i===steps.length-1;
       return '<div class="auth-progress"><div class="auth-progress-top"><span>'+steps[i]+'</span><span>'+String(i+1).padStart(2,"0")+' / '+String(steps.length).padStart(2,"0")+'</span></div><div class="auth-progress-track"><i style="width:'+((i+1)/steps.length*100)+'%"></i></div></div>'
@@ -91,7 +92,7 @@
     var switcher=up?'Already have an account? <a href="/sign-in">Sign in</a>':'New to Everneed? <a href="/create-account">Create an account</a>';
     var form='<form class="auth-form" data-form="auth" data-mode="'+(up?"up":"in")+'" novalidate>'
       +'<input type="hidden" name="name"><input type="hidden" name="email"><input type="hidden" name="pw"><input type="hidden" name="pw2"><input type="hidden" name="otp">'
-      +'<div id="auth-stage" aria-live="polite">'+panel()+'</div></form>';
+      +'<div id="auth-stage" aria-live="polite">'+panel()+'</div>'+(CFG.env==="staging"&&CFG.turnstileSitekey?'<div id="auth-turnstile"></div>':"")+'</form>';
     var html='<main class="auth-experience"><div class="w auth-page-wrap"><header class="auth-topbar"><a class="auth-logo" href="/"><img src="/favicon.svg" alt="Everneed" width="34" height="34"><span>Everneed</span></a></header>'
       +'<section class="auth-intro-area">'+productWave()+'</section><section class="auth-form-area"><div class="auth-entry-head"><h2>'+(up?"Create your account":"Sign in")+'</h2></div>'
       +'<div class="auth-entry-card">'+form+'<div class="auth-social-divider"><span>Or continue with</span></div>'+socialOptions()+'<p class="auth-switch">'+switcher+'</p></div></section></div></main>';
@@ -101,6 +102,8 @@
       function sync(){["name","email","pw","pw2","otp"].forEach(function(k){var el=formEl.querySelector('[name="'+k+'"]');if(el)el.value=state[k]})}
       function render(){stage.innerHTML=panel();var input=stage.querySelector("#auth-current");if(input)input.focus({preventScroll:true})}
       activeAuth={showVerify:function(){state.verifying=true;state.step=0;formEl.setAttribute("data-mode","verify");render()},state:state};formEl.__authState=state;formEl.__authRender=render;
+      if(CFG.env==="staging"&&CFG.turnstileSitekey&&window.Turnstile)Turnstile.mount(document.getElementById("auth-turnstile"),"auth").then(function(w){state.ts=w}).catch(function(){C.toast("Security check could not load.",true)});
+      formEl.__captcha=function(){if(CFG.env!=="staging"||!CFG.turnstileSitekey)return undefined;if(!state.ts)throw new Error("Complete the security check");return state.ts.take()};
       var social=document.querySelector(".auth-social");
       if(social){
         Supa.authSettings().then(function(settings){
@@ -124,7 +127,14 @@
         if(eye){var password=stage.querySelector("#auth-current");if(password){var show=password.type==="password";password.type=show?"text":"password";eye.setAttribute("aria-pressed",show?"true":"false");eye.setAttribute("aria-label",show?"Hide password":"Show password");eye.classList.toggle("is-visible",show)}return}
         var back=e.target.closest("[data-auth-back]"),next=e.target.closest("[data-auth-next]"),resend=e.target.closest("[data-auth-resend]");
         if(back){if(state.verifying){state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0}else state.step=Math.max(0,state.step-1);render();return}
-        if(resend){resend.disabled=true;Supa.resendSignup(state.email).then(function(){C.toast("A new confirmation code has been sent.")}).catch(function(err){C.toast(err.message||"We couldn’t resend the code. Try again shortly.",true)}).finally(function(){resend.disabled=false});return}
+        if(resend||e.target.closest("[data-auth-code],[data-auth-forgot]")){
+          if(Date.now()<state.coolUntil){C.toast("Please wait a moment.",true);return}
+          var tok;try{tok=formEl.__captcha()}catch(e2){C.toast(e2.message,true);return}
+          if(!resend)state.flow=e.target.closest("[data-auth-forgot]")?"recovery":"email";
+          state.coolUntil=Date.now()+60000;
+          var t0=Date.now();
+          (state.flow==="recovery"?Supa.recoverOtp(state.email,tok):state.flow==="email"?Supa.emailOtp(state.email,tok):Supa.resendSignup(state.email,tok))
+          .catch(function(){return null}).then(function(){var wait=state.flow==="recovery"?Math.max(0,800-(Date.now()-t0)):0;return new Promise(function(r){setTimeout(r,wait)})}).then(function(){if(state.ts)state.ts.reset();state.verifying=true;formEl.setAttribute("data-mode","verify");render();C.toast("If that email has an account, a code is on its way.");setTimeout(render,60000)});return}
         if(next){
           var el=stage.querySelector("#auth-current"),value=el.value.trim();
           if(!el.reportValidity())return;
@@ -137,6 +147,7 @@
       stage.addEventListener("keydown",function(e){if(e.key==="Enter"&&stage.querySelector("[data-auth-next]")){e.preventDefault();stage.querySelector("[data-auth-next]").click()}});
       formEl.addEventListener("submit",function(e){
         var el=stage.querySelector("#auth-current"),value=el?el.value.trim():"";
+        if(state.flow==="newpw"){state.pw=value;sync();return}
         if(state.verifying){state.otp=value;sync();return}
         if(up&&state.step===3){state.pw2=state.pw}
         if(!up&&state.step===1)state.pw=value;
@@ -180,28 +191,33 @@
   };
   F.auth=function(f,d){
     var mode=f.dataset.mode||"in",state=f.__authState||{},b=f.querySelector('button[type="submit"]');
-    if(mode==="verify"){
-      var code=String(d.otp||"").trim();
+    if(state.flow==="newpw"||mode==="verify"){
+      if(state.flow==="newpw"){
+        if(String(d.pw||"").length<8){C.toast("Use at least 8 characters.",true);return}
+        if(b)b.disabled=true;
+        Supa.setPassword(d.pw).then(function(){return Supa.profile().catch(function(){return{}})}).then(function(pr){C.reset();location.href=roleRoute(pr)})
+        .catch(function(){if(b)b.disabled=false;C.toast("Could not save that password.",true)});return;
+      }
+      var code=String(d.otp||"").trim(),em=String(d.email||state.email||"").trim();
       if(!/^\d{6}$/.test(code)){C.toast("Enter the 6-digit code from your email.",true);return}
       if(b)b.disabled=true;
-      Supa.verifySignup(String(d.email||state.email||"").trim(),code).then(function(){
+      (state.flow==="recovery"?Supa.verifyRecovery(em,code):state.flow==="email"?Supa.verifyEmail(em,code):Supa.verifySignup(em,code))
+      .then(function(){
+        if(state.flow==="recovery"){state.flow="newpw";state.verifying=false;if(b)b.disabled=false;if(f.__authRender)f.__authRender();return null}
         return Supa.profile().catch(function(){return{}});
-      }).then(function(profile){
-        C.reset();location.href=roleRoute(profile);
-      }).catch(function(err){
-        if(b)b.disabled=false;
-        C.toast(err.message||"That code could not be verified. Check it and try again.",true);
-      });
+      }).then(function(pr){if(pr){C.reset();location.href=roleRoute(pr)}})
+      .catch(function(){if(b)b.disabled=false;C.toast("That code is not right, or it has expired.",true)});
       return;
     }
     if(mode==="up"&&String(d.pw||"")!==String(d.pw2||"")){C.toast("The passwords do not match. Please try again.",true);return}
     if(!d.email||!d.pw||(mode==="up"&&!d.name)){C.toast("Please complete the required details.",true);return}
     if(b)b.disabled=true;
     var email=String(d.email).trim().toLowerCase();
-    var req=mode==="up"?Supa.signUp(email,d.pw,{name:String(d.name).trim()}):Supa.signIn(email,d.pw);
+    var tok;try{tok=f.__captcha?f.__captcha():undefined}catch(e){if(b)b.disabled=false;C.toast(e.message,true);return}
+    var req=mode==="up"?Supa.signUp(email,d.pw,{name:String(d.name).trim()},tok):Supa.signIn(email,d.pw,tok);
     req.then(function(r){
       if(mode==="up"&&r&&r.confirm){
-        state.email=email;state.verifying=true;state.step=0;f.dataset.mode="verify";
+        state.email=email;state.flow="signup";state.coolUntil=Date.now()+60000;state.verifying=true;state.step=0;f.dataset.mode="verify";
         if(b)b.disabled=false;
         if(f.__authRender)f.__authRender();
         return;
@@ -210,6 +226,7 @@
         C.reset();location.href=roleRoute(profile);
       });
     }).catch(function(err){
+      if(state.ts)state.ts.reset();
       if(b)b.disabled=false;
       var msg=err.message||"We couldn’t complete that request. Please try again.";
       if(/not confirmed|email.*confirm/i.test(msg)&&state.email){
