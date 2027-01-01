@@ -409,7 +409,7 @@ $$;
 revoke all on function private.product_variant_guard() from public, anon, authenticated;
 
 -- choose_plan: free plan switching only while the trial is effectively still running (not in grace/expired).
-create or replace function public.choose_plan(p_plan text) returns void language plpgsql security definer set search_path = public as $$
+create or replace function public.choose_plan(p_plan text) returns void language plpgsql security definer set search_path = '' as $$
 declare st record; sub record;
 begin
   if auth.uid() is null then raise exception 'Please sign in.'; end if;
@@ -431,7 +431,7 @@ revoke all on function public.choose_plan(text) from public, anon;
 grant execute on function public.choose_plan(text) to authenticated;
 
 -- support_tier: plan tier only while effectively live (grace included); expired falls back to 'none' SLA.
-create or replace function public.support_tier(p_store text) returns text language sql stable security definer set search_path=public as $$
+create or replace function public.support_tier(p_store text) returns text language sql stable security definer set search_path='' as $$
   select coalesce((select lower(pl.name) from public.store_subscriptions s join public.store_plans pl on pl.id=s.plan_id
     where s.store_id=p_store and private.subscription_is_live(private.subscription_effective_status(s.status, s.current_period_end, s.grace_until, now())) order by s.current_period_end desc nulls last limit 1),'none') $$;
 
