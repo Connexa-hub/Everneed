@@ -71,3 +71,12 @@ Deno.test("extra string/symbol keys, accessors, altered prototypes and hostile p
   assertEquals(decide(new Proxy(validOutput, {getOwnPropertyDescriptor() { throw new Error("descriptor"); }})).reason,
     "malformed_or_hostile_input");
 });
+
+Deno.test("hostile rejection exposes only a fixed reason code and never reflects the marker", () => {
+  const marker = "hostile-marker-must-not-escape";
+  const rejection = decide(new Proxy(validOutput, {
+    ownKeys() { throw new Error(marker); },
+  }));
+  assertEquals(rejection.reason, "malformed_or_hostile_input");
+  assertEquals(JSON.stringify(rejection).includes(marker), false);
+});
