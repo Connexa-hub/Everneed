@@ -145,7 +145,7 @@ test("seller, admin and fallback dashboards: View store encodes the slug and Sha
   for (const f of ["web/assets/js/ds-seller.js", "web/assets/js/ds-admin.js", "web/assets/js/seller-flow.js"]) {
     const src = read(f);
     assert.match(src, /href="\/store\/'\+enc\(s\.slug\)/, f);
-    assert.match(src, /data-act="sharestore" data-slug="'"\+esc\(s\.slug\)/, f);
+    assert.match(src, /data-act="sharestore" data-slug="'\+esc\(s\.slug\)/, f);
     assert.doesNotMatch(src, /href="\/store\/'\+esc\(s\.slug\)/, f);
   }
 });
