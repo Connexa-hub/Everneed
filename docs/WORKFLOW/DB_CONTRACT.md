@@ -386,7 +386,7 @@ Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 
 - Adds an internal audit table and trigger for role-assignment grants, revocations, changes and row deletion. The audit table is not directly readable or writable by client roles or service_role; the SECURITY DEFINER trigger writes under its owner. A guard rejects audit-row UPDATE/DELETE.
 - Adds `private.provision_staging_qa_access()`, an idempotent fixed-allowlist operation executable by service_role only. It accepts no user IDs, role names or scopes from callers.
-- Fixed staging assignments: qa.admin01 receives platform_operations and platform_reviewer; qa.support01 receives platform_support; qa.dispatch01 receives platform_dispatcher; qa.logistics01 receives platform_logistics_supervisor. Grants expire 2027-01-01 UTC.
+- Fixed staging assignments remain unchanged: qa.admin01 receives platform_operations and platform_reviewer; qa.support01 receives platform_support; qa.dispatch01 receives platform_dispatcher; qa.logistics01 receives platform_logistics_supervisor. The forward correction `20270101020000_staging_qa_provisioner_fixed_expiry.sql` replaces only the provisioner function's fixed expiry and reason strings with 2027-04-01 00:00:00+00 / 2027-04-01 UTC; no roles, identities, scopes, caller inputs or audit attribution change. Until that migration is separately authorized and applied, the database function remains at its previously committed definition.
 - Buyer accounts remain customers. Seller accounts receive store context only after actual store ownership exists; no fabricated store scope or owner grant.
 - Actor attribution separates `actor_id` (only `auth.uid()`) from `grantor_id`. The private capability context is transaction/backend scoped; caller-controlled GUC spoofing is ignored. Test 059 covers spoofing, privilege boundaries, grant/change/revoke/delete, no-op suppression, immutable history, idempotency and fail-closed rollback.
 - Migration replay does not provision accounts. After separately authorized staging migration apply, provisioning and read-only access verification require their own explicit owner authorization. Production remains untouched.
@@ -403,10 +403,13 @@ Applied to staging: NO — 20261129140000_universal_access_qa_provisioning_b15
 4. `20261129070000_universal_access_catalog_and_my_access.sql` (B1)
 5. `20261129140000_universal_access_qa_provisioning_b15.sql` (B1.5; NOT applied)
 6. `20261129150000_cx04_public_table_default_privilege_hardening.sql` (CX-04 follow-up, re-stamped after B1.5; NOT applied)
+7. `20270101020000_staging_qa_provisioner_fixed_expiry.sql` (forward-only QA expiry correction; NOT applied; separate from the B1/B1.5 exact batch)
 
 **CX-04 restamp evidence (13 Dec 2026):** the proposed, unapplied migration was moved from version `20261129090000` to `20261129150000` so it sorts after B1.5 without a history-restoration exception. The SQL bytes are unchanged (the new file's Git blob SHA equals the deleted file's SHA: `a0b4ead512ed5936e2da64f77aaf3448021903e6`). B1.5 creates only `public.access_role_assignment_audit` and `private.access_role_audit_context`; its migration explicitly executes `REVOKE ALL` from `PUBLIC`, `anon`, `authenticated`, and `service_role` on both tables. Test 059 additionally checks the audit-table client access boundary and private-context service-role boundary, plus audit attribution, idempotency and fail-closed behavior. This is source/CI evidence only: B1.5 and CX-04 remain unapplied to staging. The 26-entry historical restoration allowlist remains unchanged and contains no CX-04 version.
 
 **Safety:** no staging migration apply, workflow dispatch, role grant/provisioning, data mutation, or production operation is authorized by this restoration. The canonical files are proposed repository sources only.
+
+**QA provisioner expiry correction:** the new forward migration only replaces `private.provision_staging_qa_access()` with the same fixed four-identity allowlist, exact existing role/scope assignments, service-role-only EXECUTE ACL, and system audit context, changing only the hard-coded expiry to 2027-04-01 00:00:00+00 and the matching reason text to `expires 2027-04-01 UTC`. `Applied to staging: NO`. This migration is not part of the B1/B1.5 exact batch; dispatch or apply requires Lenient's exact written GO for this migration and batch. No staging/production write or dispatch is authorized by this PR.
 
 ## Variant checkout corrective follow-up (proposed migration 20261202015500)
 
