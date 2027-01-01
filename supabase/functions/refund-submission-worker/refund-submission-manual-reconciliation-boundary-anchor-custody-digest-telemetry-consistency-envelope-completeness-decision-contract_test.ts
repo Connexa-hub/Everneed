@@ -68,3 +68,4 @@ Deno.test("accessors, proxies and symbol keys fail closed without invoking gette
   assertEquals(run(new Proxy(base, { ownKeys() { throw new Error("proxy"); } })).reason, "malformed_or_hostile_input");
   assertEquals(run({...base, [Symbol("extra")]: true}).reason, "malformed_or_hostile_input");
 });
+import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-consistency-decision-contract_test.ts";
