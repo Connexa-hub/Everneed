@@ -71,8 +71,8 @@ export function decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelop
     typeof prior.priorIntegrityDecisionEnvelopeValid !== "boolean" ||
     typeof prior.decisionEnvelopeConsistencyChecked !== "boolean") return deny("malformed_or_hostile_input");
   const malformed = prior.reason === "malformed_or_hostile_input" &&
-    prior.priorIntegrityDecisionChecked === false && prior.priorIntegrityDecisionEnvelopeValid === false &&
-    prior.decisionEnvelopeConsistencyChecked === false;
+    prior.priorIntegrityDecisionEnvelopeValid === false && prior.decisionEnvelopeConsistencyChecked === false &&
+    (prior.priorIntegrityDecisionChecked === false || prior.priorIntegrityDecisionChecked === true);
   const consistent = prior.reason === "custody_digest_telemetry_integrity_result_envelope_consistency_not_verified" &&
     prior.priorIntegrityDecisionChecked === true && prior.priorIntegrityDecisionEnvelopeValid === true &&
     prior.decisionEnvelopeConsistencyChecked === true;
