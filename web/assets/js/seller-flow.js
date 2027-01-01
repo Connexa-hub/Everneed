@@ -158,7 +158,7 @@
       Supa.get("products?select=id,name,status,stock,sizes,stocks&store_id=eq."+id).catch(soft),
       Supa.rpc("my_seller_orders",{}).then(unwrap).catch(soft),
       Supa.get("product_private?select=product_id,review_note").catch(soft),
-      Supa.get("notifications?select=*&order=created_at.desc&limit=3").catch(soft)
+      Supa.get("notifications?select=*&user_id=eq."+encodeURIComponent(Supa.uid())+"&order=created_at.desc&limit=3").catch(soft)
     ]).then(function(a){
       var prods=(a[0]||[]).filter(function(p){return p.status!=="archived"}),orders=Array.isArray(a[1])?a[1]:[],pn={};(a[2]||[]).forEach(function(x){pn[x.product_id]=x});
       var cnt=function(st){return prods.filter(function(p){return p.status===st}).length};

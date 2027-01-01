@@ -34,6 +34,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.everneed.store" android:host="auth" android:path="/callback" />
                 <data android:scheme="com.everneed.store" android:host="auth" android:path="/confirm" />
+                <data android:scheme="com.everneed.store" android:host="auth" android:path="/open" />
             </intent-filter>
 
             <!-- Auth email Confirm-in-app links. autoVerify only verifies once the matching

@@ -199,6 +199,7 @@ return authed()})}).catch(function(e){oauthHandled=false;netErr(e)})}
 var confirmSeen={},confirmSheet="";
 function confirmComplete(url){var u;try{u=new URL(url)}catch(e){return false}
 var httpsLink=u.protocol==="https:"&&(u.hostname==="connexahub.dpdns.org"||u.hostname==="staging.connexahub.dpdns.org")&&u.pathname.indexOf("/auth/confirm")===0;
+if(u.protocol==="com.everneed.store:"&&u.hostname==="auth"&&u.pathname==="/open"){location.hash="#/";return true}
 var schemeLink=u.protocol==="com.everneed.store:"&&u.hostname==="auth"&&u.pathname==="/confirm";
 if(!httpsLink&&!schemeLink)return false;
 var hash=u.searchParams.get("token_hash"),type=u.searchParams.get("type")||"signup";

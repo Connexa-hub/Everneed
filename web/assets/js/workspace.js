@@ -52,7 +52,7 @@
         Supa.get("size_charts?select=id,name,kind&order=name.asc").catch(soft),
         Supa.get("store_private?select=*&store_id=eq."+id).catch(soft),
         Supa.get("store_applications?select=*&store_id=eq."+id).catch(soft),
-        Supa.get("notifications?select=*&order=created_at.desc&limit=6").catch(soft)
+        Supa.get("notifications?select=*&user_id=eq."+enc(uid)+"&order=created_at.desc&limit=6").catch(soft)
       ]).then(function(a){
         W.prods=a[0]||[];(a[1]||[]).forEach(function(x){W.pn[x.product_id]=x});
         W.cats=a[2]||[];W.charts=a[3]||[];W.priv=(a[4]||[])[0]||null;W.app=(a[5]||[])[0]||null;W.notes=a[6]||[];

@@ -31,8 +31,23 @@ const p2 = integrity(p1);
 const p3 = outputIntegrity(p2);
 const p4 = outputConsistency(p3);
 const p5 = envelopeIntegrity(p4);
-const validPrior = priorDecision(p5);
-const malformedPrior = priorDecision({hostile: true});
+const validPrior = p5;
+const malformedPrior = envelopeIntegrity(outputConsistency({hostile: true}));
+const predecessorKeys = [
+  "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeOutputIntegrityConsistencyEnvelopeIntegrityDecision",
+  "priorOutputIntegrityConsistencyDecisionChecked", "priorOutputIntegrityConsistencyDecisionEnvelopeValid",
+  "decisionOutputIntegrityConsistencyEnvelopeIntegrityChecked", "evidenceDigestFormat",
+  "authorityVerified", "delegationVerified", "provenanceTrusted", "custodyTrusted", "custodyAttestationTrusted",
+  "evidenceAccepted", "snapshotTrusted", "settlementAuthorized", "settlementAllowed", "closureAllowed",
+  "evidenceReadAllowed", "evidenceDisclosureAllowed", "evidencePersistenceAllowed", "receiptIssueAllowed",
+  "receiptAcceptanceAllowed", "replayConsumptionAllowed", "queueingAllowed", "notificationAllowed",
+  "dispatchAllowed", "providerCallAllowed", "releaseAllowed", "retryAllowed", "migrationAllowed",
+  "stagingWriteAllowed", "productionWriteAllowed", "execution", "reason",
+] as const;
+Deno.test("predecessor producer emits the exact frozen own-key contract consumed here", () => {
+  assertEquals(Object.isFrozen(validPrior), true);
+  assertEquals(Reflect.ownKeys(validPrior), [...predecessorKeys]);
+});
 function denied(x: ReturnType<typeof decide>) {
   assertEquals(x.boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeOutputIntegrityConsistencyResultEnvelopeIntegrityResultEnvelopeIntegrityDecision,
     "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_output_integrity_consistency_result_envelope_integrity_result_envelope_integrity_manual_deny");
@@ -57,9 +72,9 @@ Deno.test("mutable, contradictory, extra string/symbol keys and forged capabilit
   assertEquals(decide({...validPrior}).reason, "malformed_or_hostile_input");
   for (const input of [
     Object.freeze({...validPrior, reason: "malformed_or_hostile_input"}),
-    Object.freeze({...validPrior, priorOutputIntegrityConsistencyEnvelopeIntegrityDecisionChecked: false}),
-    Object.freeze({...validPrior, priorOutputIntegrityConsistencyEnvelopeIntegrityDecisionEnvelopeValid: false}),
-    Object.freeze({...validPrior, decisionOutputIntegrityConsistencyResultEnvelopeIntegrityChecked: false}),
+    Object.freeze({...validPrior, priorOutputIntegrityConsistencyDecisionChecked: false}),
+    Object.freeze({...validPrior, priorOutputIntegrityConsistencyDecisionEnvelopeValid: false}),
+    Object.freeze({...validPrior, decisionOutputIntegrityConsistencyEnvelopeIntegrityChecked: false}),
     Object.freeze({...validPrior, dispatchAllowed: true}),
     Object.freeze({...validPrior, extra: true}),
     Object.freeze({...validPrior, [Symbol("extra")]: true}),

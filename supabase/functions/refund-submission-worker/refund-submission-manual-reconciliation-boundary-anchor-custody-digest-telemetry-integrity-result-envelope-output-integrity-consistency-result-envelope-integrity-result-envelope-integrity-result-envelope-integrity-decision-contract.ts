@@ -3,10 +3,10 @@
 type Obj = Record<string, unknown>;
 type Reason = "malformed_or_hostile_input" | "custody_digest_integrity_result_envelope_output_integrity_consistency_result_envelope_integrity_not_verified";
 const keys = [
-  "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeOutputIntegrityConsistencyResultEnvelopeIntegrityDecision",
-  "priorOutputIntegrityConsistencyEnvelopeIntegrityDecisionChecked",
-  "priorOutputIntegrityConsistencyEnvelopeIntegrityDecisionEnvelopeValid",
-  "decisionOutputIntegrityConsistencyResultEnvelopeIntegrityChecked",
+  "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeOutputIntegrityConsistencyEnvelopeIntegrityDecision",
+  "priorOutputIntegrityConsistencyDecisionChecked",
+  "priorOutputIntegrityConsistencyDecisionEnvelopeValid",
+  "decisionOutputIntegrityConsistencyEnvelopeIntegrityChecked",
   "evidenceDigestFormat", "authorityVerified", "delegationVerified", "provenanceTrusted",
   "custodyTrusted", "custodyAttestationTrusted", "evidenceAccepted", "snapshotTrusted",
   "settlementAuthorized", "settlementAllowed", "closureAllowed", "evidenceReadAllowed",
@@ -74,19 +74,19 @@ export function decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelop
       "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_output_integrity_consistency_result_envelope_integrity_manual_deny" ||
     prior.evidenceDigestFormat !== "unverified" || prior.execution !== "not_attempted" ||
     capabilities.some((key) => prior[key] !== false) ||
-    typeof prior.priorOutputIntegrityConsistencyEnvelopeIntegrityDecisionChecked !== "boolean" ||
-    typeof prior.priorOutputIntegrityConsistencyEnvelopeIntegrityDecisionEnvelopeValid !== "boolean" ||
-    typeof prior.decisionOutputIntegrityConsistencyResultEnvelopeIntegrityChecked !== "boolean") {
+    typeof prior.priorOutputIntegrityConsistencyDecisionChecked !== "boolean" ||
+    typeof prior.priorOutputIntegrityConsistencyDecisionEnvelopeValid !== "boolean" ||
+    typeof prior.decisionOutputIntegrityConsistencyEnvelopeIntegrityChecked !== "boolean") {
     return deny("malformed_or_hostile_input");
   }
   const malformed = prior.reason === "malformed_or_hostile_input" &&
-    prior.priorOutputIntegrityConsistencyEnvelopeIntegrityDecisionChecked === false &&
-    prior.priorOutputIntegrityConsistencyEnvelopeIntegrityDecisionEnvelopeValid === false &&
-    prior.decisionOutputIntegrityConsistencyResultEnvelopeIntegrityChecked === false;
+    prior.priorOutputIntegrityConsistencyDecisionChecked === false &&
+    prior.priorOutputIntegrityConsistencyDecisionEnvelopeValid === false &&
+    prior.decisionOutputIntegrityConsistencyEnvelopeIntegrityChecked === false;
   const intact = prior.reason === "custody_digest_integrity_result_envelope_output_integrity_consistency_result_envelope_integrity_not_verified" &&
-    prior.priorOutputIntegrityConsistencyEnvelopeIntegrityDecisionChecked === true &&
-    prior.priorOutputIntegrityConsistencyEnvelopeIntegrityDecisionEnvelopeValid === true &&
-    prior.decisionOutputIntegrityConsistencyResultEnvelopeIntegrityChecked === true;
+    prior.priorOutputIntegrityConsistencyDecisionChecked === true &&
+    prior.priorOutputIntegrityConsistencyDecisionEnvelopeValid === true &&
+    prior.decisionOutputIntegrityConsistencyEnvelopeIntegrityChecked === true;
   if (!malformed && !intact) return deny("malformed_or_hostile_input");
   return deny("custody_digest_integrity_result_envelope_output_integrity_consistency_result_envelope_integrity_not_verified", true, true);
 }
