@@ -84,8 +84,10 @@ begin
   if position('p_user_id' in v_def)>0 or position('p_role' in v_def)>0 then
     raise exception 'FAIL: provisioning function accepts caller-selected identity or role';
   end if;
-  if position('2027-01-01' in v_def)=0 then
-    raise exception 'FAIL: QA access expiry missing';
+  if position('2027-04-01 00:00:00+00' in v_def)=0
+    or position('expires 2027-04-01 UTC' in v_def)=0
+    or position('2027-01-01' in v_def)>0 then
+    raise exception 'FAIL: QA access expiry/reason is not fixed at 2027-04-01 UTC';
   end if;
   if not exists(select 1 from pg_trigger where tgname='access_role_assignment_audit_log' and not tgisinternal) then
     raise exception 'FAIL: assignment audit trigger missing';
@@ -120,7 +122,7 @@ begin
   select count(*) into v_qa_assignments
   from public.access_role_assignments
   where reason like 'Owner-approved disposable staging QA%'
-    and expires_at = timestamptz '2027-01-01 00:00:00+00';
+    and expires_at = timestamptz '2027-04-01 00:00:00+00';
   if v_qa_assignments <> 5 then raise exception 'FAIL: QA provisioner assignment set incomplete'; end if;
 
   select count(*) into v_qa_audit_events
@@ -141,7 +143,7 @@ begin
   select count(*) into v_qa_assignments
   from public.access_role_assignments
   where reason like 'Owner-approved disposable staging QA%'
-    and expires_at = timestamptz '2027-01-01 00:00:00+00';
+    and expires_at = timestamptz '2027-04-01 00:00:00+00';
   if v_qa_assignments <> 5 then raise exception 'FAIL: idempotent rerun duplicated QA assignments'; end if;
   select count(*) into v_qa_audit_events
   from public.access_role_assignment_audit a
