@@ -110,11 +110,11 @@ begin
   perform set_config('request.jwt.claim.sub',owner_id::text,true);
   perform set_config('request.jwt.claim.role','authenticated',true);
 
-  if not private.store_live(store_id) then
+  if not private.store_live(main_store_id) then
     raise exception 'FAIL: store in 3-day grace must stay live';
   end if;
   if public.support_tier(main_store_id) <> 'growth' then
-    raise exception 'FAIL: support tier must keep plan tier during grace, got %', public.support_tier(store_id);
+    raise exception 'FAIL: support tier must keep plan tier during grace, got %', public.support_tier(main_store_id);
   end if;
   ent := public.my_store_entitlements();
   if ent->>'effective_status' <> 'past_due' or (ent->>'subscription_live')::boolean is not true
@@ -141,10 +141,10 @@ begin
      set current_period_end = now() - interval '4 days', grace_until = null
    where store_id = main_store_id;
 
-  if private.store_live(store_id) then
+  if private.store_live(main_store_id) then
     raise exception 'FAIL: expired store must not be live even though stored status is trialing';
   end if;
-  if public.support_tier(store_id) <> 'none' then
+  if public.support_tier(main_store_id) <> 'none' then
     raise exception 'FAIL: support tier must fall back to none when expired';
   end if;
   ent := public.my_store_entitlements();
