@@ -191,6 +191,8 @@ jobs:
             psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$test_file"
           done
           bash supabase/tests/variant_plan_cap_concurrency.sh "$DB_URL"
+      - name: Trial expiry effective-status SQL regression tests
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/trial_expiry_effective_status_checks.sql
       - name: FIN-02A campaign budget concurrency regression
         run: bash supabase/tests/fin02a_campaign_budget_concurrency.sh
   # Staging test APK builds: web-portal pushes or manual dispatch only. main never creates a test APK.

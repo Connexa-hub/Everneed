@@ -28,14 +28,26 @@
     Supa.get("stores?select=id,name,logo_url&owner_id=eq."+enc(Supa.uid())).then(function(r){
       ST=r&&r[0]||null;var el=doc.querySelector(".ds-st");if(el)el.innerHTML=brand();
       if(!ST)return;
-      return Supa.get("store_subscriptions?select=status,current_period_end&store_id=eq."+enc(ST.id)).then(function(x){SUB=x&&x[0]||null;pill()});
+      return Supa.get("store_subscriptions?select=status,current_period_end,grace_until&store_id=eq."+enc(ST.id)).then(function(x){SUB=x&&x[0]||null;pill()});
     }).catch(function(){});
   }
   function pill(){
     var el=doc.querySelector(".ds-ap");if(!el)return;
-    var d=SUB&&SUB.status==="trialing"&&SUB.current_period_end?Math.ceil((new Date(SUB.current_period_end)-Date.now())/864e5):null;
-    if(d==null||d<0){el.hidden=true;return}
-    el.hidden=false;el.querySelector("i").textContent=d+(d===1?" day left":" days left");
+    var eff=D.subscriptionEffectiveStatus?D.subscriptionEffectiveStatus(SUB):(SUB&&SUB.status);
+    var b=el.querySelector("b"),i=el.querySelector("i");
+    if(eff==="trialing"&&SUB.current_period_end){
+      var d=Math.ceil((new Date(SUB.current_period_end)-Date.now())/864e5);
+      if(d<0){el.hidden=true;return}
+      el.hidden=false;if(b)b.textContent="Pick a plan";i.textContent=d+(d===1?" day left":" days left");return;
+    }
+    if(eff==="past_due"){
+      var g=D.subscriptionGraceUntil(SUB),gd=g?Math.ceil((new Date(g)-Date.now())/864e5):0;
+      el.hidden=false;if(b)b.textContent="Plan ended";i.textContent="Grace: "+Math.max(gd,0)+(gd===1?" day left":" days left");return;
+    }
+    if(eff==="expired"||eff==="cancelled"){
+      el.hidden=false;if(b)b.textContent="Pick a plan";i.textContent=eff==="cancelled"?"Cancelled":"Expired";return;
+    }
+    el.hidden=true;
   }
   function cur(a){a=String(a||"");return a==="portal"?"home":a==="portal/orders"?"orders":a.indexOf("portal/product")===0?"products":a==="inbox"?"msg":""}
   /* Admin: Platform reaches everything, the Everneed Store workspace reaches only the store (same rule as ds-admin.js). */
