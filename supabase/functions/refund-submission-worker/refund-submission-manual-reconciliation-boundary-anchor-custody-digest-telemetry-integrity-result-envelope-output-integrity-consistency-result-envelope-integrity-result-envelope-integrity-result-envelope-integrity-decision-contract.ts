@@ -70,8 +70,8 @@ export function decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelop
   });
   const prior = exactFrozen(input);
   if (!prior ||
-    prior.boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeOutputIntegrityConsistencyResultEnvelopeIntegrityDecision !==
-      "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_output_integrity_consistency_result_envelope_integrity_manual_deny" ||
+    prior.boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeOutputIntegrityConsistencyEnvelopeIntegrityDecision !==
+      "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_output_integrity_consistency_envelope_integrity_manual_deny" ||
     prior.evidenceDigestFormat !== "unverified" || prior.execution !== "not_attempted" ||
     capabilities.some((key) => prior[key] !== false) ||
     typeof prior.priorOutputIntegrityConsistencyDecisionChecked !== "boolean" ||
@@ -83,7 +83,7 @@ export function decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelop
     prior.priorOutputIntegrityConsistencyDecisionChecked === false &&
     prior.priorOutputIntegrityConsistencyDecisionEnvelopeValid === false &&
     prior.decisionOutputIntegrityConsistencyEnvelopeIntegrityChecked === false;
-  const intact = prior.reason === "custody_digest_integrity_result_envelope_output_integrity_consistency_result_envelope_integrity_not_verified" &&
+  const intact = prior.reason === "custody_digest_integrity_result_envelope_output_integrity_consistency_not_verified" &&
     prior.priorOutputIntegrityConsistencyDecisionChecked === true &&
     prior.priorOutputIntegrityConsistencyDecisionEnvelopeValid === true &&
     prior.decisionOutputIntegrityConsistencyEnvelopeIntegrityChecked === true;
