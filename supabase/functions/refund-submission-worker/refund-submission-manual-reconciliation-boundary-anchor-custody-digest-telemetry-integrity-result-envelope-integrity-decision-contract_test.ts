@@ -54,4 +54,5 @@ Deno.test("hostile proxy traps and forged capabilities fail closed", () => {
   assertEquals(decide(new Proxy(validPrior, {getOwnPropertyDescriptor() { throw new Error("descriptor"); }})).reason, "malformed_or_hostile_input");
   assertEquals(decide(Object.freeze({...validPrior, settlementAuthorized: true})).reason, "malformed_or_hostile_input");
 });
-\nimport "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-output-integrity-decision-contract_test.ts";\n
+
+import "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-output-integrity-decision-contract_test.ts";
