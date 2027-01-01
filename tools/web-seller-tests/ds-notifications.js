@@ -11,7 +11,7 @@ function setup(rows,failGet){
   const patches=[];x.ctx.Supa.patch=(tb,id,b)=>{patches.push([tb,id,Object.keys(b).join(',')]);return Promise.resolve([])};
   vm.runInContext(J('ds-notifications.js'),x.ctx);return Object.assign(x,{els,gets,patches});
 }
-const tick=()=>new Promise(r=>setTimeout(r,10));const now=Date.now();const N=(i,k,d,r)=>({id:'n'+i,kind:k,title:'T'+i,body:null,read_at:r?'2026-11-01T00:00:00Z':null,created_at:new Date(now-i*36e5).toISOString(),data:d||{}});
+const tick=()=>new Promise(r=>setTimeout(r,10));const now=Date.now();const N=(i,k,d,r)=>({id:'n'+i,user_id:'u1',kind:k,title:'T'+i,body:null,read_at:r?'2026-11-01T00:00:00Z':null,created_at:new Date(now-i*36e5).toISOString(),data:d||{}});
 (async()=>{
  await t('other portal pages are untouched',async()=>{const x=setup([]);const r=await x.ctx.Core.V.portal(['orders']);assert.equal(r.html,'plain:orders')});
  await t('loads only the signed-in person\'s rows, newest first, one extra row to detect more',async()=>{

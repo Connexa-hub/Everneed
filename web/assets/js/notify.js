@@ -5,32 +5,37 @@
    A new item shows a toast, and a browser alert if the person allowed alerts and the tab is in the background.
    Alerts while the site is closed need web push, which the backend does not offer yet (see the handoff document). */
 (function(){
-  var C=Core,A=C.A,esc=C.esc,AX=window.AX,N={items:[],convs:[],seen:null,first:true,open:false,last:null,busy:false,uid:null};
+  var C=Core,A=C.A,esc=C.esc,AX=window.AX,N={items:[],convs:[],seen:null,first:true,open:false,last:null,busy:null,uid:null,gen:0,loadedUid:null};
   var KIND={store:"Customer",support:"Support",seller_admin:"Everneed",admin_user:"Everneed"};
   function uid(){return Supa.uid()}
-  function isAdmin(){var m=C.me();return!!(m&&m.role==="admin")}
+  function isAdmin(forUid){var m=C.me();return!!(m&&m.id===forUid&&m.role==="admin")}
   function soft(){return[]}
-  function seen(){if(N.seen)return N.seen;try{N.seen=JSON.parse(sessionStorage.getItem("en_seen")||"{}")}catch(e){N.seen={}}return N.seen}
-  function saveSeen(){try{sessionStorage.setItem("en_seen",JSON.stringify(N.seen))}catch(e){}}
+  function seen(){if(N.seen)return N.seen;try{N.seen=JSON.parse(sessionStorage.getItem("en_seen:"+N.uid)||"{}")}catch(e){N.seen={}}return N.seen}
+  function saveSeen(){try{if(N.uid)sessionStorage.setItem("en_seen:"+N.uid,JSON.stringify(N.seen))}catch(e){}}
   function unreadN(){return N.items.filter(function(n){return!n.read_at}).length}
   function unreadC(){return N.convs.length}
   function total(){return unreadN()+unreadC()}
 
   function fetchAll(){
-    if(!uid()){N.items=[];N.convs=[];N.uid=null;paint();return Promise.resolve()}
-    if(N.uid!==uid()){N.items=[];N.convs=[];N.seen=null;N.first=true;N.last=null;N.uid=uid();paint()}
-    if(N.busy)return Promise.resolve();
-    N.busy=true;
-    var nq=Supa.get("notifications?select=*&user_id=eq."+encodeURIComponent(uid())+"&order=created_at.desc&limit=20").catch(soft);
+    var myUid=uid();
+    if(!myUid){N.gen++;N.items=[];N.convs=[];N.seen=null;N.uid=null;N.busy=null;N.loadedUid=null;if(N.open)closePanel();paint();return Promise.resolve()}
+    if(N.uid!==myUid){N.gen++;N.items=[];N.convs=[];N.seen=null;N.first=true;N.last=null;N.uid=myUid;N.busy=null;N.loadedUid=null;if(N.open)closePanel();paint()}
+    if(N.busy===myUid)return Promise.resolve();
+    var gen=++N.gen;N.busy=myUid;
+    var nq=Supa.get("notifications?select=*&user_id=eq."+encodeURIComponent(myUid)+"&order=created_at.desc&limit=20").catch(soft);
     var F="id,kind,subject,last_preview,last_message_at,order_id,priority,status";
-    var cq=isAdmin()?Supa.get("conversations?select="+F+"&admin_unread=eq.true&order=last_message_at.desc&limit=15").catch(soft)
-      :Supa.get("conversation_members?select=conversation_id,unread&user_id=eq."+encodeURIComponent(uid())+"&unread=gt.0").then(function(m){
+    var cq=isAdmin(myUid)?Supa.get("conversations?select="+F+"&admin_unread=eq.true&order=last_message_at.desc&limit=15").catch(soft)
+      :Supa.get("conversation_members?select=conversation_id,unread&user_id=eq."+encodeURIComponent(myUid)+"&unread=gt.0").then(function(m){
         if(!m||!m.length)return[];var by={};m.forEach(function(x){by[x.conversation_id]=x.unread});
         return Supa.get("conversations?select="+F+"&id=in.("+Object.keys(by).map(encodeURIComponent).join(",")+")&order=last_message_at.desc&limit=15").then(function(l){return(l||[]).map(function(c){c.unread=by[c.id];return c})});
       }).catch(soft);
     return Promise.all([nq,cq]).then(function(a){
-      N.items=a[0]||[];N.convs=a[1]||[];N.busy=false;alertNew();paint();if(N.open)render();
-    },function(){N.busy=false});
+      /* A response started for a previous account must never repopulate a new
+         account's badge/panel (ghost notification after signup/account switch). */
+      if(gen!==N.gen||uid()!==myUid)return;
+      N.items=(a[0]||[]).filter(function(n){return n&&n.user_id===myUid});
+      N.convs=a[1]||[];N.busy=null;N.loadedUid=myUid;alertNew();paint();if(N.open)render();
+    },function(){if(gen===N.gen&&uid()===myUid)N.busy=null});
   }
   /* New since the last check: toast, plus a browser alert when the tab is in the background and alerts are allowed. */
   function alertNew(){
@@ -96,12 +101,12 @@
     Notification.requestPermission().then(function(){render();var m=document.querySelector(".me-alert");if(m)m.textContent=alertState()});
   };
   A.notifread=function(b){
-    var id=b.getAttribute("data-id"),n=N.items.filter(function(x){return x.id===id})[0],to=b.getAttribute("data-to");
+    var id=b.getAttribute("data-id"),n=N.items.filter(function(x){return x.id===id&&x.user_id===uid()})[0],to=b.getAttribute("data-to");
     if(n&&!n.read_at){n.read_at=new Date().toISOString();Supa.patch("notifications",id,{read_at:n.read_at}).catch(function(){n.read_at=null;paint();render()});paint();render()}
     if(to)closePanel();
   };
   A.notifall=function(){
-    var ids=N.items.filter(function(n){return!n.read_at});if(!ids.length)return;var now=new Date().toISOString();
+    var ids=N.items.filter(function(n){return!n.read_at&&n.user_id===uid()});if(!ids.length)return;var now=new Date().toISOString();
     ids.forEach(function(n){n.read_at=now;Supa.patch("notifications",n.id,{read_at:now}).catch(function(){})});paint();render();
   };
   function alertState(){if(!window.Notification)return"Not supported by this browser";var p=Notification.permission;return p==="granted"?"On while Everneed is open":p==="denied"?"Blocked in browser settings":"Off"}
@@ -112,6 +117,6 @@
   document.addEventListener("visibilitychange",function(){if(!document.hidden)fetchAll()});
   setInterval(function(){if(!document.hidden)fetchAll()},30000);
   var root=document.getElementById("root"),t=null;
-  if(root)new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){paint();if(uid()&&N.items.length===0&&N.convs.length===0)fetchAll()},40)}).observe(root,{childList:true});
+  if(root)new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){paint();if(uid()&&N.loadedUid!==uid())fetchAll()},40)}).observe(root,{childList:true});
   if(uid())fetchAll();
 })();
