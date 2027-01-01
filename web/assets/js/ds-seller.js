@@ -109,7 +109,7 @@
         }
         var recent=orders.slice(0,4).map(function(o){return D.row({icon:"box",title:(o.customer_name||"Customer")+" · "+C.money(o.subtotal),sub:C.ago(o.created_at)+(o.customer_city?" · "+o.customer_city:""),href:"/portal/orders?filter="+(o.status==="pending"?"pending":o.status==="delivered"?"delivered":ACTIVE.indexOf(o.status)>-1?"active":"closed")})}).join("");
         var html=D.profileHead(s,{title:s.name,sub:s.tagline||[s.city,s.state].filter(Boolean).join(", "),chips:D.chip("Live","ok","okc"),
-            action:(s.slug?'<a class="ds-btn s" href="/store/'+esc(s.slug)+'">Visit store</a>':"")+'<a class="ds-btn s o" href="/portal/settings">Store settings</a>'})
+            action:(s.slug?'<a class="ds-btn s" href="/store/'+enc(s.slug)+'">View store</a><button type="button" class="ds-btn s o" data-act="sharestore" data-slug="'+esc(s.slug)+'" data-name="'+esc(s.name)+'">'+D.icon("share",16)+"Share store</button>":"")+'<a class="ds-btn s o" href="/portal/settings">Store settings</a>'})
           +ready(s,a[0]||[],a[5])
           +(failed?D.banner("warning","Some numbers could not load","The figures below may be incomplete.",{label:"Try again",act:"ds-reload"}):"")
           +'<div class="ds-stats">'+D.stat({icon:"bell",value:fresh.length,label:"New orders",href:"/portal/orders?filter=pending"})+D.stat({icon:"box",value:act.length,label:"In progress",href:"/portal/orders?filter=active"})

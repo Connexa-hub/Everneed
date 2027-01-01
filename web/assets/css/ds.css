@@ -262,7 +262,7 @@ button.ds-chip{min-height:var(--ds-hit);cursor:pointer}
 @media(min-width:700px){.ds-profile .ds-cover{height:140px}}
 .ds-profile .ds-cover+.ds-body .ds-logo{margin-top:-38px;border-radius:20px}
 .ds-profile .ds-acts{margin-top:var(--ds-s3)}
-a.ds-stat:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+a.ds-stat:focus{outline:2px solid var(--brand);outline-offset:2px}
 @media(hover:hover){a.ds-stat:hover{border-color:var(--border-strong);box-shadow:var(--shadow-2)}}
 .ds-storehead .ds-name{margin-top:var(--ds-s3)}
 .ds-grid>[hidden]{display:none}
