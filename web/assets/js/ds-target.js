@@ -93,11 +93,14 @@
       }).catch(function(){done(D.empty({icon:"errc",title:"Could not load products",text:"Check your connection and try again."}))});
     };
     A["ds-quick-share"]=function(b){
-      var url=location.origin+(window.EV_BASE?"/store/":"/store/")+(getST()&&getST().slug?getST().slug:"")+"?product="+enc(b.getAttribute("data-id"));
+      var slug=getST()&&getST().slug;
+      if(!slug){if(D.toast)D.toast("Your store has no public link yet",{kind:"warn"});return}
+      /* Public store page at the site root (never under the seller bundle base), slug and product encoded. */
+      var url=location.origin+"/store/"+enc(slug)+"?product="+enc(b.getAttribute("data-id"));
       var data={title:b.getAttribute("data-name"),text:b.getAttribute("data-name")+" on Everneed",url:url};
-      if(navigator.share)navigator.share(data).catch(function(){});
-      else if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){if(D.toast)D.toast("Product link copied")});
-      else if(D.toast)D.toast(url);
+      var copy=function(){if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){if(D.toast)D.toast("Product link copied")},function(){if(D.toast)D.toast(url)});else if(D.toast)D.toast(url)};
+      if(navigator.share)navigator.share(data).catch(function(e){if(!e||e.name!=="AbortError")copy()});
+      else copy();
     };
   A["ds-aset"]=function(){
     var items=[["Plan limits","Seller plan limits and entitlements","/admin/sellers/plans","crown"],
