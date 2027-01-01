@@ -21,7 +21,7 @@ function harness(opts={}){
   }
   const root=new El('div');root.id='root';byId.root=root;
   const body=new El('body');
-  const store={...(opts.store||{})};
+  const store=opts.store||{};
   let mutationCb=null,reloads=0;
   const ctx={
     console,JSON,Math,String,Error,Promise,
@@ -89,19 +89,19 @@ t('keep waiting dismisses and suppresses, then rechecks if still blank',()=>{
   h.advance(11000);assert(h.panel(),'reappears only if still blank after suppression');
   h.render(PAGE);assert.equal(h.panel(),null)});
 t('panel reload is bounded at 3 per page',()=>{
-  const store={en_boot_reloads:JSON.stringify({path:'/portal/apply',count:2,at:1000000})};
+  const store={en_br:JSON.stringify({path:'/portal/apply',count:2,at:1000000})};
   const h=harness({store});h.ctx.Boot.start();h.advance(9100);assert(h.panel());
   assert(h.byId['boot-r'],'reload offered below cap');
   h.byId['boot-r'].onclick();assert.equal(h.reloads(),1);
-  assert.equal(JSON.parse(store.en_boot_reloads).count,3,'count persisted');
+  assert.equal(JSON.parse(store.en_br).count,3,'count persisted');
   const capped=harness({store});capped.ctx.Boot.start();capped.advance(9100);
   assert(capped.panel(),'diagnostic still available at cap');
   assert.equal(capped.byId['boot-r'],undefined,'no reload button at cap — no loop');
   assert.match(capped.panel().innerHTML,/already been tried 3 times/)});
 t('settling resets the reload count for the page',()=>{
-  const store={en_boot_reloads:JSON.stringify({path:'/portal/apply',count:3,at:1000000})};
+  const store={en_br:JSON.stringify({path:'/portal/apply',count:3,at:1000000})};
   const h=harness({store});h.ctx.Boot.start();h.render(PAGE);h.advance(1000);
-  assert.equal(JSON.parse(store.en_boot_reloads).count,0)});
+  assert.equal(JSON.parse(store.en_br).count,0)});
 t('lone spinner/short text is not drawn',()=>{
   const h=harness();h.ctx.Boot.start();h.render('…');h.advance(9100);
   assert(h.panel(),'blank-ish page still diagnosed after grace')});
