@@ -29,7 +29,7 @@ t('confirm page: tap-to-verify, badges always, continue by role, app route',()=>
   assert.match(h,/com\.everneed\.store:\/\/auth\/confirm/);assert.match(h,/everneed_deferred_auth/);
   // S2 official badges: local files, App Store first, no hand-drawn SVG/text badge
   assert.match(h,/\/assets\/badges\/app-store\.svg/);assert.match(h,/\/assets\/badges\/google-play\.png/);
-  assert.ok(h.indexOf('app-store.svg')<h.indexOf('google-play.png'),'App Store badge first');
+  assert.ok(h.indexOf('google-play.png')<h.indexOf('app-store.svg'),'approved preview: Google Play badge left, App Store right');
   assert.ok(!/<svg/.test(h),'no hand-drawn badge SVG');assert.ok(!/GET IT ON|Download on the</.test(h),'no redrawn badge text');
   assert.match(h,/alt="Download on the App Store"/);assert.match(h,/alt="Get it on Google Play"/);
   // S6 token hygiene
@@ -144,7 +144,7 @@ t('CAPTCHA guard: app has no widget, packet do-not-enable stays',()=>{
 
 t('B1/B4 confirm page: box-sizing, badge onerror fallback, badge existence gate',()=>{
   const h=read('web/auth/confirm/index.html');
-  assert.match(h,/\.btn\{box-sizing:border-box/,'buttons fit 390px card');
+  assert.match(h,/\*\{box-sizing:border-box\}/,'full-page layout fits 390px');
   assert.equal((h.match(/onerror="badgeFallback\(this\)"/g)||[]).length,2,'both badges have onerror fallback');
   assert.match(h,/function badgeFallback/);
   const s=read('tools/fetch-store-badges.mjs');
@@ -192,7 +192,7 @@ console.log(pass+' passed, '+fail+' failed');
 
 t('owner phone test: app route primary, web confirm secondary, seller route needs owned store',()=>{
   const h=read('web/auth/confirm/index.html');
-  assert.match(h,/main\.insertBefore\(openApp,go\)/,'Open in app before web confirm');
+  assert.match(h,/main\.insertBefore\(openApp,go\)/,'Continue in app before web confirm');
   assert.match(h,/openApp\.className="btn"/,'app route is primary');
   assert.match(h,/Confirm on web instead/);
   assert.match(h,/profile\.id===Supa\.uid\(\)/,'role bound to verified session');
@@ -232,4 +232,15 @@ await ta('web session: verify as new account is not reverted by older stored ses
   assert.equal(profile.id,'new-user');
   assert.match(calls[1].url,/profiles\?id=eq\.new-user/);
   assert.equal(calls[1].headers.Authorization,'Bearer '+jwt('new-user'));
+});
+
+t('approved preview screens 1-2: full-page confirmed + reset, not small cards',()=>{
+  const h=read('web/auth/confirm/index.html');
+  assert.match(h,/min-height:100svh/,'full page');
+  assert.ok(!/class="card"|max-width:600px/.test(h),'no small card shell');
+  for(const k of ['You’re <i>confirmed.</i>','Thanks for confirming your email','Continue in app','Continue on web','GET THE EVERNEED APP','RESET PASSWORD','Create a <i>new password</i>','Confirm new password','At least 8 characters','Includes a number','Includes a symbol','Update password','Your password is encrypted'])assert.ok(h.includes(k),k);
+  assert.match(h,/data-eye="pw"/);assert.match(h,/data-eye="pw2"/);
+  assert.match(h,/pw\.value!==pw2\.value/,'confirm match enforced');
+  assert.match(read('android/app/src/main/AndroidManifest.xml'),/android:path="\/open"/);
+  assert.match(read('js/app.js'),/u\.pathname==="\/open"/);
 });

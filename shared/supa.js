@@ -2,7 +2,7 @@
 (function(){
   var C=CFG.supabase,U=C.url.replace(/\/$/,""),K=C.key,sess=null,KEY=(typeof window!=="undefined"&&window.EV_SESSION_KEY)||"en_web_sess";
   try{sess=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
-  function save(j){if(j&&j.access_token){var uid=null;try{uid=JSON.parse(atob(j.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub||null}catch(e){}uid=uid||(j.user&&j.user.id)||null;sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,uid:uid};try{localStorage.setItem(KEY,JSON.stringify(sess))}catch(e){}}return j}
+  function save(j,inheritUid){if(j&&j.access_token){var uid=null;try{uid=JSON.parse(atob(j.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub||null}catch(e){}uid=uid||(j.user&&j.user.id)||(inheritUid&&sess&&sess.uid)||null;sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,uid:uid};try{localStorage.setItem(KEY,JSON.stringify(sess))}catch(e){}}return j}
   function saveHashSession(){
     var rawHash=location.hash||"",p;
     if(rawHash.indexOf("#access_token=")!==0)return;
@@ -32,7 +32,7 @@
     if(inflight)return inflight;adopt();
     if(!sess||!sess.refresh_token)return Promise.reject(new Error("no session"));
     var rt=sess.refresh_token;
-    inflight=raw("/auth/v1/token?grant_type=refresh_token",{m:"POST",b:{refresh_token:rt},anon:1}).then(save,function(e){
+    inflight=raw("/auth/v1/token?grant_type=refresh_token",{m:"POST",b:{refresh_token:rt},anon:1}).then(function(j){return save(j,true)},function(e){
       var s=stored();if(s&&s.access_token&&s.refresh_token&&s.refresh_token!==rt&&(!sess||s.uid===sess.uid)){sess=s;return s}
       throw e}).then(function(v){inflight=null;return v},function(e){inflight=null;throw e});
     return inflight}
