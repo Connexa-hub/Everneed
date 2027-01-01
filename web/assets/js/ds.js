@@ -16,6 +16,32 @@
   /* money for tiles: full value under a million, compact (2.45M) from a million, so a number never clips on a 360px phone */
   DS.money=function(n){n=Number(n)||0;if(n>=1e6&&C&&C.money){var m=n/1e6,t=(Math.round(m*100)/100).toString();return C.money(0).replace(/[\d.,\s]+$/,"").replace(/0+$/,"")+t+"M"}return C&&C.money?C.money(n):String(n)};
 
+  /* Subscription effective status: mirrors private.subscription_effective_status in the database.
+     Stored status alone lies after current_period_end (the hourly job may not have run yet):
+     trialing/active until period end, past_due through the capped 3-day grace, then expired.
+     Display only; the database re-checks every gate. */
+  DS.subscriptionGraceUntil=function(sub){
+    if(!sub||!sub.current_period_end)return null;
+    var cap=new Date(sub.current_period_end).getTime()+3*864e5;
+    var g=sub.grace_until?new Date(sub.grace_until).getTime():cap;
+    return isNaN(cap)?null:new Date(Math.min(isNaN(g)?cap:g,cap)).toISOString();
+  };
+  DS.subscriptionEffectiveStatus=function(sub,now){
+    if(!sub||!sub.status)return "none";
+    var st=String(sub.status).toLowerCase(),t=now==null?Date.now():(now instanceof Date?now.getTime():Number(now));
+    if(st==="cancelled"||st==="canceled")return "cancelled";
+    if(st==="expired")return "expired";
+    var end=sub.current_period_end?new Date(sub.current_period_end).getTime():NaN;
+    var grace=DS.subscriptionGraceUntil(sub),gt=grace?new Date(grace).getTime():NaN;
+    if(st==="past_due")return gt>t?"past_due":"expired";
+    if(st==="trialing"||st==="active"){
+      if(end>t)return st;
+      return gt>t?"past_due":"expired";
+    }
+    return "expired";
+  };
+  DS.subscriptionIsLive=function(sub,now){return ["trialing","active","past_due"].indexOf(DS.subscriptionEffectiveStatus(sub,now))>-1};
+
   /* ---------- icons: one 24 grid line set, 1.8 stroke. Extends the shared set (shared/icons.js). ---------- */
   var X={
     plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',dot:'<circle cx="12" cy="12" r="3"/>',
