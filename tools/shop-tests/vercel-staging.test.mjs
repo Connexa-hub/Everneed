@@ -36,4 +36,8 @@ await t('production and unknown hosts stay live',()=>{
     'everneed.vercel.app','unknown.vercel.app','everneed-stagingx.vercel.app','fakeeverneed-staging.vercel.app',
     'everneed-staging.evil.example','staging.evil.example',''])
     assert.equal(envFor(h),'live',h||'(empty)')});
+await t('unversioned assets revalidate so staging cannot pin stale JS',()=>{
+  const rule=cfg.headers.find(r=>r.source==='/assets/(.*)');
+  assert.equal(rule.headers.find(h=>h.key==='Cache-Control').value,'no-cache');
+  assert(fs.readFileSync('web/_headers','utf8').includes('/assets/*\n  Cache-Control: no-cache'))});
 console.log(pass+' passed'+(fail?', '+fail+' failed':''));
