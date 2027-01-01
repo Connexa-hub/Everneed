@@ -84,6 +84,7 @@ export function decideBoundaryAnchorCustodyDigestTelemetryConsistencyEnvelopeCom
     typeof prior.priorTelemetryConsistent !== "boolean" ||
     typeof prior.completenessClaimConsistent !== "boolean") return deny("malformed_or_hostile_input");
   const malformed = prior.reason === "malformed_or_hostile_input" &&
+    prior.priorCompletenessDecisionChecked === false &&
     prior.priorTelemetryConsistent === false && prior.completenessClaimConsistent === false;
   const consistent = prior.priorCompletenessDecisionChecked === true &&
     prior.priorTelemetryConsistent === true && prior.completenessClaimConsistent === true &&
