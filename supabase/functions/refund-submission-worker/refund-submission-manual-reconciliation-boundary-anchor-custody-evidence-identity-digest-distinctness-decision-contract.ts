@@ -53,9 +53,10 @@ function exact(value: unknown, keys: readonly string[]): Obj | null {
     for (const key of keys) {
       const d = Object.getOwnPropertyDescriptor(value, key);
       if (!d || !("value" in d) || !d.enumerable) return null;
+      const valueType = typeof d.value;
+      if (d.value !== null && valueType !== "string" && valueType !== "boolean" && valueType !== "number") return null;
       out[key] = d.value;
     }
-    structuredClone(value);
     return out;
   } catch { return null; }
 }
