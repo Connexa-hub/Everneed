@@ -17,7 +17,7 @@ begin;
 create or replace function private.subscription_grace_until(p_period_end timestamptz, p_grace_until timestamptz)
 returns timestamptz language sql immutable set search_path = '' as $$
   select case
-    when p_period_end is null then p_grace_until
+    when p_period_end is null then null::timestamptz
     else least(coalesce(p_grace_until, p_period_end + interval '3 days'),
                p_period_end + interval '3 days')
   end

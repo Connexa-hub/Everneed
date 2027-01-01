@@ -21,7 +21,7 @@
      trialing/active until period end, past_due through the capped 3-day grace, then expired.
      Display only; the database re-checks every gate. */
   DS.subscriptionGraceUntil=function(sub){
-    if(!sub||!sub.current_period_end)return sub&&sub.grace_until||null;
+    if(!sub||!sub.current_period_end)return null;
     var cap=new Date(sub.current_period_end).getTime()+3*864e5;
     var g=sub.grace_until?new Date(sub.grace_until).getTime():cap;
     return isNaN(cap)?null:new Date(Math.min(isNaN(g)?cap:g,cap)).toISOString();

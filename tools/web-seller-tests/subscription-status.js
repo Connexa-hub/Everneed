@@ -43,6 +43,14 @@ t('grace_until beyond period end + 3 days is capped', () => {
   assert.equal(eff(sub, NOW), 'expired');
   assert.equal(DS.subscriptionGraceUntil(sub), iso(NOW - DAY));
 });
+t('null period end with future grace_until fails closed', () => {
+  for (const status of ['trialing', 'active', 'past_due']) {
+    const sub = { status, current_period_end: null, grace_until: iso(NOW + 30 * DAY) };
+    assert.equal(DS.subscriptionGraceUntil(sub), null, status + ' grace must be null');
+    assert.equal(eff(sub, NOW), 'expired', status + ' must expire');
+    assert.equal(DS.subscriptionIsLive(sub, NOW), false, status + ' must not be live');
+  }
+});
 t('cancelled/expired/unknown/missing fail closed', () => {
   assert.equal(eff({ status: 'cancelled', current_period_end: iso(NOW + DAY) }, NOW), 'cancelled');
   assert.equal(eff({ status: 'expired', current_period_end: iso(NOW + DAY) }, NOW), 'expired');

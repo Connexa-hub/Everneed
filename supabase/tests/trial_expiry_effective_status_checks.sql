@@ -47,6 +47,12 @@ begin
   if private.subscription_grace_until(v_now - interval '4 days', v_now + interval '30 days') <> v_now - interval '1 day' then
     raise exception 'FAIL: grace cap must be period end + 3 days';
   end if;
+  if private.subscription_grace_until(null, v_now + interval '30 days') is not null
+     or private.subscription_effective_status('trialing', null, v_now + interval '30 days', v_now) <> 'expired'
+     or private.subscription_effective_status('active', null, v_now + interval '30 days', v_now) <> 'expired'
+     or private.subscription_effective_status('past_due', null, v_now + interval '30 days', v_now) <> 'expired' then
+    raise exception 'FAIL: null period end with future grace_until must fail closed';
+  end if;
   if private.subscription_effective_status('cancelled', v_now + interval '1 day', null, v_now) <> 'cancelled'
      or private.subscription_effective_status('nonsense', v_now + interval '1 day', null, v_now) <> 'expired'
      or private.subscription_effective_status('trialing', null, null, v_now) <> 'expired' then
