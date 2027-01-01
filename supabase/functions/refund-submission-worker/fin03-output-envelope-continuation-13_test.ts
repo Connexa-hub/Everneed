@@ -84,12 +84,18 @@ Deno.test("mutable, forged, contradictory and hostile continuation-12 envelopes 
     Object.freeze({ ...valid12, allowed: true }),
     Object.freeze({ ...valid12, priorOutputEnvelopeContinuation12Checked: false }),
     Object.freeze({ ...valid12, priorOutputEnvelopeContinuation12Valid: false }),
-    Object.freeze({ ...valid12, decisionOutputEnvelopeContinuation13Checked: false }),
+    Object.freeze({ ...valid12, decisionOutputEnvelopeContinuation12Checked: false }),
     Object.freeze({ ...valid12, extra: true }),
     Object.freeze({ ...valid12, [Symbol("extra")]: true }),
     Object.freeze({ ...valid12, reasons: Object.freeze(["forged"]) }),
     Object.freeze({ ...valid12, denyFields: Object.freeze({ ...valid10.denyFields }) }),
   ];
+  const contradictoryPriorDecision = evaluateFin03OutputEnvelopeContinuation13(
+    Object.freeze({ ...valid12, decisionOutputEnvelopeContinuation12Checked: false }),
+  );
+  assertDeny(contradictoryPriorDecision);
+  assertEquals(contradictoryPriorDecision.priorOutputEnvelopeContinuation12Checked, false);
+  assertEquals(contradictoryPriorDecision.priorOutputEnvelopeContinuation12Valid, false);
   for (const input of invalid) {
     const result = evaluateFin03OutputEnvelopeContinuation13(input);
     assertDeny(result);
