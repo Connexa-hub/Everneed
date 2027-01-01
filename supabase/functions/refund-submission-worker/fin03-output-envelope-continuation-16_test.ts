@@ -1,10 +1,11 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   evaluateFin03OutputEnvelopeContinuation16,
-  FIN03_OUTPUT_ENVELOPE_CONTINUATION_15,
+  FIN03_OUTPUT_ENVELOPE_CONTINUATION_16,
   type Fin03OutputEnvelopeContinuation16Decision,
 } from "./fin03-output-envelope-continuation-16.ts";
-import { evaluateFin03OutputEnvelopeContinuation16 } from "./fin03-output-envelope-continuation-16.ts";
+import { evaluateFin03OutputEnvelopeContinuation14 } from "./fin03-output-envelope-continuation-14.ts";
+import { evaluateFin03OutputEnvelopeContinuation15 } from "./fin03-output-envelope-continuation-15.ts";
 import { evaluateFin03OutputEnvelopeContinuation13 } from "./fin03-output-envelope-continuation-13.ts";
 import { evaluateFin03OutputEnvelopeContinuation12 } from "./fin03-output-envelope-continuation-12.ts";
 import { evaluateFin03OutputEnvelopeContinuation11 } from "./fin03-output-envelope-continuation-11.ts";
@@ -46,7 +47,8 @@ const valid10 = evaluateFin03OutputEnvelopeContinuation10(valid9);
 const valid11 = evaluateFin03OutputEnvelopeContinuation11(valid10);
 const valid12 = evaluateFin03OutputEnvelopeContinuation12(valid11);
 const valid13 = evaluateFin03OutputEnvelopeContinuation13(valid12);
-const valid14 = evaluateFin03OutputEnvelopeContinuation15(valid13);
+const valid14 = evaluateFin03OutputEnvelopeContinuation14(valid13);
+const valid15 = evaluateFin03OutputEnvelopeContinuation15(valid14);
 
 function assertDeny(value: Fin03OutputEnvelopeContinuation16Decision) {
   assertEquals(value.scope, "fin03_output_envelope_continuation_16");
@@ -58,7 +60,7 @@ function assertDeny(value: Fin03OutputEnvelopeContinuation16Decision) {
     "execution_no_go",
     "no_execution_authority",
   ]);
-  assertEquals(value.denyFields, FIN03_OUTPUT_ENVELOPE_CONTINUATION_15.denyFields);
+  assertEquals(value.denyFields, FIN03_OUTPUT_ENVELOPE_CONTINUATION_16.denyFields);
   assertEquals(Object.isFrozen(value), true);
   assertEquals(Object.isFrozen(value.reasons), true);
   assertEquals(Object.isFrozen(value.denyFields), true);
@@ -83,16 +85,16 @@ Deno.test("continuation-15 exact frozen deny envelope evaluates to the complete 
 
 Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-15 envelopes fail closed", () => {
   const invalid = [
-    { ...valid14 },
+    { ...valid15 },
     Object.freeze({ ...valid15, scope: "forged_fin03_output_envelope_continuation_15" }),
     Object.freeze({ ...valid15, allowed: true }),
-    Object.freeze({ ...valid15, priorOutputEnvelopeContinuation13Checked: false }),
-    Object.freeze({ ...valid15, priorOutputEnvelopeContinuation13Valid: false }),
+    Object.freeze({ ...valid15, priorOutputEnvelopeContinuation14Checked: false }),
+    Object.freeze({ ...valid15, priorOutputEnvelopeContinuation14Valid: false }),
     Object.freeze({ ...valid15, decisionOutputEnvelopeContinuation15Checked: false }),
     Object.freeze({ ...valid15, extra: true }),
     Object.freeze({ ...valid15, [Symbol("extra")]: true }),
     Object.freeze({ ...valid15, reasons: Object.freeze(["forged"]) }),
-    Object.freeze({ ...valid15, denyFields: Object.freeze({ ...valid14.denyFields }) }),
+    Object.freeze({ ...valid15, denyFields: Object.freeze({ ...valid15.denyFields }) }),
   ];
   for (const input of invalid) {
     const result = evaluateFin03OutputEnvelopeContinuation16(input);
@@ -101,7 +103,7 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-15
     assertEquals(result.priorOutputEnvelopeContinuation15Valid, false);
   }
   let reads = 0;
-  const accessor = { ...valid14 };
+  const accessor = { ...valid15 };
   Object.defineProperty(accessor, "scope", {
     get() { reads++; throw new Error("getter"); }, enumerable: true,
   });
@@ -130,7 +132,7 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-15
 });
 
 Deno.test("the exported continuation-16 policy constant is deeply frozen and deny-only", () => {
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_15), true);
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_15.reasons), true);
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_15.denyFields), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_16), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_16.reasons), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_16.denyFields), true);
 });
