@@ -6,7 +6,7 @@
 (function(){
   var C=window.Core,D=window.DS,esc=C.esc,V=C.V,A=C.A,old=V.portal,PAGE=25;
   if(!D||!old)return;
-  var S={items:[],unread:false,more:false,busy:false,err:false};
+  var S={items:[],unread:false,more:false,busy:null,err:false,uid:null,gen:0};
   var KIND={
     new_order:["receipt","New order"],handover_pending:["box","Handover"],hub_issue:["alert","Hub check"],refund_due:["alert","Refund"],
     refund_approved:["receipt","Refund"],refund_processed:["receipt","Refund"],order_update:["receipt","Order"],payment_confirmed:["okc","Payment"],
@@ -44,9 +44,18 @@
     var b=document.getElementById("ncall");if(b)b.hidden=!unreadCount();
   }
   function fetchPage(reset){
-    if(S.busy)return Promise.resolve();S.busy=true;S.err=false;if(reset){S.items=[];S.more=false}
-    var q="notifications?select=*&user_id=eq."+encodeURIComponent(Supa.uid())+(S.unread?"&read_at=is.null":"")+"&order=created_at.desc&limit="+(PAGE+1)+"&offset="+S.items.length;
-    return Supa.get(q).then(function(r){r=Array.isArray(r)?r:[];S.more=r.length>PAGE;S.items=S.items.concat(r.slice(0,PAGE))}).catch(function(){S.err=true}).then(function(){S.busy=false;paint()});
+    var myUid=Supa.uid();
+    if(!myUid){S.gen++;S.items=[];S.more=false;S.busy=null;S.uid=null;paint();return Promise.resolve()}
+    if(S.uid!==myUid){S.gen++;S.items=[];S.more=false;S.busy=null;S.uid=myUid;reset=true}
+    if(S.busy===myUid)return Promise.resolve();
+    var gen=++S.gen;S.busy=myUid;S.err=false;if(reset){S.items=[];S.more=false}
+    var q="notifications?select=*&user_id=eq."+encodeURIComponent(myUid)+(S.unread?"&read_at=is.null":"")+"&order=created_at.desc&limit="+(PAGE+1)+"&offset="+S.items.length;
+    return Supa.get(q).then(function(r){
+      if(gen!==S.gen||Supa.uid()!==myUid)return;
+      r=(Array.isArray(r)?r:[]).filter(function(n){return n&&n.user_id===myUid});
+      S.more=r.length>PAGE;S.items=S.items.concat(r.slice(0,PAGE));
+    }).catch(function(){if(gen===S.gen&&Supa.uid()===myUid)S.err=true})
+      .then(function(){if(gen===S.gen&&Supa.uid()===myUid){S.busy=null;paint()}});
   }
   function head(){
     return'<div class="sech"><h1 style="font-size:2.2rem">Notifications</h1><button type="button" class="ds-btn o s" id="ncall" data-act="nc-all" hidden>Mark all as read</button></div>'
@@ -58,7 +67,7 @@
   function setF(u){if(S.unread===u)return;S.unread=u;var s=document.getElementById("ncseg");if(s)s.innerHTML=seg();var l=document.getElementById("ncl");if(l)l.innerHTML=D.skel("card",3);fetchPage(true)}
   A["nc-all-f"]=function(){setF(false)};A["nc-unread-f"]=function(){setF(true)};
   A["nc-all"]=function(){
-    var ids=S.items.filter(function(n){return!n.read_at}),now=new Date().toISOString();if(!ids.length)return;
+    var ids=S.items.filter(function(n){return!n.read_at&&n.user_id===Supa.uid()}),now=new Date().toISOString();if(!ids.length)return;
     var fails=0,left=ids.length;
     ids.forEach(function(n){n.read_at=now;Supa.patch("notifications",n.id,{read_at:now}).catch(function(){n.read_at=null;fails++}).then(function(){if(--left===0){if(fails)C.toast("Some notifications could not be marked as read",true);if(S.unread||S.more)fetchPage(true);else paint()}})});
     paint();
@@ -66,7 +75,7 @@
   /* tapping an unread row marks it read, then the link (if any) opens as normal */
   document.addEventListener("click",function(e){
     var r=e.target.closest&&e.target.closest("[data-nid]");if(!r||!document.getElementById("ncl")||!document.getElementById("ncl").contains(r))return;
-    var id=r.getAttribute("data-nid"),n=S.items.filter(function(x){return String(x.id)===id})[0];if(!n||n.read_at)return;
+    var id=r.getAttribute("data-nid"),n=S.items.filter(function(x){return String(x.id)===id&&x.user_id===Supa.uid()})[0];if(!n||n.read_at)return;
     n.read_at=new Date().toISOString();Supa.patch("notifications",id,{read_at:n.read_at}).catch(function(){n.read_at=null});
     if(!r.getAttribute("href"))paint();
   });
