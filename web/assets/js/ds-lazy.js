@@ -9,6 +9,7 @@
    - app-handoff.js + app-handoff.css: the public /shop page (WEB-M10), only when /shop opens.
    - auth-showcase.js + auth-showcase.css: the sign-in/create-account showcase, only when an auth page opens.
    - how.js: How it works, only when /how-it-works opens.
+   - kb.js: help articles, only when the support page or chat-widget search needs them.
    If a file cannot be loaded the normal page still opens. Files load from the same folder as this script (works under /seller/assets/). */
 (function(){
   var C=window.Core;if(!C||!C.V||!C.V.portal)return;
@@ -65,5 +66,11 @@
       return{layout:"pub",active:"how-it-works",title:"How it works",html:'<section class="sec"><div class="w"><h1>How Everneed works</h1><p class="lead">Shoppers use the mobile app. Sellers run their stores with the same account.</p><div class="row"><a class="btn" href="/shop">Get the app</a><a class="btn o" href="/create-account">Create account</a></div></div></section>'};
     });
   };
-  window.EVLazy={sellerV9:function(){return Promise.all([loadCss("seller-v9.css"),load("seller-v9.js")])},notifications:function(){return load("ds-notifications.js")},settings:function(){return load("settings.js")},editor:function(){return load("ds-editor.js")},earnings:function(){return load("ds-earnings.js")},team:function(){return load("ds-team.js")},dispatch:function(){return load("ds-dispatch.js")},hub:function(){return load("ds-hub.js")},target:function(){return Promise.all([loadCss("ds-target.css"),load("ds-target.js")])}};
+  /* Help articles load on demand; the support page still opens without them. */
+  ["support","help"].forEach(function(k){
+    var old=C.V[k];if(typeof old!=="function")return;
+    C.V[k]=function(){var a=arguments;if(got["kb.js"])return old.apply(this,a);
+      return load("kb.js").then(function(){return old.apply(null,a)},function(){return old.apply(null,a)})};
+  });
+  window.EVLazy={kb:function(){return load("kb.js")},sellerV9:function(){return Promise.all([loadCss("seller-v9.css"),load("seller-v9.js")])},notifications:function(){return load("ds-notifications.js")},settings:function(){return load("settings.js")},editor:function(){return load("ds-editor.js")},earnings:function(){return load("ds-earnings.js")},team:function(){return load("ds-team.js")},dispatch:function(){return load("ds-dispatch.js")},hub:function(){return load("ds-hub.js")},target:function(){return Promise.all([loadCss("ds-target.css"),load("ds-target.js")])}};
 })();
