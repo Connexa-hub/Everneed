@@ -396,3 +396,7 @@ body.auth-page #root{min-height:100svh}
 @media(prefers-reduced-motion:reduce){
  .auth-product-tile{animation:none!important;transform:none!important}
 }
+
+/* OAuth-email sign-in choice: same neutral options for every email. */
+.auth-choice{grid-column:1/-1;display:grid;gap:10px;margin-top:4px}
+.auth-choice-button{width:100%;min-height:48px;justify-content:center;border-radius:12px;font-size:.82rem}

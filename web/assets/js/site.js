@@ -48,7 +48,7 @@
     }).join("")+'</div>';
   }
   function authPage(up){
-    var steps=up?["Your details","Email address","Password","Review details"]:["Email address","Password"];
+    var steps=up?["Your details","Email address","Password","Review details"]:["Email address","How to continue","Password"];
     var state={step:0,name:"",email:"",pw:"",pw2:"",verifying:false,flow:"signup",ts:null,coolUntil:0};
     function input(label,type,placeholder,autocomplete,value,attrs){
       var field='<input id="auth-current" type="'+type+'" value="'+esc(value||"")+'" placeholder="'+placeholder+'" autocomplete="'+autocomplete+'" '+(type==="email"?'inputmode="email"':'')+' '+(attrs||"")+' required>';
@@ -71,7 +71,7 @@
           +'<div class="auth-step"><span class="auth-step-kicker">ONE LAST STEP</span><h2>Check your inbox.</h2><p class="auth-intro">'+(state.flow==="recovery"?"If <strong>"+esc(state.email)+"</strong> has an account, we sent a code to it. Enter it to choose a new password.":"We sent a code to <strong>"+esc(state.email)+"</strong>. Enter it to continue.")+'</p>'
           +input("6-digit email code","text","Enter confirmation code","one-time-code","","inputmode=\"numeric\" maxlength=\"6\" pattern=\"[0-9]{6}\"")
           +'<div class="auth-step-actions"><button class="btn o" type="button" data-auth-back>Back</button><button class="btn auth-primary" type="submit">Confirm email <span aria-hidden="true">→</span></button></div>'
-          +'<div class="auth-resend-row"><span>No code?</span><button type="button" class="auth-text-button" data-auth-resend'+(Date.now()<state.coolUntil?" disabled":"")+'>Resend code'+(Date.now()<state.coolUntil?" ("+Math.ceil((state.coolUntil-Date.now())/1000)+"s)":"")+'</button></div><p class="auth-verify-note">Check spam too.</p></div>';
+          +'<div class="auth-resend-row"><span>No code?</span><button type="button" class="auth-text-button" data-auth-resend'+(Date.now()<state.coolUntil?" disabled":"")+'>Resend code'+(Date.now()<state.coolUntil?" ("+Math.ceil((state.coolUntil-Date.now())/1000)+"s)":"")+'</button></div>'+(state.flow==="signup"?'<p class="auth-verify-note">Already have an account with this email? Continue with Google below, or set a password for the same account instead.</p><div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-set-password>Set a password instead (we email a code first)</button></div>':"")+'<p class="auth-verify-note">Check spam too.</p></div>';
       }
       var i=state.step,content="",hint="";
       if(up){
@@ -81,13 +81,14 @@
         if(i===3){content='<div class="auth-review-row"><span>Name</span><b>'+esc(state.name)+'</b></div><div class="auth-review-row"><span>Email</span><b>'+esc(state.email)+'</b></div><div class="auth-review-row"><span>Password</span><b>••••••••</b></div>';hint="Review your details before creating your account."}
       }else{
         if(i===0){content=input("Email address","email","you@example.com","email",state.email);hint="Use the email address connected to your Everneed account."}
-        if(i===1){content=input("Password","password","Enter your password","current-password",state.pw)+'<div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-forgot>Forgot your password?</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>';hint="Your Everneed account works for shopping and selling."}
+        if(i===1){content='<div class="auth-choice" role="group" aria-label="How to continue"><button type="button" class="btn auth-choice-button" data-auth-google-choice>Continue with Google</button><button type="button" class="btn o auth-choice-button" data-auth-set-password>Set a password (we email a code first)</button><button type="button" class="btn o auth-choice-button" data-auth-password>I have a password</button></div><div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>';hint="Created your account with Google? Continue with Google, or set a password for the same account. If you already have a password, use that."}
+        if(i===2){content=input("Password","password","Enter your password","current-password",state.pw)+'<div class="auth-resend-row"><button type="button" class="auth-text-button" data-auth-forgot>Forgot your password?</button><button type="button" class="auth-text-button" data-auth-set-password>Set a password instead</button><button type="button" class="auth-text-button" data-auth-code>Email me a sign-in code instead</button></div>';hint="Your Everneed account works for shopping and selling."}
       }
       var last=i===steps.length-1;
       return '<div class="auth-progress"><div class="auth-progress-top"><span>'+steps[i]+'</span><span>'+String(i+1).padStart(2,"0")+' / '+String(steps.length).padStart(2,"0")+'</span></div><div class="auth-progress-track"><i style="width:'+((i+1)/steps.length*100)+'%"></i></div></div>'
-        +'<div class="auth-step"><span class="auth-step-kicker">'+(up?"CREATE YOUR ACCOUNT":"YOUR EVERNEED ACCOUNT")+'</span><h2>'+(up?["Let’s get started.","Where should we reach you?","Secure your account.","Everything look right?"][i]:["Welcome back.","Enter your password."][i])+'</h2><p class="auth-intro">'+hint+'</p>'+content
+        +'<div class="auth-step"><span class="auth-step-kicker">'+(up?"CREATE YOUR ACCOUNT":"YOUR EVERNEED ACCOUNT")+'</span><h2>'+(up?["Let’s get started.","Where should we reach you?","Secure your account.","Everything look right?"][i]:["Welcome back.","How do you want to continue?","Enter your password."][i])+'</h2><p class="auth-intro">'+hint+'</p>'+content
         +'<div class="auth-step-actions">'+(i>0?'<button class="btn o" type="button" data-auth-back>Back</button>':'<span class="auth-action-spacer" aria-hidden="true"></span>')
-        +(last?'<button class="btn auth-primary" type="submit">'+(up?"Create account":"Sign in")+' <span aria-hidden="true">→</span></button>':'<button class="btn auth-primary" type="button" data-auth-next>Continue <span aria-hidden="true">→</span></button>')+'</div></div>';
+        +(last?'<button class="btn auth-primary" type="submit">'+(up?"Create account":"Sign in")+' <span aria-hidden="true">→</span></button>':(!up&&i===1?'<span class="auth-action-spacer" aria-hidden="true"></span>':'<button class="btn auth-primary" type="button" data-auth-next>Continue <span aria-hidden="true">→</span></button>'))+'</div></div>';
     }
     var switcher=up?'Already have an account? <a href="/sign-in">Sign in</a>':'New to Everneed? <a href="/create-account">Create an account</a>';
     var form='<form class="auth-form" data-form="auth" data-mode="'+(up?"up":"in")+'" novalidate>'
@@ -123,14 +124,16 @@
         });
       }
       stage.addEventListener("click",function(e){
+        if(e.target.closest("[data-auth-google-choice]")){var g=social&&social.querySelector('[data-auth-provider="google"]');if(g)g.click();return}
+        if(e.target.closest("[data-auth-password]")){state.step=2;render();return}
         var eye=e.target.closest("[data-auth-eye]");
         if(eye){var password=stage.querySelector("#auth-current");if(password){var show=password.type==="password";password.type=show?"text":"password";eye.setAttribute("aria-pressed",show?"true":"false");eye.setAttribute("aria-label",show?"Hide password":"Show password");eye.classList.toggle("is-visible",show)}return}
         var back=e.target.closest("[data-auth-back]"),next=e.target.closest("[data-auth-next]"),resend=e.target.closest("[data-auth-resend]");
         if(back){if(state.verifying){state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0}else state.step=Math.max(0,state.step-1);render();return}
-        if(resend||e.target.closest("[data-auth-code],[data-auth-forgot]")){
+        if(resend||e.target.closest("[data-auth-code],[data-auth-forgot],[data-auth-set-password]")){
           if(Date.now()<state.coolUntil){C.toast("Please wait a moment.",true);return}
           var tok;try{tok=formEl.__captcha()}catch(e2){C.toast(e2.message,true);return}
-          if(!resend)state.flow=e.target.closest("[data-auth-forgot]")?"recovery":"email";
+          if(!resend)state.flow=e.target.closest("[data-auth-forgot],[data-auth-set-password]")?"recovery":"email";
           state.coolUntil=Date.now()+60000;
           var t0=Date.now();
           (state.flow==="recovery"?Supa.recoverOtp(state.email,tok):state.flow==="email"?Supa.emailOtp(state.email,tok):Supa.resendSignup(state.email,tok))
@@ -140,7 +143,7 @@
           if(!el.reportValidity())return;
           if(up&&state.step===0)state.name=value;
           if((up&&state.step===1)||(!up&&state.step===0)){if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){el.setCustomValidity("Enter a valid email address.");el.reportValidity();el.setCustomValidity("");return}state.email=value.toLowerCase()}
-          if((up&&state.step===2)||(!up&&state.step===1))state.pw=value;
+          if((up&&state.step===2)||(!up&&state.step===2))state.pw=value;
           state.step++;sync();render();
         }
       });
@@ -150,7 +153,7 @@
         if(state.flow==="newpw"){state.pw=value;sync();return}
         if(state.verifying){state.otp=value;sync();return}
         if(up&&state.step===3){state.pw2=state.pw}
-        if(!up&&state.step===1)state.pw=value;
+        if(!up&&state.step===2)state.pw=value;
         sync();
       });
     };
