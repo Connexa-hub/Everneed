@@ -14,7 +14,7 @@ const priorSeed: Record<string, unknown> = {
   replayConsumptionAllowed: false, queueingAllowed: false, notificationAllowed: false, dispatchAllowed: false,
   providerCallAllowed: false, releaseAllowed: false, retryAllowed: false, migrationAllowed: false,
   stagingWriteAllowed: false, productionWriteAllowed: false, execution: "not_attempted",
-  reason: "custody_digest_integrity_result_envelope_integrity_output_envelope_not_verified",
+  reason: "custody_digest_integrity_result_envelope_integrity_output_integrity_output_envelope_not_verified",
 };
 const prior = priorIntegrity(Object.freeze(priorSeed));
 const expectedKeys = [
