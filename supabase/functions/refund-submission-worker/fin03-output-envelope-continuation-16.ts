@@ -61,7 +61,7 @@ export type Fin03OutputEnvelopeContinuation16Decision = Readonly<{
   decisionOutputEnvelopeContinuation16Checked: true;
 }>;
 
-export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_15 = Object.freeze({
+export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_16 = Object.freeze({
   scope: "fin03_output_envelope_continuation_16" as const,
   allowed: false as const,
   reasons,
@@ -103,8 +103,8 @@ function isValidContinuation15(input: unknown): boolean {
     prior.allowed === false &&
     prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_15.reasons &&
     prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_15.denyFields &&
-    prior.priorOutputEnvelopeContinuation13Checked === true &&
-    prior.priorOutputEnvelopeContinuation13Valid === true &&
+    prior.priorOutputEnvelopeContinuation14Checked === true &&
+    prior.priorOutputEnvelopeContinuation14Valid === true &&
     prior.decisionOutputEnvelopeContinuation15Checked === true;
 }
 
