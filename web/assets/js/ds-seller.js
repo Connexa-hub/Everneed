@@ -384,14 +384,14 @@
   function planNow(res){
     return Supa.get("stores?select=id&owner_id=eq."+enc(Supa.uid())).then(function(r){
       var st=r&&r[0];if(!st)return res;
-      return Promise.all([Supa.rpc("my_store_entitlements",{}).then(unwrap).catch(function(){return null}),Supa.get("store_subscriptions?select=status,current_period_end,plan_id&store_id=eq."+enc(st.id)).catch(soft)]).then(function(a){
+      return Promise.all([Supa.rpc("my_store_entitlements",{}).then(unwrap).catch(function(){return null}),Supa.get("store_subscriptions?select=status,current_period_end,grace_until,plan_id&store_id=eq."+enc(st.id)).catch(soft)]).then(function(a){
         var e=a[0],sub=(a[1]||[])[0];if(!e||e.configured!==true)return res;
-        var used=e.active_products||0,lim=e.active_products_unlimited?null:e.active_product_limit,pct=lim?Math.min(100,Math.round(used/lim*100)):0,ss=sub&&SUBST[sub.status]||(sub?[String(sub.status||"").replace(/_/g," "),""]:null);
+        var used=e.active_products||0,lim=e.active_products_unlimited?null:e.active_product_limit,pct=lim?Math.min(100,Math.round(used/lim*100)):0,eff=e.effective_status||(D.subscriptionEffectiveStatus?D.subscriptionEffectiveStatus(sub):sub&&sub.status),ss=eff&&SUBST[eff]||(eff?[String(eff).replace(/_/g," "),""]:null),grace=e.grace_until||(D.subscriptionGraceUntil?D.subscriptionGraceUntil(sub):null);
         var card='<div class="ds-card ds-ringcard ds-cur">'+(lim?D.ring(pct,pct>=80?"warn":"ok",used+" of "+lim+" products used"):"")
           +'<div class="ds-grow"><small>Your current plan</small><b>'+D.plan(e.plan_name||"Plan")+"</b>"
           +'<p>'+(lim?used+" of "+lim+" products used":used+" products, no limit")+"</p>"
           +(e.daily_new_products_unlimited?"":"<small>Today: "+(e.daily_new_products_used||0)+" of "+e.daily_new_product_limit+" new listings</small>")
-          +(ss||(sub&&sub.current_period_end)?'<div class="ds-chips">'+(ss?D.chip(ss[0],ss[1]):"")+(sub&&sub.current_period_end?D.chip((sub.status==="trialing"?"Trial ends ":"Renews ")+C.when(sub.current_period_end),"","clock"):"")+"</div>":"")
+          +(ss||(sub&&sub.current_period_end)?'<div class="ds-chips">'+(ss?D.chip(ss[0],ss[1]):"")+(eff==="past_due"&&grace?D.chip("Grace ends "+C.when(grace),"","clock"):eff==="expired"||eff==="cancelled"?D.chip((eff==="cancelled"?"Cancelled":"Expired")+(sub&&sub.current_period_end?" "+C.when(sub.current_period_end):""),"","clock"):sub&&sub.current_period_end?D.chip((eff==="trialing"?"Trial ends ":"Renews ")+C.when(sub.current_period_end),"","clock"):"")+"</div>":"")
           +"</div></div>";
         var k='<form data-form="sfplan"';if(typeof res.html!=="string"||res.html.indexOf(k)<0)return res;
         res.html=res.html.replace(k,card+k);return res;
