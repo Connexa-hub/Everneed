@@ -2,7 +2,7 @@
 (function(){
   var C=CFG.supabase,U=C.url.replace(/\/$/,""),K=C.key,sess=null,KEY=(typeof window!=="undefined"&&window.EV_SESSION_KEY)||"en_web_sess";
   try{sess=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
-  function save(j){if(j&&j.access_token){var uid=(j.user&&j.user.id)||(sess&&sess.uid);if(!uid){try{uid=JSON.parse(atob(j.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub||null}catch(e){}}sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,uid:uid};try{localStorage.setItem(KEY,JSON.stringify(sess))}catch(e){}}return j}
+  function save(j,inheritUid){if(j&&j.access_token){var uid=null;try{uid=JSON.parse(atob(j.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).sub||null}catch(e){}uid=uid||(j.user&&j.user.id)||(inheritUid&&sess&&sess.uid)||null;sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,uid:uid};try{localStorage.setItem(KEY,JSON.stringify(sess))}catch(e){}}return j}
   function saveHashSession(){
     var rawHash=location.hash||"",p;
     if(rawHash.indexOf("#access_token=")!==0)return;
@@ -23,7 +23,7 @@
     return fetch(U+path,{method:o.m||"GET",headers:h,body:o.b===undefined?undefined:JSON.stringify(o.b)}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}
       if(!r.ok){var er=new Error((j&&(j.msg||j.message||j.error_description||j.error))||"Request failed ("+r.status+")");er.status=r.status;throw er}return j})})}
   /* Shared session: adopt newest stored copy (refresh tokens are single use). */
-  function adopt(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.access_token&&(!sess||(s.expires_at||0)>(sess.expires_at||0)))sess=s}catch(e){}}
+  function adopt(){try{var s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.access_token&&(!sess||(s.uid===sess.uid&&(s.expires_at||0)>(sess.expires_at||0))))sess=s}catch(e){}}
   /* One refresh at a time; adopt newer stored session if ours was already used. */
   var inflight=null;
   function stored(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
@@ -32,8 +32,8 @@
     if(inflight)return inflight;adopt();
     if(!sess||!sess.refresh_token)return Promise.reject(new Error("no session"));
     var rt=sess.refresh_token;
-    inflight=raw("/auth/v1/token?grant_type=refresh_token",{m:"POST",b:{refresh_token:rt},anon:1}).then(save,function(e){
-      var s=stored();if(s&&s.access_token&&s.refresh_token&&s.refresh_token!==rt){sess=s;return s}
+    inflight=raw("/auth/v1/token?grant_type=refresh_token",{m:"POST",b:{refresh_token:rt},anon:1}).then(function(j){return save(j,true)},function(e){
+      var s=stored();if(s&&s.access_token&&s.refresh_token&&s.refresh_token!==rt&&(!sess||s.uid===sess.uid)){sess=s;return s}
       throw e}).then(function(v){inflight=null;return v},function(e){inflight=null;throw e});
     return inflight}
   /* 401: refresh once and retry; refused session is dropped (en:session-lost). */

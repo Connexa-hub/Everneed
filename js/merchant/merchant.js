@@ -23,7 +23,7 @@ window.Merchant=(function(){
       return Promise.all([q("/rest/v1/store_private?select=*&store_id=eq."+id,"GET",true),q("/rest/v1/store_applications?select=*&store_id=eq."+id,"GET",true),
         q("/rest/v1/products?select=*&store_id=eq."+id+"&order=at.desc","GET",true),q("/rest/v1/product_private?select=product_id,review_note,compliance_ref","GET",true)]).then(function(a){
         M.priv=(a[0]&&a[0][0])||null;M.app=(a[1]&&a[1][0])||null;M.prods=a[2]||[];(a[3]||[]).forEach(function(x){M.pnotes[x.product_id]=x})});
-    }).then(function(){return q("/rest/v1/notifications?select=*&order=created_at.desc&limit=15","GET",true)}).then(function(n){M.notes=n||[];M.err=""},function(e){M.err=e.message||"Could not load"})
+    }).then(function(){return q("/rest/v1/notifications?select=*&user_id=eq."+encodeURIComponent(Supa.uid())+"&order=created_at.desc&limit=15","GET",true)}).then(function(n){M.notes=n||[];M.err=""},function(e){M.err=e.message||"Could not load"})
       .then(function(){M.loaded=true;M.loading=false;M.at=Date.now()});
   }
   function kick(){if(M.loading)return;load().then(function(){A.refresh()})}

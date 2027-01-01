@@ -5,7 +5,7 @@
    A new item shows a toast, and a browser alert if the person allowed alerts and the tab is in the background.
    Alerts while the site is closed need web push, which the backend does not offer yet (see the handoff document). */
 (function(){
-  var C=Core,A=C.A,esc=C.esc,AX=window.AX,N={items:[],convs:[],seen:null,first:true,open:false,last:null,busy:false};
+  var C=Core,A=C.A,esc=C.esc,AX=window.AX,N={items:[],convs:[],seen:null,first:true,open:false,last:null,busy:false,uid:null};
   var KIND={store:"Customer",support:"Support",seller_admin:"Everneed",admin_user:"Everneed"};
   function uid(){return Supa.uid()}
   function isAdmin(){var m=C.me();return!!(m&&m.role==="admin")}
@@ -17,7 +17,9 @@
   function total(){return unreadN()+unreadC()}
 
   function fetchAll(){
-    if(!uid()||N.busy)return Promise.resolve();
+    if(!uid()){N.items=[];N.convs=[];N.uid=null;paint();return Promise.resolve()}
+    if(N.uid!==uid()){N.items=[];N.convs=[];N.seen=null;N.first=true;N.last=null;N.uid=uid();paint()}
+    if(N.busy)return Promise.resolve();
     N.busy=true;
     var nq=Supa.get("notifications?select=*&user_id=eq."+encodeURIComponent(uid())+"&order=created_at.desc&limit=20").catch(soft);
     var F="id,kind,subject,last_preview,last_message_at,order_id,priority,status";
