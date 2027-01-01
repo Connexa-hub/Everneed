@@ -1,5 +1,5 @@
 // FIN-03 offline deny-only continuation-11 evaluator.
-// Accepts only the exact frozen continuation-9 deny envelope; grants no authority or execution.
+// Accepts only the exact frozen continuation-10 deny envelope; grants no authority or execution.
 import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_10 } from "./fin03-output-envelope-continuation-10.ts";
 
 type Obj = Record<string, unknown>;
