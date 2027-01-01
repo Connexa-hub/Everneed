@@ -1,11 +1,16 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import {
+  evaluateFin03OutputEnvelopeContinuation7,
+  FIN03_OUTPUT_ENVELOPE_CONTINUATION_7,
+  type Fin03OutputEnvelopeContinuation7Decision,
+} from "./fin03-output-envelope-continuation-7.ts";
 import { decideBoundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityOutputEnvelope as produce303 } from "./refund-submission-manual-reconciliation-boundary-anchor-custody-digest-telemetry-integrity-result-envelope-integrity-output-integrity-output-envelope-decision-contract-integrity-decision-contract-output-envelope-decision-contract.ts";
 import { decideFin03OutputEnvelopeContinuation2 as produce304 } from "./fin03-output-envelope-continuation-2.ts";
 import { decideFin03OutputEnvelopeContinuation3 as produce306 } from "./fin03-output-envelope-continuation-3.ts";
 import { decideFin03OutputEnvelopeContinuation4 as produce308 } from "./fin03-output-envelope-continuation-4.ts";
 import { decideFin03OutputEnvelopeContinuation5 as produce309 } from "./fin03-output-envelope-continuation-5.ts";
 import { decideFin03OutputEnvelopeContinuation6 as produce310 } from "./fin03-output-envelope-continuation-6.ts";
-import { decideFin03OutputEnvelopeContinuation7 as decide } from "./fin03-output-envelope-continuation-7.ts";
+
 const seed: Record<string, unknown> = {
   boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeDecision:
     "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_integrity_output_integrity_output_envelope_integrity_manual_deny",
@@ -26,31 +31,41 @@ const valid306 = produce306(valid304);
 const valid308 = produce308(valid306);
 const valid309 = produce309(valid308);
 const valid310 = produce310(valid309);
-const caps = [
-  "authorityVerified","delegationVerified","provenanceTrusted","custodyTrusted","custodyAttestationTrusted",
-  "evidenceAccepted","snapshotTrusted","settlementAuthorized","settlementAllowed","closureAllowed",
-  "evidenceReadAllowed","evidenceDisclosureAllowed","evidencePersistenceAllowed","receiptIssueAllowed",
-  "receiptAcceptanceAllowed","replayConsumptionAllowed","queueingAllowed","notificationAllowed","dispatchAllowed",
-  "providerCallAllowed","releaseAllowed","retryAllowed","migrationAllowed","stagingWriteAllowed","productionWriteAllowed",
-];
-function assertDeny(value: ReturnType<typeof decide>) {
-  assertEquals(value.evidenceDigestFormat, "unverified");
-  assertEquals(value.execution, "not_attempted");
+
+function assertDeny(value: Fin03OutputEnvelopeContinuation7Decision) {
+  assertEquals(value.scope, "fin03_output_envelope_continuation_7");
+  assertEquals(value.allowed, false);
+  assertEquals(value.reasons, [
+    "continuation_7_frozen_deny_only",
+    "continuation_6_frozen_deny_only",
+    "fin03_incomplete_unverified",
+    "execution_no_go",
+    "no_execution_authority",
+  ]);
+  assertEquals(value.denyFields, FIN03_OUTPUT_ENVELOPE_CONTINUATION_7.denyFields);
   assertEquals(Object.isFrozen(value), true);
-  for (const key of caps) assertEquals((value as unknown as Record<string, unknown>)[key], false, key);
+  assertEquals(Object.isFrozen(value.reasons), true);
+  assertEquals(Object.isFrozen(value.denyFields), true);
+  assertEquals(value.denyFields.evidenceDigestFormat, "unverified");
+  assertEquals(value.denyFields.execution, "not_attempted");
+  for (const key of Object.keys(value.denyFields)) {
+    if (key.endsWith("Allowed") || key.endsWith("Verified") || key.endsWith("Trusted") ||
+      key === "evidenceAccepted" || key === "snapshotTrusted" || key === "settlementAuthorized") {
+      assertEquals((value.denyFields as unknown as Record<string, unknown>)[key], false, key);
+    }
+  }
 }
-Deno.test("#310 exact frozen continuation-6 output is checked and remains manual-deny", () => {
+Deno.test("#310 exact frozen continuation-6 output evaluates to the complete continuation-7 deny contract", () => {
   assertEquals(Object.isFrozen(valid310), true);
-  const result = decide(valid310);
+  const result = evaluateFin03OutputEnvelopeContinuation7(valid310);
   assertDeny(result);
-  assertEquals(result.priorOutputEnvelopeContinuation7Checked, true);
-  assertEquals(result.priorOutputEnvelopeContinuation7Valid, true);
+  assertEquals(result.priorOutputEnvelopeContinuation6Checked, true);
+  assertEquals(result.priorOutputEnvelopeContinuation6Valid, true);
   assertEquals(result.decisionOutputEnvelopeContinuation7Checked, true);
-  assertEquals(result.reason, "prior_output_envelope_continuation_6_integrity_not_verified");
 });
-Deno.test("mutable, contradictory, forged and hostile #310 envelopes fail closed", () => {
-  assertEquals(decide({ ...valid310 }).reason, "malformed_or_hostile_input");
-  for (const input of [
+Deno.test("mutable, contradictory, forged and hostile #310 envelopes remain fail-closed", () => {
+  const invalid = [
+    { ...valid310 },
     Object.freeze({ ...valid310, reason: "malformed_or_hostile_input" }),
     Object.freeze({ ...valid310, priorOutputEnvelopeContinuation6Checked: false }),
     Object.freeze({ ...valid310, priorOutputEnvelopeContinuation6Valid: false }),
@@ -60,16 +75,33 @@ Deno.test("mutable, contradictory, forged and hostile #310 envelopes fail closed
     Object.freeze({ ...valid310, dispatchAllowed: true }),
     Object.freeze({ ...valid310, extra: true }),
     Object.freeze({ ...valid310, [Symbol("extra")]: true }),
-  ]) assertEquals(decide(input).reason, "malformed_or_hostile_input");
+  ];
+  for (const input of invalid) {
+    const result = evaluateFin03OutputEnvelopeContinuation7(input);
+    assertDeny(result);
+    assertEquals(result.priorOutputEnvelopeContinuation6Checked, false);
+    assertEquals(result.priorOutputEnvelopeContinuation6Valid, false);
+  }
   let reads = 0;
   const accessor = { ...valid310 };
   Object.defineProperty(accessor, "reason", { get() { reads++; throw new Error("getter"); }, enumerable: true });
-  assertEquals(decide(Object.freeze(accessor)).reason, "malformed_or_hostile_input");
+  const accessorResult = evaluateFin03OutputEnvelopeContinuation7(Object.freeze(accessor));
+  assertDeny(accessorResult);
+  assertEquals(accessorResult.priorOutputEnvelopeContinuation6Valid, false);
   assertEquals(reads, 0);
   const altered = Object.create(null);
   Object.assign(altered, valid310);
   Object.freeze(altered);
-  assertEquals(decide(altered).reason, "malformed_or_hostile_input");
-  assertEquals(decide(new Proxy(valid310, { ownKeys() { throw new Error("ownKeys"); } })).reason, "malformed_or_hostile_input");
-  assertEquals(decide(new Proxy(valid310, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } })).reason, "malformed_or_hostile_input");
+  assertEquals(evaluateFin03OutputEnvelopeContinuation7(altered).priorOutputEnvelopeContinuation6Valid, false);
+  assertEquals(evaluateFin03OutputEnvelopeContinuation7(new Proxy(valid310, {
+    ownKeys() { throw new Error("ownKeys"); },
+  })).priorOutputEnvelopeContinuation6Valid, false);
+  assertEquals(evaluateFin03OutputEnvelopeContinuation7(new Proxy(valid310, {
+    getOwnPropertyDescriptor() { throw new Error("descriptor"); },
+  })).priorOutputEnvelopeContinuation6Valid, false);
+});
+Deno.test("the exported continuation-7 policy constant is itself deeply frozen", () => {
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_7), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_7.reasons), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_7.denyFields), true);
 });

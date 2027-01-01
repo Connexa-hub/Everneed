@@ -1,9 +1,8 @@
-// FIN-03 offline deny-only gate: validate the exact frozen output emitted by continuation-6.
-// Structural continuity only; digest bytes, signatures, authority, custody, provenance and readiness remain unverified.
+// FIN-03 offline deny-only continuation-7 evaluator.
+// Structural predecessor validation only. No execution, authority, custody, or positive outcome is granted.
 type Obj = Record<string, unknown>;
-type Reason = "malformed_or_hostile_input" | "prior_output_envelope_continuation_6_integrity_not_verified";
-const keys = [
-  "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityContinuation7Decision",
+const priorKeys = [
+  "boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityContinuation6Decision",
   "priorOutputEnvelopeContinuation6Checked", "priorOutputEnvelopeContinuation6Valid",
   "decisionOutputEnvelopeContinuation6Checked", "evidenceDigestFormat",
   "authorityVerified", "delegationVerified", "provenanceTrusted", "custodyTrusted",
@@ -14,75 +13,90 @@ const keys = [
   "providerCallAllowed", "releaseAllowed", "retryAllowed", "migrationAllowed",
   "stagingWriteAllowed", "productionWriteAllowed", "execution", "reason",
 ] as const;
-const capabilities = keys.filter((key) => key.endsWith("Allowed") || [
+const capabilityKeys = priorKeys.filter((key) => key.endsWith("Allowed") || [
   "authorityVerified", "delegationVerified", "provenanceTrusted", "custodyTrusted",
   "custodyAttestationTrusted", "evidenceAccepted", "snapshotTrusted", "settlementAuthorized",
 ].includes(key));
+const reasons = Object.freeze([
+  "continuation_7_frozen_deny_only",
+  "continuation_6_frozen_deny_only",
+  "fin03_incomplete_unverified",
+  "execution_no_go",
+  "no_execution_authority",
+] as const);
+const denyFields = Object.freeze({
+  evidenceDigestFormat: "unverified" as const,
+  authorityVerified: false as const, delegationVerified: false as const,
+  provenanceTrusted: false as const, custodyTrusted: false as const,
+  custodyAttestationTrusted: false as const, evidenceAccepted: false as const,
+  snapshotTrusted: false as const, settlementAuthorized: false as const,
+  settlementAllowed: false as const, closureAllowed: false as const,
+  evidenceReadAllowed: false as const, evidenceDisclosureAllowed: false as const,
+  evidencePersistenceAllowed: false as const, receiptIssueAllowed: false as const,
+  receiptAcceptanceAllowed: false as const, replayConsumptionAllowed: false as const,
+  queueingAllowed: false as const, notificationAllowed: false as const,
+  dispatchAllowed: false as const, providerCallAllowed: false as const,
+  releaseAllowed: false as const, retryAllowed: false as const,
+  migrationAllowed: false as const, stagingWriteAllowed: false as const,
+  productionWriteAllowed: false as const, execution: "not_attempted" as const,
+});
 export type Fin03OutputEnvelopeContinuation7Decision = Readonly<{
-  boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityContinuation7Decision:
-    "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_integrity_output_integrity_output_envelope_integrity_continuation_7_manual_deny";
+  scope: "fin03_output_envelope_continuation_7";
+  allowed: false;
+  reasons: typeof reasons;
+  denyFields: typeof denyFields;
   priorOutputEnvelopeContinuation6Checked: boolean;
   priorOutputEnvelopeContinuation6Valid: boolean;
-  decisionOutputEnvelopeContinuation6Checked: boolean;
-  evidenceDigestFormat: "unverified";
-  authorityVerified: false; delegationVerified: false; provenanceTrusted: false; custodyTrusted: false;
-  custodyAttestationTrusted: false; evidenceAccepted: false; snapshotTrusted: false; settlementAuthorized: false;
-  settlementAllowed: false; closureAllowed: false; evidenceReadAllowed: false; evidenceDisclosureAllowed: false;
-  evidencePersistenceAllowed: false; receiptIssueAllowed: false; receiptAcceptanceAllowed: false;
-  replayConsumptionAllowed: false; queueingAllowed: false; notificationAllowed: false; dispatchAllowed: false;
-  providerCallAllowed: false; releaseAllowed: false; retryAllowed: false; migrationAllowed: false;
-  stagingWriteAllowed: false; productionWriteAllowed: false; execution: "not_attempted"; reason: Reason;
+  decisionOutputEnvelopeContinuation7Checked: true;
 }>;
-function exactFrozen(value: unknown): Obj | null {
+export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_7 = Object.freeze({
+  scope: "fin03_output_envelope_continuation_7" as const,
+  allowed: false as const,
+  reasons,
+  denyFields,
+});
+function exactFrozenPrior(value: unknown): Obj | null {
   try {
     if (typeof value !== "object" || value === null || Array.isArray(value) ||
       Object.getPrototypeOf(value) !== Object.prototype || !Object.isFrozen(value)) return null;
     const own = Reflect.ownKeys(value);
-    if (own.length !== keys.length || own.some((key, index) => typeof key !== "string" || key !== keys[index])) return null;
+    if (own.length !== priorKeys.length ||
+      own.some((key, index) => typeof key !== "string" || key !== priorKeys[index])) return null;
     const snapshot: Obj = Object.create(null);
-    for (const key of keys) {
+    for (const key of priorKeys) {
       const descriptor = Object.getOwnPropertyDescriptor(value, key);
-      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable || descriptor.writable || descriptor.configurable) return null;
+      if (!descriptor || !("value" in descriptor) || !descriptor.enumerable ||
+        descriptor.writable || descriptor.configurable) return null;
       const item = descriptor.value;
       if (item !== null && !["string", "boolean", "number"].includes(typeof item)) return null;
       snapshot[key] = item;
     }
     return snapshot;
-  } catch { return null; }
-}
-export function decideFin03OutputEnvelopeContinuation6(input: unknown): Fin03OutputEnvelopeContinuation7Decision {
-  const deny = (reason: Reason, checked = false, valid = false) => Object.freeze({
-    boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityContinuation7Decision:
-      "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_integrity_output_integrity_output_envelope_integrity_continuation_7_manual_deny" as const,
-    priorOutputEnvelopeContinuation6Checked: checked,
-    priorOutputEnvelopeContinuation6Valid: valid,
-    decisionOutputEnvelopeContinuation6Checked: checked && valid,
-    evidenceDigestFormat: "unverified" as const,
-    authorityVerified: false as const, delegationVerified: false as const, provenanceTrusted: false as const,
-    custodyTrusted: false as const, custodyAttestationTrusted: false as const, evidenceAccepted: false as const,
-    snapshotTrusted: false as const, settlementAuthorized: false as const, settlementAllowed: false as const,
-    closureAllowed: false as const, evidenceReadAllowed: false as const, evidenceDisclosureAllowed: false as const,
-    evidencePersistenceAllowed: false as const, receiptIssueAllowed: false as const, receiptAcceptanceAllowed: false as const,
-    replayConsumptionAllowed: false as const, queueingAllowed: false as const, notificationAllowed: false as const,
-    dispatchAllowed: false as const, providerCallAllowed: false as const, releaseAllowed: false as const,
-    retryAllowed: false as const, migrationAllowed: false as const, stagingWriteAllowed: false as const,
-    productionWriteAllowed: false as const, execution: "not_attempted" as const, reason,
-  });
-  const prior = exactFrozen(input);
-  if (!prior ||
-    prior.boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityContinuation7Decision !==
-      "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_integrity_output_integrity_output_envelope_integrity_continuation_7_manual_deny" ||
-    prior.evidenceDigestFormat !== "unverified" || prior.execution !== "not_attempted" ||
-    capabilities.some((key) => prior[key] !== false) ||
-    typeof prior.priorOutputEnvelopeContinuation6Checked !== "boolean" ||
-    typeof prior.priorOutputEnvelopeContinuation6Valid !== "boolean" ||
-    typeof prior.decisionOutputEnvelopeContinuation6Checked !== "boolean") {
-    return deny("malformed_or_hostile_input");
+  } catch {
+    return null;
   }
-  const consistent = prior.reason === "prior_output_envelope_continuation_4_integrity_not_verified" &&
-    prior.priorOutputEnvelopeContinuation6Checked === true &&
-    prior.priorOutputEnvelopeContinuation6Valid === true &&
-    prior.decisionOutputEnvelopeContinuation6Checked === true;
-  if (!consistent) return deny("malformed_or_hostile_input");
-  return deny("prior_output_envelope_continuation_6_integrity_not_verified", true, true);
+}
+function isValidContinuation6(input: unknown): boolean {
+  const prior = exactFrozenPrior(input);
+  if (!prior ||
+    prior.boundaryAnchorCustodyDigestTelemetryIntegrityResultEnvelopeIntegrityOutputIntegrityOutputEnvelopeIntegrityContinuation6Decision !==
+      "boundary_anchor_custody_digest_telemetry_integrity_result_envelope_integrity_output_integrity_output_envelope_integrity_continuation_6_manual_deny" ||
+    prior.evidenceDigestFormat !== "unverified" || prior.execution !== "not_attempted" ||
+    capabilityKeys.some((key) => prior[key] !== false) ||
+    prior.reason !== "prior_output_envelope_continuation_5_integrity_not_verified" ||
+    prior.priorOutputEnvelopeContinuation6Checked !== true ||
+    prior.priorOutputEnvelopeContinuation6Valid !== true ||
+    prior.decisionOutputEnvelopeContinuation6Checked !== true) return false;
+  return true;
+}
+export function evaluateFin03OutputEnvelopeContinuation7(
+  input: unknown,
+): Fin03OutputEnvelopeContinuation7Decision {
+  const valid = isValidContinuation6(input);
+  return Object.freeze({
+    ...FIN03_OUTPUT_ENVELOPE_CONTINUATION_7,
+    priorOutputEnvelopeContinuation6Checked: valid,
+    priorOutputEnvelopeContinuation6Valid: valid,
+    decisionOutputEnvelopeContinuation7Checked: true as const,
+  });
 }
