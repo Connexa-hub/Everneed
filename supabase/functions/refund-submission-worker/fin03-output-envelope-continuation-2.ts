@@ -73,7 +73,7 @@ export function decideFin03OutputEnvelopeContinuation2(
     prior.priorOutputEnvelopeIntegrityChecked !== true ||
     prior.priorOutputEnvelopeIntegrityValid !== true ||
     prior.decisionOutputEnvelopeIntegrityChecked !== true ||
-    prior.reason !== "prior_output_envelope_integrity_not_verified") {
+    prior.reason !== "custody_digest_integrity_result_envelope_integrity_output_envelope_not_verified") {
     return deny("malformed_or_hostile_input");
   }
   return deny("prior_output_envelope_integrity_continuation_not_verified", true, true);
