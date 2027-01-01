@@ -64,33 +64,33 @@ function assertDeny(value: Fin03OutputEnvelopeContinuation11Decision) {
   }
 }
 
-Deno.test("continuation-9 exact frozen deny envelope evaluates to the complete continuation-11 deny contract", () => {
+Deno.test("continuation-10 exact frozen deny envelope evaluates to the complete continuation-11 deny contract", () => {
   assertEquals(Object.isFrozen(valid10), true);
   const result = evaluateFin03OutputEnvelopeContinuation11(valid10);
   assertDeny(result);
-  assertEquals(result.priorOutputEnvelopeContinuation9Checked, true);
-  assertEquals(result.priorOutputEnvelopeContinuation9Valid, true);
+  assertEquals(result.priorOutputEnvelopeContinuation10Checked, true);
+  assertEquals(result.priorOutputEnvelopeContinuation10Valid, true);
   assertEquals(result.decisionOutputEnvelopeContinuation11Checked, true);
 });
 
-Deno.test("mutable, forged, contradictory and hostile continuation-9 envelopes remain fail-closed", () => {
+Deno.test("mutable, forged, contradictory and hostile continuation-10 envelopes remain fail-closed", () => {
   const invalid = [
     { ...valid10 },
     Object.freeze({ ...valid10, scope: "fin03_output_envelope_continuation_11" }),
     Object.freeze({ ...valid10, allowed: true }),
-    Object.freeze({ ...valid10, priorOutputEnvelopeContinuation9Checked: false }),
-    Object.freeze({ ...valid10, priorOutputEnvelopeContinuation9Valid: false }),
+    Object.freeze({ ...valid10, priorOutputEnvelopeContinuation10Checked: false }),
+    Object.freeze({ ...valid10, priorOutputEnvelopeContinuation10Valid: false }),
     Object.freeze({ ...valid10, decisionOutputEnvelopeContinuation11Checked: false }),
     Object.freeze({ ...valid10, extra: true }),
     Object.freeze({ ...valid10, [Symbol("extra")]: true }),
     Object.freeze({ ...valid10, reasons: Object.freeze(["forged"]) }),
-    Object.freeze({ ...valid10, denyFields: Object.freeze({ ...valid8.denyFields }) }),
+    Object.freeze({ ...valid10, denyFields: Object.freeze({ ...valid9.denyFields }) }),
   ];
   for (const input of invalid) {
     const result = evaluateFin03OutputEnvelopeContinuation11(input);
     assertDeny(result);
-    assertEquals(result.priorOutputEnvelopeContinuation9Checked, false);
-    assertEquals(result.priorOutputEnvelopeContinuation9Valid, false);
+    assertEquals(result.priorOutputEnvelopeContinuation10Checked, false);
+    assertEquals(result.priorOutputEnvelopeContinuation10Valid, false);
   }
   let reads = 0;
   const accessor = { ...valid10 };
@@ -99,18 +99,18 @@ Deno.test("mutable, forged, contradictory and hostile continuation-9 envelopes r
   });
   const accessorResult = evaluateFin03OutputEnvelopeContinuation11(Object.freeze(accessor));
   assertDeny(accessorResult);
-  assertEquals(accessorResult.priorOutputEnvelopeContinuation9Valid, false);
+  assertEquals(accessorResult.priorOutputEnvelopeContinuation10Valid, false);
   assertEquals(reads, 0);
   const altered = Object.create(null);
   Object.assign(altered, valid10);
   Object.freeze(altered);
-  assertEquals(evaluateFin03OutputEnvelopeContinuation11(altered).priorOutputEnvelopeContinuation9Valid, false);
+  assertEquals(evaluateFin03OutputEnvelopeContinuation11(altered).priorOutputEnvelopeContinuation10Valid, false);
   assertEquals(evaluateFin03OutputEnvelopeContinuation11(new Proxy(valid10, {
     ownKeys() { throw new Error("ownKeys"); },
-  })).priorOutputEnvelopeContinuation9Valid, false);
+  })).priorOutputEnvelopeContinuation10Valid, false);
   assertEquals(evaluateFin03OutputEnvelopeContinuation11(new Proxy(valid10, {
     getOwnPropertyDescriptor() { throw new Error("descriptor"); },
-  })).priorOutputEnvelopeContinuation9Valid, false);
+  })).priorOutputEnvelopeContinuation10Valid, false);
 });
 
 Deno.test("the exported continuation-11 policy constant is itself deeply frozen", () => {
