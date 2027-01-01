@@ -8,7 +8,7 @@ function boot(o){
   o=o||{};const calls=[],store=o.store||{},listeners=[];
   const V={admin:p=>Promise.resolve({layout:'admin',active:'prev',html:'PREV '+JSON.stringify(p),title:'Prev'}),inbox:()=>null},A={};
   const Core={V,A,F:{},esc:s=>String(s==null?'':s),me:()=>({role:'admin',name:'MOCK Admin'}),go:u=>calls.push('GO '+u),money:n=>'N'+n,when:x=>x,ago:()=>'ago',toast:()=>{}};
-  const DS={icon:(n,s)=>'<i:'+n+'>',actions:o2=>{calls.push('SHEET '+JSON.stringify(o2.items.map(i=>[i.label,i.icon])));ctx.lastSheet=o2},chip:()=>'',banner:()=>''};
+  const DS={icon:(n,s)=>'<i:'+n+'>',actions:o2=>{calls.push('SHEET '+JSON.stringify(o2.items.map(i=>[i.label,i.icon])));ctx.lastSheet=o2},chip:()=>'',banner:()=>'',meAvatar:m=>m.photo?'<img src="'+m.photo+'">':(m.name||'A').charAt(0)};
   const AX={shell:()=> 'BASE',bell:()=>'<bell>'};
   const ctx={Core,DS,AX,Supa:{uid:()=>'u1'},localStorage:{getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=v}},Event:class{},console,Promise,Date,Number,String,Object,Array,JSON,Error,Intl,RegExp,setTimeout,clearTimeout,
     document:{currentScript:null,addEventListener(t,f){listeners.push([t,f])},getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>({}),head:{appendChild(){}}}};
@@ -47,7 +47,7 @@ const labels=h=>[...h.matchAll(/<span>([^<]+)<\/span>/g)].map(m=>m[1]);
    x.ctx.lastSheet.items[0].run();assert(x.calls.includes('GO /admin/orders'))});
  await t('Everneed Store workspace: no More tab, no Hub or Disputes entry',async()=>{
    const x=boot({store:{'ev-admin-ctx':'store'}}),h=x.shell('admin/store'),bar=part(h,'<nav class="ax-tabs"','</nav>');
-   assert.deepEqual(labels(bar),['Overview','Products','Orders','Messages','Staff']);assert(!bar.includes('ds-more')&&!h.includes('href="/admin/hub"')&&!h.includes('href="/admin/disputes"'))});
+   assert.deepEqual(labels(bar),['Overview','Products','Orders','Messages','Settings','Staff']);assert(!bar.includes('ds-more')&&!h.includes('href="/admin/hub"')&&!h.includes('href="/admin/disputes"'))});
  await t('Hub and Disputes are navigation only: the registry hands their routes to the existing loader and never shows an error for them',async()=>{
    const x=boot(),r=await x.V.admin(['hub']);assert(r.html.startsWith('PREV')&&r.html.includes('"hub"'));assert((await x.V.admin(['disputes','abc'])).html.startsWith('PREV'));
    assert.deepEqual(x.ctx.AdminSections.list(),['orders','hub','disputes','finance'])});

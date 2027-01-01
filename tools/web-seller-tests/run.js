@@ -40,6 +40,7 @@ const assert=require('assert');let pass=0;const t=async(n,f)=>{try{await f();pas
  await t('live overview: commerce first, no verification wording, usage warning, earnings, honest wallet note',async()=>{
    const x=loadFlow(live({products:[{id:'p1',name:'Bag',status:'published',stock:1},{id:'p2',name:'Hat',status:'rejected'},{id:'p3',name:'Cap',status:'draft'}],orders:[{id:'o1',status:'pending',subtotal:5000,earning:4500,accept_by:'2026-11-18',customer_name:'Ife',created_at:'2026-11-17'},{id:'o2',status:'delivered',subtotal:8000,earning:7000,created_at:'2026-11-16'},{id:'o3',status:'preparing',subtotal:2000,earning:1800,created_at:'2026-11-16'}]}));
    const r=await x.V.portal([]);assert.equal(r.layout,'portal');assert(!/verif/i.test(r.html));
+   ['/portal/orders?filter=pending','/portal/orders?filter=active','/portal/products?status=published','/portal/products?status=draft','/portal/earnings'].forEach(h=>assert(r.html.includes('href="'+h+'"'),'fallback card links to '+h));
    assert(r.html.includes('New orders')&&r.html.includes('₦7,000')&&r.html.includes('₦1,800')&&r.html.includes('1 new order waiting')&&r.html.includes('Running low')&&r.html.includes('Needs changes')&&r.html.includes('You are using 4 of 5 products')&&r.html.includes('Withdrawals are not available yet')&&r.html.includes('Today: 1 of 2'))});
  await t('live overview: a hub "issue" order reads Needs attention (warning style, once), counts as active, and no status map repeats a key',async()=>{
    const x=loadFlow(live({orders:[{id:'o9',status:'issue',subtotal:30000,earning:27000,customer_name:'Everneed',created_at:'2026-11-27'},{id:'o8',status:'delivered',subtotal:1000,earning:900,created_at:'2026-11-26'}]}));
@@ -66,7 +67,8 @@ const assert=require('assert');let pass=0;const t=async(n,f)=>{try{await f();pas
    vm.runInContext(J('admin.js'),x.ctx);return x};
  await t('admin overview counts true live stores (approved-not-live and official excluded) and has no verification KPI',async()=>{const x=loadAdmin();const r=await x.V.admin([]);
    assert(/<b>1<\/b><small>Live stores/.test(r.html),'live=1');assert(/<b>1<\/b><small>Approved, not yet live/.test(r.html));assert(/<b>1<\/b><small>Applications waiting/.test(r.html));
-   assert(r.html.includes('₦1,000')&&r.html.includes('₦100')&&!/verif/i.test(r.html))});
+   assert(r.html.includes('₦1,000')&&r.html.includes('₦100')&&!/verif/i.test(r.html));
+   ['/admin/orders?filter=paid','/admin/orders?filter=paid&view=gmv','/admin/finance/ledger?kind=commission','/admin/disputes','/admin/orders?filter=delivery','/admin/sellers/stores?filter=live','/admin/sellers/stores?filter=notlive'].forEach(h=>assert(r.html.includes('href="'+h+'"'),'legacy overview card links to '+h))});
  await t('seller operations: tabs present, stores show Approved-not-live and plan',async()=>{const x=loadAdmin();const r=await x.V.admin(['sellers','stores']);assert(['Applications','Stores and plans','Plan limits','Verification cases'].every(s=>r.html.includes(s)));assert.equal(r.active,'admin/sellers')});
  await t('plan limits: only Free is editable; Starter/Growth/Pro read-only',async()=>{const x=loadAdmin();const r=await x.V.admin(['sellers','plans']);assert.equal((r.html.match(/data-form="aplan"/g)||[]).length,1);assert(r.html.includes('Set by Everneed'))});
  await t('plan limits validation: blocks empty/invalid/no reason, calls the audited RPC with explicit flags otherwise',async()=>{const x=loadAdmin();await x.V.admin([]);const f={querySelector:()=>({}),};

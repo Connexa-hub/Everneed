@@ -117,7 +117,7 @@
       low=W.prods.filter(function(p){return p.status==="published"&&isLow(p)}).map(function(p){return'<a class="rw" href="/portal/product/'+enc(p.id)+'"><span><b>'+esc(p.name)+"</b><small>"+esc(stockText(p))+"</small></span><span>Restock</span></a>"}).join(""),
       notes=W.notes.length?'<div class="sech"><h3>Messages from Everneed</h3></div>'+W.notes.map(function(n){return'<div class="rw"><span><b>'+esc(n.title)+"</b><small>"+esc(n.body||"")+"</small></span><small>"+C.ago(n.created_at)+"</small></div>"}).join(""):"";
     return'<div class="sech"><h1 style="font-size:2.2rem">'+esc(s.name)+"</h1>"+pill("Live","ok")+"</div>"
-      +'<div class="kpis"><div><b>'+c.published+"</b><small>Live products</small></div><div><b>"+c.pending_review+"</b><small>In review</small></div><div><b>"+c.draft+"</b><small>Drafts</small></div><div><b>"+c.rejected+"</b><small>Need changes</small></div></div>"
+      +'<div class="kpis"><a href="/portal/products?status=published"><b>'+c.published+"</b><small>Live products</small></a><a href=\"/portal/products?status=pending_review\"><b>"+c.pending_review+"</b><small>In review</small></a><a href=\"/portal/products?status=draft\"><b>"+c.draft+"</b><small>Drafts</small></a><a href=\"/portal/products?status=rejected\"><b>"+c.rejected+"</b><small>Need changes</small></a></div>"
       +'<div class="row" style="margin-top:6px"><a class="btn" href="/portal/product/new">Add product</a><a class="btn o" href="/portal/products">All products</a><a class="btn o" href="/inbox">Messages</a></div>'
       +guide
       +(fix?'<div class="sech"><h3>Needs your attention</h3></div>'+fix:"")

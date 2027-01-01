@@ -22,6 +22,7 @@ function boot(o){
     setTimeout:(f,ms)=>{const h=setTimeout(f,ms);h.unref&&h.unref();return h},clearTimeout,
     document:{currentScript:null,addEventListener(){},getElementById:()=>null,querySelector:()=>null,querySelectorAll:()=>[],createElement:()=>({}),
       head:{appendChild(s){loads.push(s.src);Promise.resolve().then(()=>{if(o.loadFail)return s.onerror();vm.runInContext(read(s.src.split('/').pop()),ctx);s.onload()})}}}};
+  ctx.DS=Object.assign({},DS,{query:n=>new URLSearchParams(o.search||'').get(n)||''});
   ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('ds-admin-sections.js'),ctx);
   return{ctx,calls,loads,V,A,Core};
 }
@@ -97,5 +98,21 @@ const dget=(order,extra)=>p=>p.startsWith('orders?select=id,user_id,total,curren
    let x=await bootOrders({ask:null});await x.A['ds-ord-cancel'](btn('EN-2'));await tick();assert(!x.calls.some(c=>c.startsWith('RPC')));
    x=await bootOrders({ask:''});await x.A['ds-ord-cancel'](btn('EN-2'));await tick();assert(!x.calls.some(c=>c.startsWith('RPC')));
    x=await bootOrders({ask:'Customer asked'});await x.A['ds-ord-cancel'](btn('EN-2'));await tick();assert(x.calls.includes('RPC cancel_order {"p_order":"EN-2","p_reason":"Customer asked"}')&&x.calls.includes('TOAST Order cancelled'))});
+
+ await t('list: ?filter=paid preselects Paid with the overview definition and shows the GMV total',async()=>{
+   const x=boot({search:'?filter=paid&view=gmv',get:p=>p.startsWith('orders?')?rows:p.startsWith('profiles')?[{id:'u1',name:'Ife',email:'i@x.ng'}]:[]});
+   const h=(await x.V.admin(['orders'])).html;
+   assert(/data-id="paid" aria-pressed="true"/.test(h),'Paid chip is on');
+   assert(h.includes('Paid orders shown: 2')&&h.includes('Sales (GMV) shown: N10000'),'paid total matches the overview set');
+   assert(/data-k="[^"]*paid[^"]*" hidden/.test(h)===false||h.includes('EN-3'),'paid rows visible');
+   assert((h.match(/ hidden data-n=/g)||[]).length>=2,'unpaid/cancelled rows hidden')});
+ await t('list: ?filter=delivery shows seller-package issues and failed deliveries only',async()=>{
+   const x=boot({search:'?filter=delivery',get:p=>p.startsWith('orders?')?rows
+     :p.startsWith('seller_orders?select=order_id&status=eq.issue')?[{order_id:'EN-3'}]
+     :p.startsWith('deliveries?select=order_id&status=eq.failed')?[{order_id:'EN-2'}]
+     :p.startsWith('profiles')?[{id:'u1',name:'Ife',email:'i@x.ng'}]:[]});
+   const h=(await x.V.admin(['orders'])).html;
+   assert(/data-id="delivery" aria-pressed="true"/.test(h)&&h.includes('Delivery attention <span class="n">2</span>'));
+   assert(h.includes('seller-package issue or a failed delivery'))});
  console.log(pass+' passed');
 })();
