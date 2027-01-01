@@ -24,8 +24,8 @@ const valid303 = produce303(Object.freeze(seed));
 const valid304 = produce304(valid303);
 const valid306 = produce306(valid304);
 const valid308 = produce308(valid306);
-const valid310 = produce309(valid308);
-const valid310 = produce310(valid310);
+const valid309 = produce309(valid308);
+const valid310 = produce310(valid309);
 const caps = [
   "authorityVerified","delegationVerified","provenanceTrusted","custodyTrusted","custodyAttestationTrusted",
   "evidenceAccepted","snapshotTrusted","settlementAuthorized","settlementAllowed","closureAllowed",
@@ -39,7 +39,7 @@ function assertDeny(value: ReturnType<typeof decide>) {
   assertEquals(Object.isFrozen(value), true);
   for (const key of caps) assertEquals((value as unknown as Record<string, unknown>)[key], false, key);
 }
-Deno.test("#310 exact frozen continuation-5 output is checked and remains manual-deny", () => {
+Deno.test("#310 exact frozen continuation-6 output is checked and remains manual-deny", () => {
   assertEquals(Object.isFrozen(valid310), true);
   const result = decide(valid310);
   assertDeny(result);
@@ -52,9 +52,9 @@ Deno.test("mutable, contradictory, forged and hostile #310 envelopes fail closed
   assertEquals(decide({ ...valid310 }).reason, "malformed_or_hostile_input");
   for (const input of [
     Object.freeze({ ...valid310, reason: "malformed_or_hostile_input" }),
-    Object.freeze({ ...valid310, priorOutputEnvelopeContinuation5Checked: false }),
-    Object.freeze({ ...valid310, priorOutputEnvelopeContinuation5Valid: false }),
-    Object.freeze({ ...valid310, decisionOutputEnvelopeContinuation5Checked: false }),
+    Object.freeze({ ...valid310, priorOutputEnvelopeContinuation6Checked: false }),
+    Object.freeze({ ...valid310, priorOutputEnvelopeContinuation6Valid: false }),
+    Object.freeze({ ...valid310, decisionOutputEnvelopeContinuation6Checked: false }),
     Object.freeze({ ...valid310, evidenceDigestFormat: "verified" }),
     Object.freeze({ ...valid310, execution: "completed" }),
     Object.freeze({ ...valid310, dispatchAllowed: true }),
