@@ -101,19 +101,17 @@ jobs:
         run: node tools/sync-auth-email-templates.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
 ```
 
-## Production gate
+## Production gate — staging only, no production capability
 
-Production ref is refused unless **both** `--allow-production` and
-`--owner-approved-production` are passed, and that run happens only after
-staging E2E passes and the owner gives exact approval for production. A
-production run must also set **both** `AUTH_EMAIL_SITE_URL` and
-`AUTH_EMAIL_REDIRECT_URLS` explicitly: the tool refuses to inherit the
-staging defaults in production, and refuses explicit values that point at a
-staging host (`web-portal.everneed.pages.dev` or
-`staging.connexahub.dpdns.org`). Check the production project's current
-redirect allowlist before that run too — it is replaced, not merged.
-Execution NO-GO stands until then; this tool changes no dashboard state by
-being merged — only an explicit sync run with the owner's token does.
+This tool syncs **staging only**. It has no production capability at all:
+any project ref other than the staging ref `vjiadqygpyebpisxslbx` is
+refused, and there are deliberately no production flags — caller-controlled
+flags are not proof of an owner exact written GO. Production sync requires
+a separate owner-approved change (a new reviewed PR that adds it, after
+staging E2E passes and the owner gives exact written approval for
+production). Do not add production flags back as a shortcut. Execution
+NO-GO stands until then; this tool changes no dashboard state by being
+merged — only an explicit staging sync run with the owner's token does.
 
 ## Verify after a sync
 

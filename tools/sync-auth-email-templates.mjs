@@ -15,18 +15,17 @@
 //   node tools/sync-auth-email-templates.mjs --dry-run
 //   SUPABASE_ACCESS_TOKEN=... node tools/sync-auth-email-templates.mjs
 //   SUPABASE_ACCESS_TOKEN=... node tools/sync-auth-email-templates.mjs --project-ref <ref>
-// Production is refused unless BOTH --allow-production and
-// --owner-approved-production are passed (owner exact approval, staging E2E
-// first) AND explicit AUTH_EMAIL_SITE_URL + AUTH_EMAIL_REDIRECT_URLS
-// overrides are set — staging defaults are refused in production.
+// STAGING ONLY. This tool has no production capability at all: any project
+// ref other than the staging ref is refused. Caller-controlled flags are
+// not proof of an owner exact written GO, so there are deliberately no
+// production flags to pass. Production sync requires a separate
+// owner-approved change (new reviewed PR) after staging E2E passes.
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const STAGING_REF = 'vjiadqygpyebpisxslbx';
-// Everneed01 production ref (connector doc verified read 2026-12-24). Guard only.
-export const PRODUCTION_REF = 'zpgasfweaixwsktlueje';
 
 export const TEMPLATES = [
   { file: 'confirm-signup.html', subjectField: 'mailer_subjects_confirmation', contentField: 'mailer_templates_confirmation_content', subject: 'Confirm your Everneed account' },
@@ -48,12 +47,10 @@ export const DEFAULT_REDIRECT_URLS = [
 ];
 
 export function parseArgs(argv) {
-  const args = { dryRun: false, projectRef: null, allowProduction: false, ownerApprovedProduction: false };
+  const args = { dryRun: false, projectRef: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') args.dryRun = true;
-    else if (a === '--allow-production') args.allowProduction = true;
-    else if (a === '--owner-approved-production') args.ownerApprovedProduction = true;
     else if (a === '--project-ref') {
       if (!argv[i + 1]) throw new Error('--project-ref needs a value');
       args.projectRef = argv[++i];
@@ -66,48 +63,15 @@ export function resolveProjectRef(args, env = {}) {
   return args.projectRef || env.SUPABASE_PROJECT_REF || STAGING_REF;
 }
 
-// Fail closed: only the staging ref syncs by default. Production needs both
-// explicit flags; any other ref is refused outright (no typo'd project writes).
-export function assertProjectAllowed(ref, args) {
+// Fail closed, staging only: any ref other than the staging ref is refused
+// outright — production included, with no flag that can override it.
+export function assertProjectAllowed(ref) {
   if (!/^[a-z0-9]{20}$/.test(ref || '')) throw new Error('invalid project ref: ' + ref);
   if (ref === STAGING_REF) return 'staging';
-  if (ref === PRODUCTION_REF) {
-    if (args.allowProduction && args.ownerApprovedProduction) return 'production';
-    throw new Error('refusing production ref ' + ref + ': needs --allow-production AND --owner-approved-production (owner exact approval after staging E2E)');
-  }
-  throw new Error('refusing unknown project ref ' + ref + ': only staging ' + STAGING_REF + ' syncs by default');
+  throw new Error('refusing non-staging project ref ' + ref + ': this tool syncs staging ' + STAGING_REF + ' only; production requires a separate owner-approved change');
 }
 
-// Hosts that only ever belong to staging. A production payload must never
-// carry them, even if an operator pastes the staging values explicitly.
-export const STAGING_HOSTS = ['web-portal.everneed.pages.dev', 'staging.connexahub.dpdns.org'];
-
-function hostOf(url) {
-  try { return new URL(url).hostname; } catch { return ''; }
-}
-
-// Production never inherits staging defaults: both overrides must be set
-// explicitly, and neither may point at a staging host.
-export function assertProductionOverrides(env = {}) {
-  const siteUrl = (env.AUTH_EMAIL_SITE_URL || '').trim();
-  const redirectsRaw = (env.AUTH_EMAIL_REDIRECT_URLS || '').trim();
-  if (!siteUrl || !redirectsRaw) {
-    throw new Error('refusing production sync: AUTH_EMAIL_SITE_URL and AUTH_EMAIL_REDIRECT_URLS must both be set explicitly (staging defaults are refused in production)');
-  }
-  const redirects = redirectsRaw.split(',').map((s) => s.trim()).filter(Boolean);
-  if (siteUrl === DEFAULT_SITE_URL || STAGING_HOSTS.includes(hostOf(siteUrl))) {
-    throw new Error('refusing production sync: AUTH_EMAIL_SITE_URL points at a staging host: ' + siteUrl);
-  }
-  // App-scheme redirects are shared with staging and stay valid in production;
-  // only staging-host web redirects are refused.
-  const stagingRedirect = redirects.find((u) => STAGING_HOSTS.includes(hostOf(u)));
-  if (stagingRedirect) {
-    throw new Error('refusing production sync: AUTH_EMAIL_REDIRECT_URLS contains a staging redirect: ' + stagingRedirect);
-  }
-  return { siteUrl, redirects };
-}
-
-export function buildPayload({ readTemplate, env = {}, envName = 'staging' }) {
+export function buildPayload({ readTemplate, env = {} }) {
   const payload = {};
   for (const t of TEMPLATES) {
     const html = readTemplate(t.file);
@@ -115,14 +79,10 @@ export function buildPayload({ readTemplate, env = {}, envName = 'staging' }) {
     payload[t.subjectField] = t.subject;
     payload[t.contentField] = html;
   }
-  const { siteUrl, redirects } = envName === 'production'
-    ? assertProductionOverrides(env)
-    : {
-        siteUrl: env.AUTH_EMAIL_SITE_URL || DEFAULT_SITE_URL,
-        redirects: env.AUTH_EMAIL_REDIRECT_URLS
-          ? env.AUTH_EMAIL_REDIRECT_URLS.split(',').map((s) => s.trim()).filter(Boolean)
-          : DEFAULT_REDIRECT_URLS,
-      };
+  const siteUrl = env.AUTH_EMAIL_SITE_URL || DEFAULT_SITE_URL;
+  const redirects = env.AUTH_EMAIL_REDIRECT_URLS
+    ? env.AUTH_EMAIL_REDIRECT_URLS.split(',').map((s) => s.trim()).filter(Boolean)
+    : DEFAULT_REDIRECT_URLS;
   if (!/^https:\/\//.test(siteUrl)) throw new Error('AUTH_EMAIL_SITE_URL must be https: ' + siteUrl);
   if (!redirects.length) throw new Error('redirect allowlist must not be empty');
   Object.assign(payload, {
@@ -153,8 +113,8 @@ export function dryRunSummary(ref, envName, payload) {
 
 export async function sync({ args, env, readTemplate, fetchImpl }) {
   const ref = resolveProjectRef(args, env);
-  const envName = assertProjectAllowed(ref, args);
-  const payload = buildPayload({ readTemplate, env, envName });
+  const envName = assertProjectAllowed(ref);
+  const payload = buildPayload({ readTemplate, env });
   if (args.dryRun) return { ref, envName, dryRun: true, summary: dryRunSummary(ref, envName, payload) };
   const token = env.SUPABASE_ACCESS_TOKEN;
   if (!token) throw new Error('SUPABASE_ACCESS_TOKEN env is required (never pass it in argv or chat)');

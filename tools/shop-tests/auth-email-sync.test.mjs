@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  TEMPLATES, STAGING_REF, PRODUCTION_REF, parseArgs, resolveProjectRef,
-  assertProjectAllowed, assertProductionOverrides, buildPayload, dryRunSummary, sync,
+  TEMPLATES, STAGING_REF, parseArgs, resolveProjectRef,
+  assertProjectAllowed, buildPayload, dryRunSummary, sync,
 } from '../sync-auth-email-templates.mjs';
 
 let pass = 0, fail = 0;
@@ -65,71 +65,38 @@ t('payload: site/redirect env overrides, bad values refused', () => {
   assert.throws(() => buildPayload({ readTemplate: () => '<p>nope</p>', env: {} }), /not an Everneed template/);
 });
 
-t('guard: staging default, production needs both flags, unknown ref refused', () => {
+t('guard: staging ref only, every other ref refused, no production flags exist', () => {
   assert.equal(resolveProjectRef(parseArgs([]), {}), STAGING_REF);
-  assert.equal(assertProjectAllowed(STAGING_REF, parseArgs([])), 'staging');
-  assert.throws(() => assertProjectAllowed(PRODUCTION_REF, parseArgs([])), /refusing production/);
-  assert.throws(() => assertProjectAllowed(PRODUCTION_REF, parseArgs(['--allow-production'])), /refusing production/);
-  assert.throws(() => assertProjectAllowed(PRODUCTION_REF, parseArgs(['--owner-approved-production'])), /refusing production/);
-  assert.equal(assertProjectAllowed(PRODUCTION_REF, parseArgs(['--allow-production', '--owner-approved-production'])), 'production');
-  assert.throws(() => assertProjectAllowed('aaaaaaaaaaaaaaaaaaaa', parseArgs([])), /unknown project ref/);
-  assert.throws(() => assertProjectAllowed('bad', parseArgs([])), /invalid project ref/);
+  assert.equal(assertProjectAllowed(STAGING_REF), 'staging');
+  // Production and unknown refs are refused identically — no override exists.
+  assert.throws(() => assertProjectAllowed('zpgasfweaixwsktlueje'), /refusing non-staging project ref/);
+  assert.throws(() => assertProjectAllowed('aaaaaaaaaaaaaaaaaaaa'), /refusing non-staging project ref/);
+  assert.throws(() => assertProjectAllowed('bad'), /invalid project ref/);
+  // Caller-controlled flags are not proof of owner GO: they do not exist.
+  assert.throws(() => parseArgs(['--allow-production']), /unknown argument/);
+  assert.throws(() => parseArgs(['--owner-approved-production']), /unknown argument/);
   assert.throws(() => parseArgs(['--token', 'x']), /unknown argument/, 'token never via argv');
 });
 
-t('production: explicit site/redirect overrides required, staging defaults refused', () => {
-  const prod = (env) => buildPayload({ readTemplate, env, envName: 'production' });
-  // Missing either override -> refuse (never inherit staging defaults).
-  assert.throws(() => prod({}), /AUTH_EMAIL_SITE_URL and AUTH_EMAIL_REDIRECT_URLS must both be set/);
-  assert.throws(() => prod({ AUTH_EMAIL_SITE_URL: 'https://everneed.connexahub.dpdns.org' }), /must both be set/);
-  assert.throws(() => prod({ AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm' }), /must both be set/);
-  assert.throws(() => prod({ AUTH_EMAIL_SITE_URL: '  ', AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm' }), /must both be set/);
-  // Explicitly pasted staging values are still refused.
-  assert.throws(() => prod({
-    AUTH_EMAIL_SITE_URL: 'https://web-portal.everneed.pages.dev',
-    AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm',
-  }), /staging host/);
-  assert.throws(() => prod({
-    AUTH_EMAIL_SITE_URL: 'https://staging.connexahub.dpdns.org',
-    AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm',
-  }), /staging host/);
-  assert.throws(() => prod({
-    AUTH_EMAIL_SITE_URL: 'https://everneed.connexahub.dpdns.org',
-    AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm,https://staging.connexahub.dpdns.org/sign-in',
-  }), /staging redirect/);
-  // Valid explicit production overrides pass and are used verbatim.
-  const p = prod({
-    AUTH_EMAIL_SITE_URL: 'https://everneed.connexahub.dpdns.org',
-    AUTH_EMAIL_REDIRECT_URLS: 'https://everneed.connexahub.dpdns.org/auth/confirm, https://everneed.connexahub.dpdns.org/sign-in, com.everneed.store://auth/confirm',
-  });
-  assert.equal(p.site_url, 'https://everneed.connexahub.dpdns.org');
-  assert.equal(p.uri_allow_list, 'https://everneed.connexahub.dpdns.org/auth/confirm,https://everneed.connexahub.dpdns.org/sign-in,com.everneed.store://auth/confirm');
-  assert.deepEqual(assertProductionOverrides({
-    AUTH_EMAIL_SITE_URL: 'https://everneed.connexahub.dpdns.org',
-    AUTH_EMAIL_REDIRECT_URLS: 'com.everneed.store://auth/confirm',
-  }).redirects, ['com.everneed.store://auth/confirm']);
-});
-
-await ta('production sync: refused before any request when overrides missing', async () => {
+await ta('non-staging sync: refused before any request, dry-run too', async () => {
   let called = false;
+  const fetchImpl = async () => { called = true; return { ok: true, status: 200 }; };
   await assert.rejects(
     sync({
-      args: parseArgs(['--project-ref', PRODUCTION_REF, '--allow-production', '--owner-approved-production']),
+      args: parseArgs(['--project-ref', 'zpgasfweaixwsktlueje']),
       env: { SUPABASE_ACCESS_TOKEN: 'secret-token-value' },
-      readTemplate,
-      fetchImpl: async () => { called = true; return { ok: true, status: 200 }; },
+      readTemplate, fetchImpl,
     }),
-    /must both be set explicitly/,
+    /refusing non-staging project ref/,
+  );
+  await assert.rejects(
+    sync({
+      args: parseArgs(['--dry-run', '--project-ref', 'zpgasfweaixwsktlueje']),
+      env: {}, readTemplate, fetchImpl,
+    }),
+    /refusing non-staging project ref/,
   );
   assert.equal(called, false, 'no PATCH sent');
-  // Dry run enforces the same rule.
-  await assert.rejects(
-    sync({
-      args: parseArgs(['--dry-run', '--project-ref', PRODUCTION_REF, '--allow-production', '--owner-approved-production']),
-      env: {}, readTemplate, fetchImpl: async () => ({ ok: true }),
-    }),
-    /must both be set explicitly/,
-  );
 });
 
 await ta('dry-run: subjects/files/hashes/settings, no token, no request', async () => {
@@ -187,7 +154,9 @@ t('docs: no-paste workflow, secret storage, production gate', () => {
   assert.match(d, /workflow_dispatch/);
   assert.match(d, /--dry-run/);
   assert.match(d, /never paste/i);
-  assert.match(d, /--allow-production/);
+  assert.ok(!d.includes('--allow-production'), 'no production flag documented');
+  assert.match(d, /separate\s+owner-approved change/);
+  assert.match(d, /staging only/i);
   assert.match(d, /AUTH_EMAIL_SITE_URL=https:\/\/staging\.connexahub\.dpdns\.org/);
   assert.match(d, /replaced, not merged/);
   assert.match(d, /current redirect\s+allowlist/i);
