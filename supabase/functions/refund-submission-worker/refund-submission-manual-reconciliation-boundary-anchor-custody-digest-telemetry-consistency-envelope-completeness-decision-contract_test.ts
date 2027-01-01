@@ -46,6 +46,12 @@ Deno.test("contradictory prior summary flags and reasons fail closed", () => {
       reason: "custody_evidence_digest_format_telemetry_incomplete"},
   ]) assertEquals(run(input).reason, "malformed_or_hostile_input");
 });
+Deno.test("malformed prior outcome requires prior completeness decision unchecked", () => {
+  const contradictory = {...base, priorCompletenessDecisionChecked: true,
+    priorTelemetryConsistent: false, completenessClaimConsistent: false,
+    reason: "malformed_or_hostile_input"};
+  assertEquals(run(contradictory).reason, "malformed_or_hostile_input");
+});
 Deno.test("hostile envelope markers, capabilities, extra keys and wrong types fail closed", () => {
   for (const input of [
     {...base, dispatchAllowed: true}, {...base, settlementAllowed: true},
