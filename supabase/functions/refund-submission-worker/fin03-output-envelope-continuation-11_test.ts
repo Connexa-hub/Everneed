@@ -45,7 +45,7 @@ function assertDeny(value: Fin03OutputEnvelopeContinuation11Decision) {
   assertEquals(value.allowed, false);
   assertEquals(value.reasons, [
     "continuation_11_frozen_deny_only",
-    "continuation_9_frozen_deny_only",
+    "continuation_10_frozen_deny_only",
     "fin03_incomplete_unverified",
     "execution_no_go",
     "no_execution_authority",
