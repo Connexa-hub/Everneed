@@ -14,7 +14,7 @@ import { evaluateFin03OutputEnvelopeContinuation16 } from "./fin03-output-envelo
 import { evaluateFin03OutputEnvelopeContinuation15 } from "./fin03-output-envelope-continuation-15.ts";
 import { evaluateFin03OutputEnvelopeContinuation14 } from "./fin03-output-envelope-continuation-14.ts";
 import { evaluateFin03OutputEnvelopeContinuation13 } from "./fin03-output-envelope-continuation-13.ts";
-import { evaluateFin03OutputEnvelopeContinuationContinuation12 } from "./fin03-output-envelope-continuation-12.ts";
+import { evaluateFin03OutputEnvelopeContinuation12 } from "./fin03-output-envelope-continuation-12.ts";
 import { evaluateFin03OutputEnvelopeContinuation11 } from "./fin03-output-envelope-continuation-11.ts";
 import { evaluateFin03OutputEnvelopeContinuation10 } from "./fin03-output-envelope-continuation-10.ts";
 import { evaluateFin03OutputEnvelopeContinuation9 } from "./fin03-output-envelope-continuation-9.ts";
@@ -52,7 +52,7 @@ const valid8 = evaluateFin03OutputEnvelopeContinuation8(valid7);
 const valid9 = evaluateFin03OutputEnvelopeContinuation9(valid8);
 const valid10 = evaluateFin03OutputEnvelopeContinuation10(valid9);
 const valid11 = evaluateFin03OutputEnvelopeContinuation11(valid10);
-const valid12 = evaluateFin03OutputEnvelopeContinuationContinuation12(valid11);
+const valid12 = evaluateFin03OutputEnvelopeContinuation12(valid11);
 const valid13 = evaluateFin03OutputEnvelopeContinuation13(valid12);
 const valid14 = evaluateFin03OutputEnvelopeContinuation14(valid13);
 const valid15 = evaluateFin03OutputEnvelopeContinuation15(valid14);
