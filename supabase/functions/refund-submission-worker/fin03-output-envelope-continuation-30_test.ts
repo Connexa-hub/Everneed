@@ -2,7 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import {
   evaluateFin03OutputEnvelopeContinuation30,
   FIN03_OUTPUT_ENVELOPE_CONTINUATION_29,
-  FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS,
+  FIN03_OUTPUT_ENVELOPE_CONTINUATION_30_REASONS,
   type Fin03OutputEnvelopeContinuation30Decision,
 } from "./fin03-output-envelope-continuation-30.ts";
 import { evaluateFin03OutputEnvelopeContinuation22 } from "./fin03-output-envelope-continuation-22.ts";
@@ -11,10 +11,8 @@ import { evaluateFin03OutputEnvelopeContinuation24 } from "./fin03-output-envelo
 import { evaluateFin03OutputEnvelopeContinuation25 } from "./fin03-output-envelope-continuation-25.ts";
 import { evaluateFin03OutputEnvelopeContinuation26 } from "./fin03-output-envelope-continuation-26.ts";
 import { evaluateFin03OutputEnvelopeContinuation27 } from "./fin03-output-envelope-continuation-27.ts";
-import {
-  evaluateFin03OutputEnvelopeContinuation29,
-  FIN03_OUTPUT_ENVELOPE_CONTINUATION_28,
-} from "./fin03-output-envelope-continuation-29.ts";
+import { evaluateFin03OutputEnvelopeContinuation28, FIN03_OUTPUT_ENVELOPE_CONTINUATION_28 } from "./fin03-output-envelope-continuation-28.ts";
+import { evaluateFin03OutputEnvelopeContinuation29 } from "./fin03-output-envelope-continuation-29.ts";
 import { evaluateFin03OutputEnvelopeContinuation21 } from "./fin03-output-envelope-continuation-21.ts";
 import { evaluateFin03OutputEnvelopeContinuation20 } from "./fin03-output-envelope-continuation-20.ts";
 import { evaluateFin03OutputEnvelopeContinuation19 } from "./fin03-output-envelope-continuation-19.ts";
@@ -78,12 +76,13 @@ const valid24 = evaluateFin03OutputEnvelopeContinuation24(valid23);
 const valid25 = evaluateFin03OutputEnvelopeContinuation25(valid24);
 const valid26 = evaluateFin03OutputEnvelopeContinuation26(valid25);
 const valid27 = evaluateFin03OutputEnvelopeContinuation27(valid26);
-const valid28 = evaluateFin03OutputEnvelopeContinuation29(valid27);
+const valid28 = evaluateFin03OutputEnvelopeContinuation28(valid27);
+const valid29 = evaluateFin03OutputEnvelopeContinuation29(valid28);
 
 function assertDeny(value: Fin03OutputEnvelopeContinuation30Decision) {
   assertEquals(value.scope, "fin03_output_envelope_continuation_30");
   assertEquals(value.allowed, false);
-  assertEquals(value.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS);
+  assertEquals(value.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_30_REASONS);
   assertEquals(value.reasons, [
     "continuation_30_frozen_deny_only",
     "continuation_29_frozen_deny_only",
@@ -105,7 +104,7 @@ function assertDeny(value: Fin03OutputEnvelopeContinuation30Decision) {
 }
 
 Deno.test("continuation-29 exact frozen deny envelope evaluates to complete continuation-30 deny contract", () => {
-  const result = evaluateFin03OutputEnvelopeContinuation30(valid28);
+  const result = evaluateFin03OutputEnvelopeContinuation30(valid29);
   assertDeny(result);
   assertEquals(result.priorOutputEnvelopeContinuation29Checked, true);
   assertEquals(result.priorOutputEnvelopeContinuation29Valid, true);
@@ -114,16 +113,16 @@ Deno.test("continuation-29 exact frozen deny envelope evaluates to complete cont
 
 Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-29 envelopes fail closed", () => {
   const invalid = [
-    { ...valid28 },
-    Object.freeze({ ...valid28, scope: "forged" }),
-    Object.freeze({ ...valid28, allowed: true }),
-    Object.freeze({ ...valid28, priorOutputEnvelopeContinuation27Checked: false }),
-    Object.freeze({ ...valid28, priorOutputEnvelopeContinuation27Valid: false }),
-    Object.freeze({ ...valid28, decisionOutputEnvelopeContinuation29Checked: false }),
-    Object.freeze({ ...valid28, extra: true }),
-    Object.freeze({ ...valid28, [Symbol("extra")]: true }),
-    Object.freeze({ ...valid28, reasons: Object.freeze(["forged"]) }),
-    Object.freeze({ ...valid28, denyFields: Object.freeze({ ...valid28.denyFields }) }),
+    { ...valid29 },
+    Object.freeze({ ...valid29, scope: "forged" }),
+    Object.freeze({ ...valid29, allowed: true }),
+    Object.freeze({ ...valid29, priorOutputEnvelopeContinuation28Checked: false }),
+    Object.freeze({ ...valid29, priorOutputEnvelopeContinuation28Valid: false }),
+    Object.freeze({ ...valid29, decisionOutputEnvelopeContinuation29Checked: false }),
+    Object.freeze({ ...valid29, extra: true }),
+    Object.freeze({ ...valid29, [Symbol("extra")]: true }),
+    Object.freeze({ ...valid29, reasons: Object.freeze(["forged"]) }),
+    Object.freeze({ ...valid29, denyFields: Object.freeze({ ...valid28.denyFields }) }),
     null, undefined, [], Object.create(null),
   ];
   for (const input of invalid) {
@@ -133,38 +132,38 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-29
     assertEquals(result.priorOutputEnvelopeContinuation29Valid, false);
   }
   let reads = 0;
-  const accessor = { ...valid28 };
+  const accessor = { ...valid29 };
   Object.defineProperty(accessor, "scope", { get() { reads++; throw new Error("getter"); }, enumerable: true });
   const accessorResult = evaluateFin03OutputEnvelopeContinuation30(Object.freeze(accessor));
   assertDeny(accessorResult);
   assertEquals(accessorResult.priorOutputEnvelopeContinuation29Valid, false);
   assertEquals(reads, 0);
   const hostile = [
-    new Proxy(valid28, { getPrototypeOf() { throw new Error("prototype"); } }),
-    new Proxy(valid28, { ownKeys() { throw new Error("keys"); } }),
-    new Proxy(valid28, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } }),
+    new Proxy(valid29, { getPrototypeOf() { throw new Error("prototype"); } }),
+    new Proxy(valid29, { ownKeys() { throw new Error("keys"); } }),
+    new Proxy(valid29, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } }),
   ];
   for (const input of hostile) {
     const result = evaluateFin03OutputEnvelopeContinuation30(input);
     assertDeny(result);
     assertEquals(result.priorOutputEnvelopeContinuation29Valid, false);
   }
-  const revoked = Proxy.revocable(valid28, {});
+  const revoked = Proxy.revocable(valid29, {});
   revoked.revoke();
   assertEquals(evaluateFin03OutputEnvelopeContinuation30(revoked.proxy).priorOutputEnvelopeContinuation29Valid, false);
 });
 
 Deno.test("continuation-30 exported policy constant is deeply frozen and deny-only", () => {
-  assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS);
-  assertEquals(Object.is(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons), false);
-  assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons, [
+  assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_30.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_30_REASONS);
+  assertEquals(Object.is(FIN03_OUTPUT_ENVELOPE_CONTINUATION_30.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons), false);
+  assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_30.reasons, [
     "continuation_30_frozen_deny_only",
     "continuation_29_frozen_deny_only",
     "fin03_incomplete_unverified",
     "execution_no_go",
     "no_execution_authority",
   ]);
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29), true);
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS), true);
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.denyFields), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_30), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_30_REASONS), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_30.denyFields), true);
 });
