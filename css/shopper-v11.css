@@ -1,0 +1,81 @@
+/* Shopper v11: thin semantic tab icons + matching empties. Pill geometry
+   (position/size/spacing) intentionally NOT redefined — css/app.css nav
+   rules stay exactly as they were. Tokens only: light/dark/amoled. */
+nav a span{overflow:visible}
+.v11-ico{overflow:visible}
+.v11-ico .v11-light{fill:var(--accent);stroke:none;opacity:0}
+.v11-ico .v11-item{fill:var(--accent);stroke:none;opacity:0}
+.v11-ico .v11-knob{fill:currentColor;stroke:none}
+.v11-ico .v11-ring{stroke:var(--brand);stroke-dasharray:64;stroke-dashoffset:64;transform:rotate(-90deg);transform-origin:center}
+.v11-ico .v11-smile{opacity:0}
+/* Resting state of the active tab (what the animation ends on), so a re-render never snaps it back */
+nav a.on .v11-home .v11-door{transform-origin:10px 21px;transform:scaleX(.28)}
+nav a.on .v11-home .v11-light{opacity:.55}
+nav a.on .v11-me .v11-ring{stroke-dashoffset:0}
+nav a.on .v11-me .v11-smile{opacity:1}
+nav a.on.go .v11-home .v11-door{transform-origin:10px 21px;animation:v11-door .9s cubic-bezier(.3,1.4,.5,1) both}
+nav a.on.go .v11-home .v11-light{animation:v11-light .9s ease both}
+nav a.on.go .v11-home .v11-roof{animation:v11-bounce .9s ease both}
+nav a.on.go .v11-shop .v11-awning{transform-origin:50% 6px;animation:v11-awning .9s cubic-bezier(.3,1.4,.5,1) both}
+nav a.on.go .v11-shop .v11-sign{transform-origin:17.9px 12.2px;animation:v11-sign .9s ease both}
+nav a.on.go .v11-cart .v11-cartbody{animation:v11-roll .9s cubic-bezier(.3,1.3,.5,1) both}
+nav a.on.go .v11-cart .v11-item{animation:v11-drop .9s ease both}
+nav a.on.go .v11-cart .v11-wheel{transform-box:fill-box;transform-origin:center;animation:v11-spin .9s ease both}
+nav a em.pop{animation:v11-badge .5s cubic-bezier(.3,1.6,.5,1) both}
+nav a.on.go .v11-me .v11-ring{animation:v11-ring .9s ease both}
+nav a.on.go .v11-me .v11-head{transform-box:fill-box;transform-origin:center;animation:v11-pop .9s cubic-bezier(.3,1.6,.5,1) both}
+nav a.on.go .v11-me .v11-smile{animation:v11-smile .9s ease both}
+nav a.on.go .v11-set .v11-knob1{animation:v11-slide1 .9s ease both}
+nav a.on.go .v11-set .v11-knob2{animation:v11-slide2 .9s ease both}
+@keyframes v11-door{0%{transform:scaleX(1)}55%,100%{transform:scaleX(.28)}}
+@keyframes v11-light{0%,35%{opacity:0}70%,100%{opacity:.55}}
+@keyframes v11-bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-1.2px)}65%{transform:translateY(.4px)}}
+@keyframes v11-awning{0%{transform:scaleY(.25)}60%{transform:scaleY(1.12)}100%{transform:scaleY(1)}}
+@keyframes v11-sign{0%,30%{transform:rotateX(80deg);opacity:.2}70%,100%{transform:rotateX(0);opacity:1}}
+@keyframes v11-roll{0%{transform:translateX(-3px)}55%{transform:translateX(1px)}75%{transform:translateX(-.4px) translateY(-.6px)}100%{transform:translate(0,0)}}
+@keyframes v11-drop{0%{transform:translateY(-4px);opacity:0}35%{opacity:1}65%{transform:translateY(4.6px);opacity:1}85%,100%{transform:translateY(5.4px);opacity:0}}
+@keyframes v11-spin{from{transform:rotate(0)}to{transform:rotate(300deg)}}
+@keyframes v11-badge{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes v11-ring{to{stroke-dashoffset:0}}
+@keyframes v11-pop{0%{transform:scale(.6)}55%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes v11-smile{0%,45%{opacity:0}75%,100%{opacity:1}}
+@keyframes v11-slide1{0%{transform:translateX(-3px)}100%{transform:translateX(0)}}
+@keyframes v11-slide2{0%{transform:translateX(3px)}100%{transform:translateX(0)}}
+/* Matching thin empty scenes (Home/Shop/Cart/Me) */
+.mo-home .hs,.mo-shop .ss,.mo-cart .bs,.mo-guest .me *{fill:none;stroke:var(--text-1);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.mo-home .lt{fill:var(--accent);stroke:none;animation:v11-light2 3.6s ease-in-out infinite}
+.mo-home .dr{transform-origin:104px 158px;animation:v11-door2 3.6s ease-in-out infinite}
+.mo-shop .aw{transform-origin:120px 62px;animation:v11-awning2 3.6s ease-in-out infinite}
+.mo-shop .sg{transform-origin:168px 96px;animation:v11-sign2 3.6s ease-in-out infinite}
+.mo-shop .sg text{fill:var(--brand-ink);stroke:none;font:700 11px var(--font-body)}
+.mo-cart .bs{fill:none;stroke:var(--text-1);stroke-width:3}
+.mo-cart .wh{fill:none;stroke:var(--text-1);stroke-width:3}
+.mo-cart .itm>*{fill:var(--accent);stroke:none}
+.mo-guest .rg{fill:none;stroke:var(--brand);stroke-width:3;stroke-linecap:round;stroke-dasharray:390;animation:v11-ring2 3.6s ease-in-out infinite;transform:rotate(-90deg);transform-origin:120px 98px}
+.mo-guest .sm{fill:none;stroke:var(--text-1);stroke-width:3;stroke-linecap:round;animation:v11-smile2 3.6s ease-in-out infinite}
+@keyframes v11-door2{0%,15%{transform:scaleX(1)}45%,80%{transform:scaleX(.3)}100%{transform:scaleX(1)}}
+@keyframes v11-light2{0%,25%,100%{opacity:0}50%,80%{opacity:.5}}
+@keyframes v11-sign2{0%,55%,100%{transform:rotateX(0);opacity:1}70%{transform:rotateX(75deg);opacity:.25}85%{transform:rotateX(0);opacity:1}}
+@keyframes v11-awning2{0%,55%,100%{transform:scaleY(1)}70%{transform:scaleY(.3)}85%{transform:scaleY(1.08)}}
+@keyframes v11-ring2{0%{stroke-dashoffset:390}55%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:390}}
+@keyframes v11-smile2{0%,35%,100%{opacity:0}60%,85%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.v11-ico *,nav a em,.mo-home *,.mo-shop *,.mo-guest .rg,.mo-guest .sm{animation:none!important}.v11-ico .v11-ring{stroke-dashoffset:0}.v11-ico .v11-smile{opacity:1}.mo-guest .rg{stroke-dashoffset:0}.mo-guest .sm{opacity:1}}
+
+.mo-guest .me .hd,.mo-guest .me .bd{fill:none;stroke:var(--text-1);stroke-width:3}
+.mo-shop .aw{transform-origin:120px 62px}
+/* Thin empties for the remaining scenes: search, orders, offline, not found */
+.mo-search .lc{fill:none;stroke:var(--text-1);stroke-width:3}
+.mo-search .lh{stroke:var(--text-1);stroke-width:3}
+.mo-search .lg{stroke-width:3}
+.mo-orders .rp{fill:none;stroke:var(--text-1);stroke-width:3}
+.mo-orders .rl{stroke:var(--text-1);stroke-width:3;opacity:.55}
+.mo-orders .okc2{fill:none;stroke:var(--brand);stroke-width:3}
+.mo-orders .okt2{stroke:var(--brand);stroke-width:3}
+.mo-error .cp{fill:none;stroke:var(--text-1);stroke-width:3}
+.mo-error .x path{stroke:var(--danger);stroke-width:3}
+.mo-missing .bx,.mo-missing .qs{fill:none;stroke:var(--text-1);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.mo-missing .qs{stroke:var(--brand)}
+.mo-missing .qd{fill:var(--brand);stroke:none}
+.mo-missing .mb{transform-box:fill-box;transform-origin:center;animation:mo-float 3.6s ease-in-out infinite}
+.mo-missing .qm{transform-box:fill-box;transform-origin:50% 100%;animation:mo-wob 2.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.mo-missing *,.mo-search *,.mo-orders *,.mo-error *{animation:none!important}.mo-orders .okt2{stroke-dashoffset:0}}

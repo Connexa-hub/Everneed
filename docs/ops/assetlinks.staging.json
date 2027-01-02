@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.everneed.store",
+    "sha256_cert_fingerprints": ["49:45:48:36:BA:69:96:2A:02:F6:EF:EF:A3:5C:88:67:7B:49:AC:F4:10:F5:7C:9B:58:74:88:BD:C4:30:B4:99"]
+  }
+}]

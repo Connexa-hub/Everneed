@@ -1,0 +1,127 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confirm — Everneed by Connexa</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}body{background:#FFF9EC;color:#123326;font-family:Arial,Helvetica,sans-serif}
+.page{min-height:100svh;max-width:560px;margin:0 auto;padding:28px 28px 18px;display:flex;flex-direction:column;background:radial-gradient(circle at 85% 0,#F3E3BC 0,transparent 34%),linear-gradient(#FFFCF4,#FFF6E3)}
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;text-align:left}.brand img{width:46px;height:46px}.brand b{font-family:Georgia,serif;font-size:34px;font-weight:500;letter-spacing:-1px;color:#0B3D2A;line-height:.9}.brand small{display:block;font-family:Arial,sans-serif;font-size:12px;letter-spacing:2.5px;margin-top:5px;color:#315244}
+main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:28px 0 18px;text-align:center}
+.eyebrow{letter-spacing:3px;font-size:12px;font-weight:700;color:#B8862B;margin:0 0 12px}
+h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(38px,10vw,54px);line-height:1.05;margin:0 0 16px;color:#0B3D2A}h1 i{color:#C08A2D}
+.lead{font-size:17px;line-height:1.55;color:#33473B;max-width:430px;margin:0 auto 28px}
+.check{width:150px;height:150px;margin:8px auto 24px;position:relative}.check:before{content:"";position:absolute;inset:12px;border:2px solid #C9A857;border-radius:50%}.check:after{content:"✓";position:absolute;inset:24px;background:radial-gradient(circle at 35% 30%,#176044,#073B27);color:#fff;border-radius:50%;display:grid;place-items:center;font-size:64px;font-weight:700;box-shadow:0 14px 30px #0B3D2A33}
+.laurel{position:absolute;inset:0;color:#B8862B;font-size:28px}.laurel:before{content:"❧";position:absolute;left:2px;bottom:18px;transform:rotate(-35deg)}.laurel:after{content:"❧";position:absolute;right:2px;bottom:18px;transform:scaleX(-1) rotate(-35deg)}
+.btn{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;min-height:58px;border-radius:999px;border:1px solid #0B3D2A;background:#0B3D2A;color:#FFF9EC;font:700 17px Arial,sans-serif;text-decoration:none;cursor:pointer;margin-top:14px;padding:14px 24px}.btn.alt{background:transparent;color:#0B3D2A}.btn.gold{background:linear-gradient(90deg,#D9A441,#E7BE62);border-color:#D9A441;color:#123326}.btn:disabled{opacity:.6}
+.get{margin:30px 0 12px;letter-spacing:3px;font-size:12px;color:#315244}.get:before,.get:after{content:"";display:inline-block;vertical-align:middle;width:22%;height:1px;background:#D8C69A;margin:0 12px}
+.badges{display:grid;grid-template-columns:1fr 1fr;gap:14px}.badge{display:block}.badge img{width:100%;height:54px;object-fit:contain;display:block}.badge-fallback{display:grid;place-items:center;height:54px;background:#000;color:#fff;border-radius:10px;font-weight:700}
+.note{font-size:13px;line-height:1.5;color:#68796D}.err{color:#8B1E1E;font-weight:700}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:24px}.photo{height:104px;border-radius:12px;overflow:hidden;background:linear-gradient(145deg,#E9DCC0,#B98D5E);position:relative}.photo:nth-child(2){background:linear-gradient(145deg,#D8D2B8,#7C8B6F)}.photo:nth-child(3){background:linear-gradient(145deg,#F0E2C8,#A66A3F)}.photo:nth-child(4){background:linear-gradient(145deg,#E5C99B,#8A5A33)}.photo span{position:absolute;inset:0;display:grid;place-items:center;font-size:48px;filter:drop-shadow(0 8px 8px #0003)}
+.foot{text-align:center;font-family:Georgia,serif;color:#0B3D2A;padding:16px 0 2px}.foot a{color:#B8862B}
+.back{align-self:flex-start;width:44px;height:44px;border:1px solid #D8C69A;border-radius:50%;display:grid;place-items:center;color:#0B3D2A;text-decoration:none;font-size:22px;margin-bottom:-44px}
+form{text-align:left}label{display:block;font-weight:700;margin:18px 0 8px}.field{display:flex;align-items:center;gap:10px;background:#FFFDF8;border:1px solid #D8C69A;border-radius:14px;padding:0 14px}.field input{flex:1;border:0;outline:0;background:transparent;height:56px;font-size:17px;min-width:0}.eye{border:0;background:none;font-size:20px;cursor:pointer;color:#315244}
+.meter{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;align-items:center;margin:16px 0 8px}.meter i{height:6px;border-radius:99px;background:#E3D5B8}.meter i.on{background:#176044}.meter b{grid-column:6;color:#176044;white-space:nowrap}.rules{list-style:none;padding:0;margin:16px 0;text-align:left;line-height:2}.rules li:before{content:"○";color:#B8862B;margin-right:10px}.rules li.ok:before{content:"✓";color:#176044;font-weight:900}
+.secure{display:flex;justify-content:center;gap:10px;align-items:center;color:#315244;margin-top:18px;line-height:1.4}
+@media(max-width:420px){.page{padding:22px 20px 14px}.photo{height:84px}.brand b{font-size:30px}}
+</style></head>
+<body><div class="page">
+<header class="brand"><img src="/favicon.svg" alt=""><div><b>everneed</b><small>by Connexa</small></div></header>
+<main id="main" aria-live="polite">
+<h1>Confirm <i>it is you.</i></h1>
+<p class="lead">Open Everneed to finish in the app. If the app does not open, confirm here on the web instead. We do not confirm on page load, so email scanners cannot use your link up.</p>
+<button class="btn alt" id="go">Confirm on web instead <span>→</span></button><p id="msg" class="note"></p>
+</main>
+<div class="photos" aria-hidden="true"><div class="photo"><span>🏺</span></div><div class="photo"><span>🧶</span></div><div class="photo"><span>🪴</span></div><div class="photo"><span>🧺</span></div></div>
+<footer class="foot">everneed by Connexa · Help: <a href="mailto:support@connexahub.dpdns.org">support@connexahub.dpdns.org</a></footer>
+</div>
+<script src="/assets/js/config.js"></script><script src="/assets/js/supa.js"></script>
+<script>
+function badgeFallback(img){var s=document.createElement("span");s.className="badge-fallback";s.textContent=img.alt;img.replaceWith(s)}
+(function(){
+ var q=new URLSearchParams(location.search),hash=q.get("token_hash")||"",type=q.get("type")||"signup";
+ try{history.replaceState(null,"",location.pathname)}catch(e){} /* token_hash out of address bar/history */
+ var main=document.getElementById("main"),msg=document.getElementById("msg"),go=document.getElementById("go");
+ var TYPES={signup:"signup",magiclink:"magiclink",recovery:"recovery",email_change:"email_change",invite:"invite",email:"email"};
+ function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+ function badges(){
+  var c=(window.CFG&&CFG.authEmail)||{},store=c.connexaStoreUrl||"https://connexahub.dpdns.org";
+  var play=c.playStoreUrl||store,app=c.appStoreUrl||store;
+  var ctx="?ref=auth_confirm&type="+encodeURIComponent(type);
+  /* Official badge artwork only, bundled locally at package time by
+     tools/fetch-store-badges.mjs (Apple/Google files, never redrawn/hotlinked).
+     App Store badge first, both 44px tall, clear space from .badges gap/margin. */
+  return '<div class="get">GET THE EVERNEED APP</div><div class="badges">'
+   +'<a class="badge" href="'+esc(play+(c.playStoreUrl?"":ctx))+'"><img src="/assets/badges/google-play.png" alt="Get it on Google Play" height="54" onerror="badgeFallback(this)"></a>'
+   +'<a class="badge" href="'+esc(app+(c.appStoreUrl?"":ctx))+'"><img src="/assets/badges/app-store.svg" alt="Download on the App Store" height="54" onerror="badgeFallback(this)"></a></div>'
+   +(c.playStoreUrl||c.appStoreUrl?"":'<p style="text-align:center">Store listings are not live yet — the badges open the Connexa Store download/waitlist for now, and will point to the real listings when published.</p>');
+ }
+ function done(profile){
+  try{localStorage.setItem("everneed_deferred_auth",JSON.stringify({type:type,at:Date.now()}))}catch(e){}
+  /* Never route from a stale/other account profile: role only counts when it
+     belongs to the session this link just created. A seller role without an
+     owned store is a shopper account here, not a seller application. */
+  var mine=profile&&Supa.uid()&&profile.id===Supa.uid();
+  var role=mine?String(profile.role||"customer").toLowerCase():"customer";
+  var route=function(web,webLabel){
+   if(type==="recovery"){showRecovery(web,webLabel);return}
+   finish(web,webLabel);
+  };
+  if(role==="admin"){route("/admin","Continue on web — admin");return}
+  if(role==="merchant"||role==="seller"){
+   Supa.get("stores?select=id&owner_id=eq."+encodeURIComponent(Supa.uid())+"&limit=1")
+    .then(function(rows){if(rows&&rows[0])route("/portal","Continue on web — seller portal");else route("/account","Continue on web")})
+    .catch(function(){route("/account","Continue on web")});
+   return;
+  }
+  route("/account","Continue on web");
+ }
+ function showRecovery(web,webLabel){
+  main.innerHTML='<a class="back" href="/sign-in" aria-label="Back">←</a>'
+   +'<p class="eyebrow">RESET PASSWORD</p><h1>Create a <i>new password</i></h1>'
+   +'<p class="lead">Choose a strong password you haven’t used before to keep your Everneed account secure.</p>'
+   +'<form id="reset-form"><label for="pw">New password</label><div class="field"><span>🔒</span><input id="pw" type="password" autocomplete="new-password" placeholder="••••••••"><button class="eye" type="button" data-eye="pw" aria-label="Show new password">👁</button></div>'
+   +'<label for="pw2">Confirm new password</label><div class="field"><span>🔒</span><input id="pw2" type="password" autocomplete="new-password" placeholder="••••••••"><button class="eye" type="button" data-eye="pw2" aria-label="Show confirm password">👁</button></div>'
+   +'<div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b id="strength"></b></div><p class="note" id="strength-note">Good length and mix of characters.</p>'
+   +'<ul class="rules"><li id="rule-length">At least 8 characters</li><li id="rule-number">Includes a number</li><li id="rule-symbol">Includes a symbol e.g. !! or @</li></ul>'
+   +'<button class="btn gold" id="save" type="submit">Update password <span>→</span></button><p id="msg" class="note"></p></form>'
+   +'<div class="secure"><span>🛡</span><span>Your password is encrypted<br>and never shared.</span></div>';
+  var pw=document.getElementById("pw"),pw2=document.getElementById("pw2");
+  function paint(){
+   var v=pw.value,checks=[v.length>=8,/\d/.test(v),/[^A-Za-z0-9]/.test(v)];
+   document.getElementById("rule-length").className=checks[0]?"ok":"";
+   document.getElementById("rule-number").className=checks[1]?"ok":"";
+   document.getElementById("rule-symbol").className=checks[2]?"ok":"";
+   var score=checks.filter(Boolean).length+(v.length>=12?1:0)+(/[a-z]/.test(v)&&/[A-Z]/.test(v)?1:0);
+   var bars=main.querySelectorAll(".meter i");bars.forEach(function(b,i){b.className=i<score?"on":""});
+   document.getElementById("strength").textContent=score>=5?"Strong ✓":score>=3?"Good":"";
+  }
+  pw.oninput=paint;paint();
+  main.querySelectorAll("[data-eye]").forEach(function(b){b.onclick=function(){var f=document.getElementById(b.getAttribute("data-eye"));f.type=f.type==="password"?"text":"password";b.setAttribute("aria-label",(f.type==="password"?"Show":"Hide")+" password")}});
+  document.getElementById("reset-form").onsubmit=function(ev){
+   ev.preventDefault();var m=document.getElementById("msg"),btn=document.getElementById("save");
+   if(pw.value.length<8||!/\d/.test(pw.value)||/[^A-Za-z0-9]/.test(pw.value)===false){m.className="err";m.textContent="Use at least 8 characters, a number and a symbol.";return}
+   if(pw.value!==pw2.value){m.className="err";m.textContent="Those passwords do not match.";return}
+   btn.disabled=true;m.className="note";m.textContent="Updating…";
+   Supa.setPassword(pw.value).then(function(){finish(web,webLabel)},function(){m.className="err";m.textContent="We could not save that password. Try a different one.";btn.disabled=false});
+  };
+ }
+ function finish(web,webLabel){
+  main.innerHTML='<div class="check"><span class="laurel"></span></div>'
+   +'<h1>You’re <i>confirmed.</i></h1>'
+   +'<p class="lead">Thanks for confirming your email. You’re all set to discover, buy and sell on Everneed — the marketplace for considered goods.</p>'
+   +'<a class="btn" href="com.everneed.store://auth/open">Continue in app <span>→</span></a>'
+   +'<a class="btn alt" href="'+esc(web)+'">'+esc(webLabel)+' <span>→</span></a>'
+   +badges();
+ }
+ if(!hash||!TYPES[type]){go.disabled=true;msg.className="err";msg.textContent="This confirmation link is incomplete. Open Everneed and request a new code.";return}
+ /* App already installed but App Links not verified yet: offer the custom-scheme route on tap only. */
+ var openApp=document.createElement("a");
+ openApp.className="btn";openApp.innerHTML="Continue in app <span>→</span>";
+ openApp.href="com.everneed.store://auth/confirm?token_hash="+encodeURIComponent(hash)+"&type="+encodeURIComponent(type);
+ main.insertBefore(openApp,go);
+ go.onclick=function(){
+  go.disabled=true;msg.textContent="Confirming…";
+  Supa.verifyTokenHash(hash,TYPES[type]).then(function(){return Supa.profile().catch(function(){return{}})})
+   .then(done)
+   .catch(function(){go.disabled=false;msg.className="err";msg.textContent="That link has expired or was already used. Open Everneed and request a new code."});
+ };
+})();
+</script></body></html>

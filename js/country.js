@@ -6,8 +6,9 @@ window.Ctx=(function(){
   function find(cur){var C=CFG.countries;for(var k in C)if(C[k].cur===cur)return C[k];return null}
   function dig(cur){return cur==="NGN"||cur==="KES"?0:2}
   function guess(){var C=CFG.countries,r=((navigator.language||"").split("-")[1]||"").toUpperCase(),z="";
-    if(C[r])return r;try{z=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
-    for(var k in C)if((C[k].tz||[]).indexOf(z)>-1)return k;return CFG.defaultCountry}
+    try{z=Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){}
+    for(var k in C)if((C[k].tz||[]).indexOf(z)>-1)return k;
+    if(C[r])return r;return CFG.defaultCountry}
   return{
     guess:guess,base:base,
     usd:function(){return rt&&rt.rates&&rt.rates.USD?1/rt.rates.USD:null},

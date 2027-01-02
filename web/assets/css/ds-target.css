@@ -1,0 +1,6 @@
+/* Operations/Settings/Quick-sale sheet styles; loaded with ds-target.js on demand. */
+.ds-tgt-h{flex:1;margin:0;font-family:var(--font-display);font-size:1.6rem}
+.ds-tgt-sub{color:var(--text-2);margin:8px 0}
+.ds-tgt-q{margin:10px 0}
+.ds-quick-row{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);cursor:pointer;font:inherit;color:inherit}
+@media(prefers-reduced-motion:reduce){.ds-tgt *{animation:none!important;transition:none!important}}

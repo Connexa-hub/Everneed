@@ -1,0 +1,103 @@
+name: B1/B1.5 staging preflight (protected, read-only, fail-closed)
+on:
+  workflow_dispatch:
+    inputs:
+      reviewed_commit:
+        description: "Exact reviewed web-portal SHA; must equal this dispatch SHA"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: b1-b15-staging-preflight
+  cancel-in-progress: false
+jobs:
+  preflight:
+    # workflow_dispatch has no branch filter; block the protected job before Environment approval on every other ref.
+    if: github.ref == 'refs/heads/web-portal'
+    runs-on: ubuntu-latest
+    environment:
+      name: everneed-staging-b1
+    timeout-minutes: 30
+    env:
+      REVIEWED_COMMIT: ${{ inputs.reviewed_commit }}
+      EXPECTED_PROJECT_REF: vjiadqygpyebpisxslbx
+      EXPECTED_DB_HOST: db.vjiadqygpyebpisxslbx.supabase.co
+      EXPECTED_DB_NAME: postgres
+      EXPECTED_DB_PORT: 5432
+      EXPECTED_DB_SYSTEM_IDENTIFIER: ${{ vars.EXPECTED_DB_SYSTEM_IDENTIFIER }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      B1_ENVIRONMENT_POLICY_ATTESTATION: ${{ secrets.B1_ENVIRONMENT_POLICY_ATTESTATION }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Enforce branch, reviewed SHA, Environment policy and credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/web-portal" || { echo "NO-GO: dispatch must originate from web-portal"; exit 1; }
+          test "$GITHUB_SHA" = "$REVIEWED_COMMIT" || { echo "NO-GO: reviewed_commit differs from dispatch SHA"; exit 1; }
+          test -n "$SUPABASE_DB_URL" || { echo "NO-GO: Environment secret SUPABASE_DB_URL missing"; exit 1; }
+          test -n "$EXPECTED_DB_SYSTEM_IDENTIFIER" || { echo "NO-GO: independently verified EXPECTED_DB_SYSTEM_IDENTIFIER missing"; exit 1; }
+          test "$B1_ENVIRONMENT_POLICY_ATTESTATION" = "LENIENT_CONFIRMED_REQUIRED_REVIEWERS_AND_WEB_PORTAL_RESTRICTION" || { echo "NO-GO: Environment policy attestation missing"; exit 1; }
+          echo "PASS: ref/SHA/Environment inputs present; secret values not printed."
+      - name: Run verifier syntax and fail-closed tests
+        run: |
+          node --check supabase/ops/b1-b15-gate.mjs
+          node --check supabase/ops/b1-b15-gate.test.mjs
+          node --check supabase/ops/b1-b15-staging-preflight.mjs
+          node --test supabase/ops/b1-b15-gate.test.mjs
+      - name: Install read-only PostgreSQL client
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Capture actual DB session identity and complete raw ledger
+        run: |
+          set -euo pipefail
+          umask 077
+          export PGCONNECT_TIMEOUT=10
+          psql "$SUPABASE_DB_URL" --no-psqlrc --set ON_ERROR_STOP=1 --tuples-only --no-align --file supabase/ops/b1-b15-readonly-capture.sql > live-ledger.json
+          test -s live-ledger.json
+          node --input-type=module -e 'import fs from "node:fs"; const x=JSON.parse(fs.readFileSync("live-ledger.json","utf8")); if(x.complete!==true||!Array.isArray(x.migrations)||x.migrations.length!==x.row_count||!x.database_identity?.system_identifier) throw Error("live identity/raw ledger capture incomplete");'
+      - name: Inventory every migration from the pinned source tree
+        run: node supabase/ops/b1-b15-staging-preflight.mjs --inventory-only
+      - name: Verify live identity, raw rows, statements, checksums and exact pending set
+        run: node supabase/ops/b1-b15-gate.mjs --ledger live-ledger.json --inventory source-inventory.json --manifest supabase/ops/b1-b15-staging-manifest.json
+      - name: Capture read-only CLI migration inventory
+        run: |
+          set -euo pipefail
+          npx --yes supabase@3.1.0 migration list --db-url "$SUPABASE_DB_URL" 2>&1 | tee migration-list.txt
+      - name: Reconcile CLI migration inventory before dry-run
+        run: node supabase/ops/b1-b15-gate.mjs --migration-list migration-list.txt --ledger live-ledger.json --inventory source-inventory.json --manifest supabase/ops/b1-b15-staging-manifest.json
+      - name: Read-only pending migration dry-run
+        run: |
+          set -euo pipefail
+          test -s pending-set.json
+          npx --yes supabase@3.1.0 db push --dry-run --db-url "$SUPABASE_DB_URL" 2>&1 | tee db-push-dry-run.txt
+          node supabase/ops/b1-b15-gate.mjs --dry-run db-push-dry-run.txt --pending pending-set.json --manifest supabase/ops/b1-b15-staging-manifest.json
+      - name: Require complete evidence package
+        if: always()
+        run: |
+          set -euo pipefail
+          for f in live-ledger.json source-inventory.json ledger-reconciliation.json migration-list.txt migration-list-reconciliation.json pending-set.json db-push-dry-run.txt dry-run-reconciliation.json; do
+            test -s "$f" || { echo "NO-GO: required evidence artifact missing: $f"; exit 1; }
+          done
+      - name: Upload protected preflight evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: b1-b15-preflight-${{ github.sha }}
+          path: |
+            live-ledger.json
+            source-inventory.json
+            ledger-reconciliation.json
+            migration-list.txt
+            migration-list-reconciliation.json
+            pending-set.json
+            db-push-dry-run.txt
+            dry-run-reconciliation.json
+          if-no-files-found: error
+          retention-days: 7

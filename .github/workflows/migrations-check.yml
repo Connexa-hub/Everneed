@@ -1,0 +1,66 @@
+name: Migration files
+
+# The Supabase CLI applies only files named <digits>_<name>.sql, in the string order of the version digits.
+# The expected sequence is derived from supabase/migrations itself by tools/migration-order/check.mjs;
+# there is no hard-coded filename list to keep in sync.
+#   - names, versions, duplicates and replay order are validated from the directory;
+#   - against the base revision, recorded migrations may not be deleted or renamed (append-only),
+#     new versions must be timestamps and must sort after the latest existing migration unless listed in
+#     supabase/migration-order-exceptions.txt (reviewed history restoration only).
+
+on:
+  push:
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/migration-order-exceptions.txt'
+      - 'tools/migration-order/**'
+      - '.github/workflows/migrations-check.yml'
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'supabase/migration-order-exceptions.txt'
+      - 'tools/migration-order/**'
+      - '.github/workflows/migrations-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  names:
+    name: Names and order
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Checker self-tests
+        run: node --test tools/migration-order/*.test.mjs
+
+      - name: Names, versions and replay order (derived from the directory)
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base=""
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            # The checkout is the PR merged into the base, so a missing file here means the PR deleted or renamed it.
+            git fetch --no-tags origin "$BASE_REF"
+            base="origin/$BASE_REF"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE" ] && ! [[ "$PUSH_BEFORE" =~ ^0+$ ]] && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            base="$PUSH_BEFORE"
+          fi
+          if [ -n "$base" ]; then
+            node tools/migration-order/check.mjs --base "$base"
+          else
+            echo "No base revision for this event; running the static checks only."
+            node tools/migration-order/check.mjs
+          fi

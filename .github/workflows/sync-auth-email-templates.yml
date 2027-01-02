@@ -1,0 +1,50 @@
+# Manual, staging-only sync of the repo auth email templates + settings to Supabase.
+# Source of truth: docs/ops/AUTH_EMAIL_SYNC.md and tools/sync-auth-email-templates.mjs
+# (the tool refuses any project ref other than staging, including in dry-run).
+# Needs the GitHub environment "staging" holding the secret SUPABASE_ACCESS_TOKEN.
+# Redirect allowlist is REPLACED, not merged: diff it first (see the doc).
+name: Sync auth email templates (staging)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Dry run only (prints hashes and settings, sends nothing)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-auth-email-templates
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # Only the reviewed web-portal branch may run this, never a feature branch.
+    if: github.ref == 'refs/heads/web-portal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Sync templates to Supabase staging
+        env:
+          AUTH_EMAIL_SITE_URL: https://staging.connexahub.dpdns.org
+          AUTH_EMAIL_REDIRECT_URLS: https://staging.connexahub.dpdns.org/auth/confirm,https://staging.connexahub.dpdns.org/sign-in,https://web-portal.everneed.pages.dev/**,https://web-portal.everneed.pages.dev/auth/confirm,https://web-portal.everneed.pages.dev/sign-in,com.everneed.store://auth/callback,com.everneed.store://auth/confirm
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          # Fail safe: a real sync only when the input is exactly "false".
+          # Anything else (true, empty, unexpected) is a dry run.
+          if [ "$DRY_RUN" = "false" ]; then
+            node tools/sync-auth-email-templates.mjs
+          else
+            node tools/sync-auth-email-templates.mjs --dry-run
+          fi

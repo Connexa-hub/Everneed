@@ -1,0 +1,312 @@
+{
+  "schema": "everneed.b1-b15.manifest.v1",
+  "status": "DRAFT_FAIL_CLOSED_NO_GO",
+  "source": {
+    "repository": "Connexa-hub/Everneed",
+    "branch": "web-portal",
+    "commit": "ccb441fb00b760075ce2256476577b15e686f50c",
+    "tree": "fab4da591489bbbab7bb5e07e4baa3101fdc96ad"
+  },
+  "target": {
+    "project_ref": "vjiadqygpyebpisxslbx",
+    "project_name": "Everneed-staging",
+    "database_host": "db.vjiadqygpyebpisxslbx.supabase.co",
+    "region": "eu-west-2",
+    "postgres_version": "17.12.0.002",
+    "project_status": "ACTIVE_HEALTHY",
+    "project_metadata_status": "VERIFIED_FROM_LIVE_SUPABASE_GET_PROJECT",
+    "db_system_identifier": null,
+    "db_system_identifier_status": "NOT_EXPOSED_BY_PROJECT_API; SESSION_QUERY_REQUIRED"
+  },
+  "checksum": {
+    "source_file_algorithm": "SHA-256",
+    "source_file_encoding": "exact UTF-8 bytes from pinned Git tree",
+    "git_blob_sha1_is_separate": true,
+    "native_ledger_checksum": "REQUIRED_FOR_GO; NOT_YET_CAPTURED_OR_SEMANTICALLY_VERIFIED",
+    "capture_digest_algorithm": "SHA-256",
+    "capture_digest_input": "canonical JSON UTF-8 of each complete raw schema_migrations row",
+    "capture_digest_is_not_source_checksum": true,
+    "source_to_ledger_content_equivalence": "UNPROVEN_FAIL_CLOSED_UNTIL_OWNER_APPROVED_CANONICALIZATION",
+    "native_ledger_checksum_semantics": null,
+    "statement_payload_semantics": null
+  },
+  "candidate_set_is_exact_pending_set": false,
+  "exact_pending_set_evidence": {
+    "schema": "everneed.b1-b15.exact-pending-set-evidence.v1",
+    "status": "UNPROVEN_NO_SESSION_BOUND_LEDGER",
+    "derivation": "PINNED_SOURCE_MINUS_COMPLETE_RAW_LEDGER",
+    "source_inventory_ref": null,
+    "complete_raw_ledger_ref": null,
+    "owner_approval_ref": null,
+    "candidate_versions": [
+      "20261123030000",
+      "20261123040000",
+      "20261123050000",
+      "20261129070000",
+      "20261129140000"
+    ],
+    "required_before_attestation": [
+      "complete session-bound raw ledger capture",
+      "complete pinned source inventory",
+      "successful bidirectional reconciliation",
+      "written owner approval of the exact ordered pending set"
+    ]
+  },
+  "execution_authorized": false,
+  "raw_ledger_status": "NOT_CAPTURED_SESSION_BOUND",
+  "environment_policy_status": "NOT_VERIFIED",
+  "migrations": [
+    {
+      "version": "20261123030000",
+      "name": "official_store_public_visibility",
+      "path": "supabase/migrations/20261123030000_official_store_public_visibility.sql",
+      "git_blob_sha1": "710bc30db6c9638c9591874e1895d359b230535d",
+      "sha256": "bb34fca88e727a005ce0613fea8af3c1074402dc49006d4cf7f81d21d9b3ab8d"
+    },
+    {
+      "version": "20261123040000",
+      "name": "authenticated_rpc_acl_final_hardening",
+      "path": "supabase/migrations/20261123040000_authenticated_rpc_acl_final_hardening.sql",
+      "git_blob_sha1": "5b40f052d3f5b7abdeaef11a26fe072a0a2070d8",
+      "sha256": "c6fa7b237248055b9c1b0af4d49c6783cf48f0e4e06585b2ed619f994357d32d"
+    },
+    {
+      "version": "20261123050000",
+      "name": "restrict_seller_catalog_rpcs",
+      "path": "supabase/migrations/20261123050000_restrict_seller_catalog_rpcs.sql",
+      "git_blob_sha1": "46539910ac6ad5c6a53117619034f9d4d95c3a57",
+      "sha256": "764e0f8989fd9707f5897b9b5ce8b642124c6dedce4e171f7d806ca844ec733f"
+    },
+    {
+      "version": "20261129070000",
+      "name": "universal_access_catalog_and_my_access",
+      "path": "supabase/migrations/20261129070000_universal_access_catalog_and_my_access.sql",
+      "git_blob_sha1": "691f17e09dd41e865b8ea69e1841e696cbd1763e",
+      "sha256": "a7901c4d6ccee2e23b04defc0192c6f017f532b803794bb6d79306ce765f0e48"
+    },
+    {
+      "version": "20261129140000",
+      "name": "universal_access_qa_provisioning_b15",
+      "path": "supabase/migrations/20261129140000_universal_access_qa_provisioning_b15.sql",
+      "git_blob_sha1": "ee1dffc55b08e93613d5938c073e8817ddb6e31c",
+      "sha256": "0ebe635feba7d054c9afa3864e12728e1a47d80230c0118ebf663ad4b908e7c9"
+    }
+  ],
+  "unresolved_disputed_versions": [
+    "20261215063000",
+    "20261215083000",
+    "20261221020000"
+  ],
+  "source_to_ledger_content_equivalence": "NOT_PROVEN_FAIL_CLOSED",
+  "disputed_version_evidence": {
+    "status": "UNRESOLVED_NO_AUTHORITATIVE_DISPOSITION",
+    "repository_inventory": {
+      "commit": "188199fa213bf7c6b6f0757910ed2ca986bb99e0",
+      "tree": "fa5c1744bd4cea256ea8df461371391e351a21fd",
+      "migration_file_count": 93,
+      "matching_paths": []
+    },
+    "current_web_portal": {
+      "commit": "ccb441fb00b760075ce2256476577b15e686f50c",
+      "matching_paths": []
+    },
+    "live_connector_projection": {
+      "row_count": 82,
+      "fields": [
+        "version",
+        "name"
+      ],
+      "matching_versions": [],
+      "limitation": "Projection is not a complete raw ledger and cannot prove absence."
+    },
+    "board_evidence_comment_ids": [
+      "8027727192",
+      "8027738631",
+      "8028492878"
+    ],
+    "required_owner_evidence": [
+      "exact source filename or authoritative proof no source exists",
+      "source commit and tree",
+      "Git blob SHA-1",
+      "exact-byte source SHA-256",
+      "complete raw ledger row or proof of absence from complete raw export",
+      "Lenient written disposition"
+    ],
+    "versions": [
+      {
+        "version": "20261215063000",
+        "status": "UNRESOLVED",
+        "source_identity": {
+          "filename": null,
+          "commit": null,
+          "tree": null,
+          "git_blob_sha1": null,
+          "sha256": null
+        },
+        "ledger_evidence": {
+          "complete_export_ref": null,
+          "raw_row_ref": null,
+          "proven_absence_ref": null
+        },
+        "owner_disposition": {
+          "decision_ref": null,
+          "decision": null
+        },
+        "available_evidence": {
+          "repository_inventory": {
+            "commit": "188199fa213bf7c6b6f0757910ed2ca986bb99e0",
+            "tree": "fa5c1744bd4cea256ea8df461371391e351a21fd",
+            "migration_file_count": 93,
+            "matching_paths": []
+          },
+          "current_web_portal": {
+            "commit": "63df69cf581f95ce5f6376518d86b75d83f771dd",
+            "matching_paths": []
+          },
+          "live_projection": {
+            "row_count": 82,
+            "fields": [
+              "version",
+              "name"
+            ],
+            "matching_versions": [],
+            "complete_raw_ledger": false,
+            "limitation": "Version/name projection only; cannot prove absence from the complete raw schema_migrations ledger."
+          },
+          "repository_search": {
+            "query": "exact disputed version string in Connexa-hub/Everneed",
+            "matching_results": 0,
+            "limitation": "No code-search match; this does not establish absence from all historical refs or external source repositories."
+          },
+          "board_evidence_comment_ids": [
+            "8027727192",
+            "8027738631",
+            "8028492878"
+          ]
+        },
+        "still_missing": [
+          "Authoritative historical migration source filename and exact source commit/tree/Git blob SHA-1/source-byte SHA-256, or authoritative proof that no source file exists.",
+          "Complete session-bound raw ledger export reference plus the exact raw row, or proof of absence from that complete export.",
+          "Lenient's written disposition explicitly deciding how this version is treated and citing the source/ledger evidence."
+        ],
+        "owner_disposition_question": "Lenient: for 20261215063000, identify the authoritative source migration (or prove none exists), provide the complete raw-ledger row or proven absence, then record the explicit disposition and evidence reference. Is this a real source migration, a ledger-only historical row, or an invalid/stale reference? Do not resolve by inference."
+      },
+      {
+        "version": "20261215083000",
+        "status": "UNRESOLVED",
+        "source_identity": {
+          "filename": null,
+          "commit": null,
+          "tree": null,
+          "git_blob_sha1": null,
+          "sha256": null
+        },
+        "ledger_evidence": {
+          "complete_export_ref": null,
+          "raw_row_ref": null,
+          "proven_absence_ref": null
+        },
+        "owner_disposition": {
+          "decision_ref": null,
+          "decision": null
+        },
+        "available_evidence": {
+          "repository_inventory": {
+            "commit": "188199fa213bf7c6b6f0757910ed2ca986bb99e0",
+            "tree": "fa5c1744bd4cea256ea8df461371391e351a21fd",
+            "migration_file_count": 93,
+            "matching_paths": []
+          },
+          "current_web_portal": {
+            "commit": "63df69cf581f95ce5f6376518d86b75d83f771dd",
+            "matching_paths": []
+          },
+          "live_projection": {
+            "row_count": 82,
+            "fields": [
+              "version",
+              "name"
+            ],
+            "matching_versions": [],
+            "complete_raw_ledger": false,
+            "limitation": "Version/name projection only; cannot prove absence from the complete raw schema_migrations ledger."
+          },
+          "repository_search": {
+            "query": "exact disputed version string in Connexa-hub/Everneed",
+            "matching_results": 0,
+            "limitation": "No code-search match; this does not establish absence from all historical refs or external source repositories."
+          },
+          "board_evidence_comment_ids": [
+            "8027727192",
+            "8027738631",
+            "8028492878"
+          ]
+        },
+        "still_missing": [
+          "Authoritative historical migration source filename and exact source commit/tree/Git blob SHA-1/source-byte SHA-256, or authoritative proof that no source file exists.",
+          "Complete session-bound raw ledger export reference plus the exact raw row, or proof of absence from that complete export.",
+          "Lenient's written disposition explicitly deciding how this version is treated and citing the source/ledger evidence."
+        ],
+        "owner_disposition_question": "Lenient: for 20261215083000, identify the authoritative source migration (or prove none exists), provide the complete raw-ledger row or proven absence, then record the explicit disposition and evidence reference. Is this a real source migration, a ledger-only historical row, or an invalid/stale reference? Do not resolve by inference."
+      },
+      {
+        "version": "20261221020000",
+        "status": "UNRESOLVED",
+        "source_identity": {
+          "filename": null,
+          "commit": null,
+          "tree": null,
+          "git_blob_sha1": null,
+          "sha256": null
+        },
+        "ledger_evidence": {
+          "complete_export_ref": null,
+          "raw_row_ref": null,
+          "proven_absence_ref": null
+        },
+        "owner_disposition": {
+          "decision_ref": null,
+          "decision": null
+        },
+        "available_evidence": {
+          "repository_inventory": {
+            "commit": "188199fa213bf7c6b6f0757910ed2ca986bb99e0",
+            "tree": "fa5c1744bd4cea256ea8df461371391e351a21fd",
+            "migration_file_count": 93,
+            "matching_paths": []
+          },
+          "current_web_portal": {
+            "commit": "63df69cf581f95ce5f6376518d86b75d83f771dd",
+            "matching_paths": []
+          },
+          "live_projection": {
+            "row_count": 82,
+            "fields": [
+              "version",
+              "name"
+            ],
+            "matching_versions": [],
+            "complete_raw_ledger": false,
+            "limitation": "Version/name projection only; cannot prove absence from the complete raw schema_migrations ledger."
+          },
+          "repository_search": {
+            "query": "exact disputed version string in Connexa-hub/Everneed",
+            "matching_results": 0,
+            "limitation": "No code-search match; this does not establish absence from all historical refs or external source repositories."
+          },
+          "board_evidence_comment_ids": [
+            "8027727192",
+            "8027738631",
+            "8028492878"
+          ]
+        },
+        "still_missing": [
+          "Authoritative historical migration source filename and exact source commit/tree/Git blob SHA-1/source-byte SHA-256, or authoritative proof that no source file exists.",
+          "Complete session-bound raw ledger export reference plus the exact raw row, or proof of absence from that complete export.",
+          "Lenient's written disposition explicitly deciding how this version is treated and citing the source/ledger evidence."
+        ],
+        "owner_disposition_question": "Lenient: for 20261221020000, identify the authoritative source migration (or prove none exists), provide the complete raw-ledger row or proven absence, then record the explicit disposition and evidence reference. Is this a real source migration, a ledger-only historical row, or an invalid/stale reference? Do not resolve by inference."
+      }
+    ]
+  }
+}

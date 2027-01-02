@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { effectiveUnitPrice, normalizeCheckoutItems, storedChargeAmount } from "./checkout-pricing.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -38,7 +39,6 @@ async function isAdmin(id: string) {
 // Product prices are stored in the base currency (NGN). Rates are fetched here, never trusted from the app.
 let FX: { t: number; rates: Record<string, number> } | null = null;
 async function rate(cur: string) {
-  if (cur === "NGN") return 1;
   if (!FX || Date.now() - FX.t > 36e5) {
     const r = await fetch("https://open.er-api.com/v6/latest/NGN");
     const j = await r.json();
@@ -47,7 +47,7 @@ async function rate(cur: string) {
   }
   const x = FX.rates[cur];
   if (!x) throw new Error("That currency is not supported.");
-  return x;
+  return { value: x, source: "open.er-api.com NGN base rates", fetchedAt: new Date(FX.t).toISOString() };
 }
 
 // Offers that apply right now: automatic ones, plus the coupon the customer entered.
@@ -80,46 +80,118 @@ function best(lines: { col: string; base: number }[], offers: any[]) {
 
 // The price is always computed here from product prices, offers, delivery settings and today's rate.
 async function price(o: any, cur: string) {
-  const ids = (o.items || []).map((i: any) => i.id);
-  const { data: rows } = await db.from("products").select("id,price,col").in("id", ids);
+  const items = Array.isArray(o.items) ? o.items : [];
+  const ids = [...new Set(items.map((i: any) => String(i.id || "")).filter(Boolean))];
+  const { data: rows, error: productError } = await db
+    .from("products")
+    .select("id,price,col,store_id")
+    .in("id", ids);
+  if (productError) throw new Error("Product prices could not be validated. Please try again.");
+
+  const variantIds = [...new Set(items.map((i: any) => String(i.variant_id || "").trim()).filter(Boolean))];
+  let variantRows: any[] = [];
+  if (variantIds.length) {
+    const { data, error } = await db
+      .from("product_variants")
+      .select("id,product_id,store_id,price,sale_price,sale_starts_at,sale_ends_at,active")
+      .in("id", variantIds);
+    if (error) throw new Error("Product options could not be validated. Please try again.");
+    variantRows = data || [];
+  }
+
   const by = new Map((rows || []).map((p: any) => [p.id, p]));
-  const lines: { col: string; base: number }[] = [];
+  const variantsById = new Map(variantRows.map((v: any) => [v.id, v]));
+  const lines: { product_id: string; store_id: string; col: string; base: number }[] = [];
   let sub = 0;
-  for (const i of o.items || []) {
+  for (const i of items) {
     const p: any = by.get(i.id);
     if (!p) throw new Error("A product in this order is no longer available.");
-    const b = Number(p.price) * Number(i.qty);
+    const variant: any = i.variant_id ? variantsById.get(String(i.variant_id)) : undefined;
+    if (i.variant_id && !variant) {
+      throw new Error("The selected product option is no longer available.");
+    }
+    const unitPrice = effectiveUnitPrice(p, variant);
+    const b = unitPrice * Number(i.qty);
     sub += b;
-    lines.push({ col: p.col, base: b });
+    lines.push({ product_id: String(p.id), store_id: String(p.store_id), col: String(p.col || ''), base: b });
   }
-  const { amount, offer } = best(lines, await offersFor(o.country, o.coupon || "", !!o.id));
+  const availableOffers = await offersFor(o.country, o.coupon || "", !!o.id);
+  const { amount, offer } = best(lines, availableOffers);
+  let sellerConsents: any[] = [];
+  if (offer) {
+    const { data: consentRows, error: consentError } = await db.rpc("get_offer_store_funding_quote_context", {
+      p_offer_id: String(offer.id),
+      p_store_ids: [...new Set(lines.map((line) => line.store_id))],
+    });
+    if (consentError) throw new Error("Seller discount consent could not be validated. Please try again.");
+    sellerConsents = Array.isArray(consentRows) ? consentRows : [];
+  }
+  const financialQuoteContext = {
+    schema_version: 1,
+    quoted_at: new Date().toISOString(),
+    offer: offer ? { id: String(offer.id), scope: String(offer.scope || ""), target: offer.target == null ? null : String(offer.target) } : null,
+    items: lines.map((line) => ({ product_id: line.product_id, store_id: line.store_id, category: line.col })),
+    seller_consents: sellerConsents,
+  };
   const { data: s } = await db.from("settings").select("data").eq("id", o.country).maybeSingle();
-  const k = cur === "NGN" ? 1 : (await rate(cur)) * (1 + Number(s?.data?.fxMarkup || 0) / 100);
+  const markup = cur === "NGN" ? 0 : Number(s?.data?.fxMarkup || 0);
+  const fx = cur === "NGN"
+    ? { value: 1, source: "NGN base currency", fetchedAt: new Date().toISOString() }
+    : await rate(cur);
+  const k = cur === "NGN" ? 1 : fx.value * (1 + markup / 100);
   const net = (sub - amount) * k, fee = Number(s?.data?.fee || 0), free = Number(s?.data?.freeFrom || 0);
   const applied = fee > 0 && !(free > 0 && net >= free) ? fee : 0;
   const total = Math.round((net + applied) * 100) / 100;
-  return { total, discount: Math.round(amount * k * 100) / 100, offer, k, base: amount, fee: applied };
+  return {
+    total, discount: Math.round(amount * k * 100) / 100, offer, k, base: amount, fee: applied,
+    pricingContext: {
+      fx_rate: fx.value, fx_source: fx.source, fx_fetched_at: fx.fetchedAt,
+      markup_percent: markup, currency_exponent: 2, pricing_policy_version: "everneed-pricing-v1",
+      financial_quote_context: financialQuoteContext
+    }
+  };
 }
 
+async function settleLegacyPayOnDelivery(tx: any, o: any) {
+  if (!tx || tx.status !== "success" || o.pm !== "card_later") return false;
+  if (!o.currency || tx.currency !== o.currency || tx.amount !== Math.round(Number(o.total) * 100)) return false;
+  const { error } = await db.rpc("confirm_payment", { p_order: o.id, p_reference: tx.reference, p_actor: null });
+  if (error) throw new Error(error.message);
+  return true;
+}
+
+// Only a server-side Paystack verification response may reach the settlement RPC.
 async function settle(tx: any) {
-  if (!tx || tx.status !== "success") return false;
-  const oid = tx.metadata?.order_id;
+  if (!tx || tx.status !== "success" || !tx.reference) return false;
+  const verified = await ps("/transaction/verify/" + encodeURIComponent(tx.reference));
+  if (!verified?.status || verified.data?.status !== "success") return false;
+  const v = verified.data;
+  const oid = v.metadata?.order_id;
   if (!oid) return false;
   const { data: o } = await db.from("orders").select("*").eq("id", oid).maybeSingle();
   if (!o) return false;
-  if (o.status === "paid" || o.paid_at) return true;
-  // o.total and o.currency were set by this function when the payment was started.
-  if (!o.currency || tx.currency !== o.currency || tx.amount < Math.round(Number(o.total) * 100)) return false;
-  const { error: ce } = await db.rpc("confirm_payment", { p_order: oid, p_reference: tx.reference, p_actor: null });
-  if (ce) throw new Error(ce.message);
-  const a = tx.authorization;
-  if (a && a.reusable && a.authorization_code && o.user_id) {
-    await db.from("cards").upsert({
-      user_id: o.user_id, email: tx.customer?.email, brand: a.brand, last4: a.last4,
-      exp: a.exp_month + "/" + a.exp_year, bank: a.bank, code: a.authorization_code,
-    }, { onConflict: "code" });
+
+  if (v.metadata?.user_id !== o.user_id) return false;
+  if (o.pm === "card_later") return await settleLegacyPayOnDelivery(v, o);
+
+  const { data: result, error } = await db.rpc("settle_verified_payment_attempt", {
+    p_provider_reference: v.reference,
+    p_provider_transaction_id: String(v.id),
+    p_amount_minor: Number(v.amount),
+    p_currency: String(v.currency || "").toUpperCase(),
+  });
+  if (error) throw new Error(error.message);
+  const settled = ["paid", "already", "already_settled"].includes(result?.result);
+  if (settled) {
+    const a = v.authorization;
+    if (a && a.reusable && a.authorization_code && o.user_id) {
+      await db.from("cards").upsert({
+        user_id: o.user_id, email: v.customer?.email, brand: a.brand, last4: a.last4,
+        exp: a.exp_month + "/" + a.exp_year, bank: a.bank, code: a.authorization_code,
+      }, { onConflict: "code" });
+    }
   }
-  return true;
+  return settled;
 }
 
 // Charges the card the customer saved for pay-on-delivery orders.
@@ -127,8 +199,9 @@ async function chargeSaved(o: any) {
   if (!SK) throw new Error("Card payments are not set up yet.");
   const { data: c } = await db.from("cards").select("*").eq("id", o.card_id).eq("user_id", o.user_id).maybeSingle();
   if (!c) throw new Error("The saved card was not found.");
-  const cur = curOf(o.country), pr = await price(o, cur), amt = Math.round(pr.total * 100);
-  await db.from("orders").update({ total: amt / 100, currency: cur, discount: pr.discount }).eq("id", o.id);
+  // The order total/currency are frozen at checkout. Do not reprice a delayed
+  // pay-on-delivery charge against a variant that may since have been deactivated.
+  const { currency: cur, amountMinor: amt } = storedChargeAmount(o, curOf(o.country));
   const { data: au } = await db.auth.admin.getUserById(o.user_id);
   const r = await ps("/transaction/charge_authorization", {
     email: au?.user?.email, amount: amt, currency: cur, authorization_code: c.code,
@@ -149,7 +222,47 @@ Deno.serve(async (req) => {
     const hex = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
     if (hex !== sig) return json({ error: "bad signature" }, 401);
     const ev = JSON.parse(raw);
-    if (ev.event === "charge.success") await settle(ev.data);
+    const eventRef = String(ev.data?.reference || "");
+    const eventKey = String(ev.event || "unknown") + ":" + String(ev.data?.id || eventRef || crypto.randomUUID());
+    const sanitized = {
+      event: String(ev.event || ""),
+      reference: eventRef || null,
+      transaction_id: ev.data?.id == null ? null : String(ev.data.id),
+      status: String(ev.data?.status || ""),
+      amount: Number.isFinite(Number(ev.data?.amount)) ? Number(ev.data.amount) : null,
+      currency: String(ev.data?.currency || ""),
+      paid_at: ev.data?.paid_at || null,
+    };
+    const { error: inboxError } = await db.rpc("record_verified_provider_event", {
+      p_event_key: eventKey, p_event_type: String(ev.event || "unknown"),
+      p_provider_reference: eventRef || null,
+      p_provider_transaction_id: ev.data?.id == null ? null : String(ev.data.id),
+      p_payload: sanitized,
+    });
+    if (inboxError) return json({ error: "Could not durably record provider event." }, 500);
+
+    try {
+      if (ev.event === "charge.success" && eventRef) {
+        const ok = await settle(ev.data);
+        await db.rpc("mark_provider_event_processed", {
+          p_event_key: eventKey, p_processing_status: ok ? "processed" : "quarantined",
+          p_error_code: ok ? null : "settlement_not_confirmed",
+          p_error_message: ok ? null : "The verified transaction did not settle automatically.",
+        });
+      } else {
+        await db.rpc("mark_provider_event_processed", {
+          p_event_key: eventKey, p_processing_status: "processed",
+          p_error_code: null, p_error_message: null,
+        });
+      }
+    } catch (e) {
+      await db.rpc("mark_provider_event_processed", {
+        p_event_key: eventKey, p_processing_status: "retry",
+        p_error_code: "webhook_processing_error",
+        p_error_message: String((e as Error).message || e).slice(0, 240),
+      });
+      return json({ ok: false, retry: true }, 503);
+    }
     return json({ ok: true });
   }
   try {
@@ -170,8 +283,13 @@ Deno.serve(async (req) => {
 
     if (b.action === "create") {
       // Orders are created here so prices, offers, stock and totals come from the server, not the app.
-      const items = (b.items || []).map((i: any) => ({ id: String(i.id), size: String(i.size || ""), qty: Math.floor(Number(i.qty)) }));
-      if (!items.length || items.some((i: any) => !(i.qty > 0 && i.qty <= 50))) return json({ error: "Your cart is empty or has an invalid quantity." }, 400);
+      let items: ReturnType<typeof normalizeCheckoutItems>;
+      try {
+        items = normalizeCheckoutItems(b.items);
+      } catch (e) {
+        return json({ error: (e as Error).message || "Your cart has an invalid product or quantity." }, 400);
+      }
+      if (!items.length) return json({ error: "Your cart is empty or has an invalid quantity." }, 400);
       const country = String(b.country || ""), cur = DISPLAY[country];
       if (!cur) return json({ error: "We do not deliver to that country yet." }, 400);
       const cust = b.cust || {};
@@ -188,12 +306,19 @@ Deno.serve(async (req) => {
         card_id = c.id;
       }
       const pr = await price(draft, cur);
-      const { data: order, error } = await db.rpc("create_order", {
-        p_user: u.user.id, p_items: items, p_country: country, p_pm: pm, p_cust: { ...cust, email: cust.email || u.user.email },
+      const createArgs = {
+        p_user: u.user.id, p_items: items, p_country: country, p_pm: pm,
+        p_cust: { ...cust, email: cust.email || u.user.email },
         p_k: pr.k, p_cur: cur, p_discount_base: pr.base,
         p_offer: pr.offer ? { id: pr.offer.id, code: pr.offer.code || null, name: pr.offer.name, kind: pr.offer.kind, value: pr.offer.value } : null,
         p_fee: pr.fee, p_card_id: card_id,
-      });
+      };
+      // Card checkout must create the immutable v1 quote and v2 financial allocation snapshot
+      // atomically; FIN-03 settlement refuses to journal an order without the v2 snapshot.
+      // Manual/WhatsApp/POD flows retain their existing path until separately migrated.
+      const { data: order, error } = pm === "card"
+        ? await db.rpc("create_order_with_financial_snapshot_v2", { ...createArgs, p_pricing_context: pr.pricingContext })
+        : await db.rpc("create_order", createArgs);
       if (error) return json({ error: error.message }, 400);
       return json({ order });
     }
@@ -226,23 +351,75 @@ Deno.serve(async (req) => {
     if (b.action === "init" || b.action === "charge") {
       const { data: o } = await db.from("orders").select("*").eq("id", b.order_id).eq("user_id", u.user.id).maybeSingle();
       if (!o) return json({ error: "Order not found." }, 404);
-      if (o.status === "paid") return json({ paid: true });
-      const cur = curOf(o.country);
-      const pr = await price(o, cur);
-      const amt = Math.round(pr.total * 100);
-      await db.from("orders").update({ total: amt / 100, currency: cur, discount: pr.discount }).eq("id", o.id);
-      const reference = "en_" + o.id + "_" + Date.now();
-      const metadata = { order_id: o.id, user_id: u.user.id };
-      if (b.action === "init") {
-        const r = await ps("/transaction/initialize", { email: u.user.email, amount: amt, currency: cur, reference, metadata });
-        if (!r.status) return json({ error: r.message }, 400);
-        return json({ url: r.data.authorization_url, access_code: r.data.access_code, reference });
+      if (o.status === "paid" || o.payment_status === "paid") return json({ paid: true });
+      if (o.pm !== "card") return json({ error: "This order is not a snapshot-backed card checkout." }, 400);
+      if (!o.checkout_snapshot || !o.checkout_snapshot_hash) return json({ error: "This order is missing its immutable checkout quote." }, 409);
+
+      const idem = String(b.idempotency_key || crypto.randomUUID()).slice(0, 128);
+      const { data: attempt, error: attemptError } = await db.rpc("create_payment_attempt", {
+        p_order_id: o.id, p_user_id: u.user.id, p_idempotency_key: idem,
+      });
+      if (attemptError) return json({ error: attemptError.message }, 409);
+
+      const reference = attempt.reference;
+      const amt = Number(attempt.amount_minor);
+      const cur = String(attempt.currency);
+      const metadata = { order_id: o.id, user_id: u.user.id, payment_attempt_id: attempt.attempt_id };
+
+      if (attempt.status === "failed" || attempt.status === "cancelled") {
+        return json({ error: "This payment attempt is terminal. Start a new payment attempt to retry.", status: attempt.status }, 409);
       }
-      const { data: c } = await db.from("cards").select("*").eq("id", b.card_id).eq("user_id", u.user.id).maybeSingle();
-      if (!c) return json({ error: "Card not found." }, 404);
-      const r = await ps("/transaction/charge_authorization", { email: u.user.email, amount: amt, currency: cur, authorization_code: c.code, reference, metadata });
-      if (!r.status) return json({ error: r.message }, 400);
-      return json({ paid: await settle(r.data), status: r.data.status, message: r.data.gateway_response });
+      if (attempt.reused && attempt.status === "initializing") {
+        return json({ status: "initializing", reference, attempt_id: attempt.attempt_id, retryable: true }, 202);
+      }
+      if (attempt.reused && b.action === "charge") {
+        return json({ status: attempt.status, reference, attempt_id: attempt.attempt_id, verify_required: true }, 202);
+      }
+
+      if (b.action === "init") {
+        let savedUrl: string | null = null;
+        if (attempt.gateway_response) {
+          try { savedUrl = JSON.parse(attempt.gateway_response).authorization_url || null; } catch { /* legacy gateway text */ }
+        }
+        if (savedUrl) return json({ url: savedUrl, reference, attempt_id: attempt.attempt_id, reused: true });
+        if (attempt.reused) return json({ status: attempt.status, reference, attempt_id: attempt.attempt_id, verify_required: true }, 202);
+        const r = await ps("/transaction/initialize", { email: u.user.email, amount: amt, currency: cur, reference, metadata });
+        if (!r.status) {
+          await db.rpc("record_payment_attempt_initialization", {
+            p_attempt_id: attempt.attempt_id, p_initialized: false,
+            p_gateway_message: String(r.message || "Paystack initialization failed."),
+            p_failure_code: "paystack_init_failed",
+          });
+          return json({ error: r.message }, 400);
+        }
+        await db.rpc("record_payment_attempt_initialization", {
+          p_attempt_id: attempt.attempt_id, p_initialized: true,
+          p_gateway_message: JSON.stringify({ authorization_url: r.data.authorization_url }),
+          p_failure_code: null,
+        });
+        return json({ url: r.data.authorization_url, access_code: r.data.access_code, reference, attempt_id: attempt.attempt_id });
+      }
+
+      const { data: card } = await db.from("cards").select("*").eq("id", b.card_id).eq("user_id", u.user.id).maybeSingle();
+      if (!card) return json({ error: "Card not found." }, 404);
+      const r = await ps("/transaction/charge_authorization", {
+        email: u.user.email, amount: amt, currency: cur, authorization_code: card.code, reference, metadata,
+      });
+      if (!r.status) {
+        await db.rpc("record_payment_attempt_initialization", {
+          p_attempt_id: attempt.attempt_id, p_initialized: false,
+          p_gateway_message: String(r.message || "Paystack charge failed."),
+          p_failure_code: "paystack_charge_failed",
+        });
+        return json({ error: r.message }, 400);
+      }
+      const chargeFailed = String(r.data.status || "").toLowerCase() === "failed";
+      await db.rpc("record_payment_attempt_initialization", {
+        p_attempt_id: attempt.attempt_id, p_initialized: !chargeFailed,
+        p_gateway_message: String(r.data.gateway_response || (chargeFailed ? "Charge failed." : "Charge accepted by Paystack.")),
+        p_failure_code: chargeFailed ? "paystack_charge_declined" : null,
+      });
+      return json({ paid: chargeFailed ? false : await settle(r.data), status: r.data.status, message: r.data.gateway_response, reference });
     }
     if (b.action === "verify") {
       const r = await ps("/transaction/verify/" + encodeURIComponent(b.reference));

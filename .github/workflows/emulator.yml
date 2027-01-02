@@ -1,0 +1,150 @@
+name: Android emulator gate
+
+# Manual only. Tests the APK built by exactly one successful "Build Android app" push or workflow_dispatch run on web-portal,
+# and only when that run built the same commit this emulator workflow is running from (github.sha). Every check fails closed.
+# Read-only token, no secrets and no pull_request trigger, so no pull-request code can run here.
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run_id:
+        description: "Run ID of the Build Android app push or workflow_dispatch run on web-portal for this exact commit"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: emulator-${{ github.event.inputs.apk_run_id }}
+  cancel-in-progress: false
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test fail-closed UIAutomator selectors
+        run: python3 -m unittest discover -s tools/qa -p 'test_emulator_uia.py' -v
+      - name: Validate Build Android app run before downloading anything
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.inputs.apk_run_id }}
+          EMULATOR_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RUN_ID" in ''|*[!0-9]*) echo "::error::apk_run_id must be digits only"; exit 1;; esac
+          if [[ ! "$EMULATOR_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::the emulator workflow ref SHA is not a full 40-character SHA"; exit 1
+          fi
+
+          # Metadata comes from the Actions API, never from caller-supplied labels.
+          run_json="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")"
+          jq -e \
+            --arg sha "$EMULATOR_SHA" \
+            --arg repo "$GITHUB_REPOSITORY" \
+            '
+              .status == "completed" and
+              .conclusion == "success" and
+              (.event == "push" or .event == "workflow_dispatch") and
+              .head_branch == "web-portal" and
+              (.head_sha | type == "string" and test("^[0-9a-f]{40}$")) and
+              .head_sha == $sha and
+              .repository.full_name == $repo and
+              .head_repository.full_name == $repo and
+              (.workflow_id | type == "number") and
+              (.path | type == "string" and startswith(".github/workflows/build.yml"))
+            ' <<< "$run_json" >/dev/null || {
+              echo "::error::source run is not a completed successful Build Android app push or workflow_dispatch run on web-portal whose head SHA equals this emulator workflow's SHA"
+              exit 1
+            }
+
+          # Canonical workflow identity: resolve the run's workflow ID and require the real build.yml, active.
+          workflow_id="$(jq -er '.workflow_id' <<< "$run_json")"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow_id" \
+            | jq -e '.name == "Build Android app" and .path == ".github/workflows/build.yml" and .state == "active"' >/dev/null || {
+              echo "::error::the run's workflow does not resolve to the active canonical .github/workflows/build.yml"
+              exit 1
+            }
+
+          # Exactly one non-expired everneed-apk artifact, owned by this very run.
+          artifacts_json="$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?per_page=100" | jq -s '{artifacts: [.[].artifacts[]]}')"
+          jq -e --argjson rid "$RUN_ID" --arg sha "$EMULATOR_SHA" '
+            [.artifacts[] | select(.name == "everneed-apk")] as $a |
+            ($a | length) == 1 and
+            $a[0].expired == false and
+            $a[0].workflow_run.id == $rid and
+            $a[0].workflow_run.head_branch == "web-portal" and
+            $a[0].workflow_run.head_sha == $sha and
+            ($a[0].digest | type == "string" and test("^sha256:[0-9a-f]{64}$"))
+          ' <<< "$artifacts_json" >/dev/null || {
+            echo "::error::everneed-apk is missing, expired, duplicated, lacks a digest, or does not belong to the validated run"
+            exit 1
+          }
+          artifact_id="$(jq -er '.artifacts[] | select(.name == "everneed-apk") | .id' <<< "$artifacts_json")"
+          artifact_digest="$(jq -er '.artifacts[] | select(.name == "everneed-apk") | .digest' <<< "$artifacts_json")"
+          printf '%s\n' "$run_json" > apk-source-run.json
+          {
+            printf 'source_run_id=%s\n' "$RUN_ID"
+            printf 'source_sha=%s\n' "$EMULATOR_SHA"
+            printf 'artifact_id=%s\n' "$artifact_id"
+            printf 'artifact_digest=%s\n' "$artifact_digest"
+          } >> "$GITHUB_OUTPUT"
+      - name: Download the validated APK artifact by ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.source.outputs.artifact_id }}
+          ARTIFACT_DIGEST: ${{ steps.source.outputs.artifact_digest }}
+          RUN_ID: ${{ steps.source.outputs.source_run_id }}
+          SOURCE_SHA: ${{ steps.source.outputs.source_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p apk
+          # By artifact ID (no name lookup, no latest fallback), then check the zip against the digest the API reported.
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > apk/everneed-apk.zip
+          actual="sha256:$(sha256sum apk/everneed-apk.zip | cut -d' ' -f1)"
+          [ "$actual" = "$ARTIFACT_DIGEST" ] || { echo "::error::downloaded artifact digest does not match the API digest"; exit 1; }
+          [ "$(unzip -Z1 apk/everneed-apk.zip)" = "app-debug.apk" ] || { echo "::error::artifact must contain exactly app-debug.apk"; exit 1; }
+          unzip -q apk/everneed-apk.zip -d apk
+          rm apk/everneed-apk.zip
+          test -f apk/app-debug.apk
+          {
+            echo "### Emulator gate input"
+            echo "Validated Build Android app run: $RUN_ID (push or workflow_dispatch on web-portal)"
+            echo "Bound commit (source head SHA = emulator SHA): $SOURCE_SHA"
+            echo "Artifact everneed-apk ID $ARTIFACT_ID, digest $ARTIFACT_DIGEST"
+            echo "APK SHA-256: $(sha256sum apk/app-debug.apk | cut -d' ' -f1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run the emulator gate
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/emulator-test.sh apk
+      - name: Summarise the report
+        if: always()
+        run: |
+          if [ -f emulator-evidence/report.txt ]; then
+            { echo "### Emulator report"; cat emulator-evidence/report.txt; } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Emulator report: none produced" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-evidence
+          path: emulator-evidence
+          if-no-files-found: warn
