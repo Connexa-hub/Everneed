@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   evaluateFin03OutputEnvelopeContinuation30,
-  FIN03_OUTPUT_ENVELOPE_CONTINUATION_29,
+  FIN03_OUTPUT_ENVELOPE_CONTINUATION_30,
   FIN03_OUTPUT_ENVELOPE_CONTINUATION_30_REASONS,
   type Fin03OutputEnvelopeContinuation30Decision,
 } from "./fin03-output-envelope-continuation-30.ts";
@@ -12,7 +12,7 @@ import { evaluateFin03OutputEnvelopeContinuation25 } from "./fin03-output-envelo
 import { evaluateFin03OutputEnvelopeContinuation26 } from "./fin03-output-envelope-continuation-26.ts";
 import { evaluateFin03OutputEnvelopeContinuation27 } from "./fin03-output-envelope-continuation-27.ts";
 import { evaluateFin03OutputEnvelopeContinuation28, FIN03_OUTPUT_ENVELOPE_CONTINUATION_28 } from "./fin03-output-envelope-continuation-28.ts";
-import { evaluateFin03OutputEnvelopeContinuation29 } from "./fin03-output-envelope-continuation-29.ts";
+import { evaluateFin03OutputEnvelopeContinuation29, FIN03_OUTPUT_ENVELOPE_CONTINUATION_29 } from "./fin03-output-envelope-continuation-29.ts";
 import { evaluateFin03OutputEnvelopeContinuation21 } from "./fin03-output-envelope-continuation-21.ts";
 import { evaluateFin03OutputEnvelopeContinuation20 } from "./fin03-output-envelope-continuation-20.ts";
 import { evaluateFin03OutputEnvelopeContinuation19 } from "./fin03-output-envelope-continuation-19.ts";
@@ -155,7 +155,7 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-29
 
 Deno.test("continuation-30 exported policy constant is deeply frozen and deny-only", () => {
   assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_30.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_30_REASONS);
-  assertEquals(Object.is(FIN03_OUTPUT_ENVELOPE_CONTINUATION_30.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons), false);
+  assertEquals(Object.is(FIN03_OUTPUT_ENVELOPE_CONTINUATION_30.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons), false);
   assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_30.reasons, [
     "continuation_30_frozen_deny_only",
     "continuation_29_frozen_deny_only",
