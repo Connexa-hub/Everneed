@@ -4,8 +4,8 @@ import {
   FIN03_OUTPUT_ENVELOPE_CONTINUATION_25,
   type Fin03OutputEnvelopeContinuation25Decision,
 } from "./fin03-output-envelope-continuation-25.ts";
-import { evaluateFin03OutputEnvelopeContinuation22 } from "./fin03-output-envelope-continuation-23.ts";
-import { evaluateFin03OutputEnvelopeContinuation24, FIN03_OUTPUT_ENVELOPE_CONTINUATION_23 } from "./fin03-output-envelope-continuation-25.ts";
+import { evaluateFin03OutputEnvelopeContinuation22 } from "./fin03-output-envelope-continuation-22.ts";
+import { evaluateFin03OutputEnvelopeContinuation24 } from "./fin03-output-envelope-continuation-24.ts";
 import { evaluateFin03OutputEnvelopeContinuation21 } from "./fin03-output-envelope-continuation-21.ts";
 import { evaluateFin03OutputEnvelopeContinuation20 } from "./fin03-output-envelope-continuation-20.ts";
 import { evaluateFin03OutputEnvelopeContinuation19 } from "./fin03-output-envelope-continuation-19.ts";
@@ -95,8 +95,8 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-24
     { ...valid24 },
     Object.freeze({ ...valid24, scope: "forged" }),
     Object.freeze({ ...valid24, allowed: true }),
-    Object.freeze({ ...valid24, priorOutputEnvelopeContinuation22Checked: false }),
-    Object.freeze({ ...valid24, priorOutputEnvelopeContinuation22Valid: false }),
+    Object.freeze({ ...valid24, priorOutputEnvelopeContinuation23Checked: false }),
+    Object.freeze({ ...valid24, priorOutputEnvelopeContinuation23Valid: false }),
     Object.freeze({ ...valid24, decisionOutputEnvelopeContinuation24Checked: false }),
     Object.freeze({ ...valid24, extra: true }),
     Object.freeze({ ...valid24, [Symbol("extra")]: true }),
