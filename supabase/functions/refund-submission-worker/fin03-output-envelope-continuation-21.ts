@@ -103,8 +103,8 @@ function isValidContinuation20(input: unknown): boolean {
     prior.allowed === false &&
     prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_20.reasons &&
     prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_20.denyFields &&
-    prior.priorOutputEnvelopeContinuation18Checked === true &&
-    prior.priorOutputEnvelopeContinuation18Valid === true &&
+    prior.priorOutputEnvelopeContinuation19Checked === true &&
+    prior.priorOutputEnvelopeContinuation19Valid === true &&
     prior.decisionOutputEnvelopeContinuation20Checked === true;
 }
 
