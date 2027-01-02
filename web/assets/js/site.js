@@ -50,17 +50,13 @@
   }
   /* Pending code step metadata only (never code/password/token), 10 min. */
   var PENDING_KEY="en_pending_auth_code",PENDING_MS=10*60*1000;
-  function pendingSave(state,up){
-    if(!state||!state.verifying||!state.email)return;
-    try{localStorage.setItem(PENDING_KEY,JSON.stringify({v:1,email:state.email,flow:state.flow,up:!!up,coolUntil:state.coolUntil||0,expiresAt:Date.now()+PENDING_MS}))}catch(e){}
-  }
+  function pendingSave(state,up){if(state&&state.verifying&&state.email)try{localStorage.setItem(PENDING_KEY,JSON.stringify({v:1,email:state.email,flow:state.flow,up:!!up,coolUntil:state.coolUntil||0,expiresAt:Date.now()+PENDING_MS}))}catch(e){}}
   function pendingClear(){try{localStorage.removeItem(PENDING_KEY)}catch(e){}}
   function pendingLoad(){try{var d=JSON.parse(localStorage.getItem(PENDING_KEY)||"null");if(!d||d.v!==1||!d.email||["recovery","email","signup"].indexOf(d.flow)<0||!(d.expiresAt>Date.now())){pendingClear();return null}return d}catch(e){return null}}
   function authPage(up){
     var steps=up?["Your details","Email address","Password","Review details"]:["Email address","How to continue","Password"];
     var state={step:0,name:"",email:"",pw:"",pw2:"",verifying:false,flow:"signup",ts:null,coolUntil:0,route:null,provider:null,looking:false};
-    if(Supa.uid())pendingClear();
-    else{var pending=pendingLoad();if(pending){state.email=pending.email;state.flow=pending.flow;state.coolUntil=pending.coolUntil||0;state.verifying=true;state.step=0}}
+    if(Supa.uid())pendingClear();else{var pending=pendingLoad();if(pending){state.email=pending.email;state.flow=pending.flow;state.coolUntil=pending.coolUntil||0;state.verifying=true}}
     function input(label,type,placeholder,autocomplete,value,attrs){
       var field='<input id="auth-current" type="'+type+'" value="'+esc(value||"")+'" placeholder="'+placeholder+'" autocomplete="'+autocomplete+'" '+(type==="email"?'inputmode="email"':'')+' '+(attrs||"")+' required>';
       if(type==="password")field='<div class="auth-password-control">'+field+'<button type="button" class="auth-eye" data-auth-eye aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>';
