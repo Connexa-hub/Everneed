@@ -5,8 +5,8 @@ import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_25 } from "./fin03-output-envelope-c
 type Obj = Record<string, unknown>;
 const priorKeys = [
   "scope", "allowed", "reasons", "denyFields",
-  "priorOutputEnvelopeContinuation23Checked",
-  "priorOutputEnvelopeContinuation23Valid",
+  "priorOutputEnvelopeContinuation24Checked",
+  "priorOutputEnvelopeContinuation24Valid",
   "decisionOutputEnvelopeContinuation25Checked",
 ] as const;
 
@@ -91,8 +91,8 @@ function isValidContinuation25(input: unknown): boolean {
     prior.allowed === false &&
     prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_25.reasons &&
     prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_25.denyFields &&
-    prior.priorOutputEnvelopeContinuation23Checked === true &&
-    prior.priorOutputEnvelopeContinuation23Valid === true &&
+    prior.priorOutputEnvelopeContinuation24Checked === true &&
+    prior.priorOutputEnvelopeContinuation24Valid === true &&
     prior.decisionOutputEnvelopeContinuation25Checked === true;
 }
 
