@@ -154,7 +154,7 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-28
 
 Deno.test("continuation-29 exported policy constant is deeply frozen and deny-only", () => {
   assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS);
-  assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons, false);
+  assertEquals(Object.is(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons), false);
   assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons, [
     "continuation_29_frozen_deny_only",
     "continuation_28_frozen_deny_only",
