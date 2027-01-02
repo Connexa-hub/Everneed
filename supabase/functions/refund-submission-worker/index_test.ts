@@ -282,3 +282,6 @@ import "./fin03-output-envelope-continuation-29_test.ts";
 
 // Explicit aggregate-suite registration: executes all three continuation-30 Deno.test cases.
 import "./fin03-output-envelope-continuation-30_test.ts";
+
+// Explicit aggregate-suite registration: executes all three continuation-31 Deno.test cases.
+import "./fin03-output-envelope-continuation-31_test.ts";
