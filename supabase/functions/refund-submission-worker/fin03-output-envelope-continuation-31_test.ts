@@ -105,7 +105,7 @@ function assertDeny(value: Fin03OutputEnvelopeContinuation31Decision) {
   assertEquals(Object.isFrozen(value.denyFields), true);
 }
 
-Deno.test("continuation-30 exact frozen deny envelope evaluates to complete continuation-30 deny contract", () => {
+Deno.test("continuation-30 exact frozen deny envelope evaluates to complete continuation-31 deny contract", () => {
   const result = evaluateFin03OutputEnvelopeContinuation31(valid30);
   assertDeny(result);
   assertEquals(result.priorOutputEnvelopeContinuation30Checked, true);
@@ -143,7 +143,7 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-30
   const hostile = [
     new Proxy(valid30, { getPrototypeOf() { throw new Error("prototype"); } }),
     new Proxy(valid30, { ownKeys() { throw new Error("keys"); } }),
-    new Proxy(valid29, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } }),
+    new Proxy(valid30, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } }),
   ];
   for (const input of hostile) {
     const result = evaluateFin03OutputEnvelopeContinuation31(input);
