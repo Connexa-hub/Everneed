@@ -12,7 +12,7 @@ const priorKeys = [
 
 const reasons = Object.freeze([
   "continuation_28_frozen_deny_only",
-  "continuation_26_frozen_deny_only",
+  "continuation_27_frozen_deny_only",
   "fin03_incomplete_unverified",
   "execution_no_go",
   "no_execution_authority",
