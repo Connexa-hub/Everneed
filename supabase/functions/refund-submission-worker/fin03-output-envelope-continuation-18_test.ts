@@ -50,7 +50,7 @@ const valid12 = evaluateFin03OutputEnvelopeContinuation12(valid11);
 const valid13 = evaluateFin03OutputEnvelopeContinuation13(valid12);
 const valid14 = evaluateFin03OutputEnvelopeContinuation14(valid13);
 const valid15 = evaluateFin03OutputEnvelopeContinuation15(valid14);
-const valid16 = evaluateFin03OutputEnvelopeContinuation17(valid15);
+const valid17 = evaluateFin03OutputEnvelopeContinuation17(valid15);
 
 function assertDeny(value: Fin03OutputEnvelopeContinuation18Decision) {
   assertEquals(value.scope, "fin03_output_envelope_continuation_18");
@@ -77,8 +77,8 @@ function assertDeny(value: Fin03OutputEnvelopeContinuation18Decision) {
 }
 
 Deno.test("continuation-17 exact frozen deny envelope evaluates to the complete continuation-18 deny contract", () => {
-  assertEquals(Object.isFrozen(valid16), true);
-  const result = evaluateFin03OutputEnvelopeContinuation18(valid16);
+  assertEquals(Object.isFrozen(valid17), true);
+  const result = evaluateFin03OutputEnvelopeContinuation18(valid17);
   assertDeny(result);
   assertEquals(result.priorOutputEnvelopeContinuation17Checked, true);
   assertEquals(result.priorOutputEnvelopeContinuation17Valid, true);
@@ -87,16 +87,16 @@ Deno.test("continuation-17 exact frozen deny envelope evaluates to the complete 
 
 Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-17 envelopes fail closed", () => {
   const invalid = [
-    { ...valid16 },
-    Object.freeze({ ...valid16, scope: "forged_fin03_output_envelope_continuation_17" }),
-    Object.freeze({ ...valid16, allowed: true }),
-    Object.freeze({ ...valid16, priorOutputEnvelopeContinuation15Checked: false }),
-    Object.freeze({ ...valid16, priorOutputEnvelopeContinuation15Valid: false }),
-    Object.freeze({ ...valid16, decisionOutputEnvelopeContinuation17Checked: false }),
-    Object.freeze({ ...valid16, extra: true }),
-    Object.freeze({ ...valid16, [Symbol("extra")]: true }),
-    Object.freeze({ ...valid16, reasons: Object.freeze(["forged"]) }),
-    Object.freeze({ ...valid16, denyFields: Object.freeze({ ...valid16.denyFields }) }),
+    { ...valid17 },
+    Object.freeze({ ...valid17, scope: "forged_fin03_output_envelope_continuation_17" }),
+    Object.freeze({ ...valid17, allowed: true }),
+    Object.freeze({ ...valid17, priorOutputEnvelopeContinuation16Checked: false }),
+    Object.freeze({ ...valid17, priorOutputEnvelopeContinuation16Valid: false }),
+    Object.freeze({ ...valid17, decisionOutputEnvelopeContinuation17Checked: false }),
+    Object.freeze({ ...valid17, extra: true }),
+    Object.freeze({ ...valid17, [Symbol("extra")]: true }),
+    Object.freeze({ ...valid17, reasons: Object.freeze(["forged"]) }),
+    Object.freeze({ ...valid17, denyFields: Object.freeze({ ...valid17.denyFields }) }),
   ];
   for (const input of invalid) {
     const result = evaluateFin03OutputEnvelopeContinuation18(input);
@@ -105,7 +105,7 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-17
     assertEquals(result.priorOutputEnvelopeContinuation17Valid, false);
   }
   let reads = 0;
-  const accessor = { ...valid16 };
+  const accessor = { ...valid17 };
   Object.defineProperty(accessor, "scope", {
     get() { reads++; throw new Error("getter"); }, enumerable: true,
   });
@@ -114,21 +114,21 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-17
   assertEquals(accessorResult.priorOutputEnvelopeContinuation17Valid, false);
   assertEquals(reads, 0);
   const altered = Object.create(null);
-  Object.assign(altered, valid16);
+  Object.assign(altered, valid17);
   Object.freeze(altered);
   assertEquals(evaluateFin03OutputEnvelopeContinuation18(altered).priorOutputEnvelopeContinuation17Valid, false);
   const hostile = [
-    new Proxy(valid16, { getPrototypeOf() { throw new Error("prototype"); } }),
-    new Proxy(valid16, { isExtensible() { throw new Error("extensible"); } }),
-    new Proxy(valid16, { ownKeys() { throw new Error("keys"); } }),
-    new Proxy(valid16, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } }),
+    new Proxy(valid17, { getPrototypeOf() { throw new Error("prototype"); } }),
+    new Proxy(valid17, { isExtensible() { throw new Error("extensible"); } }),
+    new Proxy(valid17, { ownKeys() { throw new Error("keys"); } }),
+    new Proxy(valid17, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } }),
   ];
   for (const input of hostile) {
     const result = evaluateFin03OutputEnvelopeContinuation18(input);
     assertDeny(result);
     assertEquals(result.priorOutputEnvelopeContinuation17Valid, false);
   }
-  const revoked = Proxy.revocable(valid16, {});
+  const revoked = Proxy.revocable(valid17, {});
   revoked.revoke();
   assertEquals(evaluateFin03OutputEnvelopeContinuation18(revoked.proxy).priorOutputEnvelopeContinuation17Valid, false);
 });
