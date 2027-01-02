@@ -8,7 +8,6 @@ import { evaluateFin03OutputEnvelopeContinuation22 } from "./fin03-output-envelo
 import { evaluateFin03OutputEnvelopeContinuation23 } from "./fin03-output-envelope-continuation-23.ts";
 import { evaluateFin03OutputEnvelopeContinuation24 } from "./fin03-output-envelope-continuation-24.ts";
 import { evaluateFin03OutputEnvelopeContinuation26 } from "./fin03-output-envelope-continuation-26.ts";
-import { evaluateFin03OutputEnvelopeContinuation27 } from "./fin03-output-envelope-continuation-26.ts";
 import { evaluateFin03OutputEnvelopeContinuation21 } from "./fin03-output-envelope-continuation-21.ts";
 import { evaluateFin03OutputEnvelopeContinuation20 } from "./fin03-output-envelope-continuation-20.ts";
 import { evaluateFin03OutputEnvelopeContinuation19 } from "./fin03-output-envelope-continuation-19.ts";
@@ -69,7 +68,8 @@ const valid21 = evaluateFin03OutputEnvelopeContinuation21(valid20);
 const valid22 = evaluateFin03OutputEnvelopeContinuation22(valid21);
 const valid23 = evaluateFin03OutputEnvelopeContinuation23(valid22);
 const valid24 = evaluateFin03OutputEnvelopeContinuation24(valid23);
-const valid25 = evaluateFin03OutputEnvelopeContinuation26(valid24);
+const valid25 = evaluateFin03OutputEnvelopeContinuation25(valid24);
+const valid26 = evaluateFin03OutputEnvelopeContinuation26(valid25);
 
 function assertDeny(value: Fin03OutputEnvelopeContinuation27Decision) {
   assertEquals(value.scope, "fin03_output_envelope_continuation_27");
@@ -97,16 +97,16 @@ Deno.test("continuation-26 exact frozen deny envelope evaluates to complete cont
 
 Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-26 envelopes fail closed", () => {
   const invalid = [
-    { ...valid25 },
-    Object.freeze({ ...valid25, scope: "forged" }),
-    Object.freeze({ ...valid25, allowed: true }),
-    Object.freeze({ ...valid25, priorOutputEnvelopeContinuation25Checked: false }),
-    Object.freeze({ ...valid25, priorOutputEnvelopeContinuation25Valid: false }),
-    Object.freeze({ ...valid25, decisionOutputEnvelopeContinuation26Checked: false }),
-    Object.freeze({ ...valid25, extra: true }),
-    Object.freeze({ ...valid25, [Symbol("extra")]: true }),
-    Object.freeze({ ...valid25, reasons: Object.freeze(["forged"]) }),
-    Object.freeze({ ...valid25, denyFields: Object.freeze({ ...valid25.denyFields }) }),
+    { ...valid26 },
+    Object.freeze({ ...valid26, scope: "forged" }),
+    Object.freeze({ ...valid26, allowed: true }),
+    Object.freeze({ ...valid26, priorOutputEnvelopeContinuation25Checked: false }),
+    Object.freeze({ ...valid26, priorOutputEnvelopeContinuation25Valid: false }),
+    Object.freeze({ ...valid26, decisionOutputEnvelopeContinuation26Checked: false }),
+    Object.freeze({ ...valid26, extra: true }),
+    Object.freeze({ ...valid26, [Symbol("extra")]: true }),
+    Object.freeze({ ...valid26, reasons: Object.freeze(["forged"]) }),
+    Object.freeze({ ...valid26, denyFields: Object.freeze({ ...valid26.denyFields }) }),
     null, undefined, [], Object.create(null),
   ];
   for (const input of invalid) {
@@ -116,23 +116,23 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-26
     assertEquals(result.priorOutputEnvelopeContinuation26Valid, false);
   }
   let reads = 0;
-  const accessor = { ...valid25 };
+  const accessor = { ...valid26 };
   Object.defineProperty(accessor, "scope", { get() { reads++; throw new Error("getter"); }, enumerable: true });
   const accessorResult = evaluateFin03OutputEnvelopeContinuation27(Object.freeze(accessor));
   assertDeny(accessorResult);
   assertEquals(accessorResult.priorOutputEnvelopeContinuation26Valid, false);
   assertEquals(reads, 0);
   const hostile = [
-    new Proxy(valid25, { getPrototypeOf() { throw new Error("prototype"); } }),
-    new Proxy(valid25, { ownKeys() { throw new Error("keys"); } }),
-    new Proxy(valid25, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } }),
+    new Proxy(valid26, { getPrototypeOf() { throw new Error("prototype"); } }),
+    new Proxy(valid26, { ownKeys() { throw new Error("keys"); } }),
+    new Proxy(valid26, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } }),
   ];
   for (const input of hostile) {
     const result = evaluateFin03OutputEnvelopeContinuation27(input);
     assertDeny(result);
     assertEquals(result.priorOutputEnvelopeContinuation26Valid, false);
   }
-  const revoked = Proxy.revocable(valid25, {});
+  const revoked = Proxy.revocable(valid26, {});
   revoked.revoke();
   assertEquals(evaluateFin03OutputEnvelopeContinuation27(revoked.proxy).priorOutputEnvelopeContinuation26Valid, false);
 });
