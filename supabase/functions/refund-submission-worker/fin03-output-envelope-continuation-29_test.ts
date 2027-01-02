@@ -10,6 +10,7 @@ import { evaluateFin03OutputEnvelopeContinuation23 } from "./fin03-output-envelo
 import { evaluateFin03OutputEnvelopeContinuation24 } from "./fin03-output-envelope-continuation-24.ts";
 import { evaluateFin03OutputEnvelopeContinuation25 } from "./fin03-output-envelope-continuation-25.ts";
 import { evaluateFin03OutputEnvelopeContinuation26 } from "./fin03-output-envelope-continuation-26.ts";
+import { evaluateFin03OutputEnvelopeContinuation27 } from "./fin03-output-envelope-continuation-27.ts";
 import {
   evaluateFin03OutputEnvelopeContinuation28,
   FIN03_OUTPUT_ENVELOPE_CONTINUATION_28,
@@ -76,7 +77,8 @@ const valid23 = evaluateFin03OutputEnvelopeContinuation23(valid22);
 const valid24 = evaluateFin03OutputEnvelopeContinuation24(valid23);
 const valid25 = evaluateFin03OutputEnvelopeContinuation25(valid24);
 const valid26 = evaluateFin03OutputEnvelopeContinuation26(valid25);
-const valid28 = evaluateFin03OutputEnvelopeContinuation28(valid26);
+const valid27 = evaluateFin03OutputEnvelopeContinuation27(valid26);
+const valid28 = evaluateFin03OutputEnvelopeContinuation28(valid27);
 
 function assertDeny(value: Fin03OutputEnvelopeContinuation29Decision) {
   assertEquals(value.scope, "fin03_output_envelope_continuation_29");
