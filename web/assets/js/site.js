@@ -48,9 +48,28 @@
       return '<button type="button" class="auth-social-button is-unavailable" data-auth-provider="'+p[0]+'" aria-disabled="true"><span class="auth-social-icon">'+icon+'</span><span>'+p[1]+'</span></button>';
     }).join("")+'</div>';
   }
+  /* Pending email-code step survives minimising to the mailbox, tab discard and
+     reload: only flow metadata is kept (email, flow, resend/expiry timing),
+     never the code, password or any token. Short expiry matches the code. */
+  var PENDING_KEY="en_pending_auth_code",PENDING_MS=10*60*1000;
+  function pendingSave(state,up){
+    if(!state||!state.verifying||!state.email)return;
+    try{localStorage.setItem(PENDING_KEY,JSON.stringify({v:1,email:state.email,flow:state.flow,up:!!up,coolUntil:state.coolUntil||0,expiresAt:Date.now()+PENDING_MS}))}catch(e){}
+  }
+  function pendingClear(){try{localStorage.removeItem(PENDING_KEY)}catch(e){}}
+  function pendingLoad(){
+    try{
+      var raw=localStorage.getItem(PENDING_KEY);if(!raw)return null;
+      var d=JSON.parse(raw);
+      if(!d||d.v!==1||!d.email||["recovery","email","signup"].indexOf(d.flow)<0||!(d.expiresAt>Date.now())){pendingClear();return null}
+      return d;
+    }catch(e){return null}
+  }
   function authPage(up){
     var steps=up?["Your details","Email address","Password","Review details"]:["Email address","How to continue","Password"];
     var state={step:0,name:"",email:"",pw:"",pw2:"",verifying:false,flow:"signup",ts:null,coolUntil:0,route:null,provider:null,looking:false};
+    if(Supa.uid())pendingClear();
+    else{var pending=pendingLoad();if(pending){state.email=pending.email;state.flow=pending.flow;state.coolUntil=pending.coolUntil||0;state.verifying=true;state.step=0}}
     function input(label,type,placeholder,autocomplete,value,attrs){
       var field='<input id="auth-current" type="'+type+'" value="'+esc(value||"")+'" placeholder="'+placeholder+'" autocomplete="'+autocomplete+'" '+(type==="email"?'inputmode="email"':'')+' '+(attrs||"")+' required>';
       if(type==="password")field='<div class="auth-password-control">'+field+'<button type="button" class="auth-eye" data-auth-eye aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></button></div>';
@@ -125,7 +144,22 @@
       var stage=document.getElementById("auth-stage"),formEl=document.querySelector('[data-form="auth"]');
       function sync(){["name","email","pw","pw2","otp"].forEach(function(k){var el=formEl.querySelector('[name="'+k+'"]');if(el)el.value=state[k]})}
       function render(){stage.innerHTML=panel();var exp=formEl.closest(".auth-experience");if(exp)exp.classList.toggle("is-oc",!up&&state.step===1&&!state.verifying);var input=stage.querySelector("#auth-current");if(input)input.focus({preventScroll:true})}
-      activeAuth={showVerify:function(){state.verifying=true;state.step=0;formEl.setAttribute("data-mode","verify");render()},state:state};formEl.__authState=state;formEl.__authRender=render;render();
+      activeAuth={showVerify:function(){state.verifying=true;state.step=0;pendingSave(state,up);formEl.setAttribute("data-mode","verify");render()},state:state};formEl.__authState=state;formEl.__authRender=render;
+      if(state.verifying)formEl.setAttribute("data-mode","verify");
+      render();
+      function restorePending(){
+        if(!activeAuth||activeAuth.state!==state||state.verifying||Supa.uid())return;
+        var d=pendingLoad();if(!d)return;
+        state.email=d.email;state.flow=d.flow;state.coolUntil=d.coolUntil||0;state.verifying=true;state.step=0;
+        formEl.setAttribute("data-mode","verify");render();
+      }
+      window.addEventListener("pageshow",restorePending);
+      document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")restorePending()});
+      window.addEventListener("pagehide",function(){if(activeAuth&&activeAuth.state===state)pendingSave(state,up)});
+      setTimeout(function(){
+        if(!activeAuth||activeAuth.state!==state||!state.verifying)return;
+        if(!pendingLoad()){state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0;render()}
+      },PENDING_MS+1000);
       if(CFG.env==="staging"&&CFG.turnstileSitekey&&window.Turnstile)Turnstile.mount(document.getElementById("auth-turnstile"),"auth").then(function(w){state.ts=w}).catch(function(){C.toast("Security check could not load.",true)});
       formEl.__captcha=function(){if(CFG.env!=="staging"||!CFG.turnstileSitekey)return undefined;if(!state.ts)throw new Error("Complete the security check");return state.ts.take()};
       var social=document.querySelector(".auth-social");
@@ -152,7 +186,7 @@
         var eye=e.target.closest("[data-auth-eye]");
         if(eye){var password=stage.querySelector("#auth-current");if(password){var show=password.type==="password";password.type=show?"text":"password";eye.setAttribute("aria-pressed",show?"true":"false");eye.setAttribute("aria-label",show?"Hide password":"Show password");eye.classList.toggle("is-visible",show)}return}
         var back=e.target.closest("[data-auth-back]"),next=e.target.closest("[data-auth-next]"),resend=e.target.closest("[data-auth-resend]");
-        if(back){if(state.verifying){state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0}else if(!up&&state.step===2&&state.route==="password")state.step=0;else state.step=Math.max(0,state.step-1);render();return}
+        if(back){if(state.verifying){pendingClear();state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0}else if(!up&&state.step===2&&state.route==="password")state.step=0;else state.step=Math.max(0,state.step-1);render();return}
         if(resend||e.target.closest("[data-auth-code],[data-auth-forgot],[data-auth-set-password]")){
           if(Date.now()<state.coolUntil){C.toast("Please wait a moment.",true);return}
           var tok;try{tok=formEl.__captcha()}catch(e2){C.toast(e2.message,true);return}
@@ -160,7 +194,7 @@
           state.coolUntil=Date.now()+60000;
           var t0=Date.now();
           (state.flow==="recovery"?Supa.recoverOtp(state.email,tok):state.flow==="email"?Supa.emailOtp(state.email,tok):Supa.resendSignup(state.email,tok))
-          .catch(function(){return null}).then(function(){var wait=state.flow==="recovery"?Math.max(0,800-(Date.now()-t0)):0;return new Promise(function(r){setTimeout(r,wait)})}).then(function(){if(state.ts)state.ts.reset();state.verifying=true;formEl.setAttribute("data-mode","verify");render();C.toast("If that email has an account, a code is on its way.");setTimeout(render,60000)});return}
+          .catch(function(){return null}).then(function(){var wait=state.flow==="recovery"?Math.max(0,800-(Date.now()-t0)):0;return new Promise(function(r){setTimeout(r,wait)})}).then(function(){if(state.ts)state.ts.reset();state.verifying=true;pendingSave(state,up);formEl.setAttribute("data-mode","verify");render();C.toast("If that email has an account, a code is on its way.");setTimeout(render,60000)});return}
         if(next){
           var el=stage.querySelector("#auth-current"),value=el.value.trim();
           if(!el.reportValidity())return;
@@ -231,7 +265,7 @@
       if(state.flow==="newpw"){
         if(String(d.pw||"").length<8){C.toast("Use at least 8 characters.",true);return}
         if(b)b.disabled=true;
-        Supa.setPassword(d.pw).then(function(){return Supa.profile().catch(function(){return{}})}).then(function(pr){C.reset();location.href=roleRoute(pr)})
+        Supa.setPassword(d.pw).then(function(){pendingClear();return Supa.profile().catch(function(){return{}})}).then(function(pr){C.reset();location.href=roleRoute(pr)})
         .catch(function(){if(b)b.disabled=false;C.toast("Could not save that password.",true)});return;
       }
       var code=String(d.otp||"").trim(),em=String(d.email||state.email||"").trim();
@@ -239,6 +273,7 @@
       if(b)b.disabled=true;
       (state.flow==="recovery"?Supa.verifyRecovery(em,code):state.flow==="email"?Supa.verifyEmail(em,code):Supa.verifySignup(em,code))
       .then(function(){
+        pendingClear();
         if(state.flow==="recovery"){state.flow="newpw";state.verifying=false;if(b)b.disabled=false;if(f.__authRender)f.__authRender();return null}
         return Supa.profile().catch(function(){return{}});
       }).then(function(pr){if(pr){C.reset();location.href=roleRoute(pr)}})
@@ -253,11 +288,12 @@
     var req=mode==="up"?Supa.signUp(email,d.pw,{name:String(d.name).trim()},tok):Supa.signIn(email,d.pw,tok);
     req.then(function(r){
       if(mode==="up"&&r&&r.confirm){
-        state.email=email;state.flow="signup";state.coolUntil=Date.now()+60000;state.verifying=true;state.step=0;f.dataset.mode="verify";
+        state.email=email;state.flow="signup";state.coolUntil=Date.now()+60000;state.verifying=true;state.step=0;pendingSave(state,mode==="up");f.dataset.mode="verify";
         if(b)b.disabled=false;
         if(f.__authRender)f.__authRender();
         return;
       }
+      pendingClear();
       return Supa.profile().then(function(profile){
         C.reset();location.href=roleRoute(profile);
       });
@@ -266,7 +302,7 @@
       if(b)b.disabled=false;
       var msg=err.message||"We couldn’t complete that request. Please try again.";
       if(/not confirmed|email.*confirm/i.test(msg)&&state.email){
-        state.verifying=true;state.step=0;f.dataset.mode="verify";
+        state.flow="signup";state.verifying=true;state.step=0;pendingSave(state,mode==="up");f.dataset.mode="verify";
         if(f.__authRender)f.__authRender();
         C.toast("Your email still needs confirmation. Enter the code we sent or request a new one.",true);
         return;

@@ -12,7 +12,14 @@
   /* Native seller bundle forces env via EV_ENV. */
   var forced=(typeof window!=="undefined"&&window.EV_NATIVE_SELLER===true&&(window.EV_ENV==="live"||window.EV_ENV==="staging"))?window.EV_ENV:null;
   var env=forced||((STAGING_READY&&preview)?"staging":"live");
-  window.CFG={name:"Everneed",baseCurrency:"NGN",env:env,turnstileSitekey:"0x4AAAAAAHMIEWjCTC9Zvn7k",authEmail:{connexaStoreUrl:"https://connexahub.dpdns.org",playStoreUrl:"",appStoreUrl:""},
+  /* Canonical public web origin for copied/shared links. Never location.origin:
+     in the Capacitor app that is localhost/capacitor, and on a preview host it
+     is an address external shoppers should not receive. Staging links always
+     land on the staging domain; live links keep a real public custom/production
+     host, otherwise the production web host. */
+  var publicOrigin=env==="staging"?"https://staging.connexahub.dpdns.org"
+    :(/^(localhost|127\.0\.0\.1)$/.test(host)||!host?"https://everneed.pages.dev":"https://"+host);
+  window.CFG={name:"Everneed",baseCurrency:"NGN",env:env,publicOrigin:publicOrigin,turnstileSitekey:"0x4AAAAAAHMIEWjCTC9Zvn7k",authEmail:{connexaStoreUrl:"https://connexahub.dpdns.org",playStoreUrl:"",appStoreUrl:""},
     supabase:env==="staging"?STAGING:LIVE,
     collections:["Groceries","Electricals","Accessories","Skincare"],
     countries:{NG:"Nigeria",GH:"Ghana",KE:"Kenya",ZA:"South Africa",GB:"United Kingdom",US:"United States"}};

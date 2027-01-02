@@ -96,7 +96,7 @@
       var slug=getST()&&getST().slug;
       if(!slug){if(D.toast)D.toast("Your store has no public link yet",{kind:"warn"});return}
       /* Public store page at the site root (never under the seller bundle base), slug and product encoded. */
-      var url=location.origin+"/store/"+enc(slug)+"?product="+enc(b.getAttribute("data-id"));
+      var url=(CFG.publicOrigin||location.origin)+"/store/"+enc(slug)+"?product="+enc(b.getAttribute("data-id"));
       var data={title:b.getAttribute("data-name"),text:b.getAttribute("data-name")+" on Everneed",url:url};
       var copy=function(){if(navigator.clipboard)navigator.clipboard.writeText(url).then(function(){if(D.toast)D.toast("Product link copied")},function(){if(D.toast)D.toast(url)});else if(D.toast)D.toast(url)};
       if(navigator.share)navigator.share(data).catch(function(e){if(!e||e.name!=="AbortError")copy()});

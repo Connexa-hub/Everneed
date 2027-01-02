@@ -83,7 +83,7 @@ window.Merchant=(function(){
   function navBtns(last){return'<div class="two" style="margin-top:18px">'+(W.step>1?'<button class="btn o w" type="button" data-act="mback">Back</button>':"<span></span>")+'<button class="btn w" type="submit">'+(last?"Send application":"Save and continue")+"</button></div>"}
   function s1(){var s=M.store;
     return'<form data-form="mw1" novalidate><h2 class="h2">Tell shoppers about your store</h2>'+inp("name","Store name",s&&s.name,{max:80,req:1,ac:"organization"})
-      +'<p class="m sm" id="mslug">'+(s?"Your store link: <b>/store/"+esc(s.slug)+"</b>":"Your store link will appear here.")+"</p>"
+      +'<p class="m sm" id="mslug">'+(s?"Your store link: <b>"+esc(CFG.publicOrigin)+"/store/"+esc(s.slug)+"</b>":"Your store link will appear here.")+"</p>"
       +inp("tagline","Short tagline (optional)",s&&s.tagline,{max:120,ph:"For example: Handmade bags from Lagos"})+ta("about","About your store",s&&s.about,2000)
       +'<label class="lb" for="w-logo">Logo (optional)</label><input id="w-logo" type="file" name="logo" accept="image/*">'+(s&&s.logo_url?'<p class="m sm">A logo is saved. Choose a file to replace it.</p>':"")
       +'<label class="lb" for="w-cover">Cover photo (optional)</label><input id="w-cover" type="file" name="cover" accept="image/*">'+(s&&s.cover_url?'<p class="m sm">A cover is saved. Choose a file to replace it.</p>':"")
@@ -190,7 +190,7 @@ window.Merchant=(function(){
   var slugT=null;
   document.addEventListener("input",function(e){var t=e.target;if(!t||t.id!=="w-name"||M.store||!Supa.uid())return;clearTimeout(slugT);
     slugT=setTimeout(function(){var n=clean(t.value,80),el=document.getElementById("mslug");if(!el)return;if(n.length<2){el.textContent="Your store link will appear here.";return}
-      Supa.rpcAuth("next_slug",{p_name:n}).then(function(s){var el2=document.getElementById("mslug");if(el2)el2.innerHTML="Your store link: <b>/store/"+esc(s)+"</b>"}).catch(function(){})},350)});
+      Supa.rpcAuth("next_slug",{p_name:n}).then(function(s){var el2=document.getElementById("mslug");if(el2)el2.innerHTML="Your store link: <b>"+esc(CFG.publicOrigin)+"/store/"+esc(s)+"</b>"}).catch(function(){})},350)});
   window.addEventListener("hashchange",function(){if(location.hash.indexOf("#/m")!==0&&M.loaded&&Date.now()-M.at>60000){M.loaded=false}});
   return{view:view,act:act,submit:submit,reset:reset}
 })();

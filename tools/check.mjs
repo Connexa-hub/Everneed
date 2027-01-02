@@ -225,6 +225,9 @@ if (process.env.EVERNEED_BADGES_REQUIRED === '1') {
   catch (e) { fail('official store badges missing/broken\n' + e.stdout + e.stderr); }
 }
 
+try { execFileSync(process.execPath, ['--test', 'tools/web-public-tests/store-page.test.mjs', 'tools/web-public-tests/auth-pending-code.test.mjs'], { stdio: 'pipe' }); console.log('ok  store link + pending auth code regressions'); }
+catch (e) { fail('store link / pending auth code regression tests\n' + e.stdout + e.stderr); }
+
 if (failed) {
   console.error(failed + ' check(s) failed');
   process.exit(1);

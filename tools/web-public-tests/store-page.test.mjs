@@ -26,7 +26,8 @@ function setup({ search = "", share = null, clipboard = null, uid = null } = {})
   ];
   const ctx = { URLSearchParams, console };
   ctx.window = ctx;
-  ctx.location = { origin: "https://staging.example", search, hash: "" };
+  ctx.location = { origin: "https://localhost", search, hash: "" };
+  ctx.CFG = { publicOrigin: "https://staging.connexahub.dpdns.org" };
   ctx.navigator = {};
   if (share) ctx.navigator.share = (d) => { calls.shared.push(d); return share(d); };
   if (clipboard) ctx.navigator.clipboard = { writeText: (t) => { calls.copied.push(t); return clipboard(t); } };
@@ -91,6 +92,8 @@ test("V.store: no slug redirects home, unknown slug is a clean not-found", async
   assert.equal((await ctx.Core.V.store([])).redirect, "/");
   const r = await ctx.Core.V.store(["no-such-store"]);
   assert.match(r.html, /Store not found/);
+  assert.match(r.html, /href="\/">Go to Everneed/);
+  assert.match(r.html, /href="\/sell">Sell on Everneed/);
 });
 
 test("sharestore uses the native share sheet with the encoded public URL", async () => {
@@ -99,20 +102,20 @@ test("sharestore uses the native share sheet with the encoded public URL", async
   assert.equal(calls.shared.length, 1);
   assert.equal(calls.shared[0].title, "Ada & Sons");
   assert.equal(calls.shared[0].text, "Ada & Sons on Everneed");
-  assert.equal(calls.shared[0].url, "https://staging.example/store/" + ENC);
+  assert.equal(calls.shared[0].url, "https://staging.connexahub.dpdns.org/store/" + ENC);
 });
 
 test("sharestore copies the link when there is no share sheet, and after a share failure", async () => {
   const a = setup({ clipboard: async () => {} });
   a.ctx.Core.A.sharestore(btn({ "data-slug": SLUG, "data-name": "Ada" }));
   await new Promise((r) => setTimeout(r, 0));
-  assert.deepEqual(a.calls.copied, ["https://staging.example/store/" + ENC]);
+  assert.deepEqual(a.calls.copied, ["https://staging.connexahub.dpdns.org/store/" + ENC]);
   assert.deepEqual(a.calls.toast, [["Store link copied", false]]);
 
   const b = setup({ share: async () => { throw new Error("nope"); }, clipboard: async () => {} });
   b.ctx.Core.A.sharestore(btn({ "data-slug": SLUG, "data-name": "Ada" }));
   await new Promise((r) => setTimeout(r, 0));
-  assert.deepEqual(b.calls.copied, ["https://staging.example/store/" + ENC]);
+  assert.deepEqual(b.calls.copied, ["https://staging.connexahub.dpdns.org/store/" + ENC]);
 
   const c = setup({ share: async () => { const e = new Error("x"); e.name = "AbortError"; throw e; }, clipboard: async () => {} });
   c.ctx.Core.A.sharestore(btn({ "data-slug": SLUG, "data-name": "Ada" }));
@@ -137,7 +140,7 @@ test("chat landing links to the encoded store page; storechat uses real paths", 
 test("seller chat link is the real /chat/<encoded slug> path, never a hash link", async () => {
   const { ctx } = setup({ uid: "user-1" });
   const r = await ctx.Core.V.inbox([]);
-  assert.match(r.html, new RegExp(`data-l="https://staging\\.example/chat/${ENC.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
+  assert.match(r.html, new RegExp(`data-l="https://staging\\.connexahub\\.dpdns\\.org/chat/${ENC.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`));
   assert.doesNotMatch(r.html, /#\/chat\//);
 });
 
@@ -152,11 +155,29 @@ test("seller, admin and fallback dashboards: View store encodes the slug and Sha
 
 test("quick-sale shares the encoded public store URL with the product, and refuses without a slug", () => {
   const src = read("web/assets/js/ds-target.js");
-  assert.match(src, /location\.origin\+"\/store\/"\+enc\(slug\)\+"\?product="\+enc\(b\.getAttribute\("data-id"\)\)/);
+  assert.match(src, /CFG\.publicOrigin\|\|location\.origin\)\+"\/store\/"\+enc\(slug\)\+"\?product="\+enc\(b\.getAttribute\("data-id"\)\)/);
   assert.match(src, /if\(!slug\)/);
   assert.doesNotMatch(src, /EV_BASE\?"\/store\/"/);
 });
 
 test("share icon exists in the DS thin-outline set", () => {
   assert.match(read("web/assets/js/ds.js"), /\n {4}share:'<circle cx="6" cy="12"/);
+});
+
+test("canonical public origin: staging always staging domain, live never localhost/native", () => {
+  const CONFIG = read("shared/config.js");
+  const run = (hostname, native) => {
+    const ctx = { console, location: { hostname }, document: undefined };
+    ctx.window = ctx;
+    if (native) { ctx.EV_NATIVE_SELLER = true; ctx.EV_ENV = native; }
+    vm.createContext(ctx);
+    vm.runInContext(CONFIG, ctx);
+    return ctx.CFG;
+  };
+  assert.equal(run("localhost").publicOrigin, "https://staging.connexahub.dpdns.org");
+  assert.equal(run("web-portal.everneed.pages.dev").publicOrigin, "https://staging.connexahub.dpdns.org");
+  assert.equal(run("localhost", "staging").publicOrigin, "https://staging.connexahub.dpdns.org");
+  assert.equal(run("localhost", "live").publicOrigin, "https://everneed.pages.dev");
+  assert.equal(run("everneed.pages.dev").publicOrigin, "https://everneed.pages.dev");
+  assert.equal(run("everneed.connexahub.dpdns.org").publicOrigin, "https://everneed.connexahub.dpdns.org");
 });
