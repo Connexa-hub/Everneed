@@ -102,7 +102,7 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-19
     Object.freeze({ ...valid19, extra: true }),
     Object.freeze({ ...valid19, [Symbol("extra")]: true }),
     Object.freeze({ ...valid19, reasons: Object.freeze(["forged"]) }),
-    Object.freeze({ ...valid19, denyFields: Object.freeze({ ...valid18.denyFields }) }),
+    Object.freeze({ ...valid19, denyFields: Object.freeze({ ...valid19.denyFields }) }),
   ];
   for (const input of invalid) {
     const result = evaluateFin03OutputEnvelopeContinuation20(input);
