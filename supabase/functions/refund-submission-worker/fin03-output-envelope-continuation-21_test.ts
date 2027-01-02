@@ -9,6 +9,7 @@ import { evaluateFin03OutputEnvelopeContinuation15 } from "./fin03-output-envelo
 import { evaluateFin03OutputEnvelopeContinuation16 } from "./fin03-output-envelope-continuation-16.ts";
 import { evaluateFin03OutputEnvelopeContinuation17 } from "./fin03-output-envelope-continuation-17.ts";
 import { evaluateFin03OutputEnvelopeContinuation18 } from "./fin03-output-envelope-continuation-18.ts";
+import { evaluateFin03OutputEnvelopeContinuation19 } from "./fin03-output-envelope-continuation-19.ts";
 import { evaluateFin03OutputEnvelopeContinuation20 } from "./fin03-output-envelope-continuation-20.ts";
 import { evaluateFin03OutputEnvelopeContinuation13 } from "./fin03-output-envelope-continuation-13.ts";
 import { evaluateFin03OutputEnvelopeContinuation12 } from "./fin03-output-envelope-continuation-12.ts";
@@ -56,7 +57,8 @@ const valid15 = evaluateFin03OutputEnvelopeContinuation15(valid14);
 const valid16 = evaluateFin03OutputEnvelopeContinuation16(valid15);
 const valid17 = evaluateFin03OutputEnvelopeContinuation17(valid16);
 const valid18 = evaluateFin03OutputEnvelopeContinuation18(valid17);
-const valid20 = evaluateFin03OutputEnvelopeContinuation20(valid18);
+const valid19 = evaluateFin03OutputEnvelopeContinuation19(valid18);
+const valid20 = evaluateFin03OutputEnvelopeContinuation20(valid19);
 
 function assertDeny(value: Fin03OutputEnvelopeContinuation21Decision) {
   assertEquals(value.scope, "fin03_output_envelope_continuation_21");
@@ -96,8 +98,8 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-20
     { ...valid20 },
     Object.freeze({ ...valid20, scope: "forged_fin03_output_envelope_continuation_17" }),
     Object.freeze({ ...valid20, allowed: true }),
-    Object.freeze({ ...valid20, priorOutputEnvelopeContinuation18Checked: false }),
-    Object.freeze({ ...valid20, priorOutputEnvelopeContinuation18Valid: false }),
+    Object.freeze({ ...valid20, priorOutputEnvelopeContinuation19Checked: false }),
+    Object.freeze({ ...valid20, priorOutputEnvelopeContinuation19Valid: false }),
     Object.freeze({ ...valid20, decisionOutputEnvelopeContinuation20Checked: false }),
     Object.freeze({ ...valid20, priorOutputEnvelopeContinuation20Checked: false }),
     Object.freeze({ ...valid20, priorOutputEnvelopeContinuation20Valid: false }),
