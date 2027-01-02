@@ -1,6 +1,6 @@
 // FIN-03 offline deny-only continuation-29 evaluator.
 // Accepts only the exact frozen continuation-28 deny envelope; grants no authority or execution.
-import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_28 } from "./fin03-output-envelope-continuation-28.ts";
+import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_28 as PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_28 } from "./fin03-output-envelope-continuation-28.ts";
 
 type Obj = Record<string, unknown>;
 const priorKeys = [
@@ -58,7 +58,9 @@ export type Fin03OutputEnvelopeContinuation29Decision = Readonly<{
   decisionOutputEnvelopeContinuation29Checked: true;
 }>;
 
-export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_28 = Object.freeze({
+export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS = reasons;
+
+export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_29 = Object.freeze({
   scope: "fin03_output_envelope_continuation_29" as const,
   allowed: false as const,
   reasons,
@@ -89,8 +91,8 @@ function isValidContinuation28(input: unknown): boolean {
   const prior = exactFrozenPrior(input);
   return !!prior && prior.scope === "fin03_output_envelope_continuation_28" &&
     prior.allowed === false &&
-    prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons &&
-    prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.denyFields &&
+    prior.reasons === PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons &&
+    prior.denyFields === PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.denyFields &&
     prior.priorOutputEnvelopeContinuation27Checked === true &&
     prior.priorOutputEnvelopeContinuation27Valid === true &&
     prior.decisionOutputEnvelopeContinuation28Checked === true;
@@ -101,7 +103,7 @@ export function evaluateFin03OutputEnvelopeContinuation29(
 ): Fin03OutputEnvelopeContinuation29Decision {
   const valid = isValidContinuation28(input);
   return Object.freeze({
-    ...FIN03_OUTPUT_ENVELOPE_CONTINUATION_28,
+    ...FIN03_OUTPUT_ENVELOPE_CONTINUATION_29,
     priorOutputEnvelopeContinuation28Checked: valid,
     priorOutputEnvelopeContinuation28Valid: valid,
     decisionOutputEnvelopeContinuation29Checked: true as const,
