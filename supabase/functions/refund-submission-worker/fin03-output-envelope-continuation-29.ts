@@ -1,12 +1,12 @@
 // FIN-03 offline deny-only continuation-29 evaluator.
 // Accepts only the exact frozen continuation-28 deny envelope; grants no authority or execution.
-import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_27 } from "./fin03-output-envelope-continuation-28.ts";
+import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_28 } from "./fin03-output-envelope-continuation-28.ts";
 
 type Obj = Record<string, unknown>;
 const priorKeys = [
   "scope", "allowed", "reasons", "denyFields",
-  "priorOutputEnvelopeContinuation26Checked",
-  "priorOutputEnvelopeContinuation26Valid",
+  "priorOutputEnvelopeContinuation27Checked",
+  "priorOutputEnvelopeContinuation27Valid",
   "decisionOutputEnvelopeContinuation28Checked",
 ] as const;
 
@@ -89,10 +89,10 @@ function isValidContinuation28(input: unknown): boolean {
   const prior = exactFrozenPrior(input);
   return !!prior && prior.scope === "fin03_output_envelope_continuation_28" &&
     prior.allowed === false &&
-    prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_27.reasons &&
-    prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_27.denyFields &&
-    prior.priorOutputEnvelopeContinuation26Checked === true &&
-    prior.priorOutputEnvelopeContinuation26Valid === true &&
+    prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons &&
+    prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.denyFields &&
+    prior.priorOutputEnvelopeContinuation27Checked === true &&
+    prior.priorOutputEnvelopeContinuation27Valid === true &&
     prior.decisionOutputEnvelopeContinuation28Checked === true;
 }
 
