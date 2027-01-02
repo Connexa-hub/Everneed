@@ -118,16 +118,16 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-23
   assertEquals(accessorResult.priorOutputEnvelopeContinuation23Valid, false);
   assertEquals(reads, 0);
   const hostile = [
-    new Proxy(valid22, { getPrototypeOf() { throw new Error("prototype"); } }),
-    new Proxy(valid22, { ownKeys() { throw new Error("keys"); } }),
-    new Proxy(valid22, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } }),
+    new Proxy(valid23, { getPrototypeOf() { throw new Error("prototype"); } }),
+    new Proxy(valid23, { ownKeys() { throw new Error("keys"); } }),
+    new Proxy(valid23, { getOwnPropertyDescriptor() { throw new Error("descriptor"); } }),
   ];
   for (const input of hostile) {
     const result = evaluateFin03OutputEnvelopeContinuation24(input);
     assertDeny(result);
     assertEquals(result.priorOutputEnvelopeContinuation23Valid, false);
   }
-  const revoked = Proxy.revocable(valid22, {});
+  const revoked = Proxy.revocable(valid23, {});
   revoked.revoke();
   assertEquals(evaluateFin03OutputEnvelopeContinuation24(revoked.proxy).priorOutputEnvelopeContinuation23Valid, false);
 });
