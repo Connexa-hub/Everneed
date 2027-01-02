@@ -1,12 +1,12 @@
 // FIN-03 offline deny-only continuation-30 evaluator.
 // Accepts only the exact frozen continuation-29 deny envelope; grants no authority or execution.
-import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_28 as PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_28 } from "./fin03-output-envelope-continuation-29.ts";
+import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_29 as PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_29 } from "./fin03-output-envelope-continuation-29.ts";
 
 type Obj = Record<string, unknown>;
 const priorKeys = [
   "scope", "allowed", "reasons", "denyFields",
-  "priorOutputEnvelopeContinuation27Checked",
-  "priorOutputEnvelopeContinuation27Valid",
+  "priorOutputEnvelopeContinuation28Checked",
+  "priorOutputEnvelopeContinuation28Valid",
   "decisionOutputEnvelopeContinuation29Checked",
 ] as const;
 
@@ -58,9 +58,9 @@ export type Fin03OutputEnvelopeContinuation30Decision = Readonly<{
   decisionOutputEnvelopeContinuation30Checked: true;
 }>;
 
-export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS = reasons;
+export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_30_REASONS = reasons;
 
-export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_29 = Object.freeze({
+export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_30 = Object.freeze({
   scope: "fin03_output_envelope_continuation_30" as const,
   allowed: false as const,
   reasons,
@@ -91,10 +91,10 @@ function isValidContinuation29(input: unknown): boolean {
   const prior = exactFrozenPrior(input);
   return !!prior && prior.scope === "fin03_output_envelope_continuation_29" &&
     prior.allowed === false &&
-    prior.reasons === PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons &&
-    prior.denyFields === PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.denyFields &&
-    prior.priorOutputEnvelopeContinuation27Checked === true &&
-    prior.priorOutputEnvelopeContinuation27Valid === true &&
+    prior.reasons === PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons &&
+    prior.denyFields === PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.denyFields &&
+    prior.priorOutputEnvelopeContinuation28Checked === true &&
+    prior.priorOutputEnvelopeContinuation28Valid === true &&
     prior.decisionOutputEnvelopeContinuation29Checked === true;
 }
 
