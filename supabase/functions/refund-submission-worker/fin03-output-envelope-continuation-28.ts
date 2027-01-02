@@ -1,5 +1,5 @@
 // FIN-03 offline deny-only continuation-28 evaluator.
-// Accepts only the exact frozen continuation-26 deny envelope; grants no authority or execution.
+// Accepts only the exact frozen continuation-27 deny envelope; grants no authority or execution.
 import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_27 } from "./fin03-output-envelope-continuation-27.ts";
 
 type Obj = Record<string, unknown>;
@@ -11,7 +11,7 @@ const priorKeys = [
 ] as const;
 
 const reasons = Object.freeze([
-  "continuation_27_frozen_deny_only",
+  "continuation_28_frozen_deny_only",
   "continuation_26_frozen_deny_only",
   "fin03_incomplete_unverified",
   "execution_no_go",
