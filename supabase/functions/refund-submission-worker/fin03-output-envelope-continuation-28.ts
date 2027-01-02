@@ -1,12 +1,12 @@
 // FIN-03 offline deny-only continuation-28 evaluator.
 // Accepts only the exact frozen continuation-26 deny envelope; grants no authority or execution.
-import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_26 } from "./fin03-output-envelope-continuation-26.ts";
+import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_27 } from "./fin03-output-envelope-continuation-27.ts";
 
 type Obj = Record<string, unknown>;
 const priorKeys = [
   "scope", "allowed", "reasons", "denyFields",
-  "priorOutputEnvelopeContinuation25Checked",
-  "priorOutputEnvelopeContinuation25Valid",
+  "priorOutputEnvelopeContinuation26Checked",
+  "priorOutputEnvelopeContinuation26Valid",
   "decisionOutputEnvelopeContinuation27Checked",
 ] as const;
 
@@ -49,7 +49,7 @@ const denyFields = Object.freeze({
 });
 
 export type Fin03OutputEnvelopeContinuation28Decision = Readonly<{
-  scope: "fin03_output_envelope_continuation_27";
+  scope: "fin03_output_envelope_continuation_28";
   allowed: false;
   reasons: typeof reasons;
   denyFields: typeof denyFields;
@@ -59,7 +59,7 @@ export type Fin03OutputEnvelopeContinuation28Decision = Readonly<{
 }>;
 
 export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_28 = Object.freeze({
-  scope: "fin03_output_envelope_continuation_27" as const,
+  scope: "fin03_output_envelope_continuation_28" as const,
   allowed: false as const,
   reasons,
   denyFields,
@@ -87,12 +87,12 @@ function exactFrozenPrior(value: unknown): Obj | null {
 
 function isValidContinuation27(input: unknown): boolean {
   const prior = exactFrozenPrior(input);
-  return !!prior && prior.scope === "fin03_output_envelope_continuation_26" &&
+  return !!prior && prior.scope === "fin03_output_envelope_continuation_27" &&
     prior.allowed === false &&
-    prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_26.reasons &&
-    prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_26.denyFields &&
-    prior.priorOutputEnvelopeContinuation25Checked === true &&
-    prior.priorOutputEnvelopeContinuation25Valid === true &&
+    prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_27.reasons &&
+    prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_27.denyFields &&
+    prior.priorOutputEnvelopeContinuation26Checked === true &&
+    prior.priorOutputEnvelopeContinuation26Valid === true &&
     prior.decisionOutputEnvelopeContinuation27Checked === true;
 }
 
