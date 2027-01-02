@@ -84,7 +84,7 @@
   /* ---------- Public store page: /store/<store-slug> (View store, quick-sale and share links land here) ---------- */
   var enc=encodeURIComponent;
   function dec(s){try{return decodeURIComponent(s||"")}catch(e){return s||""}}
-  function storeUrl(slug){return location.origin+"/store/"+enc(slug)}
+  function storeUrl(slug){return (CFG.publicOrigin||location.origin)+"/store/"+enc(slug)}
   function cover(s){var st=s.cover_url?' style="background-image:url(\''+esc(s.cover_url).replace(/'/g,"%27")+'\')"':(s.accent&&/^#[0-9a-f]{3,8}$/i.test(s.accent)?' style="--ds-accent:'+esc(s.accent)+'"':"");
     return'<div class="ds-cover'+(s.cover_url?"":" tint")+'"'+st+"></div>"}
   function logo(s){return'<span class="ds-logo" style="width:60px;height:60px">'+(s.logo_url?'<img alt="" loading="lazy" src="'+esc(s.logo_url)+'">':esc((String(s.name||"?").trim().charAt(0)||"?").toUpperCase()))+"</span>"}
@@ -103,7 +103,7 @@
     var picked="";try{picked=new URLSearchParams(location.search||"").get("product")||""}catch(e){}
     return Supa.get("stores?slug=eq."+enc(slug)+"&status=eq.approved&select=id,name,slug,tagline,about,logo_url,cover_url,accent,city,state,categories,is_official&limit=1").catch(function(){return[]}).then(function(rows){
       var s=rows&&rows[0];
-      if(!s)return pub('<section class="sec"><div class="w">'+C.empty("Store not found","This store may not be live yet.")+"</div></section>","","Store");
+      if(!s)return pub('<section class="sec"><div class="w">'+C.empty("Store not found","This store may not be live yet, or the link may be incomplete.")+'<div class="row" style="margin-top:16px"><a class="btn" href="/">Go to Everneed</a><a class="btn o" href="/sell">Sell on Everneed</a></div></div></section>',"","Store");
       return Promise.all([
         Supa.get("products?select=id,name,col,price,img,images,descr,stock&store_id=eq."+enc(s.id)+"&status=eq.published&order=at.desc&limit=60").catch(function(){return[]}),
         Supa.rpcAnon("store_reply_stats").catch(function(){return[]})
@@ -143,7 +143,7 @@
   /* ---------- Store chat landing: /chat/<store-slug> ---------- */
   V.chat=function(p){var slug=dec(p&&p[0]);if(!slug)return{redirect:"/"};
     return Promise.all([Supa.get("stores?slug=eq."+enc(slug)+"&status=eq.approved&select=id,name,slug,tagline,logo_url,cover_url,city,state,categories&limit=1").catch(function(){return[]}),Supa.rpcAnon("store_reply_stats").catch(function(){return[]})]).then(function(a){var s=a[0]&&a[0][0];
-      if(!s)return pub('<section class="sec"><div class="w">'+C.empty("Store not found","This store may not be live yet.")+"</div></section>","","Store");
+      if(!s)return pub('<section class="sec"><div class="w">'+C.empty("Store not found","This store may not be live yet, or the link may be incomplete.")+'<div class="row" style="margin-top:16px"><a class="btn" href="/">Go to Everneed</a><a class="btn o" href="/sell">Sell on Everneed</a></div></div></section>',"","Store");
       var st=(a[1]||[]).filter(function(x){return x.store_id===s.id})[0],rt=st?"Usually replies in about "+fmt(Math.max(1,st.median_minutes)):"New to chat: replies as soon as they can";
       return pub(
         '<section class="sec"><div class="w"><div class="card storec rv"><div class="cvr"><img alt="" src="'+esc(s.cover_url||Art.cover())+'"></div><div class="bd3"><img class="sav2" alt="" src="'+esc(s.logo_url||Art.col((s.categories||[])[0]||s.name))+'"><h1 style="font-size:2rem;margin-top:12px">'+esc(s.name)+'</h1><p class="m">'+esc(s.tagline||"")+'</p><div class="row" style="margin:14px 0"><span class="pill ok">'+ic("check",12,2.2)+'Verified store</span>'+
@@ -158,6 +158,6 @@
   A.copylink=function(b){var l=b.getAttribute("data-l");(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(function(){C.toast("Link copied")},function(){C.toast(l)})};
   /* Sellers get their store chat link on the Messages page: the real /chat/<slug> path, slug encoded. */
   var oi=V.inbox;V.inbox=function(p){return Promise.resolve(oi(p)).then(function(r){if(!r||r.redirect||r.layout!=="portal")return r;
-    return Supa.get("stores?owner_id=eq."+enc(Supa.uid())+"&select=slug,status&limit=1").then(function(s){var sl=s&&s[0]&&s[0].slug;if(!sl)return r;var l=location.origin+"/chat/"+enc(sl);
+    return Supa.get("stores?owner_id=eq."+enc(Supa.uid())+"&select=slug,status&limit=1").then(function(s){var sl=s&&s[0]&&s[0].slug;if(!sl)return r;var l=(CFG.publicOrigin||location.origin)+"/chat/"+enc(sl);
       r.html=r.html.replace('<div class="ibx"','<div class="note" style="align-items:center;flex-wrap:wrap"><span>'+ic("chat",20)+' <b>Your store chat link</b>Share it so customers can message you. Shoppers in the app can message you from your store page.</span><button class="btn s" data-act="copylink" data-l="'+esc(l)+'">'+ic("edit",14)+"Copy link</button></div><div class=\"ibx\"");return r},function(){return r})})};
 })();

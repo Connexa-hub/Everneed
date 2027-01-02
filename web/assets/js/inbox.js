@@ -89,7 +89,7 @@
     else if(a==="mine")set({p_assignee:me},"Assigned to you");
     else if(a==="esc"){C.ask("Ask Everneed to step in","What do you need help with?",true).then(function(r){if(r)Supa.rpc("chat_escalate",{p_conv:S.sel,p_reason:r}).then(function(){C.toast("Everneed has been alerted");load()}).catch(function(x){C.toast(x.message,true)})})}
     else if(a==="tags"){var c=cur();C.ask("Tags","Comma separated, for example: refund, vip",false).then(function(r){if(r!==null)set({p_tags:r.split(",").map(function(t){return t.trim().toLowerCase()}).filter(Boolean).slice(0,8)},"Tags saved")})}
-    else if(a==="invite"){if(S.gt)S.gt.send("msg",{id:Chat.rid(10),from:"agent",text:"To keep this conversation and get faster help, create a free account: "+location.origin+"/#/login/new",ts:new Date().toISOString(),name:"Everneed"})}
+    else if(a==="invite"){if(S.gt)S.gt.send("msg",{id:Chat.rid(10),from:"agent",text:"To keep this conversation and get faster help, create a free account: "+(CFG.publicOrigin||location.origin)+"/create-account",ts:new Date().toISOString(),name:"Everneed"})}
     else if(a==="gend"){if(S.gt)S.gt.end();Supa.patch("support_queue",S.gid,{status:"closed"}).then(loadGuests)}
     else if(a==="sweep"){Supa.rpc("support_sla_sweep").then(function(n){C.toast(n?n+" chat"+(n>1?"s":"")+" passed the reply deadline":"All chats are within their reply deadlines");load()}).catch(function(x){C.toast(x.message,true)})}
     else if(a==="new")modal('<h3>New message</h3><label class="lb">Email of the person<input name="em" type="email" required></label><label class="lb">Subject<input name="sb" maxlength="80"></label><label class="lb">Message<textarea name="m" rows="4" maxlength="2000" required></textarea></label>',function(f){
