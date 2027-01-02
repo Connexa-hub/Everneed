@@ -1,18 +1,18 @@
-// FIN-03 offline deny-only continuation-35 evaluator.
-// Accepts only the exact frozen continuation-34 deny envelope; grants no authority or execution.
-import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_34 as PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_34 } from "./fin03-output-envelope-continuation-34.ts";
+// FIN-03 offline deny-only continuation-34 evaluator.
+// Accepts only the exact frozen continuation-33 deny envelope; grants no authority or execution.
+import { FIN03_OUTPUT_ENVELOPE_CONTINUATION_33 as PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_33 } from "./fin03-output-envelope-continuation-33.ts";
 
 type Obj = Record<string, unknown>;
 const priorKeys = [
   "scope", "allowed", "reasons", "denyFields",
   "priorOutputEnvelopeContinuation32Checked",
   "priorOutputEnvelopeContinuation32Valid",
-  "decisionOutputEnvelopeContinuation34Checked",
+  "decisionOutputEnvelopeContinuation33Checked",
 ] as const;
 
 const reasons = Object.freeze([
-  "continuation_35_frozen_deny_only",
   "continuation_34_frozen_deny_only",
+  "continuation_33_frozen_deny_only",
   "fin03_incomplete_unverified",
   "execution_no_go",
   "no_execution_authority",
@@ -48,20 +48,20 @@ const denyFields = Object.freeze({
   execution: "not_attempted" as const,
 });
 
-export type Fin03OutputEnvelopeContinuation35Decision = Readonly<{
-  scope: "fin03_output_envelope_continuation_35";
+export type Fin03OutputEnvelopeContinuation34Decision = Readonly<{
+  scope: "fin03_output_envelope_continuation_34";
   allowed: false;
   reasons: typeof reasons;
   denyFields: typeof denyFields;
-  priorOutputEnvelopeContinuation34Checked: boolean;
-  priorOutputEnvelopeContinuation34Valid: boolean;
-  decisionOutputEnvelopeContinuation35Checked: true;
+  priorOutputEnvelopeContinuation33Checked: boolean;
+  priorOutputEnvelopeContinuation33Valid: boolean;
+  decisionOutputEnvelopeContinuation34Checked: true;
 }>;
 
-export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_35_REASONS = reasons;
+export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_34_REASONS = reasons;
 
-export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_35 = Object.freeze({
-  scope: "fin03_output_envelope_continuation_35" as const,
+export const FIN03_OUTPUT_ENVELOPE_CONTINUATION_34 = Object.freeze({
+  scope: "fin03_output_envelope_continuation_34" as const,
   allowed: false as const,
   reasons,
   denyFields,
@@ -87,25 +87,25 @@ function exactFrozenPrior(value: unknown): Obj | null {
   }
 }
 
-function isValidContinuation34(input: unknown): boolean {
+function isValidContinuation33(input: unknown): boolean {
   const prior = exactFrozenPrior(input);
-  return !!prior && prior.scope === "fin03_output_envelope_continuation_34" &&
+  return !!prior && prior.scope === "fin03_output_envelope_continuation_33" &&
     prior.allowed === false &&
-    prior.reasons === PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_34.reasons &&
-    prior.denyFields === PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_34.denyFields &&
+    prior.reasons === PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_33.reasons &&
+    prior.denyFields === PRIOR_FIN03_OUTPUT_ENVELOPE_CONTINUATION_33.denyFields &&
     prior.priorOutputEnvelopeContinuation32Checked === true &&
     prior.priorOutputEnvelopeContinuation32Valid === true &&
-    prior.decisionOutputEnvelopeContinuation34Checked === true;
+    prior.decisionOutputEnvelopeContinuation33Checked === true;
 }
 
-export function evaluateFin03OutputEnvelopeContinuation35(
+export function evaluateFin03OutputEnvelopeContinuation34(
   input: unknown,
-): Fin03OutputEnvelopeContinuation35Decision {
-  const valid = isValidContinuation34(input);
+): Fin03OutputEnvelopeContinuation34Decision {
+  const valid = isValidContinuation33(input);
   return Object.freeze({
-    ...FIN03_OUTPUT_ENVELOPE_CONTINUATION_35,
-    priorOutputEnvelopeContinuation34Checked: valid,
-    priorOutputEnvelopeContinuation34Valid: valid,
-    decisionOutputEnvelopeContinuation35Checked: true as const,
+    ...FIN03_OUTPUT_ENVELOPE_CONTINUATION_34,
+    priorOutputEnvelopeContinuation33Checked: valid,
+    priorOutputEnvelopeContinuation33Valid: valid,
+    decisionOutputEnvelopeContinuation34Checked: true as const,
   });
 }
