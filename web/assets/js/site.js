@@ -48,23 +48,14 @@
       return '<button type="button" class="auth-social-button is-unavailable" data-auth-provider="'+p[0]+'" aria-disabled="true"><span class="auth-social-icon">'+icon+'</span><span>'+p[1]+'</span></button>';
     }).join("")+'</div>';
   }
-  /* Pending email-code step survives minimising to the mailbox, tab discard and
-     reload: only flow metadata is kept (email, flow, resend/expiry timing),
-     never the code, password or any token. Short expiry matches the code. */
+  /* Pending code step metadata only (never code/password/token), 10 min. */
   var PENDING_KEY="en_pending_auth_code",PENDING_MS=10*60*1000;
   function pendingSave(state,up){
     if(!state||!state.verifying||!state.email)return;
     try{localStorage.setItem(PENDING_KEY,JSON.stringify({v:1,email:state.email,flow:state.flow,up:!!up,coolUntil:state.coolUntil||0,expiresAt:Date.now()+PENDING_MS}))}catch(e){}
   }
   function pendingClear(){try{localStorage.removeItem(PENDING_KEY)}catch(e){}}
-  function pendingLoad(){
-    try{
-      var raw=localStorage.getItem(PENDING_KEY);if(!raw)return null;
-      var d=JSON.parse(raw);
-      if(!d||d.v!==1||!d.email||["recovery","email","signup"].indexOf(d.flow)<0||!(d.expiresAt>Date.now())){pendingClear();return null}
-      return d;
-    }catch(e){return null}
-  }
+  function pendingLoad(){try{var d=JSON.parse(localStorage.getItem(PENDING_KEY)||"null");if(!d||d.v!==1||!d.email||["recovery","email","signup"].indexOf(d.flow)<0||!(d.expiresAt>Date.now())){pendingClear();return null}return d}catch(e){return null}}
   function authPage(up){
     var steps=up?["Your details","Email address","Password","Review details"]:["Email address","How to continue","Password"];
     var state={step:0,name:"",email:"",pw:"",pw2:"",verifying:false,flow:"signup",ts:null,coolUntil:0,route:null,provider:null,looking:false};
@@ -147,19 +138,11 @@
       activeAuth={showVerify:function(){state.verifying=true;state.step=0;pendingSave(state,up);formEl.setAttribute("data-mode","verify");render()},state:state};formEl.__authState=state;formEl.__authRender=render;
       if(state.verifying)formEl.setAttribute("data-mode","verify");
       render();
-      function restorePending(){
-        if(!activeAuth||activeAuth.state!==state||state.verifying||Supa.uid())return;
-        var d=pendingLoad();if(!d)return;
-        state.email=d.email;state.flow=d.flow;state.coolUntil=d.coolUntil||0;state.verifying=true;state.step=0;
-        formEl.setAttribute("data-mode","verify");render();
-      }
+      function restorePending(){if(!activeAuth||activeAuth.state!==state||state.verifying||Supa.uid())return;var d=pendingLoad();if(!d)return;state.email=d.email;state.flow=d.flow;state.coolUntil=d.coolUntil||0;state.verifying=true;state.step=0;formEl.setAttribute("data-mode","verify");render()}
       window.addEventListener("pageshow",restorePending);
       document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")restorePending()});
       window.addEventListener("pagehide",function(){if(activeAuth&&activeAuth.state===state)pendingSave(state,up)});
-      setTimeout(function(){
-        if(!activeAuth||activeAuth.state!==state||!state.verifying)return;
-        if(!pendingLoad()){state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0;render()}
-      },PENDING_MS+1000);
+      setTimeout(function(){if(activeAuth&&activeAuth.state===state&&state.verifying&&!pendingLoad()){state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0;render()}},PENDING_MS+1000);
       if(CFG.env==="staging"&&CFG.turnstileSitekey&&window.Turnstile)Turnstile.mount(document.getElementById("auth-turnstile"),"auth").then(function(w){state.ts=w}).catch(function(){C.toast("Security check could not load.",true)});
       formEl.__captcha=function(){if(CFG.env!=="staging"||!CFG.turnstileSitekey)return undefined;if(!state.ts)throw new Error("Complete the security check");return state.ts.take()};
       var social=document.querySelector(".auth-social");

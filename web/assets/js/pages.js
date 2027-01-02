@@ -103,7 +103,7 @@
     var picked="";try{picked=new URLSearchParams(location.search||"").get("product")||""}catch(e){}
     return Supa.get("stores?slug=eq."+enc(slug)+"&status=eq.approved&select=id,name,slug,tagline,about,logo_url,cover_url,accent,city,state,categories,is_official&limit=1").catch(function(){return[]}).then(function(rows){
       var s=rows&&rows[0];
-      if(!s)return pub('<section class="sec"><div class="w">'+C.empty("Store not found","This store may not be live yet, or the link may be incomplete. Check the link, or continue to Everneed.")+'<div class="row" style="margin-top:16px"><a class="btn" href="/">Go to Everneed</a><a class="btn o" href="/sell">Sell on Everneed</a></div></div></section>',"","Store");
+      if(!s)return pub('<section class="sec"><div class="w">'+C.empty("Store not found","This store may not be live yet, or the link may be incomplete.")+'<div class="row" style="margin-top:16px"><a class="btn" href="/">Go to Everneed</a><a class="btn o" href="/sell">Sell on Everneed</a></div></div></section>',"","Store");
       return Promise.all([
         Supa.get("products?select=id,name,col,price,img,images,descr,stock&store_id=eq."+enc(s.id)+"&status=eq.published&order=at.desc&limit=60").catch(function(){return[]}),
         Supa.rpcAnon("store_reply_stats").catch(function(){return[]})
@@ -143,7 +143,7 @@
   /* ---------- Store chat landing: /chat/<store-slug> ---------- */
   V.chat=function(p){var slug=dec(p&&p[0]);if(!slug)return{redirect:"/"};
     return Promise.all([Supa.get("stores?slug=eq."+enc(slug)+"&status=eq.approved&select=id,name,slug,tagline,logo_url,cover_url,city,state,categories&limit=1").catch(function(){return[]}),Supa.rpcAnon("store_reply_stats").catch(function(){return[]})]).then(function(a){var s=a[0]&&a[0][0];
-      if(!s)return pub('<section class="sec"><div class="w">'+C.empty("Store not found","This store may not be live yet, or the link may be incomplete. Check the link, or continue to Everneed.")+'<div class="row" style="margin-top:16px"><a class="btn" href="/">Go to Everneed</a><a class="btn o" href="/sell">Sell on Everneed</a></div></div></section>',"","Store");
+      if(!s)return pub('<section class="sec"><div class="w">'+C.empty("Store not found","This store may not be live yet, or the link may be incomplete.")+'<div class="row" style="margin-top:16px"><a class="btn" href="/">Go to Everneed</a><a class="btn o" href="/sell">Sell on Everneed</a></div></div></section>',"","Store");
       var st=(a[1]||[]).filter(function(x){return x.store_id===s.id})[0],rt=st?"Usually replies in about "+fmt(Math.max(1,st.median_minutes)):"New to chat: replies as soon as they can";
       return pub(
         '<section class="sec"><div class="w"><div class="card storec rv"><div class="cvr"><img alt="" src="'+esc(s.cover_url||Art.cover())+'"></div><div class="bd3"><img class="sav2" alt="" src="'+esc(s.logo_url||Art.col((s.categories||[])[0]||s.name))+'"><h1 style="font-size:2rem;margin-top:12px">'+esc(s.name)+'</h1><p class="m">'+esc(s.tagline||"")+'</p><div class="row" style="margin:14px 0"><span class="pill ok">'+ic("check",12,2.2)+'Verified store</span>'+
