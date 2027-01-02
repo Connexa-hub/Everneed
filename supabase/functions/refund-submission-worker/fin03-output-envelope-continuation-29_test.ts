@@ -81,6 +81,14 @@ const valid28 = evaluateFin03OutputEnvelopeContinuation28(valid26);
 function assertDeny(value: Fin03OutputEnvelopeContinuation29Decision) {
   assertEquals(value.scope, "fin03_output_envelope_continuation_29");
   assertEquals(value.allowed, false);
+  assertEquals(value.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS);
+  assertEquals(value.reasons, [
+    "continuation_29_frozen_deny_only",
+    "continuation_28_frozen_deny_only",
+    "fin03_incomplete_unverified",
+    "execution_no_go",
+    "no_execution_authority",
+  ]);
   assertEquals(value.denyFields.evidenceDigestFormat, "unverified");
   assertEquals(value.denyFields.execution, "not_attempted");
   for (const [key, field] of Object.entries(value.denyFields)) {
@@ -145,6 +153,15 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-28
 });
 
 Deno.test("continuation-29 exported policy constant is deeply frozen and deny-only", () => {
+  assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons, FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS);
+  assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons, false);
+  assertEquals(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.reasons, [
+    "continuation_29_frozen_deny_only",
+    "continuation_28_frozen_deny_only",
+    "fin03_incomplete_unverified",
+    "execution_no_go",
+    "no_execution_authority",
+  ]);
   assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29), true);
   assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS), true);
   assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.denyFields), true);
