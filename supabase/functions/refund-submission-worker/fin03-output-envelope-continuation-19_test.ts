@@ -94,7 +94,7 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-17
     Object.freeze({ ...valid17, allowed: true }),
     Object.freeze({ ...valid17, priorOutputEnvelopeContinuation16Checked: false }),
     Object.freeze({ ...valid17, priorOutputEnvelopeContinuation16Valid: false }),
-    Object.freeze({ ...valid17, decisionOutputEnvelopeContinuation18Checked: false }),
+    Object.freeze({ ...valid17, decisionOutputEnvelopeContinuation19Checked: false }),
     Object.freeze({ ...valid17, extra: true }),
     Object.freeze({ ...valid17, [Symbol("extra")]: true }),
     Object.freeze({ ...valid17, reasons: Object.freeze(["forged"]) }),
