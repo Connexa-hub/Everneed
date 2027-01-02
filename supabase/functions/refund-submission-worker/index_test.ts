@@ -268,3 +268,4 @@ import "./fin03-output-envelope-continuation-19_test.ts";
 import "./fin03-output-envelope-continuation-20_test.ts";
 import "./fin03-output-envelope-continuation-21_test.ts";
 import "./fin03-output-envelope-continuation-22_test.ts";
+import "./fin03-output-envelope-continuation-23_test.ts";
