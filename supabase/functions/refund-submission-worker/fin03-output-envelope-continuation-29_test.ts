@@ -1,7 +1,8 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   evaluateFin03OutputEnvelopeContinuation29,
-  FIN03_OUTPUT_ENVELOPE_CONTINUATION_28,
+  FIN03_OUTPUT_ENVELOPE_CONTINUATION_29,
+  FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS,
   type Fin03OutputEnvelopeContinuation29Decision,
 } from "./fin03-output-envelope-continuation-29.ts";
 import { evaluateFin03OutputEnvelopeContinuation22 } from "./fin03-output-envelope-continuation-22.ts";
@@ -9,7 +10,10 @@ import { evaluateFin03OutputEnvelopeContinuation23 } from "./fin03-output-envelo
 import { evaluateFin03OutputEnvelopeContinuation24 } from "./fin03-output-envelope-continuation-24.ts";
 import { evaluateFin03OutputEnvelopeContinuation25 } from "./fin03-output-envelope-continuation-25.ts";
 import { evaluateFin03OutputEnvelopeContinuation26 } from "./fin03-output-envelope-continuation-26.ts";
-import { evaluateFin03OutputEnvelopeContinuation28 } from "./fin03-output-envelope-continuation-28.ts";
+import {
+  evaluateFin03OutputEnvelopeContinuation28,
+  FIN03_OUTPUT_ENVELOPE_CONTINUATION_28,
+} from "./fin03-output-envelope-continuation-28.ts";
 import { evaluateFin03OutputEnvelopeContinuation21 } from "./fin03-output-envelope-continuation-21.ts";
 import { evaluateFin03OutputEnvelopeContinuation20 } from "./fin03-output-envelope-continuation-20.ts";
 import { evaluateFin03OutputEnvelopeContinuation19 } from "./fin03-output-envelope-continuation-19.ts";
@@ -141,7 +145,7 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-28
 });
 
 Deno.test("continuation-29 exported policy constant is deeply frozen and deny-only", () => {
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_28), true);
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.reasons), true);
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_28.denyFields), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29_REASONS), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_29.denyFields), true);
 });
