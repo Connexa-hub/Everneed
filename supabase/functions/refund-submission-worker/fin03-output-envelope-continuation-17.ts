@@ -113,7 +113,7 @@ export function evaluateFin03OutputEnvelopeContinuation17(
 ): Fin03OutputEnvelopeContinuation17Decision {
   const valid = isValidContinuation16(input);
   return Object.freeze({
-    ...FIN03_OUTPUT_ENVELOPE_CONTINUATION_16,
+    ...FIN03_OUTPUT_ENVELOPE_CONTINUATION_17,
     priorOutputEnvelopeContinuation16Checked: valid,
     priorOutputEnvelopeContinuation16Valid: valid,
     decisionOutputEnvelopeContinuation17Checked: true as const,
