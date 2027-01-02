@@ -8,8 +8,8 @@ const priorKeys = [
   "allowed",
   "reasons",
   "denyFields",
-  "priorOutputEnvelopeContinuation17Checked",
-  "priorOutputEnvelopeContinuation17Valid",
+  "priorOutputEnvelopeContinuation18Checked",
+  "priorOutputEnvelopeContinuation18Valid",
   "decisionOutputEnvelopeContinuation19Checked",
 ] as const;
 
@@ -103,8 +103,8 @@ function isValidContinuation19(input: unknown): boolean {
     prior.allowed === false &&
     prior.reasons === FIN03_OUTPUT_ENVELOPE_CONTINUATION_19.reasons &&
     prior.denyFields === FIN03_OUTPUT_ENVELOPE_CONTINUATION_19.denyFields &&
-    prior.priorOutputEnvelopeContinuation17Checked === true &&
-    prior.priorOutputEnvelopeContinuation17Valid === true &&
+    prior.priorOutputEnvelopeContinuation18Checked === true &&
+    prior.priorOutputEnvelopeContinuation18Valid === true &&
     prior.decisionOutputEnvelopeContinuation19Checked === true;
 }
 
