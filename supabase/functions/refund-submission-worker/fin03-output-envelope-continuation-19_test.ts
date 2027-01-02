@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import {
   evaluateFin03OutputEnvelopeContinuation19,
-  FIN03_OUTPUT_ENVELOPE_CONTINUATION_18,
+  FIN03_OUTPUT_ENVELOPE_CONTINUATION_19,
   type Fin03OutputEnvelopeContinuation19Decision,
 } from "./fin03-output-envelope-continuation-19.ts";
 import { evaluateFin03OutputEnvelopeContinuation14 } from "./fin03-output-envelope-continuation-14.ts";
@@ -64,7 +64,7 @@ function assertDeny(value: Fin03OutputEnvelopeContinuation19Decision) {
     "execution_no_go",
     "no_execution_authority",
   ]);
-  assertEquals(value.denyFields, FIN03_OUTPUT_ENVELOPE_CONTINUATION_18.denyFields);
+  assertEquals(value.denyFields, FIN03_OUTPUT_ENVELOPE_CONTINUATION_19.denyFields);
   assertEquals(Object.isFrozen(value), true);
   assertEquals(Object.isFrozen(value.reasons), true);
   assertEquals(Object.isFrozen(value.denyFields), true);
@@ -136,7 +136,7 @@ Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-17
 });
 
 Deno.test("the exported continuation-19 policy constant is deeply frozen and deny-only", () => {
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_18), true);
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_18.reasons), true);
-  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_18.denyFields), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_19), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_19.reasons), true);
+  assertEquals(Object.isFrozen(FIN03_OUTPUT_ENVELOPE_CONTINUATION_19.denyFields), true);
 });
