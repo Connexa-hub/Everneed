@@ -138,7 +138,6 @@
       window.addEventListener("pageshow",restorePending);
       document.addEventListener("visibilitychange",function(){if(document.visibilityState==="visible")restorePending()});
       window.addEventListener("pagehide",function(){if(activeAuth&&activeAuth.state===state)pendingSave(state,up)});
-      setTimeout(function(){if(activeAuth&&activeAuth.state===state&&state.verifying&&!pendingLoad()){state.verifying=false;formEl.setAttribute("data-mode",up?"up":"in");state.step=up?1:0;render()}},PENDING_MS+1000);
       if(CFG.env==="staging"&&CFG.turnstileSitekey&&window.Turnstile)Turnstile.mount(document.getElementById("auth-turnstile"),"auth").then(function(w){state.ts=w}).catch(function(){C.toast("Security check could not load.",true)});
       formEl.__captcha=function(){if(CFG.env!=="staging"||!CFG.turnstileSitekey)return undefined;if(!state.ts)throw new Error("Complete the security check");return state.ts.take()};
       var social=document.querySelector(".auth-social");
