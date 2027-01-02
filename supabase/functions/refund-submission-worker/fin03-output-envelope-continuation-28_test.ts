@@ -71,10 +71,11 @@ const valid22 = evaluateFin03OutputEnvelopeContinuation22(valid21);
 const valid23 = evaluateFin03OutputEnvelopeContinuation23(valid22);
 const valid24 = evaluateFin03OutputEnvelopeContinuation24(valid23);
 const valid25 = evaluateFin03OutputEnvelopeContinuation25(valid24);
-const valid27 = evaluateFin03OutputEnvelopeContinuation26(valid25);
+const valid26 = evaluateFin03OutputEnvelopeContinuation26(valid25);
+const valid27 = evaluateFin03OutputEnvelopeContinuation27(valid26);
 
 function assertDeny(value: Fin03OutputEnvelopeContinuation28Decision) {
-  assertEquals(value.scope, "fin03_output_envelope_continuation_27");
+  assertEquals(value.scope, "fin03_output_envelope_continuation_28");
   assertEquals(value.allowed, false);
   assertEquals(value.denyFields.evidenceDigestFormat, "unverified");
   assertEquals(value.denyFields.execution, "not_attempted");
@@ -89,7 +90,7 @@ function assertDeny(value: Fin03OutputEnvelopeContinuation28Decision) {
   assertEquals(Object.isFrozen(value.denyFields), true);
 }
 
-Deno.test("continuation-26 exact frozen deny envelope evaluates to complete continuation-28 deny contract", () => {
+Deno.test("continuation-27 exact frozen deny envelope evaluates to complete continuation-28 deny contract", () => {
   const result = evaluateFin03OutputEnvelopeContinuation28(valid27);
   assertDeny(result);
   assertEquals(result.priorOutputEnvelopeContinuation27Checked, true);
@@ -97,14 +98,14 @@ Deno.test("continuation-26 exact frozen deny envelope evaluates to complete cont
   assertEquals(result.decisionOutputEnvelopeContinuation28Checked, true);
 });
 
-Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-26 envelopes fail closed", () => {
+Deno.test("mutable, forged, contradictory, extra-key and hostile continuation-27 envelopes fail closed", () => {
   const invalid = [
     { ...valid27 },
     Object.freeze({ ...valid27, scope: "forged" }),
     Object.freeze({ ...valid27, allowed: true }),
-    Object.freeze({ ...valid27, priorOutputEnvelopeContinuation25Checked: false }),
-    Object.freeze({ ...valid27, priorOutputEnvelopeContinuation25Valid: false }),
-    Object.freeze({ ...valid27, decisionOutputEnvelopeContinuation26Checked: false }),
+    Object.freeze({ ...valid27, priorOutputEnvelopeContinuation26Checked: false }),
+    Object.freeze({ ...valid27, priorOutputEnvelopeContinuation26Valid: false }),
+    Object.freeze({ ...valid27, decisionOutputEnvelopeContinuation27Checked: false }),
     Object.freeze({ ...valid27, extra: true }),
     Object.freeze({ ...valid27, [Symbol("extra")]: true }),
     Object.freeze({ ...valid27, reasons: Object.freeze(["forged"]) }),
