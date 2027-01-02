@@ -6,6 +6,7 @@ import {
 } from "./fin03-output-envelope-continuation-26.ts";
 import { evaluateFin03OutputEnvelopeContinuation22 } from "./fin03-output-envelope-continuation-22.ts";
 import { evaluateFin03OutputEnvelopeContinuation23 } from "./fin03-output-envelope-continuation-23.ts";
+import { evaluateFin03OutputEnvelopeContinuation24 } from "./fin03-output-envelope-continuation-24.ts";
 import { evaluateFin03OutputEnvelopeContinuation25 } from "./fin03-output-envelope-continuation-25.ts";
 import { evaluateFin03OutputEnvelopeContinuation21 } from "./fin03-output-envelope-continuation-21.ts";
 import { evaluateFin03OutputEnvelopeContinuation20 } from "./fin03-output-envelope-continuation-20.ts";
@@ -65,7 +66,8 @@ const valid19 = evaluateFin03OutputEnvelopeContinuation19(valid18);
 const valid20 = evaluateFin03OutputEnvelopeContinuation20(valid19);
 const valid21 = evaluateFin03OutputEnvelopeContinuation21(valid20);
 const valid22 = evaluateFin03OutputEnvelopeContinuation22(valid21);
-const valid24 = evaluateFin03OutputEnvelopeContinuation23(valid22);
+const valid23 = evaluateFin03OutputEnvelopeContinuation23(valid22);
+const valid24 = evaluateFin03OutputEnvelopeContinuation24(valid23);
 const valid25 = evaluateFin03OutputEnvelopeContinuation25(valid24);
 
 function assertDeny(value: Fin03OutputEnvelopeContinuation26Decision) {
